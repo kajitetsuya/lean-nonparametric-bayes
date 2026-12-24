@@ -1,0 +1,31 @@
+name = "NonparametricBayes"
+version = "0.1.0"
+description = "Nonparametric Bayesian inference in Lean 4: consistency, contraction rates, and Bernstein–von Mises theorems."
+license = "Apache-2.0"
+homepage = "https://github.com/kajitetsuya/lean-nonparametric-bayes"
+keywords = ["math", "probability", "statistics"]
+defaultTargets = ["NonparametricBayes"]
+
+# The files that use EmpiricalProcess are not modules, since that package is not modular.
+allowNonModules = true
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[require]]
+name = "EmpiricalProcess"
+git = "https://github.com/kajitetsuya/lean-empirical-process"
+rev = "v0.2.0"
+
+[[lean_lib]]
+name = "NonparametricBayes"
+
+[[lean_lib]]
+name = "NonparametricBayesExamples"

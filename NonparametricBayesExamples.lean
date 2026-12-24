@@ -1,0 +1,26 @@
+/-
+Copyright 2026 Tetsuya Kaji
+SPDX-License-Identifier: Apache-2.0
+-/
+module
+public import NonparametricBayesExamples.Bernoulli
+public import NonparametricBayesExamples.CoinBands
+public import NonparametricBayesExamples.CoinLower
+public import NonparametricBayesExamples.CoinWitness
+public import NonparametricBayesExamples.EdgeSupport
+public import NonparametricBayesExamples.FractionalAtoms
+public import NonparametricBayesExamples.FractionalCounterexamples
+public import NonparametricBayesExamples.HellingerRisk
+public import NonparametricBayesExamples.ImpossibleFloor
+public import NonparametricBayesExamples.Interior
+public import NonparametricBayesExamples.InteriorGeometry
+public import NonparametricBayesExamples.NullMinimizer
+public import NonparametricBayesExamples.Parametric
+public import NonparametricBayesExamples.PowerBoundary
+public import NonparametricBayesExamples.Products
+public import NonparametricBayesExamples.StrongInterior
+public import NonparametricBayesExamples.Support
+public import NonparametricBayesExamples.TwoAtomLaw
+public import NonparametricBayesExamples.TwoAtoms
+public import NonparametricBayesExamples.UniformRadius
+public import NonparametricBayesExamples.Versions
