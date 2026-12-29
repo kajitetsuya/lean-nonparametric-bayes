@@ -15,13 +15,13 @@ namespace NonparametricBayes
 
 /-- At any atom of positive predictive mass, every version of the posterior
 has the same event probabilities. No domination condition on the family. -/
-theorem IsPosterior.apply_atom {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem IsPosterior.apply_atom_eq {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     [MeasurableSingletonClass X] {π : Measure Θ} [IsFiniteMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
     (hR : IsPosterior π K R) {x : X} (hx : (∫⁻ θ, K θ {x} ∂π) ≠ 0)
     {A : Set Θ} (ha : MeasurableSet A) :
     R x A = (∫⁻ θ in A, K θ {x} ∂π) / ∫⁻ θ, K θ {x} ∂π := by
-  have hh := congrArg (fun m : Measure X => m {x}) (hR.restrict_prior ha)
+  have hh := congrArg (fun m : Measure X => m {x}) (hR.restrict_prior_eq ha)
   rw [withDensity_apply _ (measurableSet_singleton _), Measure.restrict_singleton,
     lintegral_smul_measure, lintegral_dirac, Measure.bind_apply (measurableSet_singleton _) K.aemeasurable,
     Measure.bind_apply (measurableSet_singleton _) K.aemeasurable] at hh
@@ -32,7 +32,7 @@ theorem IsPosterior.apply_atom {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSp
 
 /-- Integrated power likelihood on the unit interval, with a truncation at a.
 This gives the numerator as well as the normalizer at a = 1. -/
-theorem integral_power_likelihood {X : Type*} [MeasurableSpace X]
+theorem integral_power_likelihood_eq {X : Type*} [MeasurableSpace X]
     {K : Kernel ℝ X} {x : X} {n : ℕ}
     (hk : ∀ θ ∈ Icc (0 : ℝ) 1, K θ {x} = ENNReal.ofReal (θ ^ n))
     {a : ℝ} (ha : a ∈ Icc (0:ℝ) 1) :
@@ -50,19 +50,19 @@ theorem integral_power_likelihood {X : Type*} [MeasurableSpace X]
 
 /-- A uniform prior and likelihood θⁿ at the observed atom give a power CDF.
 The observation space may include other outcomes of any type. -/
-theorem IsPosterior.power_cdf {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
+theorem IsPosterior.power_cdf_eq {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
     {K : Kernel ℝ X} [IsMarkovKernel K] {R : Kernel X ℝ} [IsMarkovKernel R]
     (hR : IsPosterior (volume.restrict (Icc (0:ℝ) 1)) K R)
     {x : X} {n : ℕ} (hk : ∀ θ ∈ Icc (0 : ℝ) 1, K θ {x} = ENNReal.ofReal (θ ^ n))
     {a : ℝ} (ha : a ∈ Icc (0:ℝ) 1) :
     R x (Icc 0 a) = ENNReal.ofReal (a ^ (n+1)) := by
-  have ht := integral_power_likelihood hk (show (1:ℝ) ∈ Icc 0 1 from ⟨zero_le_one, le_rfl⟩)
+  have ht := integral_power_likelihood_eq hk (show (1:ℝ) ∈ Icc 0 1 from ⟨zero_le_one, le_rfl⟩)
   have hpos : 0 < (n:ℝ)+1 := by positivity
   have hz : (∫⁻ θ in Icc (0:ℝ) 1, K θ {x} ∂volume) ≠ 0 := by
     rw [ht]
     exact (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-  rw [hR.apply_atom hz measurableSet_Icc, Measure.restrict_restrict measurableSet_Icc,
-    inter_eq_self_of_subset_left (Icc_subset_Icc le_rfl ha.2), integral_power_likelihood hk ha,
+  rw [hR.apply_atom_eq hz measurableSet_Icc, Measure.restrict_restrict measurableSet_Icc,
+    inter_eq_self_of_subset_left (Icc_subset_Icc le_rfl ha.2), integral_power_likelihood_eq hk ha,
     ht, one_pow, ← ENNReal.ofReal_div_of_pos (by positivity)]
   congr 1
   field_simp

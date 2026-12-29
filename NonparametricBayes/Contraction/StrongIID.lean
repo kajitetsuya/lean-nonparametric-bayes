@@ -76,8 +76,8 @@ theorem strong_iid_of_geometry {Ω Θ X : Type*} [MeasurableSpace Ω]
     exact ⟨ENNReal.ofReal_pos.mpr hn, ENNReal.ofReal_lt_top⟩
   filter_upwards [hm, hl, hmargin, hs, he, hsz, hcov, hsep] with n hw hx h₁ h₂ h₃ h₄ h₅ h₆
   rw [ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 4), ENNReal.ofReal_ofNat]
-  exact (hR n).risk_iid_exp q (hK n) (ha n) hw.1 hw.2 hc hδ hd hx.1 hx.2.1
+  exact (hR n).risk_iid_exp_le q (hK n) (ha n) hw.1 hw.2 hc hδ hd hx.1 hx.2.1
     (fun θ hθ => (hx.2.2 θ hθ).1) (fun θ hθ => (hx.2.2 θ hθ).2)
-    h₁ h₂ h₃ h₄ (iid_test_cover q (fun θ _ => hK n θ) hp (fun θ _ => hq θ) (sq_nonneg _) h₅ h₆)
+    h₁ h₂ h₃ h₄ (hasTestCover_iid q (fun θ _ => hK n θ) hp (fun θ _ => hq θ) (sq_nonneg _) h₅ h₆)
 
 end NonparametricBayes

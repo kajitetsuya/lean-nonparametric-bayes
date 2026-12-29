@@ -56,7 +56,7 @@ theorem testable_product_laws {ι Θ I : Type*} [Fintype ι] [Fintype I]
 /-- A positive mass fiber at the truth and a finite family of separated product
 alternatives give exponential posterior rejection. Neither the parameter set
 nor the observation spaces need to be finite. -/
-theorem IsPosterior.risk_of_product_separation {ι Θ I : Type*} [Fintype ι] [Fintype I]
+theorem IsPosterior.risk_le_of_product_separation {ι Θ I : Type*} [Fintype ι] [Fintype I]
     {X : ι → Type*} [∀ i, MeasurableSpace (X i)] [MeasurableSpace Θ]
     (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
     (q : I → ∀ i, Measure (X i)) [∀ j i, IsProbabilityMeasure (q j i)]
@@ -68,8 +68,9 @@ theorem IsPosterior.risk_of_product_separation {ι Θ I : Type*} [Fintype ι] [F
     {b : ℝ} (hsep : ∀ j, 2 * b ≤ ∑ i, (hellingerSq (P i) (q j i)).toReal) :
     (∫⁻ x, R x A ∂Measure.pi P) ≤
       (Fintype.card I + (π W)⁻¹ * π A) * ENNReal.ofReal (Real.exp (-b)) := by
-  refine (hR.risk_of_domination hm (measure_ne_top π W)
-    (predictive_dominates_of_fiber hW htruth) ha (testable_product_laws P q hcover hsep)).trans ?_
+  refine (hR.risk_le_of_domination hm (measure_ne_top π W)
+    (predictive_dominates_le_of_fiber hW htruth) ha (testable_product_laws P q hcover hsep)).trans
+      ?_
   rw [add_mul, mul_assoc, mul_comm (π A)]
 
 end NonparametricBayes

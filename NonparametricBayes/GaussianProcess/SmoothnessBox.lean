@@ -19,7 +19,7 @@ open scoped Topology
 
 def smoothLaw (a b : ℝ) := ProbabilityTheory.cond volume (Icc a b)
 
-theorem smooth_probability {a b : ℝ} (hab : a < b) :
+theorem isProbabilityMeasure_smoothLaw {a b : ℝ} (hab : a < b) :
     IsProbabilityMeasure (smoothLaw a b) := by
   apply cond_isProbabilityMeasure_of_finite
   · rw [Real.volume_Icc]
@@ -27,7 +27,7 @@ theorem smooth_probability {a b : ℝ} (hab : a < b) :
   rw [Real.volume_Icc]
   exact ENNReal.ofReal_ne_top
 
-theorem interval_price {a b x h : ℝ} (hab : a < b) (hh : 0 < h)
+theorem measure_smoothLaw_Icc_eq {a b x h : ℝ} (hab : a < b) (hh : 0 < h)
     (hx : a ≤ x-h) (hy : x ≤ b) :
     smoothLaw a b (Icc (x-h) x) = ENNReal.ofReal (exp (-log ((b-a)/h))) := by
   rw [smoothLaw,cond_apply measurableSet_Icc,
@@ -35,18 +35,18 @@ theorem interval_price {a b x h : ℝ} (hab : a < b) (hh : 0 < h)
     sub_sub_cancel,exp_neg,exp_log (by have := sub_pos.mpr hab;positivity),inv_div,
     ENNReal.ofReal_div_of_pos (sub_pos.mpr hab),ENNReal.div_eq_inv_mul]
 
-theorem box_price {a b h : ℝ} (hab : a < b) (hh : 0 < h)
+theorem le_box_price {a b h : ℝ} (hab : a < b) (hh : 0 < h)
     {m : ℕ} {x : Fin m → ℝ} (hx : ∀ i, a ≤ x i-h) (hy : ∀ i, x i ≤ b) :
-    letI := smooth_probability hab
+    letI := isProbabilityMeasure_smoothLaw hab
     ENNReal.ofReal (exp (-(m*log ((b-a)/h)))) ≤
       Measure.pi (fun _ : Fin m => smoothLaw a b) (Set.pi univ fun i => Icc (x i-h) (x i)) := by
-  let _ := smooth_probability hab
+  let _ := isProbabilityMeasure_smoothLaw hab
   have he : (m:ℝ)*log ((b-a)/h) = ∑ _ : Fin m, log ((b-a)/h) := by simp
   rw [he]
-  exact rectangle (μ := fun _ : Fin m => smoothLaw a b)
-    (v := fun _ => log ((b-a)/h)) (fun i => (interval_price hab hh (hx i) (hy i)).ge)
+  exact le_rectangle (μ := fun _ : Fin m => smoothLaw a b)
+    (v := fun _ => log ((b-a)/h)) (fun i => (measure_smoothLaw_Icc_eq hab hh (hx i) (hy i)).ge)
 
-theorem box_inside {a : ℝ} {m : ℕ} {x : Fin m → ℝ} (hx : ∀ i, a < x i) :
+theorem eventually_box_inside_le {a : ℝ} {m : ℕ} {x : Fin m → ℝ} (hx : ∀ i, a < x i) :
     ∀ᶠ n : ℕ in atTop, ∀ i, a ≤ x i-1/(log n)^2 := by
   have ht := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
   have hh : Tendsto (fun n : ℕ => 1/(log n)^2) atTop (𝓝 0) :=

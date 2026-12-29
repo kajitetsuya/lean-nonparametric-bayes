@@ -18,13 +18,14 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability productPrior_prob waveData_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_waveData
 
 variable {X : Type*} {ψ : Wave → X → ℝ} {g : Wave → ℝ} {H : Measure ℝ} [IsProbabilityMeasure H]
     {β C M p D q : ℝ} {s : ℕ → Wave → ℝ}
     {R : ℕ → Kernel (Wave → ℝ) (Wave → ℝ)} [∀ n, IsMarkovKernel (R n)]
 
-theorem wave_envelope_limit (hψ : Localized ψ C) (hb : 0 < β) (hq : 1 ≤ q)
+theorem tendsto_wave_envelope (hψ : Localized ψ C) (hb : 0 < β) (hq : 1 ≤ q)
     (hg : RegularWave g β M) (hs : Fits waveFreq s (β+1/q))
     (hf : IntervalFloor H D p) (hd : 0 ≤ D) (hp : 1 ≤ p) (hm : moment H q ≠ ∞)
     (hr : ∀ᶠ n in atTop, IsPosterior (Measure.infinitePi (productPrior H (s n)))
@@ -34,12 +35,12 @@ theorem wave_envelope_limit (hψ : Localized ψ C) (hb : 0 < β) (hq : 1 ≤ q)
   have ht := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
   have ht' := (tendsto_pow_atTop (α := ℝ) (by decide : 3 ≠ 0)).comp ht
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (wave_box_limit hb hq hg hs hf hd hp hm R hr) (.of_forall fun _ => bot_le) ?_
+    (tendsto_wave_box hb hq hg hs hf hd hp hm R hr) (.of_forall fun _ => bot_le) ?_
   filter_upwards [eventually_gt_atTop (0:ℕ),ht.eventually (eventually_ge_atTop 1),
     ht'.eventually (eventually_ge_atTop M),ht.eventually (eventually_ge_atTop (waveSlack β C))]
     with n hn hl hM hu
   exact lintegral_mono fun _ => measure_mono fun _ h hh =>
-    envelope_bound hψ hg hn hl hp hb hM hu hh h
+    notMem_waveEnvelope hψ hg hn hl hp hb hM hu hh h
 
 /-- The coefficients whose synthesized function differs from that of `g` by more than `r` at some
 point. -/
@@ -47,7 +48,7 @@ def uniformBad (ψ : Wave → X → ℝ) (g : Wave → ℝ) (r : ℝ) :=
   {f | ∃ z, r < |synthesize ψ f z-synthesize ψ g z|}
 
 omit [∀ n, IsMarkovKernel (R n)] in
-theorem wave_transfer (hψ : Localized ψ C) (hb : 0 < β) (hg : RegularWave g β M)
+theorem tendsto_wave_transfer (hψ : Localized ψ C) (hb : 0 < β) (hg : RegularWave g β M)
     {r : ℕ → ℝ} (h : Tendsto (fun n => ∫⁻ y, R n y (waveEnvelope ψ g (r n)) ∂waveData n g)
       atTop (𝓝 0)) {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, r n ≤ u n) :
     Tendsto (fun n => ∫⁻ y, R n y (uniformBad ψ g (u n)) ∂waveData n g) atTop (𝓝 0) := by
@@ -57,13 +58,13 @@ theorem wave_transfer (hψ : Localized ψ C) (hb : 0 < β) (hg : RegularWave g �
   refine lintegral_mono fun _ => measure_mono ?_
   rintro f ⟨z,hz⟩
   by_contra he
-  exact hz.not_ge ((envelope_control (hψ.regular hb hg) he z).2.trans hn)
+  exact hz.not_ge ((summable_row_and_abs_synthesize_le (hψ.summable_row hb hg) he z).2.trans hn)
 
 /-- The supremum-norm rate `(log n / n) ^ (β / (2 * β + 1))` times `(log n) ^ (p + 3)`. -/
 def waveRate (β p : ℝ) (n : ℕ) :=
   (log n)^(p+3)*(log n/n)^(β/(2*β+1))
 
-theorem waveRate_bound (hb : 0 < β) (p : ℝ) :
+theorem eventually_radius_le_waveRate (hb : 0 < β) (p : ℝ) :
     ∀ᶠ n : ℕ in atTop, radius β 0 (p+1) n ≤ waveRate β p n := by
   have ht := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
   filter_upwards [eventually_gt_atTop (0:ℕ),ht.eventually (eventually_ge_atTop 1)] with n hn hl
@@ -87,9 +88,9 @@ theorem adaptive_contraction_supNorm (hψ : Localized ψ C) (hb : 0 < β) (hq : 
     Tendsto (fun n => ∫⁻ y, R n y (uniformBad ψ g (waveRate β p n)) ∂waveData n g)
       atTop (𝓝 0) := by
   have hc := inv_pos.mpr (log_pos (by norm_num : (1:ℝ) < 2))
-  have hx := variants_fit wave_ge hc (by positivity : 0 ≤ β+1/q) ha hs
-  exact wave_transfer hψ hb hg
-    (wave_envelope_limit hψ hb hq hg hx (log_density_floor hh hd (by linarith) hsy hl)
-      hd hp hm hr) (waveRate_bound hb p)
+  have hx := fits_variants_fit wave_ge hc (by positivity : 0 ≤ β+1/q) ha hs
+  exact tendsto_wave_transfer hψ hb hg
+    (tendsto_wave_envelope hψ hb hq hg hx (intervalFloor_log_density hh hd (by linarith) hsy hl)
+      hd hp hm hr) (eventually_radius_le_waveRate hb p)
 
 end NonparametricBayes.HeavyTailedSeries

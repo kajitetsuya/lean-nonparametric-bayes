@@ -39,7 +39,7 @@ theorem expected_empirical (hme : ∀ i, MeasurePreserving (Z i) μ P)
     inv_mul_cancel₀ (by positivity),one_mul]
 
 omit [IsProbabilityMeasure P] in
-theorem expected_penalty (α : Measure X) (D : Measure (ProbabilityMeasure X))
+theorem tendsto_integral_penalty (α : Measure X) (D : Measure (ProbabilityMeasure X))
     (hme : ∀ i, MeasurePreserving (Z i) μ P) (hg : Measurable G) (hi : Integrable G P) :
     Tendsto (fun n => ∫ ω, penalty α D G (row Z n ω) ∂μ) atTop (𝓝 0) := by
   have ht := (tendsto_beta_perturbation_const (a := α.real univ) measureReal_nonneg

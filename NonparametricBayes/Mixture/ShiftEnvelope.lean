@@ -48,7 +48,7 @@ theorem RelativeMoments.charge [SFinite ν] (h : RelativeMoments μ ν p b a u v
 variable [AddCommGroup X] [MeasurableAdd₂ X] [MeasurableNeg X]
     [SFinite μ] [Measure.IsAddRightInvariant μ] [IsProbabilityMeasure ν]
 
-theorem RelativeMoments.shift_bound (h : RelativeMoments μ ν p b a u v)
+theorem RelativeMoments.exists_shift (h : RelativeMoments μ ν p b a u v)
     (hp : IsUnitDensity μ p) (hn : ∀ x, 0 ≤ p x) (he : 0 < η) (he' : η ≤ 1/2) :
     ∃ R : ℝ, 0 ≤ R ∧ ∀ (s : ℝ), 0 ≤ s → ∀ (g : Z → X), Measurable g →
       (∀ᵐ w ∂μ.prod ν, 0 < p w.1 →
@@ -66,9 +66,9 @@ theorem RelativeMoments.shift_bound (h : RelativeMoments μ ν p b a u v)
       |p (w.1-g w.2)-p w.1| ≤ η*p w.1+s^b*B w) := by
     filter_upwards [ht] with w hw
     refine ⟨mul_nonneg (by positivity) (hb w),fun hw' => max_le_iff.mp ((hw hw').trans ?_)⟩
-    exact totalCharge_bound hw' he hs (fun i => (h i).1)
+    exact sum_rpow_mul_le_add_totalCharge hw' he hs (fun i => (h i).1)
       (fun i => mul_nonneg ((h i).2.2.2.1 w.1) ((h i).2.2.2.2.1 w.2))
-  obtain ⟨d,hd,hj,hf,hR⟩ := hp.shift_change hg hn he' (hi.const_mul (s^b))
+  obtain ⟨d,hd,hj,hf,hR⟩ := hp.exists_shift_change hg hn he' (hi.const_mul (s^b))
     (measurable_const.mul hm) hB
   rw [integral_const_mul] at hR
   exact ⟨d,hd,hj,hf,hR.trans_eq (by unfold B; ring)⟩

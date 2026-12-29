@@ -70,7 +70,7 @@ theorem prior_exp (h : IsDirichletProcess α D) (ht : EnvelopeTail α G C c)
     (dp_integrable h hi)
   have hm' : sampleOnce X ∘ₘ D = (α univ)⁻¹ • α := by
     ext t ht'
-    rw [h.predictive ht',smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
+    rw [h.measure_bind_sampleOnce_eq ht',smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
   rw [hm',integral_smul_measure,ENNReal.toReal_inv,smul_eq_mul,← div_eq_inv_mul] at he
   exact ⟨hj,he.trans ((div_le_div_of_nonneg_right hu (by positivity)).trans_eq
     (by rw [div_mul_eq_mul_div,measureReal_def]))⟩

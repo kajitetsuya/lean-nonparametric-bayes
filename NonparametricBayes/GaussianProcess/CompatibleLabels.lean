@@ -24,10 +24,10 @@ variable {Θ X Ω : Type*} [MeasurableSpace Θ] [MeasurableSingletonClass Θ]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
     {P : Measure Ω} {y : Ω → X} {g : Θ → Ω → X}
 
-theorem atom_average (hR : IsPosterior prior K R) {A : Set Θ} (ha : MeasurableSet A)
+theorem atom_average_le (hR : IsPosterior prior K R) {A : Set Θ} (ha : MeasurableSet A)
     (j : Θ) :
     prior {j} * (∫⁻ x, R x A ∂K j) ≤ prior A := by
-  have hv := hR.integrate ha (measurable_const (a := (1:ℝ≥0∞)))
+  have hv := hR.integrate_eq ha (measurable_const (a := (1:ℝ≥0∞)))
   simp only [mul_one,lintegral_one,measure_univ,Measure.restrict_apply_univ] at hv
   rw [Measure.lintegral_bind K.aemeasurable (R.measurable_coe ha).aemeasurable] at hv
   rw [← hv]
@@ -35,10 +35,10 @@ theorem atom_average (hR : IsPosterior prior K R) {A : Set Θ} (ha : MeasurableS
     (fun i => ∫⁻ x, R x A ∂K i)
   rwa [Measure.restrict_singleton,lintegral_smul_measure,lintegral_dirac] at h
 
-theorem impossible (hR : IsPosterior prior K R) (j : Θ)
+theorem ae_measure_singleton_eq_zero (hR : IsPosterior prior K R) (j : Θ)
     {D : Set X} (hd : MeasurableSet D) (hz : K j D = 0) :
     ∀ᵐ x ∂(K ∘ₘ prior), x ∈ D → R x {j} = 0 := by
-  have h := hR.integrate (measurableSet_singleton j)
+  have h := hR.integrate_eq (measurableSet_singleton j)
     (show Measurable (D.indicator (1 : X → ℝ≥0∞)) from measurable_const.indicator hd)
   rw [Measure.restrict_singleton,lintegral_smul_measure,lintegral_dirac,
     lintegral_indicator_one hd,hz,smul_zero] at h
@@ -48,7 +48,7 @@ theorem impossible (hR : IsPosterior prior K R) (j : Θ)
   simpa [hu] using hx
 
 omit [MeasurableSingletonClass Θ] [IsProbabilityMeasure prior] [IsMarkovKernel K] in
-theorem attainable [Countable Θ] (hy : Measurable y) (hg : ∀ j, Measurable (g j))
+theorem absolutelyContinuous_map [Countable Θ] (hy : Measurable y) (hg : ∀ j, Measurable (g j))
     (hk : ∀ j, K j = P.map (g j)) (hp : ∀ j, prior {j} ≠ 0)
     (h : ∀ᵐ x ∂P, ∃ j, g j x = y x) :
     P.map y ≪ K ∘ₘ prior := by

@@ -18,7 +18,7 @@ variable {I : Type*} [Fintype I]
 
 /-- A sum of independent unit-rate gamma variables has the sum of the
 shape parameters, also for zero shapes and the empty product. -/
-theorem gammaCell_sum (a : I → ℝ≥0) :
+theorem map_sum_eq_gammaCell (a : I → ℝ≥0) :
     (Measure.pi fun i => gammaCell (a i)).map (fun x => ∑ i, x i) =
       gammaCell (∑ i, a i) := by
   let P := fun i => gammaCell (a i)
@@ -39,8 +39,8 @@ theorem gammaCell_sum (a : I → ℝ≥0) :
     rw [← mgf_id_map (X := f i) (measurable_pi_apply i).aemeasurable]
     change mgf id ((Measure.pi P).map (Function.eval i)) t = _
     rw [(measurePreserving_eval P i).map_eq]
-    exact mgf_gammaCell (a i) ht
-  rw [he, mgf_gammaCell _ ht]
+    exact mgf_gammaCell_eq (a i) ht
+  rw [he, mgf_gammaCell_eq _ ht]
   exact ⟨rfl, (inv_pos.mpr (Real.rpow_pos_of_pos (sub_pos.mpr ht) _)).ne'⟩
 
 end NonparametricBayes

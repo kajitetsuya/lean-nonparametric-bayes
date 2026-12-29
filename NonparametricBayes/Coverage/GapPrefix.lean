@@ -17,13 +17,13 @@ namespace NonparametricBayes.AdaptiveCredibleBall
 open HeavyTailedSeries
 variable {k t : Seq} {β p a n B M ρ : ℝ}
 
-theorem headCap_sum (hm : 0 ≤ M) (hn : 1 ≤ n) (hb : 0 < β) (hp : 0 ≤ p)
+theorem sum_range_le_effective (hm : 0 ≤ M) (hn : 1 ≤ n) (hb : 0 < β) (hp : 0 ≤ p)
     (hr : 1 ≤ ρ) (a : ℝ) (m : ℕ) :
     ∑ i ∈ Finset.range m, headCap M β p n ρ a i ≤
       effective β p n/ρ*(M*effective β p n^(2*(a-β))*log (effective β p n)) := by
   let T := effective β p n
   let J := ⌊T/ρ⌋₊
-  have hT : 1 ≤ T := (dimension_range hb.le hp hn).1
+  have hT : 1 ≤ T := (dimension_range_bounds hb.le hp hn).1
   have hx := zero_lt_one.trans_le hT
   have hl := log_nonneg hT
   have hv := zero_lt_one.trans_le hr
@@ -36,13 +36,13 @@ theorem headCap_sum (hm : 0 ≤ M) (hn : 1 ≤ n) (hb : 0 < β) (hp : 0 ≤ p)
   rw [← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul]
   exact mul_le_mul_of_nonneg_right hc (mul_nonneg (by positivity) hl)
 
-theorem head_factor {T N : ℝ} (hT : 1 < T) (hN : 0 < N) (hr : 1 ≤ ρ)
+theorem head_factor_le {T N : ℝ} (hT : 1 < T) (hN : 0 < N) (hr : 1 ≤ ρ)
     (ha : a ≤ liftBy β ρ T) (he : T ≤ N*T^(2*(a-β))) :
     T/ρ*T^(2*(a-β)) ≤ N := by
   have hp := zero_lt_one.trans hT
   have hv := zero_lt_one.trans_le hr
   have ht := (rpow_le_rpow_of_exponent_le hT.le (show 2*(a-β) ≤ 2*(liftBy β ρ T-β)
-    by linarith)).trans_eq (lift_power hr hT β)
+    by linarith)).trans_eq (lift_power_eq hr hT β)
   rw [div_mul_eq_mul_div,div_le_iff₀ hv]
   have hx := pow_le_pow_left₀ (by positivity) ht 2
   rw [sq_sqrt hv.le] at hx
@@ -51,7 +51,7 @@ theorem head_factor {T N : ℝ} (hT : 1 < T) (hN : 0 < N) (hr : 1 ≤ ρ)
 
 def chargePrice (B : ℝ) := 2+(1+B)^2*16*price B
 
-theorem gap_scalar {T N R D : ℝ} (hM : 0 ≤ M) (hD : 0 ≤ D)
+theorem gap_scalar_le {T N R D : ℝ} (hM : 0 ≤ M) (hD : 0 ≤ D)
     (hR : 0 < R) (hT : 1 ≤ T) (hN : 1 ≤ N)
     (hl : log T ≤ 2*log N) (he : T ≤ N*R) (hc : T/ρ*R ≤ N) :
     T/ρ*(M*R*log T) + M*(1+B)^2/R*(8*D*T*log T) ≤

@@ -43,12 +43,12 @@ theorem ProfileCut.of_squared (hd : 0 < d) (hD : D = 2/d^2)
   rw [mul_pow,sq_sqrt (Nat.cast_nonneg n),mul_pow,mul_pow,sq_sqrt hB.le,mul_assoc B]
   exact ht
 
-theorem pureDepth_cut {δ : ℝ} (hδ : 0 < δ) :
+theorem eventually_profileCut_pureDepth {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ n : ℕ in atTop, ProfileCut ((2:ℝ)^(-δ)) (fun _ => 1) 1 n (pureDepth δ n) := by
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hi (j) := powerDepth_iff (depthBase_gt hδ) (by exact_mod_cast hn : (1:ℝ) ≤ n) j
   conv => arg 3; rw [← sqrt_one]
-  refine ProfileCut.of_squared (dyadic_decay hδ).1 (depthBase_eq δ)
+  refine ProfileCut.of_squared (dyadic_decay_mem_Ioo hδ).1 (depthBase_eq δ)
     (fun _ => zero_le_one) zero_lt_one ?_ ?_
   · intro j hj
     simpa only [one_pow,mul_one,one_mul] using (hi j).mp hj
@@ -60,7 +60,7 @@ def depthCost (D : ℝ) := max ((log D)⁻¹+1) (2*log D)
 theorem depthCost_pos (hD : 1 < D) : 0 < depthCost D :=
   lt_of_lt_of_le (mul_pos zero_lt_two (log_pos hD)) (le_max_right _ _)
 
-theorem logDepth_lower (hD : 1 < D) (hn : 0 < (n:ℝ)) (hl : 1 ≤ log n)
+theorem pow_le_depthCost_mul (hD : 1 < D) (hn : 0 < (n:ℝ)) (hl : 1 ≤ log n)
     (hx : 1 ≤ (n:ℝ)/log n) (j : ℕ) (hj : j ≤ powerDepth D (n/log n)) :
     D^j * (j+1:ℝ) ≤ depthCost D*n := by
   have hd := log_pos hD
@@ -76,7 +76,7 @@ theorem logDepth_lower (hD : 1 < D) (hn : 0 < (n:ℝ)) (hl : 1 ≤ log n)
   have hm := mul_le_mul_of_nonneg_left ((le_div_iff₀ hl').mp ht) (depthCost_pos hD).le
   exact (mul_le_mul_of_nonneg_left hb (by positivity)).trans (by linarith)
 
-theorem logDepth_upper (hD : 1 < D) (hn : 0 < (n:ℝ)) (hl : 1 ≤ log n)
+theorem le_depthCost (hD : 1 < D) (hn : 0 < (n:ℝ)) (hl : 1 ≤ log n)
     (hx : 1 ≤ (n:ℝ)/log n) (hs : log (log n) ≤ log n/2)
     (j : ℕ) (hj : powerDepth D (n/log n) < j) :
     (n:ℝ) ≤ depthCost D*(D^j*(j+1:ℝ)) := by
@@ -92,12 +92,12 @@ theorem logDepth_upper (hD : 1 < D) (hn : 0 < (n:ℝ)) (hl : 1 ≤ log n)
   refine ((div_le_iff₀ hl').mp ht.le).trans ?_
   exact (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq (by ring)
 
-theorem logDepth_cut {δ : ℝ} (hδ : 0 < δ) :
+theorem eventually_profileCut_logDepth {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ n : ℕ in atTop, ProfileCut ((2:ℝ)^(-δ)) (fun j => √(j+1:ℝ))
       (√(depthCost (depthBase δ))) n (logDepth δ n) := by
   have ht := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
   have hh := isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp ht
-  filter_upwards [ht.eventually (eventually_ge_atTop 1),sample_log_diverges.eventually
+  filter_upwards [ht.eventually (eventually_ge_atTop 1),tendsto_div_log_atTop.eventually
     (eventually_ge_atTop 1),hh.eventually (gt_mem_nhds (by norm_num : (0:ℝ)<1/2)),
     eventually_gt_atTop 0] with n hl hx hu hn
   change 1 ≤ log n at hl
@@ -105,13 +105,13 @@ theorem logDepth_cut {δ : ℝ} (hδ : 0 < δ) :
   rw [div_lt_iff₀ (zero_lt_one.trans_le hl)] at hu
   have hp : 0 < (n:ℝ) := by exact_mod_cast hn
   have hD := depthBase_gt hδ
-  refine ProfileCut.of_squared (dyadic_decay hδ).1 (depthBase_eq δ) (fun _ => sqrt_nonneg _)
+  refine ProfileCut.of_squared (dyadic_decay_mem_Ioo hδ).1 (depthBase_eq δ) (fun _ => sqrt_nonneg _)
     (depthCost_pos hD) ?_ ?_
   · intro j hj
     rw [sq_sqrt (by positivity)]
-    exact logDepth_lower hD hp hl hx j hj
+    exact pow_le_depthCost_mul hD hp hl hx j hj
   intro j hj
   rw [sq_sqrt (by positivity)]
-  exact logDepth_upper hD hp hl hx (by linarith) j hj
+  exact le_depthCost hD hp hl hx (by linarith) j hj
 
 end NonparametricBayes

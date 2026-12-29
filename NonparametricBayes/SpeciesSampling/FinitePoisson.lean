@@ -75,7 +75,8 @@ theorem lintegral_law (ν : Measure X) {H : Measure X → ℝ≥0∞} (hH : Meas
   rw [law,lintegral_sum_measure]
   exact tsum_congr fun k => by rw [lintegral_smul_measure,lintegral_map hH (measurable_points k),smul_eq_mul]
 
-theorem exp_series {a : ℝ≥0∞} (ha : a ≠ ⊤) : ∑' k : ℕ, a^k/(k.factorial : ℝ≥0∞) = EReal.exp (a : EReal) := by
+theorem tsum_eq_exp_toEReal {a : ℝ≥0∞} (ha : a ≠ ⊤) : ∑' k : ℕ, a^k/(k.factorial : ℝ≥0∞) =
+    EReal.exp (a : EReal) := by
   lift a to ℝ≥0 using ha
   have h₁ : HasSum (fun k : ℕ => (a : ℝ)^k/(k.factorial : ℝ)) (Real.exp a) := by
     rw [Real.exp_eq_exp_ℝ]
@@ -86,7 +87,8 @@ theorem exp_series {a : ℝ≥0∞} (ha : a ≠ ⊤) : ∑' k : ℕ, a^k/(k.fact
   refine tsum_congr fun k => ?_
   rw [ENNReal.ofReal_div_of_pos (by positivity),ENNReal.ofReal_pow (NNReal.coe_nonneg a),ENNReal.ofReal_coe_nnreal,ENNReal.ofReal_natCast]
 
-theorem pi_power (ν : Measure X) [SigmaFinite ν] {g : X → ℝ≥0∞} (hg : Measurable g) (k : ℕ) : ∫⁻ y, ∏ i, g (y i) ∂(Measure.pi fun _ : Fin k => ν) = (∫⁻ x, g x ∂ν)^k := by
+theorem pi_power_eq (ν : Measure X) [SigmaFinite ν] {g : X → ℝ≥0∞} (hg : Measurable g) (k : ℕ) :
+    ∫⁻ y, ∏ i, g (y i) ∂(Measure.pi fun _ : Fin k => ν) = (∫⁻ x, g x ∂ν)^k := by
   induction k with
   | zero => simp
   | succ k hk =>
@@ -101,7 +103,9 @@ theorem pi_power (ν : Measure X) [SigmaFinite ν] {g : X → ℝ≥0∞} (hg : 
     rw [lintegral_prod_mul hg.aemeasurable (h₂ k).aemeasurable,hk,pow_succ']
 
 /-- The transform of a Poisson random measure at a nonnegative function. -/
-theorem laplace (ν : Measure X) [IsFiniteMeasure ν] {f : X → ℝ≥0∞} (hf : Measurable f) : ∫⁻ N, expNeg (∫⁻ x, f x ∂N) ∂law ν = expNeg (∫⁻ x, 1-expNeg (f x) ∂ν) := by
+theorem lintegral_law_eq_expNeg (ν : Measure X) [IsFiniteMeasure ν] {f : X → ℝ≥0∞}
+    (hf : Measurable f) : ∫⁻ N, expNeg (∫⁻ x, f x ∂N) ∂law ν =
+      expNeg (∫⁻ x, 1-expNeg (f x) ∂ν) := by
   have h₁ : Measurable fun x => expNeg (f x) := measurable_expNeg.comp hf
   let a := ∫⁻ x, expNeg (f x) ∂ν
   have ha : a ≠ ⊤ := ne_top_of_le_ne_top (measure_ne_top ν univ) (by
@@ -111,9 +115,9 @@ theorem laplace (ν : Measure X) [IsFiniteMeasure ν] {f : X → ℝ≥0∞} (hf
   rw [lintegral_law ν h₀]
   have h₂ (k : ℕ) : ∫⁻ y, expNeg (∫⁻ x, f x ∂points y) ∂(Measure.pi fun _ : Fin k => ν) = a^k := by
     simp_rw [lintegral_points _ hf,expNeg_sum]
-    exact pi_power ν h₁ k
+    exact pi_power_eq ν h₁ k
   simp_rw [h₂,weight,div_eq_mul_inv,mul_assoc,mul_comm _ (a^_),← div_eq_mul_inv]
-  rw [ENNReal.tsum_mul_left,exp_series ha]
+  rw [ENNReal.tsum_mul_left,tsum_eq_exp_toEReal ha]
   have h₃ : ν univ = (∫⁻ x, 1-expNeg (f x) ∂ν)+a := by
     rw [← lintegral_add_right _ h₁]
     simp_rw [tsub_add_cancel_of_le (expNeg_le_one _)]
@@ -125,14 +129,15 @@ theorem laplace (ν : Measure X) [IsFiniteMeasure ν] {f : X → ℝ≥0∞} (hf
   rw [h₄,mul_one]
 
 instance isProbabilityMeasure_law (ν : Measure X) [IsFiniteMeasure ν] : IsProbabilityMeasure (law ν) := ⟨by
-  have h := laplace ν (measurable_const (a := (0 : ℝ≥0∞)))
+  have h := lintegral_law_eq_expNeg ν (measurable_const (a := (0 : ℝ≥0∞)))
   simpa [expNeg_zero] using h⟩
 
 theorem weight_succ (ν : Measure X) (k : ℕ) : weight ν (k+1)*((k+1 : ℕ) : ℝ≥0∞) = weight ν k := by
   have h₁ : ((k+1 : ℕ) : ℝ≥0∞) ≠ 0 := by simp
   rw [weight,weight,Nat.factorial_succ,Nat.cast_mul,div_eq_mul_inv,div_eq_mul_inv,ENNReal.mul_inv (.inl h₁) (.inl (ENNReal.natCast_ne_top _)),mul_comm ((k+1 : ℕ) : ℝ≥0∞)⁻¹,mul_assoc,mul_assoc,ENNReal.inv_mul_cancel h₁ (ENNReal.natCast_ne_top _),mul_one]
 
-theorem peel (ν : Measure X) [SigmaFinite ν] {k : ℕ} (i : Fin (k+1)) {F : X × Measure X → ℝ≥0∞} (hF : Measurable F) :
+theorem peel_eq (ν : Measure X) [SigmaFinite ν] {k : ℕ} (i : Fin (k+1)) {F : X × Measure X → ℝ≥0∞}
+    (hF : Measurable F) :
     ∫⁻ y, F (y i,points y) ∂(Measure.pi fun _ : Fin (k+1) => ν) = ∫⁻ y, ∫⁻ x, F (x,Measure.dirac x+points y) ∂ν ∂(Measure.pi fun _ : Fin k => ν) := by
   have h₁ := (measurePreserving_piFinSuccAbove (fun _ : Fin (k+1) => ν) i).symm
   have h₂ : Measurable fun y : Fin (k+1) → X => F (y i,points y) := hF.comp ((measurable_pi_apply i).prodMk (measurable_points _))
@@ -177,7 +182,7 @@ theorem selfKernel_apply {N : Measure X} (hN : N univ < ⊤) : selfKernel N = N 
     · rw [indicator_of_notMem (mt h₂.mp h),ite_eq_right h]
   rw [selfKernel,Kernel.sum_apply' _ _ hA,tsum_eq_single ⌊a⌋₊ fun k hk => by rw [h₁,ite_eq_right hk]; rfl,h₁,ite_eq_left rfl]
 
-theorem ae_finite (ν : Measure X) : ∀ᵐ N ∂law ν, N univ < ⊤ := by
+theorem ae_ae_finite_lt (ν : Measure X) : ∀ᵐ N ∂law ν, N univ < ⊤ := by
   have h : MeasurableSet {N : Measure X | N univ < ⊤} := measurableSet_lt (Measure.measurable_coe .univ) measurable_const
   rw [law,Measure.ae_sum_iff' h]
   refine fun k => Measure.ae_smul_measure ?_ _
@@ -186,12 +191,14 @@ theorem ae_finite (ν : Measure X) : ∀ᵐ N ∂law ν, N univ < ⊤ := by
   simp [points]
 
 /-- The Mecke formula. A point of the measure can be replaced by an added point with the law of the intensity. -/
-theorem mecke (ν : Measure X) [IsFiniteMeasure ν] {F : X × Measure X → ℝ≥0∞} (hF : Measurable F) :
+theorem mecke_eq (ν : Measure X) [IsFiniteMeasure ν] {F : X × Measure X → ℝ≥0∞} (hF : Measurable F)
+    :
     ∫⁻ N, ∫⁻ x, F (x,N) ∂N ∂law ν = ∫⁻ N, ∫⁻ x, F (x,Measure.dirac x+N) ∂ν ∂law ν := by
   have hi : Measurable fun N : Measure X => ∫⁻ x, F (x,N) ∂selfKernel N :=
     Measurable.lintegral_kernel_prod_right' (f := fun p : Measure X × X => F (p.2,p.1)) (hF.comp measurable_swap)
   have hc : ∫⁻ N, ∫⁻ x, F (x,N) ∂N ∂law ν = ∫⁻ N, ∫⁻ x, F (x,N) ∂selfKernel N ∂law ν :=
-    lintegral_congr_ae ((ae_finite ν).mono fun N hN => by beta_reduce; rw [selfKernel_apply hN])
+    lintegral_congr_ae
+      ((ae_ae_finite_lt ν).mono fun N hN => by beta_reduce; rw [selfKernel_apply hN])
   rw [hc]
   have h₀ : Measurable fun N : Measure X => ∫⁻ x, F (x,Measure.dirac x+N) ∂ν :=
     Measurable.lintegral_prod_left' (f := fun p : X × Measure X => F (p.1,Measure.dirac p.1+p.2)) (hF.comp (measurable_fst.prodMk ((Measure.measurable_dirac.comp measurable_fst).add measurable_snd)))
@@ -205,7 +212,7 @@ theorem mecke (ν : Measure X) [IsFiniteMeasure ν] {F : X × Measure X → ℝ�
   simp_rw [h₂]
   have h₄ (i : Fin (k+1)) : Measurable fun y : Fin (k+1) → X => F (y i,points y) := hF.comp ((measurable_pi_apply i).prodMk (measurable_points _))
   rw [lintegral_finsetSum _ fun i _ => h₄ i]
-  simp_rw [peel ν _ hF]
+  simp_rw [peel_eq ν _ hF]
   rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,← mul_assoc,weight_succ]
 
 end NonparametricBayes.FinitePoisson

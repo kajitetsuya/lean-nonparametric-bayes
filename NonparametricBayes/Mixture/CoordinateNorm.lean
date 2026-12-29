@@ -17,7 +17,7 @@ open Finset Real
 open scoped RealInnerProductSpace
 namespace NonparametricBayes
 
-theorem multilinear_coordinate_bound {I E : Type*} [Fintype I] [NormedAddCommGroup E]
+theorem multilinear_coordinate_le {I E : Type*} [Fintype I] [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {j : ℕ} (b : OrthonormalBasis I ℝ E) (F : E [×j]→L[ℝ] ℝ) :
     ‖F‖ ≤ ∑ w : Fin j → I, |F (fun i => b (w i))| := by
   classical
@@ -35,7 +35,7 @@ theorem multilinear_coordinate_bound {I E : Type*} [Fintype I] [NormedAddCommGro
   rw [b.repr_apply_apply]
   simpa only [b.norm_eq_one,one_mul] using norm_inner_le_norm (𝕜 := ℝ) (b (w i)) (v i)
 
-theorem finite_power_sum_bound {I : Type*} [Fintype I] {f : I → ℝ}
+theorem power_sum_le {I : Type*} [Fintype I] {f : I → ℝ}
     (hf : ∀ i, 0 ≤ f i) {q : ℝ} (hq : 0 < q) :
     (∑ i, f i)^q ≤ (Fintype.card I : ℝ)^q*∑ i, (f i)^q := by
   classical

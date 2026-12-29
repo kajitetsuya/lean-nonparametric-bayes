@@ -34,7 +34,7 @@ def LogComparator (P : Measure X) (q : X → ℝ) (u : ℝ) : Prop :=
     (∫⁻ x, ENNReal.ofReal (f x^2) ∂P) ≤ ENNReal.ofReal u ∧
     ∀ᵐ x ∂P, q x = Real.exp (-f x)
 
-theorem misspecified_risk {P : Measure X} [IsProbabilityMeasure P]
+theorem lintegral_sampleLaw_le_layerSeries {P : Measure X} [IsProbabilityMeasure P]
     {π : Measure Θ} [IsFiniteMeasure π] {q : Θ → X → ℝ}
     (hm : Measurable (Function.uncurry q)) (hi : ∀ θ, Integrable (q θ) P)
     (hn : ∀ θ x, 0 ≤ q θ x) {n : ℕ}
@@ -57,19 +57,19 @@ theorem misspecified_risk {P : Measure X} [IsProbabilityMeasure P]
   have hinfo (θ) (hθ : θ ∈ W) : LogWeightBudget (sampleLaw P n)
       (fun x => repeatedWeight q n x θ) (n*u) (ENNReal.ofReal (n*u)) := by
     obtain ⟨f,hf',hf1,hf2,hfq⟩ := hc θ hθ
-    exact tilted_log_witness hf' hf1 hf2 hfq n
+    exact logWeightBudget_sampleLaw hf' hf1 hf2 hfq n
   let U := fun k : ℕ => shell S d (m*r) (k+1)
   have hU (k) : MeasurableSet (U k) :=
     hs.inter ((measurableSet_lt measurable_const hd).inter (measurableSet_le hd measurable_const))
-  refine weighted_layer_risk (repeatedWeight_measurable hm n) F hf
+  refine lintegral_measure_updateKernel_le_layerSeries (repeatedWeight_measurable hm n) F hf
     (hs.inter (measurableSet_lt measurable_const hd)) hw hp ht (he.trans hv)
-    hinfo U hU (shifted_shell_cover hr hmp) ?_
+    hinfo U hU (shifted_shell_cover_le hr hmp) ?_
   intro k
   let j := (k+2)*m
   have hj : J ≤ j := hmJ.trans (by unfold j; rw [Nat.add_mul]; omega)
   have hj' : r ≤ (j:ℝ)*r := le_mul_of_one_le_left hr.le
     (by exact_mod_cast (show 1 ≤ j by unfold j; rw [Nat.add_mul];omega))
-  have ha := (hcov _ hj').test (fun θ => hm.comp measurable_prodMk_left) hi hn n
+  have ha := (hcov _ hj').testable_sampleLaw (fun θ => hm.comp measurable_prodMk_left) hi hn n
   obtain ⟨φ,hφ,hb,hα,hβ⟩ := ha
   have hsub : U k ⊆ openBand S d (j*r) := shifted_shell_subset hr hmp k
   have hsub' : U k ⊆ band S d (j*r) := fun _ hθ =>
@@ -80,7 +80,7 @@ theorem misspecified_risk {P : Measure X} [IsProbabilityMeasure P]
     ring
   refine ⟨_,_,⟨φ,hφ,hb,hα,fun θ hθ => hβ θ (hsub hθ)⟩,?_,?_⟩
   · rw [heq]
-    exact shifted_decay ht hv k
+    exact shifted_decay_le ht hv k
   refine (mul_le_mul' le_rfl ((measure_mono hsub').trans (hprior j hj))).trans ?_
   rw [heq,layerDecay,mul_left_comm,← ENNReal.ofReal_mul (Real.exp_pos _).le,← Real.exp_add]
   apply mul_le_mul' le_rfl

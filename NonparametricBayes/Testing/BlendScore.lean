@@ -21,7 +21,8 @@ variable {X : Type*} [MeasurableSpace X] {P Q M : Measure X}
 def rootScore (p q : X → ℝ) (x : X) : ℝ≥0∞ :=
   if p x = 0 then 1 else ENNReal.ofReal (√(q x) / √(p x))
 
-theorem blendDensity_zero (P Q M : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem blendDensity_eq_zero_iff (P Q M : Measure X) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q]
     (x : X) : blendDensity P Q M x = 0 ↔
       (P.rnDeriv M x).toReal = 0 ∧ (Q.rnDeriv M x).toReal = 0 := by
   rw [blendDensity,div_eq_zero_iff]
@@ -37,12 +38,13 @@ theorem blendDensity_zero (P Q M : Measure X) [IsProbabilityMeasure P] [IsProbab
   rintro ⟨hp,hq⟩
   simp [hp,hq]
 
-theorem blend_rootScore (P Q M : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+theorem rootScore_eq_comparison (P Q M : Measure X) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] :
     rootScore (blendDensity P Q M) (blendDensity Q P M) = comparison P Q M := by
   funext x
   rw [rootScore]
   split_ifs with h
-  · obtain ⟨hp,hq⟩ := (blendDensity_zero P Q M x).mp h
+  · obtain ⟨hp,hq⟩ := (blendDensity_eq_zero_iff P Q M x).mp h
     simp [comparison,testScore,hp,hq]
   let a := √(P.rnDeriv M x).toReal
   let b := √(Q.rnDeriv M x).toReal
@@ -59,7 +61,7 @@ theorem blend_rootScore (P Q M : Measure X) [IsProbabilityMeasure P] [IsProbabil
   change ENNReal.ofReal (√((2*b+a)^2/blendMass Q P) / √((2*a+b)^2/blendMass P Q)) =
     ENNReal.ofReal (testScore a b)
   rw [he,Real.sqrt_div (sq_nonneg _), Real.sqrt_div (sq_nonneg _),
-    Real.sqrt_sq (by positivity : 0 ≤ 2*b+a),Real.sqrt_sq ht.le,testScore_ratio ht,
+    Real.sqrt_sq (by positivity : 0 ≤ 2*b+a),Real.sqrt_sq ht.le,testScore_eq_add_two ht,
     add_comm a (2*b),div_div_div_cancel_right₀ hu.ne']
 
 /-- Both densities are fixed before the perturbing law is quantified.
@@ -76,13 +78,13 @@ theorem auxiliary_testing_pair [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
           6 * 1 + 1 + 6 * hellingerSq Q R := by
   refine ⟨blendDensity P Q M,blendDensity Q P M,measurable_blendDensity _ _ _,
     measurable_blendDensity _ _ _,fun x => ⟨blendDensity_nonneg _ _ _ x,
-      blendDensity_nonneg _ _ _ x⟩,fun x => ?_,blendDensity_mass hp hq,
-    blendDensity_mass hq hp,?_⟩
-  · rw [blendDensity_zero,blendDensity_zero,and_comm]
+      blendDensity_nonneg _ _ _ x⟩,fun x => ?_,lintegral_ofReal_blendDensity_eq_one hp hq,
+    lintegral_ofReal_blendDensity_eq_one hq hp,?_⟩
+  · rw [blendDensity_eq_zero_iff,blendDensity_eq_zero_iff,and_comm]
   intro R hR hr
-  rw [blend_rootScore,blend_rootScore]
-  refine ⟨comparison_mean_bound hp hq hr,?_⟩
+  rw [rootScore_eq_comparison,rootScore_eq_comparison]
+  refine ⟨lintegral_comparison_le hp hq hr,?_⟩
   rw [hellingerSq_symm P Q]
-  exact comparison_mean_bound hq hp hr
+  exact lintegral_comparison_le hq hp hr
 
 end NonparametricBayes

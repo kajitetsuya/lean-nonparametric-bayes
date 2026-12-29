@@ -71,7 +71,7 @@ def wordIndex : List Bool → ℕ
   | [] => 0
   | b::l => 2*wordIndex l+b.toNat
 
-theorem binIndex_word (x : I) (n : ℕ) :
+theorem wordIndex_eq_binIndex (x : I) (n : ℕ) :
     wordIndex (pathNode (dyadicCode x) n) = binIndex x n := by
   induction n with
   | zero =>
@@ -83,7 +83,7 @@ theorem binIndex_word (x : I) (n : ℕ) :
     rw [pathNode,wordIndex,ih,dyadicCode]
     rcases binIndex_step x n with h|h <;> simp [h]
 
-theorem wordIndex_injective {l k : List Bool} (hl : l.length = k.length)
+theorem wordIndex_injective_eq {l k : List Bool} (hl : l.length = k.length)
     (h : wordIndex l = wordIndex k) : l = k := by
   induction l generalizing k with
   | nil => simpa using hl.symm
@@ -94,18 +94,18 @@ theorem wordIndex_injective {l k : List Bool} (hl : l.length = k.length)
       simp only [List.length_cons,Nat.succ.injEq] at hl
       cases a <;> cases b <;> simp [wordIndex] at h ⊢ <;> first | exact ih hl (by omega) | omega
 
-theorem dyadicCode_mem (x : I) (l : List Bool) :
+theorem dyadicCode_mem_binaryCell_iff_binIndex_eq_wordIndex (x : I) (l : List Bool) :
     dyadicCode x ∈ binaryCell l ↔ binIndex x l.length = wordIndex l := by
   change pathNode (dyadicCode x) l.length = l ↔ _
-  rw [← binIndex_word]
-  exact ⟨fun h => congrArg wordIndex h,wordIndex_injective (pathNode_length _ _)⟩
+  rw [← wordIndex_eq_binIndex]
+  exact ⟨fun h => congrArg wordIndex h,wordIndex_injective_eq (length_pathNode_eq _ _)⟩
 
-theorem dyadic_distance {l : List Bool} {x y : I} (hx : dyadicCode x ∈ binaryCell l)
+theorem dyadic_distance_le {l : List Bool} {x y : I} (hx : dyadicCode x ∈ binaryCell l)
     (hy : dyadicCode y ∈ binaryCell l) : dist x y ≤ 1/(2:ℝ)^l.length := by
   have ha := binIndex_range x l.length
   have hb := binIndex_range y l.length
-  rw [(dyadicCode_mem _ _).mp hx] at ha
-  rw [(dyadicCode_mem _ _).mp hy] at hb
+  rw [(dyadicCode_mem_binaryCell_iff_binIndex_eq_wordIndex _ _).mp hx] at ha
+  rw [(dyadicCode_mem_binaryCell_iff_binIndex_eq_wordIndex _ _).mp hy] at hb
   rw [Subtype.dist_eq,Real.dist_eq,le_div_iff₀ (by positivity),
     ← abs_of_pos (by positivity : (0:ℝ) < 2^l.length),← abs_mul,abs_le]
   constructor <;> linarith [ha.1,ha.2,hb.1,hb.2]
@@ -118,15 +118,15 @@ theorem dyadicCode_injective : Function.Injective dyadicCode := by
   apply dist_le_zero.mp
   refine ge_of_tendsto ht (Eventually.of_forall fun n => ?_)
   have hx : dyadicCode x ∈ binaryCell (pathNode (dyadicCode x) n) := by
-    rw [binaryCell_path]
+    rw [binaryCell_eq_pathCell]
     exact fun _ _ => rfl
-  simpa only [pathNode_length] using dyadic_distance hx (show dyadicCode y ∈ _ from he ▸ hx)
+  simpa only [length_pathNode_eq] using dyadic_distance_le hx (show dyadicCode y ∈ _ from he ▸ hx)
 
 theorem measurable_binIndex (n : ℕ) : Measurable (fun x => binIndex x n) :=
   Measurable.ite (measurableSet_eq_fun measurable_subtypeVal measurable_const)
     measurable_const ((measurable_subtypeVal.mul measurable_const).nat_floor)
 
-theorem dyadicCode_embedding : MeasurableEmbedding dyadicCode := by
+theorem measurableEmbedding_dyadicCode : MeasurableEmbedding dyadicCode := by
   refine Measurable.measurableEmbedding ?_ dyadicCode_injective
   refine Measurable.of_eval fun n => ?_
   have h := (measurable_binIndex (n+1)).prodMk (measurable_binIndex n)

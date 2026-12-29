@@ -24,17 +24,17 @@ theorem measurable_mg : Measurable mg := by unfold mg;fun_prop
 theorem mg_add (x y : ℝ) : mg (x+y) = mg x * mg y := by
   rw [mg,mg,mg,add_div,exp_add,ENNReal.ofReal_mul (exp_pos _).le]
 
-theorem mg_max (x y : ℝ) : mg (max x y) ≤ mg x + mg y := by
+theorem mg_max_le (x y : ℝ) : mg (max x y) ≤ mg x + mg y := by
   rcases le_total x y with h|h
   · rw [max_eq_right h]; exact le_add_self
   rw [max_eq_left h];exact le_self_add
 
-theorem max_moment (hm : Measurable E)
+theorem max_moment_le (hm : Measurable E)
     (he : (∫⁻ x, mg (E x) ∂P) ≤ ENNReal.ofReal (exp b)) :
     (∫⁻ w, mg (max (E w.1) (E w.2)) ∂P.prod P) ≤ ENNReal.ofReal (exp (1+b)) := by
   have ht : Measurable (fun w : Ω × Ω => mg (E w.1)) :=
     measurable_mg.comp (hm.comp measurable_fst)
-  refine (lintegral_mono (fun w : Ω × Ω => mg_max (E w.1) (E w.2))).trans ?_
+  refine (lintegral_mono (fun w : Ω × Ω => mg_max_le (E w.1) (E w.2))).trans ?_
   rw [lintegral_add_left ht]
   have hf := (measurePreserving_fst (μ := P) (ν := P)).lintegral_comp (measurable_mg.comp hm)
   have hg := (measurePreserving_snd (μ := P) (ν := P)).lintegral_comp (measurable_mg.comp hm)
@@ -44,7 +44,7 @@ theorem max_moment (hm : Measurable E)
     rw [show (2:ℝ≥0∞) = ENNReal.ofReal 2 by norm_num]
     exact ENNReal.ofReal_le_ofReal (by linarith [add_one_le_exp 1])) _
 
-theorem joined_moment (hn : 0 < n) (hm : Measurable E)
+theorem joined_moment_le (hn : 0 < n) (hm : Measurable E)
     (he : (∫⁻ x, mg (E x) ∂P) ≤ ENNReal.ofReal (exp b)) :
     (∫⁻ w, mg (joinedCost n (E w.1.1) (E w.1.2) w.2) ∂(P.prod P).prod (splitLaw n))
       ≤ ENNReal.ofReal (exp (b+5)) := by
@@ -57,8 +57,8 @@ theorem joined_moment (hn : 0 < n) (hm : Measurable E)
   simp only [joinedCost,mg_add]
   simp_rw [mul_comm (mg (energy n _))]
   rw [lintegral_prod_mul h₁.aemeasurable h₂.aemeasurable]
-  refine (mul_le_mul (max_moment hm he)
-    (energy_exp (by positivity : 0 < (n:ℝ≥0))) bot_le bot_le).trans_eq ?_
+  refine (mul_le_mul (max_moment_le hm he)
+    (lintegral_splitLaw_le_ofReal_exp (by positivity : 0 < (n:ℝ≥0))) bot_le bot_le).trans_eq ?_
   rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   congr 2
   ring

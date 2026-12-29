@@ -31,10 +31,10 @@ def selected (K : ℕ → Kernel Y X) {f : Y → ℕ} (hf : Measurable f) : Kern
   toFun y := K (f y) y
   measurable' := diagonal_measurable hf (fun i => (K i).measurable)
 
-theorem selected_markov (K : ℕ → Kernel Y X) [∀ i, IsMarkovKernel (K i)]
+theorem isMarkovKernel_selected (K : ℕ → Kernel Y X) [∀ i, IsMarkovKernel (K i)]
     {f : Y → ℕ} (hf : Measurable f) : IsMarkovKernel (selected K hf) where
   isProbabilityMeasure y := show IsProbabilityMeasure (K (f y) y) by infer_instance
-attribute [instance] selected_markov
+attribute [instance] isMarkovKernel_selected
 
 variable {ρ : ℕ → Measure X} [∀ i, IsProbabilityMeasure (ρ i)]
     {w : ℕ → Y → X → ℝ≥0∞}
@@ -43,17 +43,17 @@ def empirical (ρ : ℕ → Measure X) [∀ i, IsProbabilityMeasure (ρ i)]
     (hw : ∀ i, Measurable (Function.uncurry (w i))) {f : Y → ℕ} (hf : Measurable f) :=
   selected (fun i => updateKernel (ρ i) (w i) (hw i) (Kernel.const Y (ρ i))) hf
 
-theorem empirical_markov (hw : ∀ i, Measurable (Function.uncurry (w i)))
+theorem isMarkovKernel_empirical (hw : ∀ i, Measurable (Function.uncurry (w i)))
     {f : Y → ℕ} (hf : Measurable f) : IsMarkovKernel (empirical ρ hw hf) := by
   unfold empirical
   infer_instance
-attribute [instance] empirical_markov
+attribute [instance] isMarkovKernel_empirical
 
 theorem empirical_apply (hw : ∀ i, Measurable (Function.uncurry (w i)))
     {f : Y → ℕ} (hf : Measurable f) (y : Y) :
     empirical ρ hw hf y = weightedUpdate (ρ (f y)) (w (f y) y) (ρ (f y)) := rfl
 
-theorem empirical_leakage {P : Measure Y} [IsProbabilityMeasure P]
+theorem empirical_leakage_le {P : Measure Y} [IsProbabilityMeasure P]
     (hw : ∀ i, Measurable (Function.uncurry (w i)))
     {f : Y → ℕ} (hf : Measurable f) {S : Finset ℕ}
     (hmax : ∀ᵐ y ∂P, best ρ w S y (f y))
@@ -64,7 +64,7 @@ theorem empirical_leakage {P : Measure Y} [IsProbabilityMeasure P]
     (hfin : ∀ᵐ y ∂P, ∀ i ∈ S, evidence (ρ i) (w i) y < ∞) :
     P {y | p ≤ empirical ρ hw hf y (A (f y))} ≤
       P {y | evidence (ρ j) (w j) y < b} + (∑ i ∈ S, ρ i (A i))/(p*b) := by
-  refine (measure_mono_ae ?_).trans (selected_leakage hj hb hp (fun i _ => hw i) he ha hfin)
+  refine (measure_mono_ae ?_).trans (selected_leakage_le hj hb hp (fun i _ => hw i) he ha hfin)
   filter_upwards [hmax] with y hy h
   exact ⟨f y,hy,h⟩
 

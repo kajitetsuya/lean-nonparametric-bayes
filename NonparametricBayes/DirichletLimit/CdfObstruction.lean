@@ -21,10 +21,10 @@ open scoped Topology
 
 def pointBase (z : ℝ) (n : ℕ) := Measure.dirac z+∑ _i : Fin n, Measure.dirac z
 
-theorem finite_point (z : ℝ) (n : ℕ) : IsFiniteMeasure (pointBase z n) := by
+theorem isFiniteMeasure_pointBase (z : ℝ) (n : ℕ) : IsFiniteMeasure (pointBase z n) := by
   unfold pointBase;infer_instance
 
-attribute [local instance] finite_point
+attribute [local instance] isFiniteMeasure_pointBase
 
 theorem point_base_support (z : ℝ) (n : ℕ) :
     pointBase z n {z}ᶜ = 0 ∧ pointBase z n univ ≠ 0 := by
@@ -39,12 +39,12 @@ def twoTail (Q : Measure (ProbabilityMeasure ℝ)) (n : ℕ) (t : ℝ) :=
 def oneTail (Q : Measure (ProbabilityMeasure ℝ)) (n : ℕ) (t : ℝ) :=
   Q {p | t < √(n:ℝ)*(⨆ x, displacement Q p x)}
 
-theorem point_zero (z : ℝ) (n : ℕ) {Q : Measure (ProbabilityMeasure ℝ)}
+theorem twoTail_eq_zero_and_oneTail_eq_zero (z : ℝ) (n : ℕ) {Q : Measure (ProbabilityMeasure ℝ)}
     [IsProbabilityMeasure Q] (hq : IsDirichletProcess (pointBase z n) Q)
     {t : ℝ} (ht : 0 < t) : twoTail Q n t = 0 ∧ oneTail Q n t = 0 :=
   point_tails Iic hq (point_base_support z n).1 _ ht
 
-theorem unrestricted_failure (z : ℝ) :
+theorem exists_unrestricted_failure (z : ℝ) :
     ∃ Q : ℕ → ProbabilityMeasure (ProbabilityMeasure ℝ),
       (∀ n, IsDirichletProcess (pointBase z n) (Q n : Measure _)) ∧
       ∀ t : ℝ, 0 < t →
@@ -53,7 +53,7 @@ theorem unrestricted_failure (z : ℝ) :
   have he (n) := (existsUnique_dirichletProcess (pointBase z n) (point_base_support z n).2).exists
   choose Q hQ using he
   refine ⟨Q,hQ,fun t ht => ?_⟩
-  have hz (n) := point_zero z n (hQ n) ht
+  have hz (n) := twoTail_eq_zero_and_oneTail_eq_zero z n (hQ n) ht
   constructor
   · simp_rw [fun n => (hz n).1]
     exact fun h => (ENNReal.ofReal_pos.mpr (kolmogorov_positive ht)).ne'

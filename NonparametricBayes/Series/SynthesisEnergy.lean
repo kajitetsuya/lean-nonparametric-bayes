@@ -24,7 +24,8 @@ def LocalizedFamily (μ : Measure X) (B : I → X → ℝ) (H T : ℝ) : Prop :=
   (∀ i, Measurable (B i)) ∧ (∀ᵐ x ∂μ, ∑ i, |B i x| ≤ H) ∧
     ∀ i, (∫ x, |B i x| ∂μ) ≤ T
 
-theorem UnityBasis.localized (h : UnityBasis μ B) (ht : ∀ i, (∫ x, |B i x| ∂μ) ≤ T) :
+theorem UnityBasis.localizedFamily_localized (h : UnityBasis μ B) (ht : ∀ i, (∫ x, |B i x| ∂μ) ≤ T)
+    :
     LocalizedFamily μ B 1 T := by
   refine ⟨h.1,?_,ht⟩
   filter_upwards [h.2] with x hx

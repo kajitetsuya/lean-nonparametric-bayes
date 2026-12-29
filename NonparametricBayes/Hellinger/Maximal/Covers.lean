@@ -9,8 +9,8 @@ module
 public import NonparametricBayes.Hellinger.MLE.Defs
 
 /-!
-Auxiliary facts for the proof of `External.VdW_2_14_18_prime`: a finite bracketing number is
-attained by a cover of exactly that size, and the Bernstein "norm" conditions convert between
+Auxiliary facts for the proof of `BernsteinMaximalInequality`: a finite bracketing number
+is attained by a cover of exactly that size, and the Bernstein "norm" conditions convert between
 the root `bernsteinFun` and its square `bernsteinFunSq`.
 -/
 
@@ -19,7 +19,7 @@ the root `bernsteinFun` and its square `bernsteinFunSq`.
 open MeasureTheory Set
 open scoped ENNReal NNReal
 
-namespace NonparametricBayes.Hellinger.VdW
+namespace NonparametricBayes.Hellinger.Maximal
 
 open NonparametricBayes.Hellinger.MLE
 
@@ -65,4 +65,4 @@ theorem bernsteinFun_lt_ofReal_iff {𝒳 : Type*} [MeasurableSpace 𝒳] (P : Me
       Real.sqrt_sq hε]]
   exact ENNReal.rpow_lt_rpow_iff (by norm_num)
 
-end NonparametricBayes.Hellinger.VdW
+end NonparametricBayes.Hellinger.Maximal

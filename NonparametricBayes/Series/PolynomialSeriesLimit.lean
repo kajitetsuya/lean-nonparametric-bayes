@@ -45,7 +45,7 @@ theorem finiteSeries_contraction {X Θ : ℕ → Type*} {V : Type*} {q : ℕ}
   refine finite_series_contraction (V := fun _ => V) (Z := fun _ => Fin q → ℝ)
     (r := r) (v := fun n => F*(n*(r n)^2)) (c := κ/(6*F)) hR hd hs (by positivity)
     (hr.mono fun _ hi => hi.1.trans_le hi.2) ht'
-    (leakFactor_diverges hb hL hD) ?_ ?_ M hm
+    (tendsto_leakFactor hb hL hD) ?_ ?_ M hm
   · filter_upwards [hr] with n hnr
     exact mul_le_mul (le_max_left _ _) (mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ hnr.1.le hnr.2 2) (Nat.cast_nonneg _)) (by positivity) hF.le
@@ -53,7 +53,7 @@ theorem finiteSeries_contraction {X Θ : ℕ → Type*} {V : Type*} {q : ℕ}
     hb.eventually (eventually_ge_atTop 0),ht.eventually (eventually_ge_atTop 1),
     hn.eventually (eventually_gt_atTop (2*C)),eventually_gt_atTop (0:ℕ)]
     with n hi hnr hu hbn hv hN hn'
-  exact hi.budget hn' hnr.1 hnr.2 (le_of_lt hu) hbn hv hk ha hc hA hL hC hξ hD hF
+  exact hi.seriesRow_budget hn' hnr.1 hnr.2 (le_of_lt hu) hbn hv hk ha hc hA hL hC hξ hD hF
     ((le_max_left _ _).trans (le_max_right _ _))
     ((le_max_right _ _).trans (le_max_right _ _)) (le_max_right _ _) hN
 

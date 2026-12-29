@@ -33,10 +33,11 @@ def UniformProcess {Θ : ℕ → Type*} (F : Measure Z) (b : Z → ℝ) (η : �
     |∑ i, (sigmoid (η p.1 θ (p.2 i))-b (p.2 i))-p.1*∫ z, (sigmoid (η p.1 θ z)-b z) ∂F| ≤ ε*√p.1
 
 /-- A set of covariate samples has the same outer probability under the law of the covariates and under the law of the full sample. The set need not be measurable. Condition (3.5) is therefore the same for both laws. -/
-theorem outer_covariates (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) (n : ℕ) (S : Set (Fin n → Z)) :
+theorem measure_pi_truthLaw_eq_measure_pi (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
+    (n : ℕ) (S : Set (Fin n → Z)) :
     (Measure.pi fun _ : Fin n => truthLaw F ha hb) ((fun x i => (x i).1) ⁻¹' S) = (Measure.pi fun _ : Fin n => F) S := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
-  have hp := causalLaw_fst (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hp := measurePreserving_fst_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   have hm := measurePreserving_pi (fun _ : Fin n => truthLaw F ha hb) (fun _ => F) fun _ => hp
   refine le_antisymm (OuterMaps.preimage_le hm S) ?_
   set μ := Measure.pi fun _ : Fin n => truthLaw F ha hb
@@ -62,8 +63,8 @@ theorem weighted_eventually {E : ℕ → Type*} [∀ n, MeasurableSpace (E n)] {
     ∀ᶠ p : Σ n : ℕ, E n × (Fin n → Z × Response) in outerLimit atTop (fun n => (R n).prod (Measure.pi fun _ : Fin n => truthLaw F ha hb)),
       ∀ θ ∈ H p.1, (∑ i, (sigmoid (η p.1 θ (p.2.2 i).1)-b (p.2.2 i).1)^2 ≤ δ^2*p.1) ∧
         |∑ i, ψ p.1 p.2.1 (p.2.2 i)*(sigmoid (η p.1 θ (p.2.2 i).1)-b (p.2.2 i).1)| ≤ δ*√p.1 := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
-  have hp := causalLaw_fst (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hp := measurePreserving_fst_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   refine ENNReal.tendsto_nhds_zero.mpr fun ε hε => ?_
   have k₁ : Tendsto (fun κ : ℝ => ENNReal.ofReal (B^2/δ^2*κ^2)) (𝓝[>] 0) (𝓝 0) := by
     have h : Continuous fun κ : ℝ => ENNReal.ofReal (B^2/δ^2*κ^2) := ENNReal.continuous_ofReal.comp (by fun_prop)
@@ -89,7 +90,9 @@ theorem weighted_eventually {E : ℕ → Type*} [∀ n, MeasurableSpace (E n)] {
   have hf₁ (θ : H n) (z : Z) : |f θ z| ≤ 1 :=
     abs_le.mpr ⟨by linarith [sigmoid_nonneg (η n θ z),(hb₁ z).2],by linarith [sigmoid_le_one (η n θ z),(hb₁ z).1]⟩
   have hi (θ : H n) : ∫ x, f θ x.1 ∂truthLaw F ha hb = ∫ z, f θ z ∂F := integral_covariate ha₁ hb₁ (hf θ)
-  obtain ⟨N,hN,hN₁,hN₂⟩ := Thinning.class_sums (P := truthLaw F ha hb) (f := fun θ x => f θ x.1) (hψ n) hB (hψ₁ n) hn hκ k₃ k₅
+  obtain ⟨N,hN,hN₁,hN₂⟩ :=
+      Thinning.exists_class_sums (P := truthLaw F ha hb) (f := fun θ x => f θ x.1) (hψ n) hB (hψ₁ n)
+        hn hκ k₃ k₅
     (fun θ => MemLp.of_bound ((hf θ).comp measurable_fst).aestronglyMeasurable 1 (ae_of_all _ fun x => hf₁ θ x.1)) fun θ => (integral_covariate ha₁ hb₁ ((hf θ).pow_const 2)).trans_le (h₈ θ θ.2)
   have h₁₁ (e : E n) : (Measure.pi fun _ : Fin n => truthLaw F ha hb) {x | (e,x) ∈ N} ≤ ε := by
     refine (hN₁ e).trans ((add_le_add ((mul_le_mul_right ?_ 53).trans h₇) k₂.le).trans_eq (ENNReal.add_halves ε))
@@ -113,17 +116,22 @@ theorem retained_eventually (hη : ∀ n, ∀ θ ∈ H n, Measurable (η n θ)) 
     (h₁ : UniformDistance F b η H) (h₂ : UniformProcess F b η H) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ p : Σ n : ℕ, Fin n → Z × Response in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => truthLaw F ha hb),
       ∀ θ ∈ H p.1, Retained F a b δ p.2 (η p.1 θ) := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   have hA : 0 < A := by
     obtain ⟨z⟩ : Nonempty Z := nonempty_of_isProbabilityMeasure F
     linarith [(ha₁ z).1,(ha₁ z).2]
   have hξ : ∫ x, multiplierError a x ∂truthLaw F ha hb = 0 := by
-    have h := multiplierError_orthogonal (F := F) (ha := ha) (hb := hb) ha₁ hb₁ (f := fun _ => 1) measurable_const fun _ => by simp
+    have h :=
+        integral_truthLaw_eq_zero (F := F) (ha := ha) (hb := hb) ha₁ hb₁ (f := fun _ => 1)
+          measurable_const fun _ => by simp
     simpa only [mul_one] using h
   have h₃ := weighted_eventually (E := fun _ => Unit) (R := fun _ => Measure.dirac ()) (ψ := fun _ _ => multiplierError a) (a := a) (ha := ha) (hb := hb)
-    (fun _ => (measurable_multiplierError ha).comp measurable_snd) hA (fun _ _ => multiplierError_bound ha₁) hη ha₁ hb₁ h₁ h₂
+    (fun _ => (measurable_multiplierError ha).comp measurable_snd) hA
+      (fun _ _ => abs_multiplierError_le ha₁) hη ha₁ hb₁ h₁ h₂
     (fun ε hε => .of_forall fun n e θ hθ => by
-      have h := multiplierError_orthogonal (F := F) (ha := ha) (hb := hb) ha₁ hb₁ (f := fun z => sigmoid (η n θ z)-b z)
+      have h :=
+          integral_truthLaw_eq_zero (F := F) (ha := ha) (hb := hb) ha₁ hb₁
+            (f := fun z => sigmoid (η n θ z)-b z)
         ((continuous_sigmoid.measurable.comp (hη n θ hθ)).sub hb) fun z =>
         abs_le.mpr ⟨by linarith [sigmoid_nonneg (η n θ z),(hb₁ z).2],by linarith [sigmoid_le_one (η n θ z),(hb₁ z).1]⟩
       rw [h,abs_zero,mul_zero]
@@ -137,19 +145,27 @@ theorem retained_eventually (hη : ∀ n, ∀ θ ∈ H n, Measurable (η n θ)) 
   exact ⟨(h₅ θ hθ).2,(h₅ θ hθ).1,h₆ θ hθ⟩
 
 /-- The averages at the truth satisfy the bounds in outer probability. -/
-theorem centered_eventually (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) {c : (Σ n : ℕ, Fin n → Z × Response) → ℝ}
+theorem eventually_centeredSample_centered (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
+    {c : (Σ n : ℕ, Fin n → Z × Response) → ℝ}
     (hc : Tendsto (fun p : Σ n : ℕ, Fin n → Z × Response => √p.1*((p.1:ℝ)⁻¹*∑ i, influenceTerm a b (p.2 i)-c p))
       (outerLimit atTop fun n => Measure.pi fun _ : Fin n => truthLaw F ha hb) (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ p : Σ n : ℕ, Fin n → Z × Response in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => truthLaw F ha hb),
       CenteredSample F a b δ (∫ z, a z*(b z*(1-b z)) ∂F) (c p) p.2 := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
-  have h₁ := mean_eventually (P := truthLaw F ha hb) (f := fun x => observed x.2*a x.1^2*(b x.1*(1-b x.1))) (B := A^2)
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have h₁ :=
+      eventually_mean_le (P := truthLaw F ha hb)
+        (f := fun x => observed x.2*a x.1^2*(b x.1*(1-b x.1))) (B := A^2)
     (((measurable_response observed).mul ((ha.comp measurable_fst).pow_const 2)).mul
-        ((hb.comp measurable_fst).mul ((hb.comp measurable_fst).const_sub 1))) (information_bound ha₁ hb₁) hδ
-  rw [information_mean ha₁ hb₁] at h₁
-  have h₂ := mean_eventually (P := truthLaw F ha hb) (f := fun x => b x.1) (B := 1) (hb.comp measurable_fst)
+        ((hb.comp measurable_fst).mul ((hb.comp measurable_fst).const_sub 1)))
+          (abs_observed_le_sq ha₁ hb₁) hδ
+  rw [integral_truthLaw_eq ha₁ hb₁] at h₁
+  have h₂ :=
+      eventually_mean_le (P := truthLaw F ha hb) (f := fun x => b x.1) (B := 1)
+        (hb.comp measurable_fst)
     (fun x => abs_le.mpr ⟨by linarith [(hb₁ x.1).1],(hb₁ x.1).2⟩) hδ
-  have h₃ := mean_eventually (P := truthLaw F ha hb) (f := fun x => b x.1^2) (B := 1) ((hb.pow_const 2).comp measurable_fst)
+  have h₃ :=
+      eventually_mean_le (P := truthLaw F ha hb) (f := fun x => b x.1^2) (B := 1)
+        ((hb.pow_const 2).comp measurable_fst)
     (fun x => by rw [abs_pow]; exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr ⟨by linarith [(hb₁ x.1).1],(hb₁ x.1).2⟩)) hδ
   rw [integral_covariate ha₁ hb₁ hb] at h₂
   rw [integral_covariate ha₁ hb₁ (hb.pow_const 2)] at h₃

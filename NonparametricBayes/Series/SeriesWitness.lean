@@ -25,7 +25,7 @@ variable {Θ Z V X : Type*} [MeasurableSpace Θ] [MeasurableSpace Z] [Measurable
 def closedKlWitness (P : Measure X) (K : Kernel Θ X) (t : ℝ) :=
   {θ | kl P (K θ) ≤ ENNReal.ofReal t}
 
-theorem closedKlWitness_bound {P : Measure X} {K : Kernel Θ X} {t : ℝ} (ht : 0 ≤ t)
+theorem finiteKL_and_toReal_kl_le {P : Measure X} {K : Kernel Θ X} {t : ℝ} (ht : 0 ≤ t)
     {θ : Θ} (h : θ ∈ closedKlWitness P K t) :
     FiniteKL P (K θ) ∧ (kl P (K θ)).toReal ≤ t :=
   ⟨lt_of_le_of_lt h ENNReal.ofReal_lt_top,
@@ -34,7 +34,7 @@ theorem closedKlWitness_bound {P : Measure X} {K : Kernel Θ X} {t : ℝ} (ht : 
 def emitSeries (g : ∀ j, (Fin j → ℝ) → V) (f : V → Z → Θ)
     (j : ℕ) (x : Fin j → ℝ) (z : Z) := f (g j x) z
 
-theorem series_witness {p : ℕ → ℝ≥0∞} {Q : ∀ j, Measure (Fin j → ℝ)} {G : Measure Z}
+theorem le_series_witness {p : ℕ → ℝ≥0∞} {Q : ∀ j, Measure (Fin j → ℝ)} {G : Measure Z}
     [SFinite G] {g : ∀ j, (Fin j → ℝ) → V} {f : V → Z → Θ}
     (hf : ∀ j, Measurable (Function.uncurry (emitSeries g f j)))
     {P : Measure X} {K : Kernel Θ X} {j : ℕ} {t ε ρ : ℝ}
@@ -46,14 +46,14 @@ theorem series_witness {p : ℕ → ℝ≥0∞} {Q : ∀ j, Measure (Fin j → �
     (hε : 0 ≤ ε)
     (hp : layerDecay t ≤ p j*(Q j (seriesBall x (ε/ρ))*G T)) :
     layerDecay t ≤ seriesMixture p Q G (emitSeries g f) (closedKlWitness P K t) := by
-  refine hp.trans (seriesMixture_witness hf hW ?_)
+  refine hp.trans (measure_mul_measure_le_measure_seriesMixture hf hW ?_)
   intro y hy z hz
   have hh := sqrt_le_iff.mpr ⟨div_nonneg hε he.le,show squareError y x ≤ (ε/ρ)^2 from hy⟩
   have ht := mul_le_mul_of_nonneg_left hh he.le
   rw [mul_div_cancel₀ _ he.ne'] at ht
   exact hk _ (by linarith [hl y]) z hz
 
-theorem series_mass_cost {α β γ t : ℝ} {w q g : ℝ≥0∞}
+theorem series_mass_cost_le {α β γ t : ℝ} {w q g : ℝ≥0∞}
     (ha : layerDecay α ≤ w) (hb : layerDecay β ≤ q) (hc : layerDecay γ ≤ g)
     (ht : α+β+γ ≤ t) : layerDecay t ≤ w*(q*g) := by
   refine le_trans ?_ (mul_le_mul' ha (mul_le_mul' hb hc))
@@ -62,7 +62,7 @@ theorem series_mass_cost {α β γ t : ℝ} {w q g : ℝ≥0∞}
     ← ENNReal.ofReal_mul (exp_pos (-α)).le,← exp_add,← exp_add]
   exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by linarith))
 
-theorem series_escape_cost {u v w : ℝ≥0∞} {t : ℝ}
+theorem add_le_layerDecay {u v w : ℝ≥0∞} {t : ℝ}
     (hu : u ≤ layerDecay (t+2)) (hv : v ≤ layerDecay (t+2)) (hw : w ≤ layerDecay (t+2)) :
     u+(v+w) ≤ layerDecay t := by
   refine (add_le_add hu (add_le_add hv hw)).trans ?_

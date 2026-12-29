@@ -65,13 +65,13 @@ theorem measurable_of_window {Y : Type*} [MeasurableSpace Y] {f : (Fin n → ℕ
 def finiteWindows (n : ℕ) : Set (Set (Fin n → ℕ → Bool)) :=
   {s | ∃ k, ∀ x y, y ∈ windowCell x k → (y ∈ s ↔ x ∈ s)}
 
-theorem finiteWindows_pi (n : ℕ) : IsPiSystem (finiteWindows n) := by
+theorem isPiSystem_finiteWindows (n : ℕ) : IsPiSystem (finiteWindows n) := by
   rintro s ⟨k,hk⟩ t ⟨j,hj⟩ _
   refine ⟨max k j, fun x y h => ?_⟩
   exact and_congr (hk x y (windowCell_mono (le_max_left _ _) x h))
     (hj x y (windowCell_mono (le_max_right _ _) x h))
 
-theorem finiteWindows_generate (n : ℕ) :
+theorem generateFrom_finiteWindows_eq_pi (n : ℕ) :
     generateFrom (finiteWindows n) = MeasurableSpace.pi := by
   apply le_antisymm
   · refine generateFrom_le ?_
@@ -114,7 +114,8 @@ theorem window_measure_ext {P Q : Measure (Fin n → ℕ → Bool)} [IsFiniteMea
       hk x y (windowCell_mono (le_max_left _ _) x hy)
     rw [hs,← Measure.map_apply (measurable_sampleWindow _ _) ht,he,
       Measure.map_apply (measurable_sampleWindow _ _) ht]
-  exact ext_of_generate_finite _ (finiteWindows_generate n).symm (finiteWindows_pi n)
+  exact ext_of_generate_finite _ (generateFrom_finiteWindows_eq_pi n).symm
+      (isPiSystem_finiteWindows n)
     hh (hh univ ⟨0,fun _ _ _ => Iff.rfl⟩)
 
 end NonparametricBayes

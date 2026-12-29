@@ -29,7 +29,7 @@ def projection (a x : ι → ℝ) := ∑ i, a i * x i
 
 def projectionVariance (a : ι → ℝ) (v : ι → ℝ≥0) := ∑ i, (v i:ℝ) * (a i)^2
 
-theorem projection_mgf (m a : ι → ℝ) (v : ι → ℝ≥0) (t : ℝ) :
+theorem lintegral_normalProduct_eq (m a : ι → ℝ) (v : ι → ℝ≥0) (t : ℝ) :
     (∫⁻ x, ENNReal.ofReal (exp (t*projection a x)) ∂normalProduct m v) =
       ENNReal.ofReal (exp (t*projection a m + t^2/2*projectionVariance a v)) := by
   let f := fun i (x : ℝ) => ENNReal.ofReal (exp (t*a i*x))
@@ -48,18 +48,18 @@ theorem projection_mgf (m a : ι → ℝ) (v : ι → ℝ≥0) (t : ℝ) :
   congr 2
   exact Finset.sum_congr rfl fun _ _ => by ring
 
-theorem projection_deviation (m a : ι → ℝ) (v : ι → ℝ≥0) (t b : ℝ) :
+theorem measure_normalProduct_le (m a : ι → ℝ) (v : ι → ℝ≥0) (t b : ℝ) :
     normalProduct m v {x | b ≤ t*projection a x} ≤
       ENNReal.ofReal (exp (t*projection a m + t^2/2*projectionVariance a v-b)) := by
   have hm : Measurable (fun x => ENNReal.ofReal (exp (t*projection a x))) := by
     unfold projection
     fun_prop
-  rw [Real.exp_sub,ENNReal.ofReal_div_of_pos (exp_pos _),← projection_mgf]
+  rw [Real.exp_sub,ENNReal.ofReal_div_of_pos (exp_pos _),← lintegral_normalProduct_eq]
   refine le_trans (measure_mono ?_) (meas_ge_le_lintegral_div hm.aemeasurable
     (ENNReal.ofReal_pos.mpr (exp_pos _)).ne' ENNReal.ofReal_ne_top)
   exact fun x hx => ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr hx)
 
-theorem projection_test {Θ : Type*} (m a : ι → ℝ) (v : ι → ℝ≥0)
+theorem testable_projection_test {Θ : Type*} (m a : ι → ℝ) (v : ι → ℝ≥0)
     {K : Θ → Measure (ι → ℝ)} {A : Set Θ}
     (q : Θ → ι → ℝ) (w : Θ → ι → ℝ≥0) (hK : ∀ θ ∈ A, K θ = normalProduct (q θ) (w θ))
     {t : ℝ} (ht : 0 < t) (b : ℝ) {u l : ℝ}
@@ -72,13 +72,14 @@ theorem projection_test {Θ : Type*} (m a : ι → ℝ) (v : ι → ℝ≥0)
   · intro x; by_cases h : x ∈ B <;> simp [h]
   · rw [lintegral_indicator_one hm]
     exact le_trans (measure_mono fun x hx => mul_le_mul_of_nonneg_left hx ht.le)
-      ((projection_deviation m a v t (t*b)).trans (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr hu)))
+      ((measure_normalProduct_le m a v t (t*b)).trans
+        (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr hu)))
   intro θ hθ
   have he : (fun x => 1 - B.indicator (1 : (ι → ℝ) → ℝ≥0∞) x) = Bᶜ.indicator 1 := by
     funext x
     by_cases hx : x ∈ B <;> simp [hx]
   rw [he,lintegral_indicator_one hm.compl,hK θ hθ]
-  refine le_trans (measure_mono ?_) ((projection_deviation (q θ) a (w θ) (-t) (-t*b)).trans
+  refine le_trans (measure_mono ?_) ((measure_normalProduct_le (q θ) a (w θ) (-t) (-t*b)).trans
     (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (hl θ hθ))))
   intro x hx
   have hx' : projection a x < b := lt_of_not_ge hx

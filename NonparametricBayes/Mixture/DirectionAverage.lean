@@ -22,7 +22,7 @@ def DirectionalTaylor (ν : Measure X) (p L : X → ℝ) (m : ℕ) (β δ : ℝ)
     (∀ z, a 0 z = p x) ∧ ∀ t : ℝ, |t| ≤ δ →
       ∀ᵐ z ∂ν, |p (x+t • z)-∑ j, a j z*t^j.val| ≤ |t|^β*L x*W z
 
-theorem DirectionalTaylor.average [IsProbabilityMeasure ν]
+theorem DirectionalTaylor.exists_average [IsProbabilityMeasure ν]
     (h : DirectionalTaylor ν p L m β δ) (hp : Measurable p)
     [MeasurableAdd₂ X] [MeasurableConstSMul ℝ X] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x, 0 < p x → ∃ a : Fin (m+1) → ℝ, a 0 = p x ∧

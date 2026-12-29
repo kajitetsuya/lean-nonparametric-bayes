@@ -57,7 +57,7 @@ theorem gaussian_regression_contraction {I : Type*} {L : Filter I}
     intro θ hθ
     unfold Hellinger.centeredLogMoment
     rw [hK]
-    exact normal_design_witness _ _ (hv i) (hi.2.2 θ hθ)
+    exact exists_normal_design_witness _ _ (hv i) (hi.2.2 θ hθ)
   have he : Rejects L P R (fun i => (S i)ᶜ) := by
     refine rejects_of_moment_ratio hR hδ (W := W) (k := fun _ => 2) (t := t) ?_
     filter_upwards [ht,hw,hinfo,hoff] with i hi hw' hz hu

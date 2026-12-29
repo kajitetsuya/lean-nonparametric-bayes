@@ -41,7 +41,8 @@ theorem pathWeight_eq_zero {E : Type*} (u : E → ℝ≥0∞) (y : ℕ → E) {n
       rw [ite_eq_right fun h₃ => h₂ h₃.le,ite_eq_right fun h₃ => h₂ h₃.le,mul_zero]
     · rw [ih h₁,zero_mul]
 
-theorem IsPath.exists_label {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) {k : ℕ} (hk : k < height c) : ∃ i, c i = k := by
+theorem IsPath.exists_label_eq {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) {k : ℕ} (hk : k < height c) :
+    ∃ i, c i = k := by
   induction n with
   | zero => exact absurd hk (by simp [height])
   | succ n ih =>
@@ -56,7 +57,7 @@ theorem IsPath.exists_label {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) {k : �
         exact absurd (lt_of_lt_of_le hi h₂) h₁
 
 /-- Labels in order of appearance are determined by their ties. -/
-theorem blockLabels_ker {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) : blockLabels (Setoid.ker c) = c := by
+theorem blockLabels_eq {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) : blockLabels (Setoid.ker c) = c := by
   induction n with
   | zero => exact funext fun i => i.elim0
   | succ n ih =>
@@ -69,7 +70,7 @@ theorem blockLabels_ker {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) : blockLabe
       split_ifs with h₁
       · exact h₁.choose_spec
       · by_contra h₂
-        obtain ⟨i,hi⟩ := h.1.exists_label (lt_of_le_of_ne h.2 (Ne.symm h₂))
+        obtain ⟨i,hi⟩ := h.1.exists_label_eq (lt_of_le_of_ne h.2 (Ne.symm h₂))
         exact h₁ ⟨i,hi⟩
     · rw [Fin.snoc_castSucc]
 
@@ -95,7 +96,8 @@ theorem measurable_splice (K : ℕ) : Measurable (splice (S := S) K) := by
   · exact (measurable_pi_apply _).comp measurable_fst
   · exact (measurable_pi_apply _).comp measurable_snd
 
-theorem locations_splice (G : Measure S) [IsProbabilityMeasure G] (K : ℕ) : ((locations G).prod (locations G)).map (splice K) = locations G := by
+theorem map_splice_eq_locations (G : Measure S) [IsProbabilityMeasure G] (K : ℕ) :
+    ((locations G).prod (locations G)).map (splice K) = locations G := by
   refine Measure.eq_infinitePi _ fun s t ht => ?_
   have h : splice K ⁻¹' (Set.pi s t) = Set.pi (s.filter (· < K)) t ×ˢ Set.pi (s.filter fun k => ¬k < K) t := by
     ext p
@@ -113,16 +115,17 @@ theorem locations_splice (G : Measure S) [IsProbabilityMeasure G] (K : ℕ) : ((
 
 omit [MeasurableSpace S] in
 /-- With different locations, observing the locations at labels in order of appearance shows the labels and the first locations. -/
-theorem fillIn_splice {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) {θ : ℕ → S} (hθ : Function.Injective θ) (θ' : ℕ → S) :
+theorem fillIn_eq_splice {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) {θ : ℕ → S}
+    (hθ : Function.Injective θ) (θ' : ℕ → S) :
     fillIn (Setoid.ker fun i => θ (c i)) (fun i => θ (c i)) θ' = splice (height c) (θ,θ') := by
   have h₀ : (Setoid.ker fun i => θ (c i)) = Setoid.ker c := Setoid.ext fun i j => hθ.eq_iff
   funext k
   unfold fillIn splice
-  rw [h₀,blockLabels_ker h]
+  rw [h₀,blockLabels_eq h]
   split_ifs with h₁ h₂ h₂
   · exact congrArg θ h₁.choose_spec
   · exact absurd (h₁.choose_spec ▸ lt_height c h₁.choose) h₂
-  · exact absurd (h.exists_label h₂) h₁
+  · exact absurd (h.exists_label_eq h₂) h₁
   · rfl
 
 variable (ρ : Measure (ℕ → ℝ≥0∞)) [IsProbabilityMeasure ρ]
@@ -134,7 +137,8 @@ def pathProbability {n : ℕ} (c : Fin n → ℕ) : ℝ≥0∞ := ∫⁻ w, path
 def weightPosterior {n : ℕ} (c : Fin n → ℕ) : Measure (ℕ → ℝ≥0∞) :=
   if pathProbability ρ c = 0 ∨ pathProbability ρ c = ∞ then ρ else (pathProbability ρ c)⁻¹ • ρ.withDensity fun w => pathWeight id w c
 
-instance weightPosterior_probability {n : ℕ} (c : Fin n → ℕ) : IsProbabilityMeasure (weightPosterior ρ c) := by
+instance isProbabilityMeasure_weightPosterior {n : ℕ} (c : Fin n → ℕ) :
+    IsProbabilityMeasure (weightPosterior ρ c) := by
   unfold weightPosterior
   split_ifs with h
   · infer_instance
@@ -156,7 +160,9 @@ theorem lintegral_weightPosterior {n : ℕ} {c : Fin n → ℕ} (hc : pathProbab
     rw [ite_eq_right (not_or.mpr ⟨h,hc⟩),lintegral_smul_measure,smul_eq_mul,← mul_assoc,ENNReal.mul_inv_cancel h hc,one_mul]
     exact lintegral_withDensity_eq_lintegral_mul _ hp hf
 
-instance weightKernel_markov (n : ℕ) : IsMarkovKernel (Kernel.ofFunOfCountable (weightPosterior ρ (n := n))) := ⟨fun c => weightPosterior_probability ρ c⟩
+instance isMarkovKernel_ofFunOfCountable_weightPosterior (n : ℕ) :
+    IsMarkovKernel (Kernel.ofFunOfCountable (weightPosterior ρ (n := n))) :=
+      ⟨fun c => isProbabilityMeasure_weightPosterior ρ c⟩
 
 /-- The posterior laws of the weights as a kernel. -/
 abbrev weightKernel (n : ℕ) : Kernel (Fin n → ℕ) (ℕ → ℝ≥0∞) := Kernel.ofFunOfCountable (weightPosterior ρ (n := n))
@@ -182,7 +188,8 @@ theorem measurable_fillDraw [MeasurableEq S] {n : ℕ} : Measurable (fillDraw (S
 def speciesPosterior [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] (n : ℕ) : Kernel (Fin n → S) (ProbabilityMeasure S) :=
   (Kernel.id ×ₖ (((weightKernel ρ n).comap _ measurable_labels) ×ₖ Kernel.const _ (locations G))).map fillDraw
 
-instance speciesPosterior_markov [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] (n : ℕ) : IsMarkovKernel (speciesPosterior ρ G n) := by
+instance isMarkovKernel_speciesPosterior [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G]
+    (n : ℕ) : IsMarkovKernel (speciesPosterior ρ G n) := by
   unfold speciesPosterior
   exact Kernel.IsMarkovKernel.map _ measurable_fillDraw
 
@@ -202,7 +209,8 @@ theorem pathWeight_le {E : Type*} {u : E → ℝ≥0∞} {y : ℕ → E} (h : ta
     unfold pathWeight
     refine mul_le_one (ih _) ?_
     split_ifs
-    · exact ((le_add_right le_rfl).trans_eq (tailMass_split u y _).symm).trans ((tailMass_le u y _).trans h)
+    · exact ((le_add_right le_rfl).trans_eq (tailMass_eq_add_tailMass u y _).symm).trans
+        ((tailMass_le u y _).trans h)
     · exact (tailMass_le u y _).trans h
     · exact zero_le
 
@@ -212,11 +220,13 @@ theorem pathProbability_le {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMea
 /-- The law of the species sampling process with the weight law `ρ` and the center measure `G`. It is proper if the weights have sum one almost surely. Otherwise, `draw` uses a point mass as a default. -/
 def speciesLaw (G : Measure S) : Measure (ProbabilityMeasure S) := (ρ.prod (locations G)).map draw
 
-instance speciesLaw_probability (G : Measure S) [IsProbabilityMeasure G] : IsProbabilityMeasure (speciesLaw ρ G) :=
+instance isProbabilityMeasure_speciesLaw (G : Measure S) [IsProbabilityMeasure G] :
+    IsProbabilityMeasure (speciesLaw ρ G) :=
   (Measure.isProbabilityMeasure_map_iff measurable_draw.aemeasurable).mpr inferInstance
 
 /-- The posterior integral for one sequence of labels. -/
-theorem path_posterior [StandardBorelSpace S] {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ] (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1)
+theorem path_posterior_eq [StandardBorelSpace S] {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ]
+    (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1)
     (G : Measure S) [IsProbabilityMeasure G] [NullSingletonClass G] {n : ℕ} {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) (c : Fin n → ℕ) :
     ∫⁻ z, pathWeight id z.1 c*∫⁻ P, F (fun i => z.2 (c i),P) ∂speciesPosterior ρ G n (fun i => z.2 (c i)) ∂ρ.prod (locations G) =
       ∫⁻ z, pathWeight id z.1 c*F (fun i => z.2 (c i),draw z) ∂ρ.prod (locations G) := by
@@ -231,15 +241,15 @@ theorem path_posterior [StandardBorelSpace S] {ρ : Measure (ℕ → ℝ≥0∞)
   let H (x : Fin n → S) : ℝ≥0∞ := ∫⁻ P, F (x,P) ∂speciesPosterior ρ G n x
   have hH : Measurable H := hF.lintegral_kernel_prod_right'
   have hinj : ∀ᵐ θ ∂locations G, Function.Injective θ := by
-    filter_upwards [Exchangeable.repeated_atoms G] with θ hθ i j h
+    filter_upwards [Exchangeable.ae_measure_singleton_ne_zero G] with θ hθ i j h
     by_contra hij
     exact hθ i j hij h (measure_singleton _)
   have hval : ∀ᵐ θ ∂locations G, H (fun i => θ (c i)) = ∫⁻ w, ∫⁻ θ', Ψ (w,splice (height c) (θ,θ')) ∂locations G ∂weightPosterior ρ c := by
     filter_upwards [hinj] with θ hθ
     have h₀ : (Setoid.ker fun i => θ (c i)) = Setoid.ker c := Setoid.ext fun i j => hθ.eq_iff
     refine (lintegral_speciesPosterior ρ G _ (hF.comp measurable_prodMk_left)).trans ?_
-    simp_rw [fillIn_splice hc hθ]
-    rw [h₀,blockLabels_ker hc]
+    simp_rw [fillIn_eq_splice hc hθ]
+    rw [h₀,blockLabels_eq hc]
     refine lintegral_congr fun w => lintegral_congr fun θ' => congrArg F (Prod.ext (funext fun i => ?_) rfl)
     exact (ite_eq_left (lt_height c i)).symm
   have hsm : Measurable fun q : (ℕ → S) × (ℕ → ℝ≥0∞) × (ℕ → S) => Ψ (q.2.1,splice (height c) (q.1,q.2.2)) :=
@@ -252,7 +262,7 @@ theorem path_posterior [StandardBorelSpace S] {ρ : Measure (ℕ → ℝ≥0∞)
     rw [lintegral_lintegral_swap hm.aemeasurable]
     refine lintegral_congr fun w => ?_
     have h₂ : Measurable fun θ : ℕ → S => Ψ (w,θ) := hΨ.comp measurable_prodMk_left
-    conv_rhs => rw [← locations_splice G (height c),lintegral_map h₂ (measurable_splice _)]
+    conv_rhs => rw [← map_splice_eq_locations G (height c),lintegral_map h₂ (measurable_splice _)]
     exact (lintegral_prod _ (h₂.comp (measurable_splice _)).aemeasurable).symm
   have hHθ : Measurable fun θ : ℕ → S => H fun i => θ (c i) := hH.comp hθ
   have hl : ∫⁻ z, pathWeight id z.1 c*H (fun i => z.2 (c i)) ∂ρ.prod (locations G) = pathProbability ρ c*∫⁻ θ, H (fun i => θ (c i)) ∂locations G :=
@@ -276,13 +286,13 @@ theorem species_posterior [StandardBorelSpace S] {ρ : Measure (ℕ → ℝ≥0�
       ∫⁻ P, ∫⁻ x, F (P,x) ∂K P ∂speciesLaw ρ G = ∑' c : Fin n → ℕ, ∫⁻ z, pathWeight id z.1 c*F (draw z,fun i => z.2 (c i)) ∂ρ.prod (locations G) := by
     unfold speciesLaw
     rw [lintegral_map hF.lintegral_kernel_prod_right' measurable_draw]
-    exact species_joint hs h₁ G hF
+    exact species_joint_eq hs h₁ G hF
   refine Measure.ext_of_lintegral _ fun F hF => ?_
   have hF' : Measurable fun p : ProbabilityMeasure S × (Fin n → S) => F (p.2,p.1) := hF.comp measurable_swap
   have hH : Measurable fun x : Fin n → S => ∫⁻ P, F (x,P) ∂speciesPosterior ρ G n x := hF.lintegral_kernel_prod_right'
   rw [Measure.lintegral_compProd hF,Measure.lintegral_bind K.aemeasurable hH.aemeasurable,lintegral_map hF measurable_swap]
   have hr : ∫⁻ p, F p.swap ∂(speciesLaw ρ G ⊗ₘ K) = ∫⁻ P, ∫⁻ x, F (x,P) ∂K P ∂speciesLaw ρ G := Measure.lintegral_compProd hF'
   refine (hj (hH.comp measurable_snd)).trans (Eq.trans (tsum_congr fun c => ?_) ((hj hF').symm.trans hr.symm))
-  exact path_posterior h₁ G hF c
+  exact path_posterior_eq h₁ G hF c
 
 end NonparametricBayes.SpeciesSampling

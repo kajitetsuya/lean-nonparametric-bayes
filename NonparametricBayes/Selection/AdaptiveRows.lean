@@ -7,7 +7,7 @@ public import NonparametricBayes.Selection.OracleLimit
 
 /-! # Adaptive contraction for rows of independent observations
 GV (2017), Theorem 10.3 and Remark 10.4, pp. 273–276. The truth, the sample space, and the number of observations may change
-along any filter. A generalization of `adaptive_iid_limit` and `adaptive_oracle_contraction`.
+along any filter. A generalization of `tendsto_adaptive_iid` and `adaptive_oracle_contraction`.
 -/
 @[expose] public section
 noncomputable section
@@ -17,7 +17,8 @@ namespace NonparametricBayes
 
 open Hellinger
 
-theorem adaptive_iid_rows {ι : Type*} {l : Filter ι} {k : ι → ℕ} {X : ι → Type*} [∀ n, MeasurableSpace (X n)]
+theorem tendsto_adaptive_iid_rows {ι : Type*} {l : Filter ι} {k : ι → ℕ} {X : ι → Type*}
+    [∀ n, MeasurableSpace (X n)]
     {P : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)]
     {Θ I Y : ι → Type*} [∀ n, MeasurableSpace (Θ n)] [∀ n, Countable (I n)]
     [∀ n, MeasurableSpace.CountableOrCountablyGenerated (Θ n) (Fin (k n) → X n)]
@@ -44,7 +45,7 @@ theorem adaptive_iid_rows {ι : Type*} {l : Filter ι} {k : ι → ℕ} {X : ι 
       Rejects l (fun n => sampleLaw (P n) (k n)) R A := by
   suffices h : Tendsto (fun n => ∫⁻ x, R n x (A n) ∂sampleLaw (P n) (k n)) l (𝓝 0) from
     ⟨h,rejects_of_mean hA h⟩
-  have he := adaptiveRisk_zero (w := fun n => prior n (W n))
+  have he := tendsto_adaptiveRisk (w := fun n => prior n (W n))
     (u := fun n => ∑' i, ν n i (B n i)) ht hr hb
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he
     (.of_forall fun _ => bot_le) ?_
@@ -52,9 +53,9 @@ theorem adaptive_iid_rows {ι : Type*} {l : Filter ι} {k : ι → ℕ} {X : ι 
     hr.eventually (eventually_ge_atTop 0)] with n h₀ h₁ h₂ h₃
   obtain ⟨hv,hW,hp,hkl⟩ := h₀
   obtain ⟨S,d,e,u,w,m,E,T,L,ξ,hn⟩ := h₁
-  exact (hR n).adaptive_iid (hK n) (hA n) hW hp hv h₂ h₃ hkl hn
+  exact (hR n).lintegral_sampleLaw_le_adaptiveRisk (hK n) (hA n) hW hp hv h₂ h₃ hkl hn
 
-theorem oracle_charge_filter {ι : Type*} {l : Filter ι} {t : ι → ℝ} {u v a w : ι → ℝ≥0∞}
+theorem tendsto_oracle_charge_filter {ι : Type*} {l : Filter ι} {t : ι → ℝ} {u v a w : ι → ℝ≥0∞}
     (hw : ∀ᶠ n in l, 0 < a n ∧ a n ≤ w n ∧ w n ≠ ∞)
     (hu : Tendsto (fun n => ENNReal.ofReal (exp (2*t n)) * (u n/a n)) l (𝓝 0))
     (hv : Tendsto (fun n => ENNReal.ofReal (exp (2*t n)) * (v n/a n)) l (𝓝 0)) :
@@ -67,12 +68,13 @@ theorem oracle_charge_filter {ι : Type*} {l : Filter ι} {t : ι → ℝ} {u v 
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hh
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [hw] with n hn
-  rw [witnessBudget_charge (hn.1.trans_le hn.2.1) hn.2.2,← mul_add]
+  rw [inv_witnessBudget_mul_eq (hn.1.trans_le hn.2.1) hn.2.2,← mul_add]
   refine mul_le_mul' le_rfl (mul_le_mul' le_rfl ?_)
   simp only [div_eq_mul_inv,← add_mul]
   exact mul_le_mul' le_rfl (ENNReal.inv_le_inv.mpr hn.2.1)
 
-theorem oracle_rows {ι : Type*} {l : Filter ι} {k : ι → ℕ} {X : ι → Type*} [∀ n, MeasurableSpace (X n)]
+theorem tendsto_oracle_rows {ι : Type*} {l : Filter ι} {k : ι → ℕ} {X : ι → Type*}
+    [∀ n, MeasurableSpace (X n)]
     {P : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)] {Θ I Y : ι → Type*} [∀ n, MeasurableSpace (Θ n)] [∀ n, Countable (I n)]
     [∀ n, MeasurableSpace.CountableOrCountablyGenerated (Θ n) (Fin (k n) → X n)]
     {prior : ∀ n, Measure (Θ n)} [∀ n, IsFiniteMeasure (prior n)]
@@ -105,21 +107,22 @@ theorem oracle_rows {ι : Type*} {l : Filter ι} {k : ι → ℕ} {X : ι → Ty
   have hr := oracleMargin_pos hE hD h₁ h₂
   have ha : ∀ᶠ n in l, 0 < a n ∧ a n ≤ prior n (W n) ∧ prior n (W n) ≠ ∞ :=
     hw.mono fun _ h => ⟨h.2.1,h.2.2.1,measure_ne_top _ _⟩
-  have hb := oracle_charge_filter (t := fun n => k n*(ε n)^2)
+  have hb := tendsto_oracle_charge_filter (t := fun n => k n*(ε n)^2)
     (u := fun n => ∑' i, ν n i (S n i)ᶜ)
     (v := fun n => ∑' i, if √H*ε n < x n i then
       ν n i {θ | θ ∈ S n i ∧ d n θ ≤ M*x n i} else 0) ha hu hv
-  refine adaptive_iid_rows (Y := Y) (W := W) (ν := ν) (B := B) (v := fun n => (ε n)^2)
+  refine tendsto_adaptive_iid_rows (Y := Y) (W := W) (ν := ν) (B := B) (v := fun n => (ε n)^2)
     hR hQ (fun n => measurableSet_le measurable_const (hd n)) ht
     (ht.const_mul_atTop hr) ?_ ?_ ?_
   · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb (fun _ => bot_le)
-      (fun n => mul_le_mul' le_rfl (oracleResidual_cost (ν n) (S n) (d n) M H (ε n) (x n)))
+      (fun n => mul_le_mul' le_rfl
+        (tsum_measure_oracleResidual_le (ν n) (S n) (d n) M H (ε n) (x n)))
   · exact hw.mono fun n h => ⟨sq_nonneg _,h.1,h.2.1.trans_le h.2.2.1,h.2.2.2⟩
   filter_upwards [hm,hw] with n hn h
   obtain ⟨e,u,m,F,ξ,hprior,hε,hS,hx,hp,hs,hF,hh,htri,hnet,hT⟩ := hn
   refine ⟨S n,d n,e,u,fun i => M*oracleScale H (ε n) (x n i),m,
     fun i => F i*(k n*(x n i)^2),fun _ => k n*K,fun _ => k n*L,ξ,?_⟩
-  exact oracleCovers hH hD hM hE hL hε h₁ h₂ hprior (W n) hS (hd n) e u hx hp hs hF
+  exact modelCovers_setOf_le_sqrt_mul hH hD hM hE hL hε h₁ h₂ hprior (W n) hS (hd n) e u hx hp hs hF
     (fun i j hj => (hh i j hj).trans (mul_le_mul' h.2.2.1 le_rfl)) htri hnet hT
 
 end NonparametricBayes

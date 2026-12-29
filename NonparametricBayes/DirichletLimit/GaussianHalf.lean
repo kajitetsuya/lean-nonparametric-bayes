@@ -40,17 +40,17 @@ theorem normal_half_mgf {t : ℝ} (ht : t < 1) :
   have h := sub_pos.mpr ht
   field_simp
 
-theorem normal_half :
+theorem map_eq_gammaCell :
     (gaussianReal 0 1).map (fun x => x^2/2) = gammaCell half := by
   refine Eq.trans ?_ (Measure.map_id (μ := gammaCell half))
   apply law_eq_of_mgf_near_zero (by fun_prop) measurable_id.aemeasurable
   filter_upwards [gt_mem_nhds zero_lt_one] with t ht
-  rw [normal_half_mgf ht,mgf_gammaCell _ ht]
+  rw [normal_half_mgf ht,mgf_gammaCell_eq _ ht]
   exact ⟨rfl,(inv_pos.mpr (rpow_pos_of_pos (sub_pos.mpr ht) _)).ne'⟩
 
 def radius (y : ℝ) := √(2*y)
 
-theorem sym_pair (P : Measure ℝ) (s : Set ℝ) (hs : MeasurableSet s) :
+theorem sym_pair_eq (P : Measure ℝ) (s : Set ℝ) (hs : MeasurableSet s) :
     let Q := P.map (fun x => x^2/2)
     P s + (P.map (fun x => -x)) s =
       (Q.map radius) s + (Q.map (fun y => -radius y)) s := by
@@ -76,15 +76,15 @@ theorem sym_pair (P : Measure ℝ) (s : Set ℝ) (hs : MeasurableSet s) :
   · rw [abs_of_nonneg hx]
   rw [abs_of_nonpos hx,neg_neg,add_comm]
 
-theorem symmetric_normal {P : Measure ℝ} (hs : P.map (fun x => -x) = P)
+theorem symmetric_normal_eq {P : Measure ℝ} (hs : P.map (fun x => -x) = P)
     (hq : P.map (fun x => x^2/2) = gammaCell half) :
     P = gaussianReal 0 1 := by
   ext s h
-  have ha := sym_pair P s h
-  have hb := sym_pair (gaussianReal 0 1) s h
+  have ha := sym_pair_eq P s h
+  have hb := sym_pair_eq (gaussianReal 0 1) s h
   dsimp only at ha hb
   rw [hs,hq,← two_mul] at ha
-  rw [gaussianReal_map_neg,neg_zero,normal_half,← two_mul] at hb
+  rw [gaussianReal_map_neg,neg_zero,map_eq_gammaCell,← two_mul] at hb
   exact (ENNReal.mul_right_inj (by norm_num : (2:ℝ≥0∞) ≠ 0) (by norm_num)).mp (ha.trans hb.symm)
 
 end NonparametricBayes.KieferCoupling

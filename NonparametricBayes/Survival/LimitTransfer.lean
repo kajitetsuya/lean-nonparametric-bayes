@@ -28,7 +28,8 @@ variable {S : Type*} [MeasurableSpace S] {P : Measure S} [IsProbabilityMeasure P
 
 omit [IsProbabilityMeasure P] in
 /-- Bad sets have probabilities that tend to zero if no typical sequence stays in them. The sets U have a tolerance that does not depend on n. -/
-theorem transfer (hC : ∀ k, Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (C k n)ᶜ) atTop (𝓝 0)) (hU : ∀ ρ : ℝ≥0∞, 0 < ρ → ∃ r : ℕ, ∀ᶠ n in atTop, (Measure.pi fun _ : Fin n => P) (U r n)ᶜ ≤ ρ)
+theorem tendsto_transfer
+    (hC : ∀ k, Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (C k n)ᶜ) atTop (𝓝 0)) (hU : ∀ ρ : ℝ≥0∞, 0 < ρ → ∃ r : ℕ, ∀ᶠ n in atTop, (Measure.pi fun _ : Fin n => P) (U r n)ᶜ ≤ ρ)
     {B : ∀ n, Set (Fin n → S)} (hB : ∀ (r : ℕ) (N : ℕ → ℕ), StrictMono N → ∀ d : ∀ j, Fin (N j) → S, (∀ k, ∀ᶠ j in atTop, d j ∈ C k (N j)) → (∀ j, d j ∈ U r (N j)) → ∃ j, d j ∉ B (N j)) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (B n)) atTop (𝓝 0) := by
   obtain ⟨f,hf⟩ := exists_surjective_nat κ
@@ -54,21 +55,22 @@ theorem exists_typical (hC : ∀ k, Tendsto (fun n => (Measure.pi fun _ : Fin n 
     ∃ (r : ℕ) (N : ℕ → ℕ) (d : ∀ j, Fin (N j) → S), StrictMono N ∧ (∀ k, ∀ᶠ j in atTop, d j ∈ C k (N j)) ∧ ∀ j, d j ∈ U r (N j) := by
   by_contra hn
   push Not at hn
-  have h₁ := transfer (B := fun _ => univ) hC hU fun r N hN d hd hu => by
+  have h₁ := tendsto_transfer (B := fun _ => univ) hC hU fun r N hN d hd hu => by
     obtain ⟨j,hj⟩ := hn r N d hN hd
     exact absurd (hu j) hj
   simp only [measure_univ] at h₁
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h₁)
 
 /-- Weak limits for typical data sequences give convergence in probability of the bounded-Lipschitz distance. -/
-theorem in_probability {T : Type*} {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] {μ : ∀ n, (Fin n → S) → Measure (Θ n)} {X : ∀ n, (Fin n → S) → Θ n → LInf T} {V : T → T → ℝ}
+theorem exists_in {T : Type*} {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)]
+    {μ : ∀ n, (Fin n → S) → Measure (Θ n)} {X : ∀ n, (Fin n → S) → Θ n → LInf T} {V : T → T → ℝ}
     (hC : ∀ k, Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (C k n)ᶜ) atTop (𝓝 0)) (hU : ∀ ρ : ℝ≥0∞, 0 < ρ → ∃ r : ℕ, ∀ᶠ n in atTop, (Measure.pi fun _ : Fin n => P) (U r n)ᶜ ≤ ρ)
     (h : ∀ (r : ℕ) (N : ℕ → ℕ), StrictMono N → ∀ d : ∀ j, Fin (N j) → S, (∀ k, ∀ᶠ j in atTop, d j ∈ C k (N j)) → (∀ j, d j ∈ U r (N j)) →
       ∃ (a : ℕ) (L : Measure (LInf T)), GaussianLimit V L ∧ (∀ j, IsProbabilityMeasure (μ (N (j+a)) (d (j+a)))) ∧ WeakConv (fun j => μ (N (j+a)) (d (j+a))) (fun j => X (N (j+a)) (d (j+a))) atTop L) :
     ∃ L : Measure (LInf T), GaussianLimit V L ∧ ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | η < distance (μ n d) (X n d) L}) atTop (𝓝 0) := by
   obtain ⟨r,N,d,hN,hd,hu⟩ := exists_typical hC hU
   obtain ⟨-,L,hL,-,-⟩ := h r N hN d hd hu
-  refine ⟨L,hL,fun η hη => transfer hC hU fun r N hN d hd hu => ?_⟩
+  refine ⟨L,hL,fun η hη => tendsto_transfer hC hU fun r N hN d hd hu => ?_⟩
   obtain ⟨a,L',hL',hp,hw⟩ := h r N hN d hd hu
   rw [hL'.unique hL] at hw
   have := hL.probability

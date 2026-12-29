@@ -18,24 +18,24 @@ namespace NonparametricBayes.AdaptiveCredibleBall
 open HeavyTailedSeries
 variable {k t z : Seq} {a p B n A ρ L : ℝ} {M K : ℕ}
 
-theorem estimate_error (h : mild k p B) (n a : ℝ) (t z : Seq) (i : ℕ) :
+theorem estimate_sub_eq_bias (h : mild k p B) (n a : ℝ) (t z : Seq) (i : ℕ) :
     estimate k n a (readings k t n z) i - t i =
       bias k t n a i + randomPart k z n a i := by
-  rw [estimate,readings,bias,randomPart,add_div,mul_div_cancel_left₀ _ (h.nonzero i)]
+  rw [estimate,readings,bias,randomPart,add_div,mul_div_cancel_left₀ _ (h.ne_zero i)]
   ring
 
-theorem loss_prefix (h : mild k p B) (n a : ℝ) (t z : Seq) (m : ℕ) :
+theorem loss_prefix_le (h : mild k p B) (n a : ℝ) (t z : Seq) (m : ℕ) :
     (∑ i ∈ Finset.range m, (t i-estimate k n a (readings k t n z) i)^2) ≤
       2*((∑ i ∈ Finset.range m, bias k t n a i^2)+
         ∑ i ∈ Finset.range m, randomPart k z n a i^2) := by
   rw [← Finset.sum_add_distrib,Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ => ?_
-  rw [sub_sq_comm,estimate_error h]
+  rw [sub_sq_comm,estimate_sub_eq_bias h]
   nlinarith only [sq_nonneg (bias k t n a i-randomPart k z n a i)]
 
 def lossPrice (ρ L B A : ℝ) := 2*(biasPrice ρ L B A+8*B)
 
-theorem selected_error (h : mild k p B) (hn : 1 ≤ n)
+theorem selected_error_le (h : mild k p B) (hn : 1 ≤ n)
     (hr : 2 ≤ ρ) (hl : 0 ≤ L) (ht : polished t ρ L M)
     (hz : z ∈ goodScore k t n p B A) (hu : z ∈ balanced K)
     (hm : maximizes k n A (readings k t n z) a) (ha : 0 < a)
@@ -45,15 +45,15 @@ theorem selected_error (h : mild k p B) (hn : 1 ≤ n)
   have hi := zero_lt_one.trans_le hn
   have hs : Summable fun i => bias k t n a i^2 :=
     Summable.of_nonneg_of_le (fun _ => sq_nonneg _) (bias_sq_le h hi a t) ht.2.1
-  have hb := polished_bias h hn hr hl ht hz hm ha he
+  have hb := tsum_sq_bias_le_biasPrice h hn hr hl ht hz hm ha he
   rw [sequenceLoss,ENNReal.tsum_eq_iSup_nat]
   apply iSup_le
   intro m
   rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => sq_nonneg _)]
-  refine ENNReal.ofReal_le_ofReal ((loss_prefix h n a t z m).trans ?_)
+  refine ENNReal.ofReal_le_ofReal ((loss_prefix_le h n a t z m).trans ?_)
   have hh := (hs.sum_le_tsum (Finset.range m) (fun _ _ => sq_nonneg _)).trans hb
   unfold lossPrice
-  linarith only [hh,random_sum h hn ha.le hu hk m]
+  linarith only [hh,sum_range_le_rateSq h hn ha.le hu hk m]
 
 theorem lossPrice_pos (hr : 2 ≤ ρ) (hl : 0 ≤ L) (hb : 1 ≤ B) (A : ℝ) :
     0 < lossPrice ρ L B A := by

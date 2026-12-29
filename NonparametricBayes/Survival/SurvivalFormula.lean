@@ -41,7 +41,8 @@ theorem measurable_factors (ha : ∀ i, Measurable (a i)) (C : Fin n → ℝ) (�
   have h₁ : Measurable fun z => a i (θ,z) := (ha i).comp measurable_prodMk_left
   exact (measurable_factor h₁ (C i)).comp (((measurable_pi_apply i).comp measurable_fst).prodMk measurable_snd)
 
-theorem factors_legal (ha : ∀ i, Measurable (a i)) {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : Legal C d) (h' : ∀ i, (d i).2 = false → (d i).1 = C i) (θ : Θ) (N : Measure (ℝ × Y)) :
+theorem factors_eq_expNeg (ha : ∀ i, Measurable (a i)) {C : Fin n → ℝ} {d : Fin n → ℝ × Bool}
+    (h : Legal C d) (h' : ∀ i, (d i).2 = false → (d i).1 = C i) (θ : Θ) (N : Measure (ℝ × Y)) :
     factors a C θ (d,N) = expNeg (∫⁻ z, riskSum a ((d,θ),z) ∂N) := by
   classical
   have h₁ (i : Fin n) : Measurable (riskSize (fun z => a i (θ,z)) (d i)) := by
@@ -52,7 +53,8 @@ theorem factors_legal (ha : ∀ i, Measurable (a i)) {C : Fin n → ℝ} {d : Fi
   exact Finset.prod_congr rfl fun i _ => factor_eq (h i) (h' i) N
 
 omit [MeasurableSpace Θ] in
-theorem factors_illegal {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : ¬Legal C d) (θ : Θ) (N : Measure (ℝ × Y)) : factors a C θ (d,N) = 0 := by
+theorem factors_eq_zero {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : ¬Legal C d) (θ : Θ)
+    (N : Measure (ℝ × Y)) : factors a C θ (d,N) = 0 := by
   classical
   simp only [Legal,not_forall] at h
   obtain ⟨i,h₁,h₂⟩ := h
@@ -64,7 +66,8 @@ theorem factors_illegal {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : ¬L
 def hazards (a : Fin n → Θ × (ℝ × Y) → ℝ≥0∞) (C : Fin n → ℝ) (θ : Θ) (i : Fin n) (z : ℝ × Y) : ℝ≥0∞ := hazard (fun z => a i (θ,z)) (C i) z
 
 omit [MeasurableSpace Θ] [MeasurableSpace Y] in
-theorem hit_hazards {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : Legal C d) (θ : Θ) (z : ℝ × Y) : hit (hazards a C θ) d z = hits a ((d,θ),z) := by
+theorem hit_eq_hits {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : Legal C d) (θ : Θ) (z : ℝ × Y) :
+    hit (hazards a C θ) d z = hits a ((d,θ),z) := by
   classical
   refine Finset.prod_congr rfl fun i _ => ?_
   by_cases h₁ : (d i).2 = true ∧ (d i).1 = z.1
@@ -96,7 +99,8 @@ theorem measurable_chanceMass [IsSFiniteKernel ρ] (ha : ∀ i, Measurable (a i)
 theorem measurableSet_badTimes [IsSFiniteKernel ρ] (ha : ∀ i, Measurable (a i)) (C : Fin n → ℝ) (θ : Θ) : MeasurableSet (badTimes ρ a C θ) :=
   MeasurableSet.iUnion fun i => (measurableSet_le measurable_id measurable_const).inter (measurable_chanceMass ρ ha θ i (measurableSet_singleton ⊤))
 
-theorem badTimes_null {α : Measure ℝ} [SFinite α] [IsSFiniteKernel ρ] (ha : ∀ i, Measurable (a i)) {C : Fin n → ℝ} {θ : Θ}
+theorem measure_badTimes_eq_zero {α : Measure ℝ} [SFinite α] [IsSFiniteKernel ρ]
+    (ha : ∀ i, Measurable (a i)) {C : Fin n → ℝ} {θ : Θ}
     (hf : ∀ i, ∫⁻ z, {z : ℝ × Y | z.1 ≤ C i}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤) : α (badTimes ρ a C θ) = 0 := by
   refine measure_iUnion_null fun i => ?_
   have h₁ : Measurable ({z : ℝ × Y | z.1 ≤ C i}.indicator (chance fun z => a i (θ,z))) := (measurable_chance ((ha i).comp measurable_prodMk_left)).indicator (measurableSet_upto (C i))
@@ -114,7 +118,7 @@ theorem markMass_ne_top {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : Leg
   have h₀ : markMass τ ρ y₀ a i (d,θ) = ∫⁻ s, freshWeight τ a i ((d,θ),s) ∂markLaw ρ y₀ i (τ,d) := by rw [← baseMark_eq (Θ := Θ) τ ρ y₀ i (d,θ)]; rfl
   rw [h₀]
   by_cases h₁ : Fresh τ d i
-  · rw [markLaw_of ρ y₀ h₁]
+  · rw [markLaw_eq_fst ρ y₀ h₁]
     have h₂ (s : Y) : freshWeight τ a i ((d,θ),s) = markWeight a ((d,θ),((d i).1,s)) := ite_eq_left h₁
     simp_rw [h₂]
     refine ne_top_of_le_ne_top (fun h₃ => hA i h₁ (mem_iUnion.mpr ⟨i,h i h₁.1,h₃⟩)) (lintegral_mono fun s => markWeight_le h₁.1 θ s)
@@ -126,7 +130,9 @@ theorem markMass_ne_top {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : Leg
 variable (ν : Measure (ℝ × Y)) [SFinite ν]
 
 omit [MeasurableSpace Θ] in
-theorem lintegral_added {d : Fin n → ℝ × Bool} (s : Fin n → Y) {g : ℝ × Y → ℝ≥0∞} (hg : Measurable g) : expNeg (∫⁻ z, g z ∂added τ d s) = ∏ i, (by classical exact if Fresh τ d i then expNeg (g ((d i).1,s i)) else 1) := by
+theorem expNeg_eq_prod {d : Fin n → ℝ × Bool} (s : Fin n → Y) {g : ℝ × Y → ℝ≥0∞} (hg : Measurable g)
+    : expNeg (∫⁻ z, g z ∂added τ d s) = ∏ i,
+      (by classical exact if Fresh τ d i then expNeg (g ((d i).1,s i)) else 1) := by
   classical
   unfold added
   rw [lintegral_finsetSum_measure,expNeg_sum]
@@ -136,21 +142,23 @@ theorem lintegral_added {d : Fin n → ℝ × Bool} (s : Fin n → Y) {g : ℝ �
   · rw [lintegral_zero_measure,expNeg_zero]
 
 /-- The weights of the failures times the survival factors at the points, for given marks. -/
-theorem weight_factor (ha : ∀ i, Measurable (a i)) {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : Legal C d) (θ : Θ) (y : Fin m → ℝ × Y) (hy : (fun k => (y k).1) = τ) (s : Fin n → Y) :
+theorem weight_mul_expNeg_eq_prod (ha : ∀ i, Measurable (a i)) {C : Fin n → ℝ}
+    {d : Fin n → ℝ × Bool} (h : Legal C d) (θ : Θ) (y : Fin m → ℝ × Y) (hy : (fun k => (y k).1) = τ)
+      (s : Fin n → Y) :
     CensoredPicks.weight (hazards a C θ) y d s*(expNeg (∫⁻ z, riskSum a ((d,θ),z) ∂points y)*expNeg (∫⁻ z, riskSum a ((d,θ),z) ∂added τ d s)) = (∏ k, markWeight a ((d,θ),y k))*∏ i, freshWeight τ a i ((d,θ),s i) := by
   classical
   have hg : Measurable fun z => riskSum a ((d,θ),z) := (measurable_riskSum ha).comp measurable_prodMk_left
-  rw [lintegral_points _ hg,expNeg_sum,lintegral_added τ s hg]
+  rw [lintegral_points _ hg,expNeg_sum,expNeg_eq_prod τ s hg]
   unfold CensoredPicks.weight
   rw [hy,mul_mul_mul_comm,← Finset.prod_mul_distrib,← Finset.prod_mul_distrib]
   congr 1
   · refine Finset.prod_congr rfl fun k _ => ?_
-    rw [hit_hazards h]
+    rw [hit_eq_hits h]
     rfl
   · refine Finset.prod_congr rfl fun i _ => ?_
     by_cases h₁ : Fresh τ d i
     · simp only [freshWeight,h₁,ite_true]
-      rw [hit_hazards h]
+      rw [hit_eq_hits h]
       rfl
     · simp only [freshWeight,h₁,ite_false,one_mul]
 
@@ -169,24 +177,32 @@ theorem cell_eq [IsSFiniteKernel ρ] [∀ x, SigmaFinite (ρ x)] (ha : ∀ i, Me
       (∏ k, markWeight a ((d,θ),fixedPoints τ x θ k))*expNeg (exponent ν fun z => riskSum a ((d,θ),z))*((∏ i, freshWeight τ a i ((d,θ),s i))*H s) := by
     have m₁ : Measurable fun N : Measure (ℝ × Y) => F (d,θ,points (fixedPoints τ x θ)+added τ d s+N) := hF'.comp (measurable_const.prodMk (measurable_const.add measurable_id))
     have m₂ : Measurable fun N : Measure (ℝ × Y) => expNeg (∫⁻ z, riskSum a ((d,θ),z) ∂N)*F (d,θ,points (fixedPoints τ x θ)+added τ d s+N) := (measurable_expNeg.comp (Measure.measurable_lintegral hg)).mul m₁
-    simp_rw [factors_legal ha h (fun i => (hr i).1) θ,lintegral_add_measure,expNeg_add,mul_assoc]
+    simp_rw [factors_eq_expNeg ha h (fun i => (hr i).1) θ,lintegral_add_measure,expNeg_add,
+        mul_assoc]
     rw [lintegral_const_mul _ (m₂.const_mul _),lintegral_const_mul _ m₂,lintegral_tiltKernel (measurable_riskSum ha) (d,θ) m₁]
-    have h₂ := weight_factor τ ha h θ (fixedPoints τ x θ) rfl s
+    have h₂ := weight_mul_expNeg_eq_prod τ ha h θ (fixedPoints τ x θ) rfl s
     calc _ = CensoredPicks.weight (hazards a C θ) (fixedPoints τ x θ) d s*(expNeg (∫⁻ z, riskSum a ((d,θ),z) ∂points (fixedPoints τ x θ))*expNeg (∫⁻ z, riskSum a ((d,θ),z) ∂added τ d s))*(expNeg (exponent ν fun z => riskSum a ((d,θ),z))*H s) := by simp only [mul_assoc]; rfl
       _ = _ := by rw [h₂]; ring
   have h₃ : cell ρ y₀ ν (hazards a C θ) (fun p => factors a C θ p*F (p.1,θ,p.2)) (fixedPoints τ x θ) d = ∫⁻ s, (∏ k, markWeight a ((d,θ),fixedPoints τ x θ k))*expNeg (exponent ν fun z => riskSum a ((d,θ),z))*((∏ i, freshWeight τ a i ((d,θ),s i))*H s) ∂(Measure.pi fun i => baseMark τ ρ y₀ Θ i (d,θ)) := by
     simp_rw [baseMark_eq]
     exact lintegral_congr h₁
   have m₃ : Measurable fun s : Fin n → Y => (∏ i, freshWeight τ a i ((d,θ),s i))*H s := (Finset.measurable_fun_prod _ fun i _ => ((measurable_freshWeight τ ha i).comp measurable_prodMk_left).comp (measurable_pi_apply i)).mul hH
-  have h₄ := weighted_pi (fun i => baseMark τ ρ y₀ Θ i (d,θ)) (fun i => normalized (baseMark τ ρ y₀ Θ i) (measurable_freshWeight τ ha i) y₀ (d,θ)) (w := fun i s => freshWeight τ a i ((d,θ),s)) (fun i => (measurable_freshWeight τ ha i).comp measurable_prodMk_left) (κ := fun i => markMass τ ρ y₀ a i (d,θ))
+  have h₄ :=
+      weighted_pi_eq (fun i => baseMark τ ρ y₀ Θ i (d,θ))
+        (fun i => normalized (baseMark τ ρ y₀ Θ i) (measurable_freshWeight τ ha i) y₀ (d,θ))
+          (w := fun i s => freshWeight τ a i ((d,θ),s))
+            (fun i => (measurable_freshWeight τ ha i).comp measurable_prodMk_left)
+              (κ := fun i => markMass τ ρ y₀ a i (d,θ))
     (fun i f hf => lintegral_weight (measurable_freshWeight τ ha i) y₀ (markMass_ne_top τ ρ y₀ h (fun i => (hr i).2) i) hf) hH
   rw [h₃,lintegral_const_mul _ m₃,h₄,lintegral_draw τ ρ y₀ ν hx ha (d,θ) hF']
   simp only [evidence,mul_assoc]
   rfl
 
 omit [MeasurableSpace Θ] in
-theorem cell_illegal {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : ¬Legal C d) (θ : Θ) (y : Fin m → ℝ × Y) (F : ((Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y)) → ℝ≥0∞) : cell ρ y₀ ν (hazards a C θ) (fun p => factors a C θ p*F (p.1,θ,p.2)) y d = 0 := by
+theorem cell_illegal_eq_zero {C : Fin n → ℝ} {d : Fin n → ℝ × Bool} (h : ¬Legal C d) (θ : Θ)
+    (y : Fin m → ℝ × Y) (F : ((Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y)) → ℝ≥0∞) :
+      cell ρ y₀ ν (hazards a C θ) (fun p => factors a C θ p*F (p.1,θ,p.2)) y d = 0 := by
   unfold cell
-  simp_rw [factors_illegal h,zero_mul,lintegral_zero,mul_zero,lintegral_zero]
+  simp_rw [factors_eq_zero h,zero_mul,lintegral_zero,mul_zero,lintegral_zero]
 
 end NonparametricBayes.SurvivalFormula

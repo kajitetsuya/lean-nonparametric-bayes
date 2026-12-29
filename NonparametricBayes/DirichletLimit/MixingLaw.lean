@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 module
-public import NonparametricBayes.DirichletLimit.MixingSource
+public import NonparametricBayes.DirichletLimit.MixingDraw
 
 /-! # Control of the prior mass uniformly in a deterministic sample
 Ray and van der Vaart, EJS 15 (2021), Theorems 2–3, pp. 2228–2229. The same independent factors are used at every sample size.
@@ -28,7 +28,7 @@ def Mixes (α : Measure ℝ) [IsFiniteMeasure α] (D : Measure Draw)
         IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q →
         MeasurePreserving (mixed B (V n)) (simulation D P) Q
 
-theorem mixing_law (α : Measure ℝ) [IsFiniteMeasure α] :
+theorem exists_mixing_law (α : Measure ℝ) [IsFiniteMeasure α] :
     ∃ (D : Measure Draw) (V : ℕ → I → ℝ), IsProbabilityMeasure D ∧ Mixes α D V := by
   by_cases ha : α univ = 0
   · let p : Draw := ⟨Measure.dirac 0,inferInstance⟩
@@ -40,7 +40,7 @@ theorem mixing_law (α : Measure ℝ) [IsFiniteMeasure α] :
     have he : IsDirichletProcess (∑ j, Measure.dirac (x j)) Q := by
       simpa [Measure.measure_univ_eq_zero.mp ha] using hq
     rw [mixed_zero,he.unique (isDirichletProcess_bootstrap x i)]
-    exact hb.comp source_proj
+    exact hb.comp measurePreserving_fst_snd
   obtain ⟨D,hD⟩ := (existsUnique_dirichletProcess α ha).exists
   have hp : 0 < α.real univ := ENNReal.toReal_pos ha (measure_ne_top _ _)
   have he (n : ℕ) : ∃ v : I → ℝ, 0 < n →
@@ -61,8 +61,9 @@ theorem mixing_law (α : Measure ℝ) [IsFiniteMeasure α] :
     change volume (V n ⁻¹' s) ≤ _
     rw [hv.measure_preimage hs.nullMeasurableSet]
     exact (ENNReal.ofReal_toReal (measure_ne_top _ s)).symm.trans_le
-      (ENNReal.ofReal_le_ofReal (LaplaceTransform.beta_tail hp (by positivity : 0 < (n:ℝ)) y))
+      (ENNReal.ofReal_le_ofReal
+        (LaplaceTransform.measureReal_betaMeasure_le_exp_neg hp (by positivity : 0 < (n:ℝ)) y))
   intro Ω m P hP x i B hb Q hQ hq
-  exact mixed_positive hD i hb hv hq
+  exact measurePreserving_mixed hD i hb hv hq
 
 end NonparametricBayes.KieferCoupling

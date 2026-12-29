@@ -38,7 +38,7 @@ def SelectionRow {Θ X I Y : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
       (ENNReal.ofReal (m i*exp (-(n*K)*v^2)))
       (ENNReal.ofReal ((m i)⁻¹*exp (-(n*K)*v^2)))
 
-theorem parametric_selection {X Θ I Y : ℕ → Type*}
+theorem tendsto_parametric_selection {X Θ I Y : ℕ → Type*}
     [∀ n, MeasurableSpace (X n)] [∀ n, MeasurableSpace (Θ n)] [∀ n, Countable (I n)]
     [∀ n, MeasurableSpace.CountableOrCountablyGenerated (Θ n) (X n)]
     {P : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)]
@@ -62,7 +62,7 @@ theorem parametric_selection {X Θ I Y : ℕ → Type*}
       SelectionRow n (P n) (Q n) (prior n) (ν n) (S n) (d n) (x n)
         (ε n) H D E K L B (prior n (W n)) e u m F ξ) :
     Tendsto (fun n => ∫⁻ z, R n z (A n) ∂P n) atTop (𝓝 0) ∧ Rejects atTop P R A := by
-  refine bounded_oracle_selection (I := I) hR hA hw ?_
+  refine tendsto_oracle_selection (I := I) hR hA hw ?_
   filter_upwards [eventually_gt_atTop (0:ℝ),eventually_ge_atTop B] with t ht htB
   obtain ⟨M,hM,⟨h₁,h₂⟩,h₃,h₄⟩ := ((eventually_gt_atTop D).and
     ((eventual_oracle_multiplier (E := E) (t := t) hL hK).and (hsep.and hb))).exists
@@ -74,14 +74,14 @@ theorem parametric_selection {X Θ I Y : ℕ → Type*}
     (ENNReal.ofReal_pos.mpr (by positivity : 0 < 1/t)))] with n hn hin hrow hsn hzn
   obtain ⟨e,u,m,F,ξ,hprior,hε,hS,hx,hp,hs,hF,hh,htri,hnet,hT⟩ := hrow
   have hs' := hs.trans (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr htB))
-  have hc := boundedOracleCovers hH hD hM hL hε ht hin h₁ h₂ hprior (W n) hS
+  have hc := modelCovers_oracleResidual hH hD hM hL hε ht hin h₁ h₂ hprior (W n) hS
     (hd n) e u hx hp hs' hsn hF hh htri hnet hT
   refine ⟨ν n,fun i => oracleResidual (S n i) (d n) M H (ε n) (x n i),
     fun i => modelBand (S n i) (d n) (M*oracleScale H (ε n) (x n i)),m,
     fun i => F i*(n*(x n i)^2),
     fun i => n*K*(M*oracleScale H (ε n) (x n i))^2,
-    fun i => n*L*(M*oracleScale H (ε n) (x n i))^2,hc.layers,?_⟩
-  rw [witnessBudget_charge hn.2.1 (measure_ne_top _ _),← mul_assoc]
+    fun i => n*L*(M*oracleScale H (ε n) (x n i))^2,hc.adaptiveLayers_modelBand,?_⟩
+  rw [inv_witnessBudget_mul_eq hn.2.1 (measure_ne_top _ _),← mul_assoc]
   exact le_of_lt hzn
 
 end NonparametricBayes

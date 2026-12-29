@@ -28,7 +28,8 @@ def slabFactor (ν : Measure (Bool → ℝ)) (y : List Bool) : ℝ≥0∞ := 2^y
 def slabWeight (w : ℝ) (ν : Measure (Bool → ℝ)) (y : List Bool) : ℝ≥0∞ :=
   ENNReal.ofReal w*slabFactor ν y/(ENNReal.ofReal (1-w)+ENNReal.ofReal w*slabFactor ν y)
 
-theorem spikeSlab_probability {w : ℝ} (h₀ : 0 ≤ w) (h₁ : w ≤ 1) (ν : Measure (Bool → ℝ)) [IsProbabilityMeasure ν] :
+theorem isProbabilityMeasure_spikeSlab {w : ℝ} (h₀ : 0 ≤ w) (h₁ : w ≤ 1) (ν : Measure (Bool → ℝ))
+    [IsProbabilityMeasure ν] :
     IsProbabilityMeasure (spikeSlab w ν) where
   measure_univ := by
     rw [spikeSlab,add_apply,smul_apply,smul_apply,measure_univ,measure_univ,smul_eq_mul,
@@ -46,7 +47,7 @@ theorem spikeSlab_interior (w : ℝ) {ν : Measure (Bool → ℝ)} (h : ∀ᵐ p
   simp only [fairSplit,Fintype.sum_bool]
   norm_num
 
-theorem fair_weight (y : List Bool) : categoricalWeight y fairSplit = (2^y.length)⁻¹ := by
+theorem fair_weight_eq (y : List Bool) : categoricalWeight y fairSplit = (2^y.length)⁻¹ := by
   induction y with
   | nil => simp [categoricalWeight]
   | cons b y ih =>
@@ -56,37 +57,41 @@ theorem fair_weight (y : List Bool) : categoricalWeight y fairSplit = (2^y.lengt
       ENNReal.ofReal_inv_of_pos two_pos]
     simp
 
-theorem slab_integral (ν : Measure (Bool → ℝ)) (y : List Bool) :
+theorem lintegral_categoricalWeight_eq (ν : Measure (Bool → ℝ)) (y : List Bool) :
     ∫⁻ p, categoricalWeight y p ∂ν = (2^y.length)⁻¹*slabFactor ν y := by
   rw [slabFactor,← mul_assoc,ENNReal.inv_mul_cancel (by simp) (by simp),one_mul]
 
 variable {w : ℝ} {ν : Measure (Bool → ℝ)} [IsProbabilityMeasure ν]
 
-theorem slabFactor_range (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (y : List Bool) : slabFactor ν y ∈ Ioo 0 ∞ := by
-  have h₁ := split_evidence h y
+theorem slabFactor_mem_Ioo_zero (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (y : List Bool) :
+    slabFactor ν y ∈ Ioo 0 ∞ := by
+  have h₁ := lintegral_categoricalWeight_mem_Ioo_zero h y
   exact ⟨ENNReal.mul_pos (by simp) h₁.1.ne',ENNReal.mul_lt_top (by simp) h₁.2⟩
 
-theorem spikeSlab_evidence (w : ℝ) (ν : Measure (Bool → ℝ)) (y : List Bool) : ∫⁻ p, categoricalWeight y p ∂spikeSlab w ν =
+theorem lintegral_spikeSlab_eq (w : ℝ) (ν : Measure (Bool → ℝ)) (y : List Bool) : ∫⁻ p,
+    categoricalWeight y p ∂spikeSlab w ν =
     (2^y.length)⁻¹*(ENNReal.ofReal (1-w)+ENNReal.ofReal w*slabFactor ν y) := by
   rw [spikeSlab,lintegral_add_measure,lintegral_smul_measure,lintegral_smul_measure,
-    lintegral_dirac' _ (measurable_categoricalWeight y),fair_weight,slab_integral]
+    lintegral_dirac' _
+      (measurable_categoricalWeight y),fair_weight_eq,lintegral_categoricalWeight_eq]
   simp only [smul_eq_mul]
   ring
 
 /-- The update of a spike-and-slab split is a spike-and-slab split. -/
-theorem spikeSlab_update (h₀ : 0 ≤ w) (h₁ : w ≤ 1) (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (y : List Bool)
+theorem measure_splitUpdate_eq (h₀ : 0 ≤ w) (h₁ : w ≤ 1)
+    (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (y : List Bool)
     {U : Set (Bool → ℝ)} (hU : MeasurableSet U) :
     splitUpdate (spikeSlab w ν) y U = (1-slabWeight w ν y)*Measure.dirac fairSplit U+
       slabWeight w ν y*splitUpdate ν y U := by
-  have := spikeSlab_probability h₀ h₁ ν
-  have hT := slabFactor_range h y
-  have hz := split_evidence (spikeSlab_interior w h) y
-  have hν := splitUpdate_integral h y hU
+  have := isProbabilityMeasure_spikeSlab h₀ h₁ ν
+  have hT := slabFactor_mem_Ioo_zero h y
+  have hz := lintegral_categoricalWeight_mem_Ioo_zero (spikeSlab_interior w h) y
+  have hν := splitUpdate_integral_eq h y hU
   let c : ℝ≥0∞ := (2^y.length)⁻¹
   have hc : c ≠ 0 := by simp [c]
   have hc' : c ≠ ∞ := by simp [c]
   let D := ENNReal.ofReal (1-w)+ENNReal.ofReal w*slabFactor ν y
-  have he : ∫⁻ p, categoricalWeight y p ∂spikeSlab w ν = c*D := spikeSlab_evidence w ν y
+  have he : ∫⁻ p, categoricalWeight y p ∂spikeSlab w ν = c*D := lintegral_spikeSlab_eq w ν y
   have hD : D ≠ 0 := fun hD => by
     rw [he,hD,mul_zero] at hz
     exact hz.1.ne' rfl
@@ -99,11 +104,11 @@ theorem spikeSlab_update (h₀ : 0 ≤ w) (h₁ : w ≤ 1) (h : ∀ᵐ p ∂ν, 
     rw [← lintegral_indicator hU,lintegral_dirac' _ ((measurable_categoricalWeight y).indicator hU),
       Measure.dirac_apply' _ hU]
     by_cases hx : fairSplit ∈ U
-    · rw [indicator_of_mem hx,indicator_of_mem hx,fair_weight]
+    · rw [indicator_of_mem hx,indicator_of_mem hx,fair_weight_eq]
       simp [c]
     · rw [indicator_of_notMem hx,indicator_of_notMem hx,mul_zero]
   rw [splitUpdate,weightedUpdate_apply hz hU,he,spikeSlab,Measure.restrict_add,Measure.restrict_smul,Measure.restrict_smul,
-    lintegral_add_measure,lintegral_smul_measure,lintegral_smul_measure,hd,hν,slab_integral,hw,slabWeight]
+    lintegral_add_measure,lintegral_smul_measure,lintegral_smul_measure,hd,hν,lintegral_categoricalWeight_eq,hw,slabWeight]
   change (ENNReal.ofReal (1-w) • (c*Measure.dirac fairSplit U)+ENNReal.ofReal w • (splitUpdate ν y U*(c*slabFactor ν y)))/
     (c*D) = ENNReal.ofReal (1-w)/D*Measure.dirac fairSplit U+ENNReal.ofReal w*slabFactor ν y/D*splitUpdate ν y U
   have h₂ : ENNReal.ofReal (1-w) • (c*Measure.dirac fairSplit U)+ENNReal.ofReal w • (splitUpdate ν y U*(c*slabFactor ν y)) =
@@ -119,7 +124,7 @@ theorem slabWeight_le_one (w : ℝ) (ν : Measure (Bool → ℝ)) (y : List Bool
 
 omit [IsProbabilityMeasure ν] in
 /-- The slab probability is at most the root of the prior odds times the Bayes factor. -/
-theorem slabWeight_root (w : ℝ) (y : List Bool) :
+theorem slabWeight_le (w : ℝ) (y : List Bool) :
     slabWeight w ν y ≤ (ENNReal.ofReal w/ENNReal.ofReal (1-w)*slabFactor ν y)^(1/2:ℝ) := by
   let x := ENNReal.ofReal w/ENNReal.ofReal (1-w)*slabFactor ν y
   have h₁ : slabWeight w ν y ≤ x := by
@@ -132,9 +137,10 @@ theorem slabWeight_root (w : ℝ) (y : List Bool) :
   · exact (slabWeight_le_one w ν y).trans (ENNReal.one_le_rpow hx (by norm_num))
 
 /-- The spike probability is at most the inverse of the prior weight times the Bayes factor. -/
-theorem spikeSplit_bound (h₀ : 0 < w) (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (y : List Bool) :
+theorem one_sub_slabWeight_le (h₀ : 0 < w) (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1)
+    (y : List Bool) :
     1-slabWeight w ν y ≤ (ENNReal.ofReal w*slabFactor ν y)⁻¹ := by
-  have hT := slabFactor_range h y
+  have hT := slabFactor_mem_Ioo_zero h y
   let a := ENNReal.ofReal w*slabFactor ν y
   have ha : a ≠ 0 := (ENNReal.mul_pos (ENNReal.ofReal_pos.mpr h₀).ne' hT.1.ne').ne'
   have ha' : a ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hT.2.ne
@@ -155,10 +161,10 @@ variable {n : ℕ}
 def fairRatio (x : ℕ → Bool) (l : List Bool) (p : Bool → ℝ) : ℝ≥0∞ :=
   if pathNode x l.length = l then ENNReal.ofReal (2*p (x l.length)) else 1
 
-theorem fairRatio_product (x : TreeData n) (l : List Bool) (p : Bool → ℝ) :
+theorem fairRatio_product_eq (x : TreeData n) (l : List Bool) (p : Bool → ℝ) :
     ∏ i, fairRatio (x i) l p = 2^(routedLabels x l).length*categoricalWeight (routedLabels x l) p := by
   have h₁ : ∏ i, fairRatio (x i) l p = categoricalWeight (routedLabels x l) fun b => 2*p b := by
-    rw [← routed_product]
+    rw [← prod_eq_categoricalWeight]
     rfl
   rw [h₁]
   induction routedLabels x l with

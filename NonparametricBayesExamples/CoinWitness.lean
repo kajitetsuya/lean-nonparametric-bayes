@@ -85,7 +85,7 @@ theorem coin_local_witness {p a v : ℝ} (ha : 0 < a) (hp : 2*a ≤ p) (hq : 2*a
   have ht := inKLRegion_of_zero_tail (w := v * coinRadius n^2) hc hsq htail
     (by rw [← mul_assoc]; exact mul_lt_mul_of_pos_right hk (sq_pos_of_pos (coinRadius_pos hn)))
     (by rw [← mul_assoc]; exact mul_lt_mul_of_pos_right hv (sq_pos_of_pos (coinRadius_pos hn)))
-  have hh := iid_information (mul_nonneg hv'.le (sq_nonneg _)) n ht
+  have hh := exists_iid_information (mul_nonneg hv'.le (sq_nonneg _)) n ht
   rw [mul_left_comm, coinRadius_information hn, mul_one] at hh
   exact hh
 

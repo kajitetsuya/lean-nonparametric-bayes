@@ -28,16 +28,16 @@ def evaluate (S : Set Y) (q : ProbabilityMeasure Y) := (q : Measure Y).real S
 theorem measurable_evaluate (hs : MeasurableSet S) : Measurable (evaluate S) :=
   ((Measure.measurable_coe hs).comp measurable_subtypeVal).ennreal_toReal
 
-theorem inflated_tail (hq : IsDirichletProcess α Q) (hs : MeasurableSet S) (hn : 0 < n)
+theorem inflated_tail_le (hq : IsDirichletProcess α Q) (hs : MeasurableSet S) (hn : 0 < n)
     (hm : (n:ℝ)^2 ≤ α.real univ) (hε : 0 < ε) :
     Q {p | ε ≤ |√(n:ℝ)*(evaluate S p-α.real S/α.real univ)|} ≤
       ENNReal.ofReal (1/(n*ε^2)) := by
-  have hv := hq.eval_covariance hs hs
+  have hv := hq.covariance_measureReal_eq hs hs
   rw [inter_self,covariance_self (X := fun p : ProbabilityMeasure Y => (p : Measure Y).real S)
     (measurable_evaluate hs).aemeasurable] at hv
   have hi : MemLp (evaluate S) 2 Q := memLp_eval_real _ hs _
   have h := meas_ge_le_variance_div_sq hi (show 0 < ε/√(n:ℝ) by positivity)
-  have he : (∫ p, evaluate S p ∂Q) = α.real S/α.real univ := hq.mean_real hs
+  have he : (∫ p, evaluate S p ∂Q) = α.real S/α.real univ := hq.mean_real_eq hs
   rw [he] at h
   refine (measure_mono ?_).trans (h.trans (ENNReal.ofReal_le_ofReal ?_))
   · intro p hp
@@ -55,7 +55,7 @@ theorem inflated_tail (hq : IsDirichletProcess α Q) (hs : MeasurableSet S) (hn 
   rw [div_pow,sq_sqrt (by positivity)]
   field_simp
 
-theorem inflated_joint {Z : Ω → X} {F : Ω → ProbabilityMeasure Y}
+theorem inflated_joint_le {Z : Ω → X} {F : Ω → ProbabilityMeasure Y}
     {R : Kernel X (ProbabilityMeasure Y)} [IsMarkovKernel R]
     {a : X → Measure Y} [∀ x, IsFiniteMeasure (a x)]
     (h : Conditional P Z F R) (hz : Measurable Z) (hf : Measurable F)
@@ -77,6 +77,6 @@ theorem inflated_joint {Z : Ω → X} {F : Ω → ProbabilityMeasure Y}
     (lintegral_mono fun x => ?_) (by simp)
   change R x {q | ε ≤ |√(n:ℝ)*(evaluate S q-m x)|} ≤ _
   rw [hb]
-  exact inflated_tail (hQ x) hs hn (hm x) hε
+  exact inflated_tail_le (hQ x) hs hn (hm x) hε
 
 end NonparametricBayes.BridgeLimit

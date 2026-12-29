@@ -15,7 +15,7 @@ open scoped NNReal
 namespace NonparametricBayes
 
 /-- Regroup four independent draws by interchanging the middle two. -/
-theorem independent_regroup {A B C D : Type*} [MeasurableSpace A] [MeasurableSpace B]
+theorem measurePreserving_regroup {A B C D : Type*} [MeasurableSpace A] [MeasurableSpace B]
     [MeasurableSpace C] [MeasurableSpace D]
     (P : Measure A) (Q : Measure B) (R : Measure C) (S : Measure D)
     [SFinite P] [SFinite Q] [SFinite R] [SFinite S] :
@@ -30,7 +30,7 @@ theorem independent_regroup {A B C D : Type*} [MeasurableSpace A] [MeasurableSpa
   have h₅ := ((MeasurePreserving.id P).prod h₄).comp h₁
   exact ((measurePreserving_prodAssoc P R (Q.prod S)).symm _).comp h₅
 
-theorem gammaCell_add (a b : ℝ≥0) :
+theorem map_fst_eq_gammaCell (a b : ℝ≥0) :
     ((gammaCell a).prod (gammaCell b)).map (fun z => z.1 + z.2) = gammaCell (a+b) := by
   let s : Fin 2 → ℝ≥0 := ![a,b]
   have he : (Measure.pi fun i => gammaCell (s i)).map
@@ -38,19 +38,19 @@ theorem gammaCell_add (a b : ℝ≥0) :
     (measurePreserving_piFinTwo (α := fun _ => ℝ) (fun i => gammaCell (s i))).map_eq
   rw [← he, Measure.map_map (show Measurable (fun z : ℝ × ℝ => z.1 + z.2) from measurable_fst.add measurable_snd)
     (MeasurableEquiv.piFinTwo _).measurable]
-  have h := gammaCell_sum s
+  have h := map_sum_eq_gammaCell s
   simp only [Fin.sum_univ_two] at h
   exact h
 
 variable {I : Type*} [Fintype I]
 
-theorem gammaVector_add (a b : I → ℝ≥0) :
+theorem map_fst_eq_pi_gammaCell (a b : I → ℝ≥0) :
     ((Measure.pi fun i => gammaCell (a i)).prod (Measure.pi fun i => gammaCell (b i))).map
         (fun z => z.1 + z.2) = Measure.pi (fun i => gammaCell (a i+b i)) := by
   let P := fun i => (gammaCell (a i)).prod (gammaCell (b i))
   let f := fun _ : I => fun z : ℝ × ℝ => z.1 + z.2
   have hf (i) : Measurable (f i) := measurable_fst.add measurable_snd
-  have he (i) : (P i).map (f i) = gammaCell (a i+b i) := gammaCell_add _ _
+  have he (i) : (P i).map (f i) = gammaCell (a i+b i) := map_fst_eq_gammaCell _ _
   have hi (i) : IsProbabilityMeasure ((P i).map (f i)) := by rw [he]; infer_instance
   have hm := measurePreserving_arrowProdEquivProdArrow ℝ ℝ I
     (fun i => gammaCell (a i)) (fun i => gammaCell (b i))

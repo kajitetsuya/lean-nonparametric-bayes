@@ -40,7 +40,7 @@ def adjusted (w : ℝ → ℝ) (q : Θ → X → ℝ) (s : X → ℝ)
 variable {w : ℝ → ℝ} {q : Θ → X → ℝ} {s : X → ℝ}
     {x y : Fin n → X × ℝ} {J : Finset (Fin n)}
 
-theorem decompose (he : retained s x y J) (w : ℝ → ℝ) (q : Θ → X → ℝ) (θ : Θ) :
+theorem adjusted_eq (he : retained s x y J) (w : ℝ → ℝ) (q : Θ → X → ℝ) (θ : Θ) :
     adjusted w q s x y J θ =
       (∑ i ∈ J, penalty (w (y i).2) (q θ (y i).1) (y i).2) +
       ∑ i ∈ Jᶜ, score (w (s (x i).1+(x i).2)) (q θ (x i).1-s (x i).1) (x i).2 := by
@@ -49,9 +49,9 @@ theorem decompose (he : retained s x y J) (w : ℝ → ℝ) (q : Θ → X → �
   congr 1
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [he i hi]
-  simp only [clean,subtract_truth,add_sub_cancel_left]
+  simp only [clean,penalty_sub_penalty_eq_score,add_sub_cancel_left]
 
-theorem adjusted_bounded (hw : ∀ y, 0 ≤ w y) :
+theorem bddAbove_range_adjusted (hw : ∀ y, 0 ≤ w y) :
     BddAbove (Set.range (adjusted w q s x y J)) := by
   refine ⟨-reference w s x J,?_⟩
   rintro _ ⟨θ,rfl⟩
@@ -66,7 +66,7 @@ theorem adjusted_measurable (hq : ∀ z, Measurable (fun θ => q θ z)) :
   exact Finset.measurable_fun_sum _ fun i _ =>
     ((measurable_const.mul (((hq _).sub measurable_const).pow_const 2)).div_const _).neg
 
-theorem adjusted_update (prior : Measure Θ) :
+theorem adjusted_update_eq (prior : Measure Θ) :
     weightedUpdate prior (lossWeight (adjusted w q s x y J)) prior =
       weightedUpdate prior (lossWeight (energy w q y)) prior := by
   have h : lossWeight (adjusted w q s x y J) =

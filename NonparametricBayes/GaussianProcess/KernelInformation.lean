@@ -25,7 +25,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- Integrate any nonnegative measurable likelihood functional against
 the joint candidate. This identity itself does not require domination. -/
-theorem kernel_density_integral (G : Measure X) [IsFiniteMeasure G]
+theorem lintegral_compProd_eq_lintegral (G : Measure X) [IsFiniteMeasure G]
     (K L : Kernel X Y) [IsFiniteKernel K] [IsFiniteKernel L]
     {f : ℝ≥0∞ → ℝ≥0∞} (hf : Measurable f) :
     (∫⁻ z, f ((G ⊗ₘ K).rnDeriv (G ⊗ₘ L) z) ∂(G ⊗ₘ L)) =
@@ -44,20 +44,20 @@ theorem kernel_density_integral (G : Measure X) [IsFiniteMeasure G]
   filter_upwards [Kernel.rnDeriv_eq_rnDeriv_measure (κ := K) (η := L) (a := x)] with y hy
   rw [hy]
 
-theorem kernel_kl (h : ∀ᵐ x ∂G, K x ≪ L x) :
+theorem kl_eq_lintegral_kl (h : ∀ᵐ x ∂G, K x ≪ L x) :
     kl (G ⊗ₘ K) (G ⊗ₘ L) = ∫⁻ x, kl (K x) (L x) ∂G := by
   rw [kl,InformationTheory.klDiv_eq_lintegral_klFun_of_ac
     (Measure.AbsolutelyContinuous.compProd_right h)]
-  rw [kernel_density_integral G K L (f := fun u =>
+  rw [lintegral_compProd_eq_lintegral G K L (f := fun u =>
     ENNReal.ofReal (InformationTheory.klFun u.toReal)) (by unfold InformationTheory.klFun;fun_prop)]
   apply lintegral_congr_ae
   filter_upwards [h] with x hx
   exact (InformationTheory.klDiv_eq_lintegral_klFun_of_ac hx).symm
 
-theorem kernel_hellinger (h : ∀ᵐ x ∂G, K x ≪ L x) :
+theorem hellingerSq_eq_lintegral_hellingerSq (h : ∀ᵐ x ∂G, K x ≪ L x) :
     hellingerSq (G ⊗ₘ K) (G ⊗ₘ L) = ∫⁻ x, hellingerSq (K x) (L x) ∂G := by
   rw [hellingerSq_eq_lintegral_of_ac (Measure.AbsolutelyContinuous.compProd_right h)]
-  rw [kernel_density_integral G K L (f := fun u =>
+  rw [lintegral_compProd_eq_lintegral G K L (f := fun u =>
     ENNReal.ofReal ((Real.sqrt u.toReal - 1)^2)) (by fun_prop)]
   apply lintegral_congr_ae
   filter_upwards [h] with x hx
@@ -65,7 +65,7 @@ theorem kernel_hellinger (h : ∀ᵐ x ∂G, K x ≪ L x) :
 
 /-- The joint log likelihood with arbitrary centering has a conditional
 second-moment formula. Center at the joint mean only after integration. -/
-theorem kernel_log_square (h : ∀ᵐ x ∂G, K x ≪ L x) (d : ℝ) :
+theorem lintegral_compProd_eq (h : ∀ᵐ x ∂G, K x ≪ L x) (d : ℝ) :
     (∫⁻ z, ENNReal.ofReal ((llr (G ⊗ₘ K) (G ⊗ₘ L) z - d)^2) ∂(G ⊗ₘ K)) =
       ∫⁻ x, ∫⁻ y, ENNReal.ofReal ((llr (K x) (L x) y - d)^2) ∂K x ∂G := by
   have ha := Measure.AbsolutelyContinuous.compProd_right h

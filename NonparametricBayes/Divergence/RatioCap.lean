@@ -24,7 +24,7 @@ variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
 extended by infinity in the absence of absolute continuity. -/
 def likelihoodCap (P Q : Measure X) := if P ≪ Q then essSup (P.rnDeriv Q) Q else ∞
 
-theorem ac_of_cap_ne_top (h : likelihoodCap P Q ≠ ∞) : P ≪ Q := by
+theorem absolutelyContinuous_of_cap_ne_top (h : likelihoodCap P Q ≠ ∞) : P ≪ Q := by
   by_contra hn
   exact h (by simp [likelihoodCap,hn])
 
@@ -47,7 +47,7 @@ theorem one_le_likelihoodCap (P Q : Measure X) [IsProbabilityMeasure P] [IsProba
   by_cases ht : likelihoodCap P Q = ∞
   · simp [ht]
   have h := lintegral_mono_ae (ae_le_likelihoodCap P Q)
-  rwa [Measure.lintegral_rnDeriv (ac_of_cap_ne_top ht), lintegral_const,
+  rwa [Measure.lintegral_rnDeriv (absolutelyContinuous_of_cap_ne_top ht), lintegral_const,
     measure_univ, measure_univ, mul_one] at h
 
 theorem cap_lt_top_of_hellinger_zero (h : hellingerSq P Q = 0) : likelihoodCap P Q < ∞ := by
@@ -68,7 +68,7 @@ theorem logMoment_le_cap (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabili
   have hl : (1 : ℝ) ≤ (likelihoodCap P Q).toReal := by
     simpa using ENNReal.toReal_mono ht (one_le_likelihoodCap P Q)
   have hm := (ae_le_likelihoodCap P Q).mono (fun _ h => ENNReal.toReal_mono ht h)
-  refine (bounded_ratio_logMoment (ac_of_cap_ne_top ht) hl hm hk).trans_eq ?_
+  refine (ratio_logMoment_le (absolutelyContinuous_of_cap_ne_top ht) hl hm hk).trans_eq ?_
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 2),
     ENNReal.ofReal_toReal ht, ENNReal.ofReal_natCast]
   norm_num
@@ -84,8 +84,8 @@ theorem exponential_remainder_le_cap (P Q : Measure X)
   have hl : (1 : ℝ) ≤ (likelihoodCap P Q).toReal := by
     simpa using ENNReal.toReal_mono ht (one_le_likelihoodCap P Q)
   have hm := (ae_le_likelihoodCap P Q).mono (fun _ h => ENNReal.toReal_mono ht h)
-  rw [logRemainder, ite_eq_left (ac_of_cap_ne_top ht)]
-  refine (exponential_remainder_bound (ac_of_cap_ne_top ht) hl hm).trans_eq ?_
+  rw [logRemainder, ite_eq_left (absolutelyContinuous_of_cap_ne_top ht)]
+  refine (exponential_remainder_le (absolutelyContinuous_of_cap_ne_top ht) hl hm).trans_eq ?_
   rw [ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 2), ENNReal.ofReal_toReal ht]
   norm_num
 

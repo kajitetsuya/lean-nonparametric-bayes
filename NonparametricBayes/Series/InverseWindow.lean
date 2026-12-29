@@ -27,14 +27,15 @@ def Diagonal (k κ : I → ℝ) (ν c C : ℝ) : Prop :=
 /-- The signal multiplier `√n * κ i` for unit noise. -/
 def sensitivity (κ : I → ℝ) (n : ℕ) (i : I) := √(n:ℝ)*κ i
 
-theorem Diagonal.control (op : Diagonal k κ ν c C) (hk : ∀ i, 1 ≤ k i) (hv : 0 ≤ ν)
+theorem Diagonal.abs_sensitivity_le_sqrt_mul (op : Diagonal k κ ν c C) (hk : ∀ i, 1 ≤ k i)
+    (hv : 0 ≤ ν)
     (n : ℕ) (i : I) : |sensitivity κ n i| ≤ √(n:ℝ)*C := by
   rw [sensitivity,abs_mul,abs_of_nonneg (sqrt_nonneg _)]
   apply mul_le_mul_of_nonneg_left _ (sqrt_nonneg _)
   exact (op.2 i).2.trans (mul_le_of_le_one_right op.1.2.le
     (rpow_le_one_of_one_le_of_nonpos (hk i) (neg_nonpos.mpr hv)))
 
-theorem Diagonal.nonzero (op : Diagonal k κ ν c C) (hk : ∀ i, 1 ≤ k i)
+theorem Diagonal.sensitivity_ne_zero (op : Diagonal k κ ν c C) (hk : ∀ i, 1 ≤ k i)
     {n : ℕ} (hn : 0 < n) (i : I) : sensitivity κ n i ≠ 0 := by
   have hp := zero_lt_one.trans_le (hk i)
   have hc := op.1.1
@@ -55,15 +56,15 @@ theorem resolves_head (hf : IntervalFloor H D p) (hd : 0 ≤ D) (hp : 1 ≤ p)
   refine hr _ _ _ _ (hk i) hi (hg i) (hn i hi).1 ?_
   rw [abs_mul]
   refine (mul_le_of_le_one_right (abs_nonneg _) (hn i hi).2).trans
-    ((op.control hk hv n i).trans ?_)
+    ((op.abs_sensitivity_le_sqrt_mul hk hv n i).trans ?_)
   exact (mul_le_mul_of_nonneg_left hu (sqrt_nonneg _)).trans_eq (mul_self_sqrt (by positivity))
 
-theorem calibrated_tail (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal k κ ν c C)
+theorem eventually_calibrated_tail_le (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal k κ ν c C)
     (hs : Fits k s β) :
     ∀ᶠ n : ℕ in atTop, ∀ i, effective β ν n ≤ k i →
       |s n i| ≤ k i ^ (-(1/2+β)) ∧ |sensitivity κ n i*s n i| ≤ C := by
   obtain ⟨B,hs'⟩ := hs.2
-  filter_upwards [(effective_top hb hv).eventually (eventually_ge_atTop B),
+  filter_upwards [(tendsto_effective hb hv).eventually (eventually_ge_atTop B),
     eventually_gt_atTop (0:ℕ)] with n hn h
   intro i hi
   have hu := hs' n i (hn.trans hi)
@@ -73,6 +74,6 @@ theorem calibrated_tail (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal k κ ν c C
   refine (mul_le_mul (mul_le_mul_of_nonneg_left (op.2 i).2 (sqrt_nonneg _)) hu
     (abs_nonneg _) (mul_nonneg (sqrt_nonneg _) (mul_nonneg op.1.2.le (by positivity)))).trans ?_
   rw [mul_left_comm, mul_assoc C]
-  exact mul_le_of_le_one_right op.1.2.le (effective_high hb hv (by positivity) hi)
+  exact mul_le_of_le_one_right op.1.2.le (effective_high_le hb hv (by positivity) hi)
 
 end NonparametricBayes.HeavyTailedSeries

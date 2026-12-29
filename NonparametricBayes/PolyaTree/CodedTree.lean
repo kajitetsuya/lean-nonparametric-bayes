@@ -42,7 +42,7 @@ theorem measurable_law_logMoment [MeasurableSpace.CountableOrCountablyGenerated 
   rw [he]
   exact Measurable.ite (H.measurableSet_absolutelyContinuous K) hm.lintegral_prod_right measurable_const
 
-theorem law_logMoment_ae {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+theorem ae_law_logMoment_ne_top {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
     [MeasurableSpace.CountableOrCountablyGenerated (ProbabilityMeasure X) X]
     {Q : Ω → ProbabilityMeasure X} (hm : Measurable Q) {k : ℝ}
     (h : ∀ᵐ u ∂ν, logMoment P (Q u : Measure X) k ≠ ∞) :
@@ -53,16 +53,16 @@ theorem law_logMoment_ae {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
 variable {A : Type*} [Fintype A] [Nonempty A] [MeasurableSpace A] [MeasurableSingletonClass A]
     {μ : Measure X} [IsProbabilityMeasure μ] {r : ℕ → ℝ≥0}
 
-theorem symmetricTree_law_logMoment (hr : ∀ i, 0 < r i)
+theorem ae_symmetricTree_law_logMoment_ne_top (hr : ∀ i, 0 < r i)
     (hs : Summable (fun i => (r i:ℝ)⁻¹))
     {T : Measure (ℕ → A)} [IsProbabilityMeasure T]
     (hp : logMoment T (uniformPaths A) 2 ≠ ∞) :
     ∀ᵐ q : ProbabilityMeasure (ℕ → A) ∂(symmetricTreePrior A r).map (treeLawMap A),
       logMoment T (q : Measure (ℕ → A)) 2 ≠ ∞ :=
-  law_logMoment_ae measurable_treeLawMap (symmetricTree_logMoment hr hs hp)
+  ae_law_logMoment_ne_top measurable_treeLawMap (ae_symmetricTree_logMoment_ne_top hr hs hp)
 
 omit [IsProbabilityMeasure μ] in
-theorem coded_tree_ac (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:ℝ)⁻¹))
+theorem ae_absolutelyContinuous_coded_tree (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:ℝ)⁻¹))
     {code : X → ℕ → A} (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code)
     (he : μ.map code = uniformPaths A)
     {ν : Measure (ProbabilityMeasure X)}
@@ -77,10 +77,11 @@ theorem coded_tree_ac (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:ℝ)�
   have hset : MeasurableSet {q : ProbabilityMeasure (ℕ → A) | (q : Measure (ℕ → A)) ≪ uniformPaths A} :=
     (sampleOnce _).measurableSet_absolutelyContinuous (Kernel.const _ (uniformPaths A))
   have ht : ∀ᵐ q : ProbabilityMeasure (ℕ → A) ∂(symmetricTreePrior A r).map (treeLawMap A), (q : Measure (ℕ → A)) ≪ uniformPaths A :=
-    (ae_map_iff measurable_treeLawMap.aemeasurable hset).mpr (symmetricTree_ac A hr hs)
+    (ae_map_iff measurable_treeLawMap.aemeasurable hset).mpr
+      (ae_absolutelyContinuous_symmetricTree A hr hs)
   rw [← hν] at ht
   filter_upwards [ae_of_ae_map hm.aemeasurable ht] with q hq
-  apply ac_of_generating_map hc hg
+  apply absolutelyContinuous_of_generating_map hc hg
   rw [he]
   exact hq
 
@@ -115,7 +116,7 @@ theorem polyaTree_klSupport (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:
   have hk : logMoment (P.map code) (uniformPaths A) 2 ≠ ∞ := by
     rw [← he,logMoment_generating_map hc hg]
     exact hp
-  have hv := symmetricTree_law_logMoment hr hs hk
+  have hv := ae_symmetricTree_law_logMoment_ne_top hr hs hk
   rw [← hν] at hv
   filter_upwards [ae_of_ae_map hm.aemeasurable hv] with q hq
   rw [← logMoment_generating_map (P := P) (Q := (q : Measure X)) hc hg]

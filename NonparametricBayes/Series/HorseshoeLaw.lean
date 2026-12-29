@@ -19,26 +19,26 @@ namespace NonparametricBayes.HeavyTailedSeries
 def horse : Measure ℝ :=
   ((gaussianReal 0 1).prod cauchy).map fun z => z.1*z.2
 
-theorem horse_probability : IsProbabilityMeasure horse := by
+theorem isProbabilityMeasure_horse : IsProbabilityMeasure horse := by
   constructor
   rw [horse,Measure.map_apply (by fun_prop) MeasurableSet.univ,preimage_univ,measure_univ]
 
-attribute [local instance] horse_probability
+attribute [local instance] isProbabilityMeasure_horse
 
 def halfCauchy := cauchy.map (fun z => |z|)
 
-theorem half_probability : IsProbabilityMeasure halfCauchy := by
+theorem isProbabilityMeasure_halfCauchy : IsProbabilityMeasure halfCauchy := by
   constructor
   rw [halfCauchy,Measure.map_apply (by fun_prop) MeasurableSet.univ,preimage_univ,measure_univ]
 
-theorem horse_event {S : Set ℝ} (hs : MeasurableSet S) :
+theorem measure_horse_eq {S : Set ℝ} (hs : MeasurableSet S) :
     horse S = ∫⁻ z, scaleLaw cauchy z S ∂gaussianReal 0 1 := by
   rw [horse,Measure.map_apply (by fun_prop) hs,Measure.prod_apply (hs.preimage (by fun_prop))]
   refine lintegral_congr fun z => ?_
   rw [scaleLaw,Measure.map_apply (by fun_prop) hs]
   rfl
 
-theorem horse_normal {S : Set ℝ} (hs : MeasurableSet S) (r : ℝ) :
+theorem measure_scaleLaw_eq_lintegral_halfCauchy {S : Set ℝ} (hs : MeasurableSet S) (r : ℝ) :
     scaleLaw horse r S =
       ∫⁻ a, gaussianReal 0 (⟨(r*a)^2,sq_nonneg _⟩ : ℝ≥0) S ∂halfCauchy := by
   let t := fun a : ℝ => (⟨(r*a)^2,sq_nonneg _⟩ : ℝ≥0)
@@ -67,12 +67,12 @@ theorem horse_normal {S : Set ℝ} (hs : MeasurableSet S) (r : ℝ) :
     mul_zero,mul_one,hh]
   rfl
 
-theorem horse_weak : WeakTail horse 2 := by
+theorem weakTail_horse : WeakTail horse 2 := by
   refine ⟨by norm_num,fun u hu => ?_⟩
-  rw [horse_event (exceed_measurable u)]
+  rw [measure_horse_eq (measurableSet_exceed u)]
   have he (z : ℝ) : scaleLaw cauchy z (exceed u) ≤
       ENNReal.ofReal (1/u)*(1+ENNReal.ofReal (z^2)) := by
-    refine (cauchy_weak.scale z hu).trans ?_
+    refine (weakTail_cauchy.measure_scaleLaw_exceed_le z hu).trans ?_
     rw [← ENNReal.ofReal_one,← ENNReal.ofReal_add zero_le_one (sq_nonneg _),
       ← ENNReal.ofReal_mul (by positivity)]
     apply ENNReal.ofReal_le_ofReal
@@ -82,7 +82,7 @@ theorem horse_weak : WeakTail horse 2 := by
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_add_left measurable_const,
     lintegral_one,measure_univ,← ofReal_integral_eq_lintegral_ofReal
       (normal_pow_integrable 0 1 2) (ae_of_all _ fun _ => sq_nonneg _),
-    normal_second,NNReal.coe_one,ENNReal.ofReal_one,one_add_one_eq_two,
+    normal_second_eq,NNReal.coe_one,ENNReal.ofReal_one,one_add_one_eq_two,
     ← ENNReal.ofReal_ofNat,← ENNReal.ofReal_mul (by positivity)]
   congr 1
   ring

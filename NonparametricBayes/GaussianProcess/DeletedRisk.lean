@@ -26,7 +26,7 @@ def deletedRisk (M : Matrix I I ℝ) (g v : I → ℝ) (V : ℝ) (i : I) :=
 def oracle (C V B err rank tail rest : ℝ) :=
   C^2*(err+rest) + (C^2*B+C*V)*(rank+tail)
 
-theorem deleted_oracle {M A : Matrix I I ℝ} {V b C B : ℝ}
+theorem sum_le_oracle {M A : Matrix I I ℝ} {V b C B : ℝ}
     (hm : M.PosSemidef) (hv : 0 ≤ V) (hc : 0 ≤ C) (hC : ∀ i, 1+M i i ≤ C)
     {J : Type*} [Fintype J] (u : J → I → ℝ)
     (ha : A.PosSemidef) (he : M = (∑ j, outerRow (u j)) + A)
@@ -36,13 +36,13 @@ theorem deleted_oracle {M A : Matrix I I ℝ} {V b C B : ℝ}
     (∑ i, deletedRisk M g v V i) ≤
       oracle C V B ((g-h) ⬝ᵥ (g-h)+b) (Fintype.card J) (trace A) (∑ i, d i) := by
   simp only [deletedRisk,Finset.sum_add_distrib]
-  have ht := effective_trace hm u ha he
+  have ht := trace_smoother_le_card hm u ha he
   unfold oracle
-  linarith [deleted_bias hm hb hh g hC,variance_control hm hv hC,noise_control hm hC hw hd hl,
+  linarith [deleted_bias_le hm hb hh g hC,sum_le_trace_smoother hm hv hC,noise_le hm hC hw hd hl,
     mul_le_mul_of_nonneg_left ht (by positivity : 0 ≤ C^2*B+C*V)]
 
 omit [DecidableEq I] in
-theorem head_features {J : Type*} [Fintype J] {A : Matrix I I ℝ} (ha : A.PosSemidef)
+theorem posSemidef_head_features {J : Type*} [Fintype J] {A : Matrix I I ℝ} (ha : A.PosSemidef)
     (u : J → I → ℝ) (v : J → ℝ) {b : ℝ} (hb : (∑ j, (v j)^2) ≤ b) :
     let h : I → ℝ := fun i => ∑ j, v j*u j i
     (b • ((∑ j, outerRow (u j))+A) - outerRow h).PosSemidef := by
@@ -54,13 +54,13 @@ theorem head_features {J : Type*} [Fintype J] {A : Matrix I I ℝ} (ha : A.PosSe
     (row_hermitian h),fun x => ?_⟩
   rw [star_trivial]
   change 0 ≤ form (b • ((∑ j, outerRow (u j))+A) - outerRow h) x
-  rw [form_sub,outer_form,sub_nonneg]
+  rw [form_sub,form_eq_sq_dotProduct,sub_nonneg]
   have h₁ : h ⬝ᵥ x = ∑ j, v j*(u j ⬝ᵥ x) := by
     unfold dotProduct h
     simp only [Finset.sum_mul,Finset.mul_sum,mul_assoc]
     rw [Finset.sum_comm]
   have h₂ : form (∑ j, outerRow (u j)) x = ∑ j, (u j ⬝ᵥ x)^2 := by
-    simp_rw [← outer_form]
+    simp_rw [← form_eq_sq_dotProduct]
     simp only [form,sum_mulVec,dotProduct_sum]
   have h₃ : 0 ≤ form A x := by
     simpa only [form,star_trivial] using (posSemidef_iff_dotProduct_mulVec.mp ha).2 x

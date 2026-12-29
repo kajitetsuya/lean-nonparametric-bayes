@@ -25,7 +25,7 @@ variable {I : Type*} {l : Filter I} {Ω : I → Type*} [∀ i, MeasurableSpace (
 def region (R : Measure ℝ) (a c p q : ℝ) :=
   Ioc (corrected R a c p) (corrected R a c q)
 
-theorem pivot_event {s : ℝ} (hs : 0 < s) (θ m u v : ℝ) :
+theorem neg_scaled_mem_Ioc_scaled_iff_mem_Ioc {s : ℝ} (hs : 0 < s) (θ m u v : ℝ) :
     -scaled s θ m ∈ Ioc (scaled s m u) (scaled s m v) ↔ θ ∈ Ioc u v := by
   rw [show -scaled s θ m = s*(θ-m) by unfold scaled;ring]
   simp only [mem_Ioc,scaled,mul_lt_mul_iff_right₀ hs,mul_le_mul_iff_right₀ hs]
@@ -45,7 +45,7 @@ theorem scaled_coverage {u w : ∀ i, Ω i → ℝ} (hv : 0 < v) (hp : p ∈ Ioo
   let Z := fun i => scaled (s i) θ ∘ m i
   let B := fun (g : ∀ i, Ω i → ℝ) i (x : Ω i) => scaled (s i) (m i x) (g i x)
   have hm' (i) : Measurable (Z i) := (scaled_measurable (s i) θ).comp (hm i)
-  have hZ' := reverse_normal (P := P) (Z := Z) (v := v) hm' hZ
+  have hZ' := tendsto_reverse_normal (P := P) (Z := Z) (v := v) hm' hZ
   have hB (i) : Measurable (B u i) := measurable_const.mul ((hu i).sub (hm i))
   have h₀ : ∀ᶠ i in l, ∀ x, B u i x ≤ B w i x := by
     filter_upwards [hs,ho] with i hi hj x
@@ -56,7 +56,7 @@ theorem scaled_coverage {u w : ∀ i, Ω i → ℝ} (hv : 0 < v) (hp : p ∈ Ioo
   refine hg.congr' ?_
   filter_upwards [hs] with i hi
   apply congrArg (P i).real
-  exact Set.ext fun x => pivot_event hi θ (m i x) (u i x) (w i x)
+  exact Set.ext fun x => neg_scaled_mem_Ioc_scaled_iff_mem_Ioc hi θ (m i x) (u i x) (w i x)
 
 theorem correction_coverage (hv : 0 < v) (hp : p ∈ Ioo (0:ℝ) 1)
     (hq : q ∈ Ioo (0:ℝ) 1) (hpq : p ≤ q)
@@ -73,13 +73,13 @@ theorem correction_coverage (hv : 0 < v) (hp : p ∈ Ioo (0:ℝ) 1)
   have hB (i : I) : Measurable (B p i) := by
     unfold B corrected
     exact (hc i).add ((measurable_const (a := a i)).mul
-      ((kernel_quantile (K i) hp).sub (hc i)))
+      ((measurable_inverseCDF (K i) hp).sub (hc i)))
   have ho : ∀ᶠ i in l, ∀ x, B p i x ≤ B q i x := by
     filter_upwards [ha] with i hi x
     exact corrected_mono (K i x) hi.1.le (c i x) hp hq hpq
   have h₀ (r : ℝ) (hr : r ∈ Ioo (0:ℝ) 1) :=
-    shapeLimit.correct (c := fun d : Σ i, Ω i => c d.1 d.2) hP hv
-      ((outer_row l P).eventually hs) ((outer_row l P).eventually ha) he hr
+    shapeLimit.tendsto_correct (c := fun d : Σ i, Ω i => c d.1 d.2) hP hv
+      ((tendsto_outer_row l P).eventually hs) ((tendsto_outer_row l P).eventually ha) he hr
   have hh := scaled_coverage (P := P) (θ := θ) (m := m) (s := s)
     (u := B p) (w := B q) hv hp hq hs hm hB ho hZ (h₀ p hp) (h₀ q hq)
   exact hh

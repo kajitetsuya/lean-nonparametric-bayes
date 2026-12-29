@@ -42,7 +42,7 @@ theorem IsDirichletProcess.reinforce (h : IsDirichletProcess α D) (b : ℝ≥0)
     exact (add_pos_of_pos_of_nonneg (pos_iff_ne_zero.mpr h.1) bot_le).ne'
   intro I _ _ _ f hf
   rw [partitionShape_add_point hf]
-  exact h.reinforce_partition hf b x
+  exact h.map_partitionVector_eq_dirichletLaw hf b x
 
 theorem IsDirichletProcess.add_observation (h : IsDirichletProcess α D) (x : X) :
     IsDirichletProcess (α + Measure.dirac x)

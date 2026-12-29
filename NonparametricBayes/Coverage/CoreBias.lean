@@ -17,7 +17,8 @@ namespace NonparametricBayes.AdaptiveCredibleBall
 open HeavyTailedSeries
 variable {k t z : Seq} {p B n β a M ρ u L : ℝ} {K : ℕ}
 
-theorem core_bias (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β) (ha : β ≤ a)
+theorem exists_corePrice_mul_rateSq_le_sum_range (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
+    (ha : β ≤ a)
     (hm : 0 < M) (ht : core t M β (effective β p n)) (he : 4 ≤ effective β p n) :
     ∃ m : ℕ, corePrice B β*M*rateSq β p n ≤ ∑ i ∈ Finset.range m, bias k t n a i^2 := by
   let T := effective β p n
@@ -27,11 +28,11 @@ theorem core_bias (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β) (ha : β ≤ a)
   have hu := h.pos
   have hh : ∑ _i ∈ Finset.Ico ⌈T⌉₊ m, d ≤ ∑ i ∈ Finset.range m, bias k t n a i^2 := by
     refine (Finset.sum_le_sum (fun i hi =>
-      core_coefficient h hn hb ha hm ht (core_indices he hi))).trans ?_
+      sq_le_sq_bias h hn hb ha hm ht (le_freq_and_freq_lt_two_mul he hi))).trans ?_
     exact Finset.sum_le_sum_of_subset_of_nonneg
       (fun i hi => Finset.mem_range.mpr (Finset.mem_Ico.mp hi).2) (fun _ _ _ => sq_nonneg _)
   rw [Finset.sum_const,Nat.card_Ico,show m-⌈T⌉₊ = halfBlock T by unfold m;omega,nsmul_eq_mul] at hh
-  refine ⟨m,le_trans ?_ ((mul_le_mul_of_nonneg_right (half_size he).1
+  refine ⟨m,le_trans ?_ ((mul_le_mul_of_nonneg_right (half_size_bounds he).1
     (show 0 ≤ d by unfold d;positivity)).trans hh)⟩
   rw [rate_eq hb.le h.1 (zero_lt_one.trans_le hn)]
   change corePrice B β*M*T^(-2*β) ≤ T/4*d
@@ -41,7 +42,7 @@ theorem core_bias (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β) (ha : β ≤ a)
   apply le_of_eq
   field_simp
 
-theorem core_exclusion (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
+theorem notMem_region (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
     (hm : 0 < M) (hr : 1 ≤ ρ) (he : 4 ≤ effective β p n) (hd : ρ^2 ≤ effective β p n)
     (ht : core t M β (effective β p n)) (hu : u ∈ Ioo (0:ℝ) 1)
     (hl : liftBy β ρ (effective β p n) ≤ a)
@@ -51,11 +52,11 @@ theorem core_exclusion (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
   have hT : 1 < effective β p n := by linarith
   obtain ⟨h₁,h₂⟩ := lift_bounds hr hT hd β
   have hx := hk.trans (dimension_anti (hb.le.trans h₁) h.1 hn h₂)
-  obtain ⟨m,h₃⟩ := core_bias h hn hb (h₁.trans hl) hm ht he
+  obtain ⟨m,h₃⟩ := exists_corePrice_mul_rateSq_le_sum_range h hn hb (h₁.trans hl) hm ht he
   intro hi
-  have hh := h₃.trans (necessary_bias h hn hb h₁ hl hu hz hx hi m)
+  have hh := h₃.trans (necessary_bias_le h hn hb h₁ hl hu hz hx hi m)
   have hp := mul_pos (corePrice_pos h.pos β) hm
-  have hy := mul_le_mul_of_nonneg_left (lifted_rate hn hb h.1 hr hT hd) hp.le
+  have hy := mul_le_mul_of_nonneg_left (rpow_mul_rateSq_le_rateSq hn hb h.1 hr hT hd) hp.le
   have hw := rate_pos (liftBy β ρ (effective β p n)) p (zero_lt_one.trans_le hn)
   linarith only [hy,hh,mul_lt_mul_of_pos_right hL hw]
 

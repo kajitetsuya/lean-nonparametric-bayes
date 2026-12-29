@@ -56,10 +56,10 @@ theorem contracts_centered_series {I : ℕ → Type*} [∀ n, Fintype (I n)] [�
   refine contracts_stable_series (M := L+M/2) (B := (1+C)*T) (D := D') (b := 1)
     (P := fun _ => P) (μ := fun _ => μ) (r := sobolevRate α)
     hR (fun n => centeredSeries (B n)) (fun n => (hB n).measurable)
-    (fun n => (hB n).bounded) (fun n => seriesBox (I n) M)
+    (fun n => (hB n).exists_ae_abs_centeredSeries_le) (fun n => seriesBox (I n) M)
     (fun n => (closed_seriesBox _ _).measurableSet)
     (by unfold D';positivity) (by positivity) zero_lt_one ?_
-    (hn.mono fun _ hn' => (series_balance ha hn').2.1) (fun _ => hp.ac) ?_
+    (hn.mono fun _ hn' => (series_balance ha hn').2.1) (fun _ => hp.absolutelyContinuous) ?_
   · filter_upwards [hn] with n hn'
     unfold sobolevRate
     positivity
@@ -70,12 +70,12 @@ theorem contracts_centered_series {I : ℕ → Type*} [∀ n, Fintype (I n)] [�
     exact he.2
   obtain ⟨hnull,hg⟩ := hprior.budget hc hj
   have hh := hs.mono (show D ≤ D' from le_add_of_nonneg_right (sq_nonneg _))
-  refine ⟨hnull,hK,?_,⟨_,by positivity,hh.centered (hB n) _⟩,?_,hg⟩
+  refine ⟨hnull,hK,?_,⟨_,by positivity,hh.stableLogFamily_centeredSeries (hB n) _⟩,?_,hg⟩
   · intro v hv
-    exact ((hB n).bound hv).mono fun _ hx => hx.trans (by linarith)
-  obtain ⟨z,g,hz,hp',hz'⟩ := (hB n).center_approximation hp hu hu'
+    exact ((hB n).ae_abs_centeredSeries_le hv).mono fun _ hx => hx.trans (by linarith)
+  obtain ⟨z,g,hz,hp',hz'⟩ := (hB n).exists_mem_seriesBox hp hu hu'
   refine ⟨z,g,hz,hp',hz'.trans (ENNReal.ofReal_le_ofReal ?_)⟩
-  have he' := mul_le_mul_of_nonneg_left (series_bias ha hc' hn' he.1) hA
+  have he' := mul_le_mul_of_nonneg_left (series_bias_le ha hc' hn' he.1) hA
   rw [← mul_assoc] at he'
   refine (pow_le_pow_left₀ (by positivity) he' 2).trans ?_
   rw [mul_pow]

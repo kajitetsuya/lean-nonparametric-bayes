@@ -16,7 +16,9 @@ open Set Filter
 open scoped Topology
 namespace NonparametricBayes.MonotoneUniform
 
-theorem polya {ι : Type*} {l : Filter ι} {a b : ℝ} (hab : a ≤ b) {f : ι → ℝ → ℝ} {F : ℝ → ℝ} (hf : ∀ n, MonotoneOn (f n) (Icc a b)) (hF : ContinuousOn F (Icc a b)) (h : ∀ t ∈ Icc a b, Tendsto (fun n => f n t) l (𝓝 (F t))) {ε : ℝ} (hε : 0 < ε) :
+theorem eventually_polya_le {ι : Type*} {l : Filter ι} {a b : ℝ} (hab : a ≤ b) {f : ι → ℝ → ℝ}
+    {F : ℝ → ℝ} (hf : ∀ n, MonotoneOn (f n) (Icc a b)) (hF : ContinuousOn F (Icc a b))
+      (h : ∀ t ∈ Icc a b, Tendsto (fun n => f n t) l (𝓝 (F t))) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n in l, ∀ t ∈ Icc a b, |f n t-F t| ≤ ε := by
   have h₁ := isCompact_Icc.uniformContinuousOn_of_continuous hF
   obtain ⟨δ,hδ,h₂⟩ := Metric.uniformContinuousOn_iff.mp h₁ (ε/2) (half_pos hε)

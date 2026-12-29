@@ -61,7 +61,7 @@ theorem layerTests_of_bands {P : Measure X} {Q : Θ → Measure X}
     unfold layerScale; push_cast; ring]
   exact h
 
-theorem layerMass_of_bands [MeasurableSpace Θ] {π : Measure Θ}
+theorem measure_shell_le_of_bands [MeasurableSpace Θ] {π : Measure Θ}
     {S W : Set Θ} {d : Θ → ℝ} {J m : ℕ} {c v r : ℝ}
     (hr : 0 < r) (hm : J ≤ m)
     (hp : ∀ j : ℕ, J ≤ j → π (band S d (j*r)) ≤

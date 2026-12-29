@@ -39,7 +39,7 @@ theorem IsDirichletProcess.isPosterior (h : IsDirichletProcess α D)
     rw [← Measure.map_apply (measurable_partitionVector hf) hB, hx.2 I f hf,
       partitionShape_add_dirac hf (show f x = i from hi)]
   rw [he, setLIntegral_const]
-  exact (h.cell_joint hf i hB).symm
+  exact (h.cell_joint_eq hf i hB).symm
 
 /-- Every version agrees almost surely with a supplied updated family.
 Countability is used only to obtain a simultaneous equality of laws. -/

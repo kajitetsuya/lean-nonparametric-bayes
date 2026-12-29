@@ -27,10 +27,10 @@ def velocity (k : Seq) (n p a : ℝ) (i : ℕ) :=
 def speed (k : Seq) (n p a : ℝ) (i : ℕ) :=
   velocity k n p a i * unitWeight k n p a i
 
-theorem dimension_deriv (hn : 0 < n) (ha : 0 ≤ a) (hp : 0 ≤ p) :
+theorem hasDerivAt_effective (hn : 0 < n) (ha : 0 ≤ a) (hp : 0 ≤ p) :
     HasDerivAt (fun t => effective t p n)
       (-(2*log n/(degree a p)^2)*effective a p n) a := by
-  have he : 0 < degree a p := zero_lt_one.trans_le (degree_one ha hp)
+  have he : 0 < degree a p := zero_lt_one.trans_le (one_le_degree ha hp)
   have hd : HasDerivAt (fun t => degree t p) 2 a := by
     simpa [degree] using! ((((hasDerivAt_id' a).const_mul 2).add_const (2*p)).add_const 1)
   have hx := HasDerivAt.const_rpow hn ((hasDerivAt_const a (1:ℝ)).div hd he.ne')
@@ -39,28 +39,28 @@ theorem dimension_deriv (hn : 0 < n) (ha : 0 ≤ a) (hp : 0 ≤ p) :
   simp only [Pi.div_apply]
   ring
 
-theorem logWidth_deriv (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (a : ℝ) (i : ℕ) :
+theorem hasDerivAt_logWidth (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (a : ℝ) (i : ℕ) :
     HasDerivAt (fun t => logWidth k n t i)
       (-2*log (freq i)*(1-2*shrink (odds k n a i))*logWidth k n a i) a := by
-  have hu := shrink_deriv hk hn a i
+  have hu := hasDerivAt_shrink hk hn a i
   convert! ((hu.mul (hu.const_sub 1)).const_mul (log (freq i))) using 1
   unfold logWidth width
   ring
 
-theorem unit_deriv (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (ha : 0 ≤ a) (hp : 0 ≤ p) (i : ℕ) :
+theorem hasDerivAt_unitWeight (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (ha : 0 ≤ a) (hp : 0 ≤ p) (i : ℕ) :
     HasDerivAt (fun t => unitWeight k n p t i) (speed k n p a i) a := by
   have he : 0 < effective a p n := by unfold effective;positivity
-  have hd := zero_lt_one.trans_le (degree_one ha hp)
-  convert! (logWidth_deriv hk hn a i).div (dimension_deriv hn ha hp) he.ne' using 1
+  have hd := zero_lt_one.trans_le (one_le_degree ha hp)
+  convert! (hasDerivAt_logWidth hk hn a i).div (hasDerivAt_effective hn ha hp) he.ne' using 1
   unfold speed velocity unitWeight
   field_simp
   ring
 
-theorem speed_continuous (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (ha : 0 ≤ a) (hp : 0 ≤ p)
+theorem continuousAt_speed (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (ha : 0 ≤ a) (hp : 0 ≤ p)
     (i : ℕ) : ContinuousAt (fun t => speed k n p t i) a := by
-  have hu := (unit_deriv hk hn ha hp i).continuousAt
-  have hx := (shrink_deriv hk hn a i).continuousAt
-  have hd := zero_lt_one.trans_le (degree_one ha hp)
+  have hu := (hasDerivAt_unitWeight hk hn ha hp i).continuousAt
+  have hx := (hasDerivAt_shrink hk hn a i).continuousAt
+  have hd := zero_lt_one.trans_le (one_le_degree ha hp)
   have hg : Continuous (fun t => degree t p) := by unfold degree;fun_prop
   unfold speed velocity
   exact ((continuousAt_const.mul (continuousAt_const.sub (continuousAt_const.mul hx))).add

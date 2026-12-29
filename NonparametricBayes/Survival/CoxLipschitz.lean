@@ -17,7 +17,9 @@ namespace NonparametricBayes.CoxLipschitz
 open HazardMoments hiding moment
 open CoxFactors CoxNorming
 
-theorem segment_lower {g : ℝ → ℝ} {A B : ℝ} (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g s-A*abs (t-s)-B*(t-s)^2 ≤ g t) : g 0-A ≤ g 1 := by
+theorem le_segment {g : ℝ → ℝ} {A B : ℝ}
+    (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g s-A*abs (t-s)-B*(t-s)^2 ≤ g t) : g 0-A ≤
+      g 1 := by
   have h₁ (N : ℕ) (hN : 0 < N) : g 0-A-B*(N : ℝ)⁻¹ ≤ g 1 := by
     have hN' : (0 : ℝ) < N := by exact_mod_cast hN
     have h₂ (k : ℕ) (hk : k ∈ Finset.range N) : -(A*(N : ℝ)⁻¹)-B*((N : ℝ)⁻¹)^2 ≤ g (((k+1 : ℕ) : ℝ)/N)-g ((k : ℝ)/N) := by
@@ -37,15 +39,17 @@ theorem segment_lower {g : ℝ → ℝ} {A B : ℝ} (h : ∀ s ∈ Icc (0 : ℝ)
   exact le_of_tendsto h₂ ((eventually_gt_atTop 0).mono fun N hN => h₁ N hN)
 
 /-- A function on the unit interval with a one-sided Lipschitz bound up to an error of the second order is Lipschitz between the end points. -/
-theorem segment_bound {g : ℝ → ℝ} {A B : ℝ} (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g s-A*abs (t-s)-B*(t-s)^2 ≤ g t) : |g 1-g 0| ≤ A := by
-  have h₁ := segment_lower h
-  have h₂ := segment_lower (g := fun t => g (1-t)) (A := A) (B := B) fun s hs t ht => by
+theorem segment_le {g : ℝ → ℝ} {A B : ℝ}
+    (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g s-A*abs (t-s)-B*(t-s)^2 ≤ g t) : |g 1-g 0| ≤
+      A := by
+  have h₁ := le_segment h
+  have h₂ := le_segment (g := fun t => g (1-t)) (A := A) (B := B) fun s hs t ht => by
     have := h (1-s) ⟨by linarith [hs.2],by linarith [hs.1]⟩ (1-t) ⟨by linarith [ht.2],by linarith [ht.1]⟩
     rwa [show 1-t-(1-s) = -(t-s) by ring,abs_neg,neg_sq] at this
   simp only [sub_zero,sub_self] at h₂
   exact abs_le.mpr ⟨by linarith,by linarith⟩
 
-theorem exp_gap {z c : ℝ} (hz : |z| ≤ c) : Real.exp z-1-z ≤ (1+Real.exp c)*z^2 := by
+theorem exp_gap_le {z c : ℝ} (hz : |z| ≤ c) : Real.exp z-1-z ≤ (1+Real.exp c)*z^2 := by
   have h₀ : 0 ≤ Real.exp c*z^2 := by positivity
   rcases le_total |z| 1 with h | h
   · have := (abs_le.mp (Real.abs_exp_sub_one_sub_id_le h)).2
@@ -87,15 +91,17 @@ theorem ratio_bound {x y z : ℝ} (hx : 0 < x) (hy : 0 < y) (hz : 0 ≤ z) (h₁
 def logFactor (q : ℝ → ℝ) (w R : ℝ) : ℝ := Real.log (norming q w R)-Real.log (w/R)
 
 /-- Along a path on which the logarithms of the relative risks change by at most η, the factor changes by at most a constant times η Y^(-α), where Y is a lower bound for the total relative risk. -/
-theorem factor_bound {l A C α κ W w₀ η₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) :
+theorem exists_factor {l A C α κ W w₀ η₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C) (hα : 0 < α)
+    (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) :
     ∃ D Y₀ : ℝ, 0 ≤ D ∧ 1 ≤ Y₀ ∧ ∀ q q₀, Near q q₀ C α κ → (∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) → l ≤ q₀ → q₀ ≤ A → ∀ (w R : ℝ → ℝ) (η Y : ℝ), 0 ≤ η → η ≤ η₀ → Y₀ ≤ Y →
       (∀ t ∈ Icc (0 : ℝ) 1, w t ∈ Icc w₀ W) → (∀ t ∈ Icc (0 : ℝ) 1, Y ≤ R t) →
       (∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, w t ≤ Real.exp (η*abs (t-s))*w s) → (∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, R t ≤ Real.exp (η*abs (t-s))*R s) →
       |logFactor q (w 1) (R 1)-logFactor q (w 0) (R 0)| ≤ D*(η*Y^(-α)) := by
-  obtain ⟨D,Y₀,hD,hY₀,h⟩ := norming_lower hl hA hC hα hα' hκ hw₀ hW
+  obtain ⟨D,Y₀,hD,hY₀,h⟩ := exists_norming hl hA hC hα hα' hκ hw₀ hW
   have hW₀ := hw₀.trans_le hW
   refine ⟨D*(Real.exp η₀*(1+W)),Y₀,by positivity,hY₀,fun q q₀ hn hq hlq hqA w R η Y hη hη' hY hw hR hw' hR' => ?_⟩
-  refine segment_bound (g := fun t => logFactor q (w t) (R t)) (B := (1+Real.exp η₀)*η^2) fun s hs t ht => ?_
+  refine segment_le (g := fun t => logFactor q (w t) (R t)) (B := (1+Real.exp η₀)*η^2) fun s hs t ht
+      => ?_
   obtain ⟨hm,h₁⟩ := h q q₀ hn hq hlq hqA (w s) (hw s hs) (w t) (hw t ht) (R s) (R t) (hY.trans (hR s hs)) (hY.trans (hR t ht))
   have hm' := (h q q₀ hn hq hlq hqA (w t) (hw t ht) (w s) (hw s hs) (R t) (R s) (hY.trans (hR t ht)) (hY.trans (hR s hs))).1
   have hY' : 1 ≤ Y := hY₀.trans hY
@@ -130,7 +136,7 @@ theorem factor_bound {l A C α κ W w₀ η₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A
     exact mul_le_mul t₁ c₂ (inv_nonneg.mpr hRs.le) (by positivity)
   have h₂ := Real.log_le_log (by positivity) h₁
   rw [Real.log_mul hm.ne' (by positivity),Real.log_mul (by positivity) (Real.exp_pos _).ne',Real.log_exp,Real.log_div hwt.ne' hws.ne'] at h₂
-  have h₃ := exp_gap (z := Real.log (R t/R s)) (c := η₀) (b₁.2.trans hz₁)
+  have h₃ := exp_gap_le (z := Real.log (R t/R s)) (c := η₀) (b₁.2.trans hz₁)
   rw [Real.exp_log (by positivity),Real.log_div hRt.ne' hRs.ne'] at h₃
   have h₄ : (Real.log (R t)-Real.log (R s))^2 ≤ z^2 := by
     rw [← Real.log_div hRt.ne' hRs.ne',← sq_abs]

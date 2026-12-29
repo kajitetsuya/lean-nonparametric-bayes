@@ -21,7 +21,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 /-- Independence and divergence of the sum of the expected breaks are
 sufficient. A break with residual expectation zero is handled separately. -/
-theorem stick_exhaustion_of_divergence (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
+theorem ae_hasSum_stickWeight_of_divergence (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
     (hv : ∀ i, ∀ᵐ ω ∂P, V i ω ∈ Icc 0 1)
     (hd : Tendsto (fun n => ∑ i ∈ Finset.range n, ∫ ω, V i ω ∂P) atTop atTop) :
     ∀ᵐ ω ∂P, HasSum (stickWeight (fun i => V i ω)) 1 := by
@@ -46,21 +46,21 @@ theorem stick_exhaustion_of_divergence (hm : ∀ i, Measurable (V i)) (hi : iInd
   rw [integral_sub (integrable_const _) ht]
   simp
 
-theorem stick_exhaustion_of_harmonic (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
+theorem ae_hasSum_stickWeight_of_harmonic (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
     (hv : ∀ i, ∀ᵐ ω ∂P, V i ω ∈ Icc 0 1) {d : ℝ} (hd : 0 < d)
     (hl : ∀ i : ℕ, d / ((i : ℝ)+1) ≤ ∫ ω, V i ω ∂P) :
     ∀ᵐ ω ∂P, HasSum (stickWeight (fun i => V i ω)) 1 := by
-  apply stick_exhaustion_of_divergence hm hi hv
+  apply ae_hasSum_stickWeight_of_divergence hm hi hv
   apply tendsto_atTop_mono _ (Real.tendsto_sum_range_one_div_nat_succ_atTop.const_mul_atTop hd)
   intro n
   rw [Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ => by simpa [div_eq_mul_inv] using hl i
 
 omit [IsProbabilityMeasure P] in
-theorem beta_break_mean {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+theorem beta_break_mean_eq {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     {Y : Ω → ℝ} (hm : Measurable Y) (hl : P.map Y = betaMeasure a b) :
     (∫ ω, Y ω ∂P) = a / (a+b) := by
-  have hh := beta_mean_real (a := a.toNNReal) (b := b.toNNReal)
+  have hh := integral_betaMeasure_eq_add (a := a.toNNReal) (b := b.toNNReal)
     (Real.toNNReal_pos.mpr ha) (Real.toNNReal_pos.mpr hb)
   rw [Real.coe_toNNReal _ ha.le, Real.coe_toNNReal _ hb.le] at hh
   rw [← integral_map (f := fun x : ℝ => x) hm.aemeasurable measurable_id.aestronglyMeasurable,

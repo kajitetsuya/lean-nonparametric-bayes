@@ -25,7 +25,8 @@ theorem lintegral_vector {k : ℕ} (x f : Fin k → ℝ≥0∞) : ∫⁻ i, f i 
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [lintegral_smul_measure,lintegral_dirac,smul_eq_mul]
 
-theorem vector_apply {k : ℕ} (x : Fin k → ℝ≥0∞) (i : Fin k) : vectorMeasure x {i} = x i := by
+theorem measure_vectorMeasure_singleton_eq {k : ℕ} (x : Fin k → ℝ≥0∞) (i : Fin k) :
+    vectorMeasure x {i} = x i := by
   rw [← lintegral_indicator_one (measurableSet_singleton i),lintegral_vector]
   simp [indicator_apply]
 
@@ -50,15 +51,18 @@ theorem vector_ext {k : ℕ} {μ ν : Measure (Fin k → ℝ≥0∞)} [IsProbabi
   have h₃ : Measurable fun (N : Measure (Fin k)) (i : Fin k) => N {i} := Measurable.of_eval fun i => Measure.measurable_coe (measurableSet_singleton i)
   have h₄ : (fun (N : Measure (Fin k)) (i : Fin k) => N {i}) ∘ vectorMeasure = id := by
     funext x i
-    exact vector_apply x i
+    exact measure_vectorMeasure_singleton_eq x i
   have h₅ := congrArg (Measure.map fun (N : Measure (Fin k)) (i : Fin k) => N {i}) h₁
   rwa [Measure.map_map h₃ hv,Measure.map_map h₃ hv,h₄,Measure.map_id,Measure.map_id] at h₅
 
 variable {X : Type*} [MeasurableSpace X]
 
 /-- The transform of the number of points in a set. -/
-theorem count_laplace (ν : Measure X) [SFinite ν] {A : Set X} (hA : MeasurableSet A) (t : ℝ≥0∞) : ∫⁻ N, expNeg (N A*t) ∂PoissonProcess.law ν = expNeg (ν A*(1-expNeg t)) := by
-  have h := PoissonProcess.laplace ν (f := A.indicator fun _ => t) (measurable_const.indicator hA)
+theorem lintegral_law_eq_expNeg (ν : Measure X) [SFinite ν] {A : Set X} (hA : MeasurableSet A)
+    (t : ℝ≥0∞) : ∫⁻ N, expNeg (N A*t) ∂PoissonProcess.law ν = expNeg (ν A*(1-expNeg t)) := by
+  have h :=
+      PoissonProcess.lintegral_law_eq_expNeg ν (f := A.indicator fun _ => t)
+        (measurable_const.indicator hA)
   have h₁ (N : Measure X) : ∫⁻ x, A.indicator (fun _ => t) x ∂N = N A*t := by rw [lintegral_indicator_const hA,mul_comm]
   have h₂ : (fun x => 1-expNeg (A.indicator (fun _ => t) x)) = A.indicator fun _ => 1-expNeg t := by
     funext x
@@ -69,7 +73,8 @@ theorem count_laplace (ν : Measure X) [SFinite ν] {A : Set X} (hA : Measurable
   rw [h,h₂,lintegral_indicator_const hA,mul_comm]
 
 /-- The transform of the numbers of points in disjoint sets. -/
-theorem counts_laplace (ν : Measure X) [SFinite ν] {k : ℕ} {A : Fin k → Set X} (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A)) (t : Fin k → ℝ≥0∞) :
+theorem counts_laplace_eq (ν : Measure X) [SFinite ν] {k : ℕ} {A : Fin k → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A)) (t : Fin k → ℝ≥0∞) :
     ∫⁻ N, ∏ i, expNeg (N (A i)*t i) ∂PoissonProcess.law ν = ∏ i, expNeg (ν (A i)*(1-expNeg (t i))) := by
   have hm (s : Fin k → ℝ≥0∞) : Measurable fun x => ∑ i, (A i).indicator (fun _ => s i) x := Finset.measurable_fun_sum _ fun i _ => measurable_const.indicator (hA i)
   have h₁ (s : Fin k → ℝ≥0∞) (N : Measure X) : ∫⁻ x, ∑ i, (A i).indicator (fun _ => s i) x ∂N = ∑ i, N (A i)*s i := by
@@ -85,12 +90,13 @@ theorem counts_laplace (ν : Measure X) [SFinite ν] {k : ℕ} {A : Fin k → Se
       rw [h₃,h₃]
     · have h₃ (s : Fin k → ℝ≥0∞) : ∑ j, (A j).indicator (fun _ => s j) x = 0 := Finset.sum_eq_zero fun j _ => indicator_of_notMem (s := A j) (fun h => hx ⟨j,h⟩) _
       rw [h₃,h₃,expNeg_zero,tsub_self]
-  have h := PoissonProcess.laplace ν (hm t)
+  have h := PoissonProcess.lintegral_law_eq_expNeg ν (hm t)
   simp_rw [h₁,h₂,h₁,expNeg_sum] at h
   exact h
 
 /-- The numbers of points in disjoint sets are independent. The intensities of the sets may be infinite. -/
-theorem counts_independent (ν : Measure X) [SFinite ν] {k : ℕ} {A : Fin k → Set X} (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A)) :
+theorem counts_independent_eq (ν : Measure X) [SFinite ν] {k : ℕ} {A : Fin k → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A)) :
     (PoissonProcess.law ν).map (fun N i => N (A i)) = Measure.pi fun i => (PoissonProcess.law ν).map fun N => N (A i) := by
   have hm : Measurable fun (N : Measure X) i => N (A i) := Measurable.of_eval fun i => Measure.measurable_coe (hA i)
   have : IsProbabilityMeasure ((PoissonProcess.law ν).map fun N i => N (A i)) := (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).mpr inferInstance
@@ -98,13 +104,16 @@ theorem counts_independent (ν : Measure X) [SFinite ν] {k : ℕ} {A : Fin k �
   refine vector_ext fun t => ?_
   have h₁ (i : Fin k) : Measurable fun y : ℝ≥0∞ => expNeg (y*t i) := measurable_expNeg.comp (measurable_id.mul_const _)
   have h₂ : Measurable fun x : Fin k → ℝ≥0∞ => ∏ i, expNeg (x i*t i) := Finset.measurable_fun_prod _ fun i _ => (h₁ i).comp (measurable_pi_apply i)
-  rw [lintegral_map h₂ hm,counts_laplace ν hA hd t,lintegral_pi_prod h₁]
+  rw [lintegral_map h₂ hm,counts_laplace_eq ν hA hd t,lintegral_pi_prod h₁]
   refine Finset.prod_congr rfl fun i _ => ?_
-  rw [lintegral_map (h₁ i) (Measure.measurable_coe (hA i)),count_laplace ν (hA i)]
+  rw [lintegral_map (h₁ i) (Measure.measurable_coe (hA i)),lintegral_law_eq_expNeg ν (hA i)]
 
 /-- The transform of a Poisson distribution. -/
-theorem poisson_laplace (r : ℝ≥0) (t : ℝ≥0∞) : ∫⁻ j, expNeg ((j : ℝ≥0∞)*t) ∂poissonMeasure r = expNeg (r*(1-expNeg t)) := by
-  have h := FinitePoisson.laplace (r • Measure.dirac ()) (f := fun _ => t) measurable_const
+theorem lintegral_poissonMeasure_eq_expNeg (r : ℝ≥0) (t : ℝ≥0∞) : ∫⁻ j,
+    expNeg ((j : ℝ≥0∞)*t) ∂poissonMeasure r = expNeg (r*(1-expNeg t)) := by
+  have h :=
+      FinitePoisson.lintegral_law_eq_expNeg (r • Measure.dirac ()) (f := fun _ => t)
+        measurable_const
   have hm : Measurable fun N : Measure Unit => expNeg (∫⁻ _, t ∂N) := measurable_expNeg.comp (Measure.measurable_lintegral measurable_const)
   rw [FinitePoisson.lintegral_law _ hm] at h
   have h₁ : (r • Measure.dirac () : Measure Unit) univ = r := by simp
@@ -121,7 +130,9 @@ theorem poisson_laplace (r : ℝ≥0) (t : ℝ≥0∞) : ∫⁻ j, expNeg ((j : 
   ring
 
 /-- The number of points in a set with a finite intensity has a Poisson distribution. -/
-theorem count_poisson (ν : Measure X) [SFinite ν] {A : Set X} (hA : MeasurableSet A) (hf : ν A ≠ ⊤) : (PoissonProcess.law ν).map (fun N => N A) = (poissonMeasure (ν A).toNNReal).map fun j : ℕ => (j : ℝ≥0∞) := by
+theorem map_measure_eq_map_poissonMeasure (ν : Measure X) [SFinite ν] {A : Set X}
+    (hA : MeasurableSet A) (hf : ν A ≠ ⊤) : (PoissonProcess.law ν).map (fun N => N A) =
+      (poissonMeasure (ν A).toNNReal).map fun j : ℕ => (j : ℝ≥0∞) := by
   have hc : Measurable fun j : ℕ => (j : ℝ≥0∞) := Measurable.of_discrete
   have hm : Measurable fun N : Measure X => N A := Measure.measurable_coe hA
   have m₁ : Measurable fun (y : ℝ≥0∞) (_ : Fin 1) => y := Measurable.of_eval fun _ => measurable_id
@@ -135,7 +146,8 @@ theorem count_poisson (ν : Measure X) [SFinite ν] {A : Set X} (hA : Measurable
     have h₃ : Measurable fun y : ℝ≥0∞ => expNeg (y*t 0) := measurable_expNeg.comp (measurable_id.mul_const _)
     rw [lintegral_map h₂ m₁,lintegral_map h₂ m₁]
     simp only [Finset.univ_unique,Fin.default_eq_zero,Finset.prod_singleton]
-    rw [lintegral_map h₃ hm,lintegral_map h₃ hc,count_laplace ν hA,poisson_laplace,ENNReal.coe_toNNReal hf]
+    rw [lintegral_map h₃ hm,lintegral_map h₃ hc,lintegral_law_eq_expNeg ν hA,
+        lintegral_poissonMeasure_eq_expNeg,ENNReal.coe_toNNReal hf]
   have h₄ := congrArg (Measure.map fun x : Fin 1 → ℝ≥0∞ => x 0) h₁
   rw [Measure.map_map (measurable_pi_apply 0) m₁,Measure.map_map (measurable_pi_apply 0) m₁] at h₄
   exact (Measure.map_id.symm.trans h₄).trans Measure.map_id

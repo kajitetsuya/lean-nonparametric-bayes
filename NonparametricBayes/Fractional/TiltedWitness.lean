@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
 
-theorem log_weight_of_repetition {f : X → ℝ} (hm : Measurable f)
+theorem logWeightBudget_sampleLaw_of_repetition {f : X → ℝ} (hm : Measurable f)
     (hi : Integrable f P) {u : ℝ} {v : ℝ≥0∞} (hu : (∫ x, f x ∂P) ≤ u)
     (hv : evariance f P ≤ v) (n : ℕ)
     {w : (Fin n → X) → ℝ≥0∞}
@@ -46,10 +46,10 @@ theorem log_weight_of_repetition {f : X → ℝ} (hm : Measurable f)
   · rw [← evariance_eq_lintegral_ofReal,evariance_independent_sum hf hint
       (fun _ _ hij => ind.indepFun hij)]
     have hh (i : Fin n) : evariance (F i) (sampleLaw P n) ≤ v :=
-      (evariance_eval (fun _ : Fin n => P) i hm).trans_le hv
+      (evariance_pi_eq_evariance (fun _ : Fin n => P) i hm).trans_le hv
     simpa using Finset.sum_le_sum (s := Finset.univ) (fun i _ => hh i)
 
-theorem tilted_log_witness {q f : X → ℝ} (hm : Measurable f)
+theorem logWeightBudget_sampleLaw {q f : X → ℝ} (hm : Measurable f)
     {u : ℝ} (hu : (∫ x, f x ∂P) ≤ u)
     (hv : (∫⁻ x, ENNReal.ofReal (f x ^ 2) ∂P) ≤ ENNReal.ofReal u)
     (hr : ∀ᵐ x ∂P, q x = Real.exp (-f x)) (n : ℕ) :
@@ -64,7 +64,7 @@ theorem tilted_log_witness {q f : X → ℝ} (hm : Measurable f)
     apply le_trans (ENNReal.ofReal_le_ofReal (variance_le_expectation_sq hm.aestronglyMeasurable))
     rwa [ofReal_integral_eq_lintegral_ofReal hi hn]
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg n),ENNReal.ofReal_natCast]
-  refine log_weight_of_repetition hm (h2.integrable (by norm_num)) hu he n ?_
+  refine logWeightBudget_sampleLaw_of_repetition hm (h2.integrable (by norm_num)) hu he n ?_
   have hs : ∀ᵐ x ∂sampleLaw P n, ∀ i : Fin n, q (x i) = Real.exp (-f (x i)) :=
     ae_all_iff.mpr fun i => (measurePreserving_eval (fun _ : Fin n => P) i).quasiMeasurePreserving.ae hr
   filter_upwards [hs] with x hx

@@ -28,19 +28,22 @@ theorem measurable_inner_left (v : E) : Measurable fun x : E => (inner ℝ v x :
 def projected (P : ProbabilityMeasure E) (v : E) : ProbabilityMeasure ℝ := ⟨(P : Measure E).map fun x => inner ℝ v x,(Measure.isProbabilityMeasure_map_iff (measurable_inner_left v).aemeasurable).mpr inferInstance⟩
 
 omit [FiniteDimensional ℝ E] in
-theorem laplace_projected (P : ProbabilityMeasure E) (v : E) (t : ℝ) : laplace (projected P v) t = transform (P : Measure E) (t • v) := by
+theorem laplace_eq_transform (P : ProbabilityMeasure E) (v : E) (t : ℝ) :
+    laplace (projected P v) t = transform (P : Measure E) (t • v) := by
   have h : ((projected P v : ProbabilityMeasure ℝ) : Measure ℝ) = (P : Measure E).map fun x => inner ℝ v x := rfl
   rw [laplace,h,lintegral_map (expo_measurable t) (measurable_inner_left v),transform]
   simp only [expo,real_inner_smul_left]
 
-theorem weak_of_transform {P : ℕ → ProbabilityMeasure E} {Q : ProbabilityMeasure E} (hf : ∀ v, transform (Q : Measure E) v ≠ ⊤)
+theorem tendsto_weak_of_transform {P : ℕ → ProbabilityMeasure E} {Q : ProbabilityMeasure E}
+    (hf : ∀ v, transform (Q : Measure E) v ≠ ⊤)
     (h : ∀ v, Tendsto (fun i => transform (P i : Measure E) v) atTop (𝓝 (transform (Q : Measure E) v))) : Tendsto P atTop (𝓝 Q) := by
   rw [ProbabilityMeasure.tendsto_iff_tendsto_charFun]
   intro v
-  have h₁ : Tendsto (fun i => projected (P i) v) atTop (𝓝 (projected Q v)) := weak_of_laplace (fun t => by
-    rw [laplace_projected]
+  have h₁ : Tendsto (fun i => projected (P i) v) atTop (𝓝 (projected Q v)) :=
+      tendsto_weak_of_laplace (fun t => by
+    rw [laplace_eq_transform]
     exact hf _) fun t => by
-    simp only [laplace_projected]
+    simp only [laplace_eq_transform]
     exact h _
   have h₂ := (ProbabilityMeasure.tendsto_iff_tendsto_charFun.mp h₁) 1
   have e (R : ProbabilityMeasure E) : charFun ((projected R v : ProbabilityMeasure ℝ) : Measure ℝ) 1 = charFun (R : Measure E) v := by

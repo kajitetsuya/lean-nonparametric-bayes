@@ -41,7 +41,7 @@ theorem tailLogMoment_le_logMoment {c : ℝ} (hc : 1 < c) (k : ℝ) :
     apply lintegral_mono
     intro x
     simpa only [llr] using ENNReal.ofReal_le_ofReal
-      (variation_density_lower hc k (r := (μ.rnDeriv ν x).toReal) ENNReal.toReal_nonneg)
+      (logMomentTailDensityKernel_le hc k (r := (μ.rnDeriv ν x).toReal) ENNReal.toReal_nonneg)
   · simp [tailLogMoment_of_not_ac h, logMoment_of_not_ac h]
 
 /-- Theorem 2's exact upper Kullback–Leibler variation bound for every real exponent at least
@@ -61,7 +61,8 @@ theorem logMoment_le_hellinger_add_tailLogMoment {c k : ℝ} (hc : 1 < c) (hk : 
         apply lintegral_mono
         intro x
         have hp := ENNReal.ofReal_le_ofReal
-          (variation_density_upper hc hk (r := (μ.rnDeriv ν x).toReal) ENNReal.toReal_nonneg)
+          (abs_log_rpow_le_variationUpperCoeff hc hk (r := (μ.rnDeriv ν x).toReal)
+            ENNReal.toReal_nonneg)
         rw [ENNReal.ofReal_add
           (mul_nonneg (variationUpperCoeff_pos hc hk0).le (sq_nonneg _))
           (logMomentTailDensityKernel_nonneg hc ENNReal.toReal_nonneg),

@@ -34,13 +34,14 @@ theorem directionWeight_measurable (c δ β : ℝ) :
   unfold directionWeight
   fun_prop
 
-theorem gaussian_norm_power [CompleteSpace X] [SecondCountableTopology X] (ν : Measure X) [IsGaussian ν] {β : ℝ} (hb : 0 ≤ β) :
+theorem integrable_norm_rpow [CompleteSpace X] [SecondCountableTopology X] (ν : Measure X)
+    [IsGaussian ν] {β : ℝ} (hb : 0 ≤ β) :
     Integrable (fun z => ‖z‖^β) ν := by
   have h := (IsGaussian.memLp_id ν (ENNReal.ofReal β) ENNReal.ofReal_ne_top).integrable_norm_rpow'
   simpa only [ENNReal.toReal_ofReal hb,id_eq] using h
 
 omit [NormedSpace ℝ X] [MeasurableSpace X] [BorelSpace X] in
-theorem directionWeight_sq_bound (c δ β : ℝ) (z : X) :
+theorem sq_directionWeight_le_exp (c δ β : ℝ) (z : X) :
     directionWeight c δ β z^2 ≤ exp (4*c*δ^2*‖z‖^2)+‖z‖^(4*β) := by
   let t := c*δ^2*‖z‖^2
   have he : exp (4*c*δ^2*‖z‖^2) = exp t^4 := by
@@ -52,7 +53,8 @@ theorem directionWeight_sq_bound (c δ β : ℝ) (z : X) :
   change exp t ^ 2*(‖z‖^β)^2 ≤ _
   nlinarith [sq_nonneg ((exp t)^2-(‖z‖^β)^2),sq_nonneg (exp t*‖z‖^β)]
 
-theorem gaussian_direction_weight [CompleteSpace X] [SecondCountableTopology X] (ν : Measure X) [IsGaussian ν]
+theorem exists_gaussian_direction_weight [CompleteSpace X] [SecondCountableTopology X]
+    (ν : Measure X) [IsGaussian ν]
     {c β : ℝ} (hc : 0 < c) (hb : 0 < β) :
     ∃ δ : ℝ, 0 < δ ∧ Integrable (directionWeight c δ β) ν ∧
       Integrable (fun z => directionWeight c δ β z^2) ν := by
@@ -63,11 +65,11 @@ theorem gaussian_direction_weight [CompleteSpace X] [SecondCountableTopology X] 
     rw [show δ = √(C/(4*c)) by rfl,sq_sqrt (by positivity),mul_div_cancel₀ _ (by positivity)]
   have hm := directionWeight_measurable (X := X) c δ β
   have hi : Integrable (fun z => directionWeight c δ β z^2) ν := by
-    apply (h.add (gaussian_norm_power ν (by positivity : 0 ≤ 4*β))).mono'
+    apply (h.add (integrable_norm_rpow ν (by positivity : 0 ≤ 4*β))).mono'
       (hm.pow_const 2).aestronglyMeasurable
     refine ae_of_all _ fun z => ?_
     rw [Real.norm_eq_abs,abs_of_nonneg (sq_nonneg _)]
-    have ht := directionWeight_sq_bound c δ β z
+    have ht := sq_directionWeight_le_exp c δ β z
     rw [he] at ht
     exact ht
   refine ⟨δ,hd,?_,hi⟩

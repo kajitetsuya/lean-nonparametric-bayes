@@ -20,7 +20,8 @@ theorem budget_integrable (hG : Integrable G P) : Integrable (budget P G) P :=
 
 omit [IsProbabilityMeasure P] in
 /-- The bound for centered differences when the envelope is integrable. -/
-theorem centeredPairs_bound {δ : ℝ} (hG : Integrable G P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) : ∀ h ∈ centeredPairs P F δ, ∀ z, |h z| ≤ budget P G z := by
+theorem abs_le_budget {δ : ℝ} (hG : Integrable G P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) :
+    ∀ h ∈ centeredPairs P F δ, ∀ z, |h z| ≤ budget P G z := by
   have hi : Integrable (fun y => 2*|G y|) P := hG.abs.const_mul _
   have hb : ∀ h ∈ pairDiff F P δ, ∀ z, |h z| ≤ 2*|G z| := by
     rintro _ ⟨f,hf,g,hg',_,rfl⟩ z
@@ -30,17 +31,25 @@ theorem centeredPairs_bound {δ : ℝ} (hG : Integrable G P) (hg : ∀ f ∈ F, 
   exact (abs_sub _ _).trans (add_le_add (hb h hh z) (abs_integral_le_integral_of_envelope hi hb hh))
 
 /-- The outer mean of the weighted sums over a small part of the class, for every number of terms. The envelope only has to be integrable. -/
-theorem weighted_tail (hd : IsDonskerL2 P F) (hm : AEMeasurable G P) (hG : Integrable G P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ} (he : 0 < ε) :
+theorem exists_weighted_tail (hd : IsDonskerL2 P F) (hm : AEMeasurable G P) (hG : Integrable G P)
+    (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ} (he : 0 < ε) :
     ∃ δ : ℝ, 0 < δ ∧ ∃ B : ℝ≥0∞, B ≠ ⊤ ∧ ∀ K : ℕ, outerLIntegral ((Measure.pi fun _ : Fin K => P).prod (Measure.pi fun _ : Fin K => R))
       (fun z => ⨆ h ∈ centeredPairs P F δ, ‖∑ i, z.2 i*h (z.1 i)‖ₑ) ≤ B+ENNReal.ofReal √K*ENNReal.ofReal ε := by
   let l := (lorentzNorm R 2).toReal
   have hl : 0 ≤ l := ENNReal.toReal_nonneg
   obtain ⟨δ,hδ,h⟩ := donsker_mean _ hd (show 0 < ε/(4*(l+1)) by positivity)
-  obtain ⟨C,hC,hb⟩ := exists_envelopePrice P (evals (centeredPairs P F δ)) (budget_measurable P hm) (budget_integrable hG)
-    (fun h => centeredPairs_bound hG hg h h.2) h
-  obtain ⟨B,hB,hB'⟩ := maximum_bound hL (show 0 < ENNReal.ofReal (ε/2)/(2*(C+1)) from ENNReal.div_pos (by positivity) (ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.mpr ⟨hC,by norm_num⟩)))
+  obtain ⟨C,hC,hb⟩ :=
+      exists_blockMean_le_envelopePrice P (evals (centeredPairs P F δ)) (aemeasurable_budget P hm)
+        (budget_integrable hG)
+    (fun h => abs_le_budget hG hg h h.2) h
+  obtain ⟨B,hB,hB'⟩ :=
+      exists_maximum hL
+        (show 0 <
+          ENNReal.ofReal (ε/2)/(2*(C+1)) from ENNReal.div_pos (by positivity)
+            (ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.mpr ⟨hC,by norm_num⟩)))
   refine ⟨δ,hδ,2*C*B,ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num) hC) hB,fun K => ?_⟩
-  have h₁ := joint_bound P (evals (centeredPairs P F δ)) hb (Measure.pi fun _ : Fin K => R)
+  have h₁ :=
+      outerLIntegral_prod_pi_le P (evals (centeredPairs P F δ)) hb (Measure.pi fun _ : Fin K => R)
   simp only [iSup_subtype,evals] at h₁
   refine h₁.trans ?_
   let e := ENNReal.ofReal (ε/2)/(2*(C+1))
@@ -62,9 +71,11 @@ theorem weighted_tail (hd : IsDonskerL2 P F) (hm : AEMeasurable G P) (hG : Integ
     _ = _ := by rw [← ENNReal.ofReal_add (by positivity) (by positivity),add_halves]
 
 /-- For most data sequences, the mean of the weighted sums over a small part of the class is small. -/
-theorem weights_probability (hd : IsDonskerL2 P F) (hm : AEMeasurable G P) (hG : Integrable G P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) (hL : lorentzNorm R 2 ≠ ⊤) {e κ : ℝ} (he : 0 < e) (hκ : 0 < κ) :
+theorem exists_eventually_measure_canonLaw_le (hd : IsDonskerL2 P F) (hm : AEMeasurable G P)
+    (hG : Integrable G P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) (hL : lorentzNorm R 2 ≠ ⊤) {e κ : ℝ}
+      (he : 0 < e) (hκ : 0 < κ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ᶠ n : ℕ in atTop, canonLaw P {ω | ENNReal.ofReal √n*ENNReal.ofReal e < ∫⁻ w, ⨆ h ∈ centeredPairs P F δ, ‖∑ i, w i*h (ω i)‖ₑ ∂(Measure.pi fun _ : Fin n => R)} ≤ ENNReal.ofReal κ := by
-  obtain ⟨δ,hδ,B,hB,h₁⟩ := weighted_tail hd hm hG hg hL (show 0 < e*κ/2 by positivity)
+  obtain ⟨δ,hδ,B,hB,h₁⟩ := exists_weighted_tail hd hm hG hg hL (show 0 < e*κ/2 by positivity)
   refine ⟨δ,hδ,?_⟩
   have h₂ : Tendsto (fun n : ℕ => √(n : ℝ)*(e*κ/2)) atTop atTop := (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).atTop_mul_const (by positivity)
   filter_upwards [h₂.eventually_ge_atTop B.toReal,eventually_gt_atTop 0] with n h₃ hn

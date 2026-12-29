@@ -19,7 +19,8 @@ section Limits
 variable {ι : Type*} {l : Filter ι} {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)] {P : ∀ i, Measure (Y i)}
 
 /-- Limits in outer probability can be computed before an invertible change of the observations. -/
-theorem outer_pullback {β : Type*} {Z : ι → Type*} [∀ i, MeasurableSpace (Z i)] {U : ∀ i, Y i → Z i}
+theorem tendsto_outer_pullback {β : Type*} {Z : ι → Type*} [∀ i, MeasurableSpace (Z i)]
+    {U : ∀ i, Y i → Z i}
     (hU : ∀ i, MeasurableEmbedding (U i)) {g : (Σ i, Z i) → β} {M : Filter β}
     (h : Tendsto g (outerLimit l fun i => (P i).map (U i)) M) :
     Tendsto (fun q : Σ i, Y i => g ⟨q.1,U q.1 q.2⟩) (outerLimit l P) M := by
@@ -28,7 +29,8 @@ theorem outer_pullback {β : Type*} {Z : ι → Type*} [∀ i, MeasurableSpace (
   exact h₁.congr fun i => (hU i).map_apply (P i) {y | g ⟨i,y⟩ ∉ s}
 
 /-- Weak limits are stable under errors that vanish in probability, on changing sample spaces. -/
-theorem weak_stable [l.IsCountablyGenerated] [∀ i, IsProbabilityMeasure (P i)] {f g : ∀ i, Y i → ℝ}
+theorem tendsto_weak_stable [l.IsCountablyGenerated] [∀ i, IsProbabilityMeasure (P i)]
+    {f g : ∀ i, Y i → ℝ}
     (hf : ∀ i, Measurable (f i)) (hg : ∀ i, Measurable (g i)) {Q : ProbabilityMeasure ℝ}
     (h : Tendsto (fun q : Σ i, Y i => f q.1 q.2-g q.1 q.2) (outerLimit l P) (𝓝 0))
     (h' : Tendsto (fun i => law (P i) (hg i)) l (𝓝 Q)) : Tendsto (fun i => law (P i) (hf i)) l (𝓝 Q) := by
@@ -95,11 +97,12 @@ variable {X V E : Type*} [MeasurableSpace X] [NormedAddCommGroup V] [InnerProduc
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] in
 /-- The normalized noise sums of a bounded function are asymptotically normal. -/
-theorem noise_central {r : X → V} (hr : Measurable r) {B : ℝ} (hB : ∀ x, ‖r x‖ ≤ B) {n : ι → ℕ}
+theorem tendsto_noise_central {r : X → V} (hr : Measurable r) {B : ℝ} (hB : ∀ x, ‖r x‖ ≤ B)
+    {n : ι → ℕ}
     (hn : Tendsto (fun i => (n i:ℝ)) l atTop) :
     Tendsto (fun i => law (noiseLaw V Λ (n i)) ((noiseSum_measurable (n := n i) hr).div_const √(n i))) l
       (𝓝 (centered (∫ x, ‖r x‖^2 ∂Λ).toNNReal)) := by
-  refine weak_gaussian fun t => ?_
+  refine tendsto_weak_gaussian fun t => ?_
   let v := ∫ x, ‖r x‖^2 ∂Λ
   have hv : 0 ≤ v := integral_nonneg fun _ => sq_nonneg _
   have hz (x) : ‖r x‖^2 ≤ B^2 := pow_le_pow_left₀ (norm_nonneg _) (hB x) 2
@@ -107,7 +110,7 @@ theorem noise_central {r : X → V} (hr : Measurable r) {B : ℝ} (hB : ∀ x, �
     (ae_of_all _ fun x => by rw [norm_of_nonneg (sq_nonneg _)];exact hz x)
   have he (i : ι) : laplace (law (noiseLaw V Λ (n i)) ((noiseSum_measurable (n := n i) hr).div_const √(n i))) t =
       (∫⁻ x, ENNReal.ofReal (exp ((t/√(n i))^2*‖r x‖^2/2)) ∂Λ)^n i := by
-    rw [law_transform,← noise_moment hr]
+    rw [laplace_eq_lintegral_expo,← noise_moment_eq hr]
     refine lintegral_congr fun ω => ?_
     rw [expo]
     congr 2
@@ -190,7 +193,8 @@ variable [BorelSpace E] {G : E → X → V} {J : E →ₗ[ℝ] ℝ} {s : ℝ} {n
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [MeasurableSpace E] [IsProbabilityMeasure Λ]
   [BorelSpace E] in
-theorem score_statistic (hs : s ≠ 0) (hJ : ∀ u, J u = pairing T Λ h u) {k : ℕ} (ω : Fin k → X × V) (θ : E) :
+theorem sqrt_eq_scoreGap (hs : s ≠ 0) (hJ : ∀ u, J u = pairing T Λ h u) {k : ℕ} (ω : Fin k → X × V)
+    (θ : E) :
     √k*(J θ-efficientStatistic G T J s θ₀ h (regressionData G s θ₀ ω)) = scoreGap T Λ θ₀ h ω θ := by
   have h₁ : (fun i => ((regressionData G s θ₀ ω i).1,s⁻¹ • ((regressionData G s θ₀ ω i).2-
       G θ₀ (regressionData G s θ₀ ω i).1))) = ω := by
@@ -235,45 +239,53 @@ variable [∀ i, MeasurableSpace.CountableOrCountablyGenerated (Fin (n i) → X 
 include hr
 
 omit [BorelSpace E] in
-theorem RegressionRates.updates : ∀ᶠ q : Σ i, Fin (n i) → X × V in outerLimit l fun i => noiseLaw V Λ (n i),
+theorem RegressionRates.eventually_regressionData_eq_noisePosterior : ∀ᶠ q : Σ i, Fin (n i) →
+    X × V in outerLimit l fun i => noiseLaw V Λ (n i),
     R q.1 (regressionData G s θ₀ q.2) =
       noisePosterior (whiten s G) θ₀ μ (fun q => R q.1 (regressionData G s θ₀ q.2)) q :=
   eventually_outerLimit (p := fun q : Σ i, Fin (n i) → X × V => R q.1 (regressionData G s θ₀ q.2) =
       noisePosterior (whiten s G) θ₀ μ (fun q => R q.1 (regressionData G s θ₀ q.2)) q)
-    (.of_forall fun i => (regression_update hG hr.noise.ne' θ₀ (hr.posterior i)).mono fun _ hω => hω _)
+    (.of_forall fun i =>
+      (ae_regressionData_eq_weightedUpdate hG hr.noise.ne' θ₀ (hr.posterior i)).mono fun _ hω => hω
+        _)
 
 omit [BorelSpace E]
   [∀ i, MeasurableSpace.CountableOrCountablyGenerated (Fin (n i) → X × V) E] in
-theorem RegressionRates.embedding (i : ι) : MeasurableEmbedding (regressionData (n := n i) G s θ₀) :=
+theorem RegressionRates.measurableEmbedding_regressionData (i : ι) :
+    MeasurableEmbedding (regressionData (n := n i) G s θ₀) :=
   (dataEquiv hG hr.noise.ne' θ₀).measurableEmbedding
 
 omit [BorelSpace E]
   [∀ i, MeasurableSpace.CountableOrCountablyGenerated (Fin (n i) → X × V) E] in
-theorem RegressionRates.to_data {β : Type*} {g : (Σ i, Fin (n i) → X × V) → β} {M : Filter β}
+theorem RegressionRates.tendsto_to_data {β : Type*} {g : (Σ i, Fin (n i) → X × V) → β}
+    {M : Filter β}
     (h₀ : Tendsto (fun q : Σ i, Fin (n i) → X × V => g ⟨q.1,regressionData G s θ₀ q.2⟩)
       (outerLimit l fun i => noiseLaw V Λ (n i)) M) :
     Tendsto g (outerLimit l fun i => regressionModel hG Λ s (n i) θ₀) M :=
-  outer_transfer (P := fun i => noiseLaw V Λ (n i)) (T := fun _ => regressionData G s θ₀)
-    (.of_forall hr.embedding) h₀
+  tendsto_outer_transfer (P := fun i => noiseLaw V Λ (n i)) (T := fun _ => regressionData G s θ₀)
+    (.of_forall hr.measurableEmbedding_regressionData) h₀
 
 omit [BorelSpace E] in
 theorem RegressionRates.noise_excluded : Excluded l (whiten s G) Λ θ₀ n μ
     (fun q => R q.1 (regressionData G s θ₀ q.2)) δ L S := by
-  have h₁ := outer_pullback (P := fun i => noiseLaw V Λ (n i)) (U := fun _ => regressionData G s θ₀)
-    hr.embedding hr.excluded
+  have h₁ :=
+      tendsto_outer_pullback (P := fun i => noiseLaw V Λ (n i))
+        (U := fun _ => regressionData G s θ₀)
+    hr.measurableEmbedding_regressionData hr.excluded
   refine h₁.congr' ?_
-  filter_upwards [hr.updates] with q hq
+  filter_upwards [hr.eventually_regressionData_eq_noisePosterior] with q hq
   rw [← hq]
 
 /-- Theorem 3.7: the posterior law of the functional around the efficient statistic. -/
-theorem regression_normal : Tendsto (fun q : Σ i, Fin (n i) → X × V => law (R q.1 q.2)
+theorem tendsto_regression_normal : Tendsto (fun q : Σ i, Fin (n i) → X × V => law (R q.1 q.2)
     (((functional_measurable hr.forward hr.represented).sub_const
       (efficientStatistic G T J s θ₀ h q.2)).const_mul √(n q.1)))
       (outerLimit l fun i => regressionModel hG Λ s (n i) θ₀) (𝓝 (centered (information T Λ h))) := by
-  refine hr.to_data ?_
-  refine (nonlinear_normal hr.forward hr.bounded hr.measurable hr.local_rates hr.prior_rates hr.noise_excluded).congr' ?_
-  filter_upwards [hr.updates] with q hq
-  exact (law_congr _ _ hq (funext fun θ => score_statistic hr.noise.ne' hr.represented q.2 θ)).symm
+  refine hr.tendsto_to_data ?_
+  refine (tendsto_nonlinear_normal hr.forward hr.bounded hr.measurable hr.local_rates hr.prior_rates
+      hr.noise_excluded).congr' ?_
+  filter_upwards [hr.eventually_regressionData_eq_noisePosterior] with q hq
+  exact (law_congr _ _ hq (funext fun θ => sqrt_eq_scoreGap hr.noise.ne' hr.represented q.2 θ)).symm
 
 theorem RegressionRates.mean_identity : ∀ᶠ q : Σ i, Fin (n i) → X × V in outerLimit l fun i => noiseLaw V Λ (n i),
     Integrable J (R q.1 (regressionData G s θ₀ q.2)) ∧
@@ -282,11 +294,13 @@ theorem RegressionRates.mean_identity : ∀ᶠ q : Σ i, Fin (n i) → X × V in
         ∫ θ, scoreGap T Λ θ₀ h q.2 θ ∂noisePosterior (whiten s G) θ₀ μ
           (fun q => R q.1 (regressionData G s θ₀ q.2)) q := by
   have h₁ := (nonlinear_mean hr.forward hr.bounded hr.measurable hr.local_rates hr.prior_rates hr.noise_excluded).1
-  filter_upwards [hr.updates,h₁,index_limit (P := fun i => noiseLaw V Λ (n i))
+  filter_upwards
+      [hr.eventually_regressionData_eq_noisePosterior,h₁,
+        index_limit (P := fun i => noiseLaw V Λ (n i))
     (hr.prior_rates.size.eventually_gt_atTop 0)] with q hq hi hn
   have h₂ : 0 < √(n q.1:ℝ) := sqrt_pos.mpr hn
   rw [← hq] at hi ⊢
-  have h₃ := funext fun θ => score_statistic (G := G) (θ₀ := θ₀) hr.noise.ne' hr.represented q.2 θ
+  have h₃ := funext fun θ => sqrt_eq_scoreGap (G := G) (θ₀ := θ₀) hr.noise.ne' hr.represented q.2 θ
   rw [← h₃] at hi ⊢
   have h₄ : Integrable J (R q.1 (regressionData G s θ₀ q.2)) := by
     have h₅ := (hi.const_mul (√(n q.1:ℝ))⁻¹).add (integrable_const
@@ -301,22 +315,22 @@ theorem RegressionRates.mean_identity : ∀ᶠ q : Σ i, Fin (n i) → X × V in
 /-- The functional has a posterior mean with probability tending to one. -/
 theorem regression_integrable : ∀ᶠ q : Σ i, Fin (n i) → X × V in
     outerLimit l fun i => regressionModel hG Λ s (n i) θ₀, Integrable J (R q.1 q.2) :=
-  hr.to_data (M := 𝓟 {q | Integrable J (R q.1 q.2)}) (g := id)
+  hr.tendsto_to_data (M := 𝓟 {q | Integrable J (R q.1 q.2)}) (g := id)
     (tendsto_principal.mpr (hr.mean_identity.mono fun _ h => h.1)) (mem_principal_self _)
 
 /-- The difference between the posterior mean and the efficient statistic, times the root of the sample size, vanishes, (35). -/
-theorem regression_gap : Tendsto (fun q : Σ i, Fin (n i) → X × V =>
+theorem tendsto_regression_gap : Tendsto (fun q : Σ i, Fin (n i) → X × V =>
     √(n q.1)*((∫ θ, J θ ∂R q.1 q.2)-efficientStatistic G T J s θ₀ h q.2))
       (outerLimit l fun i => regressionModel hG Λ s (n i) θ₀) (𝓝 0) := by
-  refine hr.to_data ?_
+  refine hr.tendsto_to_data ?_
   refine (nonlinear_mean hr.forward hr.bounded hr.measurable hr.local_rates hr.prior_rates hr.noise_excluded).2.congr' ?_
   filter_upwards [hr.mean_identity] with q hq using hq.2.symm
 
 /-- Theorem 3.8: the posterior law of the functional around its posterior mean. -/
-theorem regression_centered : Tendsto (fun q : Σ i, Fin (n i) → X × V => law (R q.1 q.2)
+theorem tendsto_regression_centered : Tendsto (fun q : Σ i, Fin (n i) → X × V => law (R q.1 q.2)
     (((functional_measurable hr.forward hr.represented).sub_const (∫ θ, J θ ∂R q.1 q.2)).const_mul √(n q.1)))
       (outerLimit l fun i => regressionModel hG Λ s (n i) θ₀) (𝓝 (centered (information T Λ h))) := by
-  refine hr.to_data ?_
+  refine hr.tendsto_to_data ?_
   let F := fun q : Σ i, Fin (n i) → X × V => R q.1 (regressionData G s θ₀ q.2)
   let m := fun q : Σ i, Fin (n i) → X × V => ∫ θ, scoreGap T Λ θ₀ h q.2 θ ∂noisePosterior (whiten s G) θ₀ μ F q
   have hm : Tendsto m (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) :=
@@ -324,12 +338,16 @@ theorem regression_centered : Tendsto (fun q : Σ i, Fin (n i) → X × V => law
   have hs (q : Σ i, Fin (n i) → X × V) : Measurable (scoreGap T Λ θ₀ h q.2) := hr.forward.score_measurable θ₀ h q.2
   have key : Tendsto (fun q : Σ i, Fin (n i) → X × V => law (noisePosterior (whiten s G) θ₀ μ F q)
       ((hs q).sub_const (m q))) (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 (centered (information T Λ h))) := by
-    refine retained_gaussian (l := outerLimit l fun i => noiseLaw V Λ (n i)) (X := fun _ => E)
+    refine tendsto_retained_gaussian (l := outerLimit l fun i => noiseLaw V Λ (n i))
+        (X := fun _ => E)
       (P := fun q => noisePosterior (whiten s G) θ₀ μ F q) (S := fun q => S q.1)
       (f := fun q θ => scoreGap T Λ θ₀ h q.2 θ-m q) (v := information T Λ h)
       (fun q => (hs q).sub_const (m q)) (fun q => hr.measurable q.1)
-      (hr.noise_excluded.vanish hr.prior_rates.exponent_nonneg) fun t => ?_
-    have h₁ := retained_laplace hr.forward hr.bounded hr.measurable hr.local_rates hr.prior_rates hr.noise_excluded t
+      (hr.noise_excluded.tendsto_measure_noisePosterior_compl hr.prior_rates.exponent_nonneg) fun t
+        => ?_
+    have h₁ :=
+        tendsto_retained_laplace hr.forward hr.bounded hr.measurable hr.local_rates hr.prior_rates
+          hr.noise_excluded t
     have h₂ : Tendsto (fun q => ENNReal.ofReal (exp (-(t*m q)))) (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 1) := by
       simpa using ENNReal.tendsto_ofReal (hm.const_mul t).neg.rexp
     have h₃ := ENNReal.Tendsto.mul h₂ (Or.inr ENNReal.ofReal_ne_top) h₁ (Or.inr ENNReal.one_ne_top)
@@ -342,9 +360,9 @@ theorem regression_centered : Tendsto (fun q : Σ i, Fin (n i) → X × V => law
     congr 2
     ring
   refine key.congr' ?_
-  filter_upwards [hr.updates,hr.mean_identity] with q hq hm'
+  filter_upwards [hr.eventually_regressionData_eq_noisePosterior,hr.mean_identity] with q hq hm'
   refine (law_congr _ _ hq (funext fun θ => ?_)).symm
-  have h₁ := score_statistic (G := G) (θ₀ := θ₀) hr.noise.ne' hr.represented q.2 θ
+  have h₁ := sqrt_eq_scoreGap (G := G) (θ₀ := θ₀) hr.noise.ne' hr.represented q.2 θ
   change _ = scoreGap T Λ θ₀ h q.2 θ-m q
   have h₂ : m q = √(n q.1)*((∫ θ, J θ ∂R q.1 (regressionData G s θ₀ q.2))-
       efficientStatistic G T J s θ₀ h (regressionData G s θ₀ q.2)) := hm'.2.symm
@@ -360,13 +378,17 @@ theorem regression_mean_measurable (hJ : Measurable J) (θ₀ : E) (i : ι) :
   exact (h₁.measurable.sub_const _).const_mul _
 
 /-- Theorem 3.8: the sampling law of the posterior mean of the functional. -/
-theorem regression_sampling [l.IsCountablyGenerated] : Tendsto (fun i => law (regressionModel hG Λ s (n i) θ₀)
+theorem tendsto_regression_sampling [l.IsCountablyGenerated] :
+    Tendsto (fun i => law (regressionModel hG Λ s (n i) θ₀)
     (regression_mean_measurable (n := n) (R := R) (functional_measurable hr.forward hr.represented) θ₀ i)) l
       (𝓝 (centered (information T Λ h))) := by
   have hJ := functional_measurable hr.forward hr.represented
-  have hd (i : ι) : Measurable (regressionData (n := n i) G s θ₀) := (hr.embedding i).measurable
-  have h₁ := noise_central (Λ := Λ) (hr.forward.linear_measurable h) (hr.forward.linear_bound h) hr.prior_rates.size
-  have h₂ := weak_stable (l := l) (P := fun i => noiseLaw V Λ (n i))
+  have hd (i : ι) : Measurable (regressionData (n := n i) G s θ₀) :=
+      (hr.measurableEmbedding_regressionData i).measurable
+  have h₁ :=
+      tendsto_noise_central (Λ := Λ) (hr.forward.linear_measurable h) (hr.forward.linear_bound h)
+        hr.prior_rates.size
+  have h₂ := tendsto_weak_stable (l := l) (P := fun i => noiseLaw V Λ (n i))
     (f := fun i ω => √(n i)*((∫ θ, J θ ∂R i (regressionData G s θ₀ ω))-J θ₀))
     (g := fun i ω => noiseSum (T h) ω/√(n i))
     (fun i => (regression_mean_measurable (n := n) (R := R) hJ θ₀ i).comp (hd i))
@@ -379,7 +401,7 @@ theorem regression_sampling [l.IsCountablyGenerated] : Tendsto (fun i => law (re
   refine h₃.congr' ?_
   filter_upwards [hr.mean_identity] with q hq
   rw [← hq.2]
-  have h₄ := score_statistic (G := G) (θ₀ := θ₀) hr.noise.ne' hr.represented q.2 θ₀
+  have h₄ := sqrt_eq_scoreGap (G := G) (θ₀ := θ₀) hr.noise.ne' hr.represented q.2 θ₀
   rw [scoreGap,sub_self,← hr.represented,map_zero] at h₄
   linarith
 

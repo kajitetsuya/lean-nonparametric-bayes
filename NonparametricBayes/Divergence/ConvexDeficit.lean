@@ -15,7 +15,7 @@ open Set
 namespace NonparametricBayes
 variable {f : ℝ → ℝ} {C t : ℝ}
 
-theorem unit_majorant (hf : ConvexOn ℝ (Icc 0 1) f)
+theorem unit_majorant_le (hf : ConvexOn ℝ (Icc 0 1) f)
     (h0 : f 0 ≤ C) (h1 : f 1 ≤ C) (ht : t ∈ Icc (0:ℝ) 1) : f t ≤ C := by
   have h := hf.2 (right_mem_Icc.mpr zero_le_one) (left_mem_Icc.mpr zero_le_one)
     ht.1 (sub_nonneg.mpr ht.2) (by ring)
@@ -23,7 +23,7 @@ theorem unit_majorant (hf : ConvexOn ℝ (Icc 0 1) f)
   linarith [mul_le_mul_of_nonneg_left h1 ht.1,
     mul_le_mul_of_nonneg_left h0 (sub_nonneg.mpr ht.2)]
 
-theorem convex_deficit (hf : ConvexOn ℝ (Icc 0 1) f)
+theorem convex_deficit_bounds (hf : ConvexOn ℝ (Icc 0 1) f)
     (h0 : f 0 ≤ C) (h1 : f 1 ≤ C) (ht : t ∈ Icc (0:ℝ) 1) :
     min t (1-t) * (2*(C-f (1/2))) ≤ C-f t ∧ C-f t ≤ 2*(C-f (1/2)) := by
   have hm : (1/2:ℝ) ∈ Icc (0:ℝ) 1 := by constructor <;> norm_num
@@ -44,6 +44,6 @@ theorem convex_deficit (hf : ConvexOn ℝ (Icc 0 1) f)
     linarith [mul_le_mul_of_nonneg_left h1 hu]
   · have hc := hf.2 ht hs hm.1 hm.1 (by norm_num)
     simp only [smul_eq_mul,show 1/2*t+1/2*(1-t) = 1/2 by ring] at hc
-    linarith [unit_majorant hf h0 h1 hs]
+    linarith [unit_majorant_le hf h0 h1 hs]
 
 end NonparametricBayes

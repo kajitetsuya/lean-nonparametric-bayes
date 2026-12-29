@@ -21,7 +21,7 @@ namespace NonparametricBayes
 def endpointKernel (p q : ℝ) :=
   if 0 < p ∧ 0 < q then q * (log p - log q) else 0
 
-theorem geometricKernel_deriv (p q : ℝ) :
+theorem hasDerivAt_geometricKernel (p q : ℝ) :
     HasDerivAt (geometricKernel p q) (endpointKernel p q) 0 := by
   unfold geometricKernel
   by_cases h : 0 < p ∧ 0 < q

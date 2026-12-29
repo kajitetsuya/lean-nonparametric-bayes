@@ -46,18 +46,19 @@ theorem graphPrior (ρ : Measure X) [IsFiniteMeasure ρ] [StandardBorelSpace X] 
   exact hu.symm
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem GraphPrior.valid (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ) (hf : Measurable f)
+theorem GraphPrior.validRow_map_weightedUpdate (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ)
+    (hf : Measurable f)
     (he : (∫⁻ z, f z ∂ρ) ∈ Ioo 0 ⊤) (hg : Measurable g)
     (hv : (∫⁻ z, g z ∂Λ) ∈ Ioo 0 ⊤) (M : Measure X) (N : Measure (E × X)) :
     ValidRow π₀ K ((weightedUpdate ρ f M).map χ) N (fun z => f z.2) Λ g := by
   have hl : Measurable (fun z : E × X => f z.2) := hf.comp measurable_snd
-  refine ⟨hl,hg,?_,hv,functional_update hχ h hf he M N⟩
+  refine ⟨hl,hg,?_,hv,map_weightedUpdate_eq_map_fst hχ h hf he M N⟩
   unfold GraphPrior at h
   rw [← h,lintegral_map hl (show Measurable (fun z => (χ z,z)) from hχ.prodMk measurable_id)]
   exact he
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem GraphPrior.restriction (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ) (hf : Measurable f)
+theorem GraphPrior.restriction_eq (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ) (hf : Measurable f)
     (he : (∫⁻ z, f z ∂ρ) ∈ Ioo 0 ⊤) (M : Measure X) (N : Measure (E × X))
     {A : Set E} {B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet B)
     (hB : ∀ z ∈ B, χ z ∈ A) :
@@ -73,7 +74,7 @@ theorem GraphPrior.restriction (h : GraphPrior ρ χ π₀ K) (hχ : Measurable 
     ext z
     exact ⟨fun h => h.1.2,fun h => ⟨⟨mem_univ _,h⟩,hB _ h⟩⟩
   rw [← map_update ht h hl hu M N,measureReal_def,
-    Measure.map_apply ht (region_measurable ha (MeasurableSet.univ.prod hb)),heq]
+    Measure.map_apply ht (measurableSet_region ha (MeasurableSet.univ.prod hb)),heq]
   rfl
 end Graph
 
@@ -87,11 +88,11 @@ def projected {Z : Type*} [MeasurableSpace Z] (K : Kernel Z X) (_ : Measurable �
   K.map χ
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem projected_markov {Z : Type*} [MeasurableSpace Z] (K : Kernel Z X)
+theorem isMarkovKernel_projected {Z : Type*} [MeasurableSpace Z] (K : Kernel Z X)
     [IsMarkovKernel K] (hχ : Measurable χ) : IsMarkovKernel (projected K hχ) :=
   Kernel.IsMarkovKernel.map K hχ
 
-attribute [instance] projected_markov
+attribute [instance] isMarkovKernel_projected
 
 theorem functional_bernstein_von_mises
     {μ : ∀ j, Measure (Ω j)} [∀ j, IsProbabilityMeasure (μ j)]
@@ -128,12 +129,12 @@ theorem functional_bernstein_von_mises
   · refine hvalid.mono (.of_forall fun j x hx => ?_)
     obtain ⟨hL,he,hgm,he',hq⟩ := hx
     rw [projected,Kernel.map_apply _ hχ,hq]
-    exact hg.valid hχ hL he hgm he' _ _
+    exact hg.validRow_map_weightedUpdate hχ hL he hgm he' _ _
   intro t ht'
   refine (hvalid.and (hmass t ht')).mono (.of_forall fun j x hx => ?_)
   obtain ⟨⟨hL,he,_,_,hq⟩,hr⟩ := hx
   rw [hq] at hr
-  rw [hg.restriction hχ hL he ρ _ (hA j) (hS j) (hθ j)]
+  rw [hg.restriction_eq hχ hL he ρ _ (hA j) (hS j) (hθ j)]
   exact hr
 
 end NonparametricBayes.LocalAsymptoticNormality.Vector

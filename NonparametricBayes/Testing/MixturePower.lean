@@ -17,7 +17,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 variable {X Y J : Type*} [MeasurableSpace X] [MeasurableSpace Y] [Fintype J]
 
-theorem powerIntegral_binary {μ : Measure X} {ν : Measure Y} [SFinite ν]
+theorem powerIntegral_binary_le {μ : Measure X} {ν : Measure Y} [SFinite ν]
     {p : X → ℝ} {r : Y → ℝ} {q : J → X → ℝ} {s : J → Y → ℝ}
     {a b : ℝ} {U V : ℝ≥0∞} (hp : Measurable p) (hr : Measurable r)
     (hq : ∀ j, Measurable (q j)) (hs : ∀ j, Measurable (s j))

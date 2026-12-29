@@ -31,7 +31,7 @@ theorem in_knot_cell (m : Fin K) {y : ℝ} (hy : y ∈ Ico (0:ℝ) 1) :
   have h : (m.val:ℝ)+1 ≤ K := by exact_mod_cast m.isLt
   exact ⟨⟨hp,hl.trans_le h⟩,(Nat.floor_eq_iff hp).mpr ⟨le_add_of_nonneg_right hy.1,hl⟩⟩
 
-theorem activeIndex_of_ne_zero (m : Fin K) {y : ℝ} (hy : y ∈ Ico (0:ℝ) 1)
+theorem mem_range_activeIndex_of_ne_zero (m : Fin K) {y : ℝ} (hy : y ∈ Ico (0:ℝ) 1)
     {j : Fin (K+r)} (h : knotBasis K r j (m.val+y) ≠ 0) :
     j ∈ Set.range (activeIndex (r := r) m) := by
   obtain ⟨hx,he⟩ := in_knot_cell m hy
@@ -42,7 +42,7 @@ theorem activeIndex_of_ne_zero (m : Fin K) {y : ℝ} (hy : y ∈ Ico (0:ℝ) 1)
 def cellSpline (r : ℕ) (m : Fin K) (i : Fin (r+1)) (y : ℝ) :=
   knotBasis K r (activeIndex m i) (m.val+y)
 
-theorem cellSpline_power (r : ℕ) (m : Fin K) {y : ℝ} (hy : y ∈ Ico (0:ℝ) 1) (t : ℝ) :
+theorem cellSpline_power_eq (r : ℕ) (m : Fin K) {y : ℝ} (hy : y ∈ Ico (0:ℝ) 1) (t : ℝ) :
     (∑ i : Fin (r+1), knotProduct K r (m.val+t) (activeIndex m i).val*cellSpline r m i y)
       = (t-y)^r := by
   have hx := (in_knot_cell m hy).1
@@ -51,8 +51,8 @@ theorem cellSpline_power (r : ℕ) (m : Fin K) {y : ℝ} (hy : y ∈ Ico (0:ℝ)
     (fun _ => rfl)).trans ?_
   · intro j hj
     rw [show knotBasis K r j (m.val+y) = 0 from
-      by by_contra h; exact hj (activeIndex_of_ne_zero m hy h),mul_zero]
-  rw [← splineValue_basis K r hx,splineValue_power r hx,add_sub_add_left_eq_sub]
+      by by_contra h; exact hj (mem_range_activeIndex_of_ne_zero m hy h),mul_zero]
+  rw [← splineValue_eq_sum K r hx,splineValue_eq_sub_pow r hx,add_sub_add_left_eq_sub]
 
 def knotPattern (m : Fin K) (i : Fin (r+1)) (j : Fin r) : Fin (2*r+1) :=
   ⟨min (m.val+i.val-j.val) K + r - m.val,by omega⟩
@@ -60,7 +60,7 @@ def knotPattern (m : Fin K) (i : Fin (r+1)) (j : Fin r) : Fin (2*r+1) :=
 def patternPower (a : Fin r → Fin (2*r+1)) (t : ℝ) :=
   ∏ j : Fin r, (t-((a j).val-(r:ℝ)))
 
-theorem knotPattern_power (m : Fin K) (i : Fin (r+1)) (t : ℝ) :
+theorem patternPower_eq_knotProduct (m : Fin K) (i : Fin (r+1)) (t : ℝ) :
     patternPower (knotPattern m i) t = knotProduct K r (m.val+t) (activeIndex m i).val := by
   unfold patternPower knotProduct
   rw [← Fin.prod_univ_eq_prod_range]

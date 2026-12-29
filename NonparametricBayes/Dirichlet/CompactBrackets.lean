@@ -37,7 +37,7 @@ variable [CompactSpace T]
 /-- A monotone set family admits finite continuity brackets if its
 probability is continuous in the compact vector of parameters and
 each event is a continuity set. -/
-theorem brackets_of_compact_parameters {S : (I → T) → Set X} (hm : Monotone S)
+theorem hasContinuityBrackets_range_of_compact_parameters {S : (I → T) → Set X} (hm : Monotone S)
     (hn : ∀ t, (P : Measure X) (frontier (S t)) = 0)
     (hc : Continuous (fun t => (P : Measure X).real (S t))) :
     HasContinuityBrackets P (range S) := by
@@ -70,11 +70,11 @@ theorem brackets_of_compact_parameters {S : (I → T) → Set X} (hm : Monotone 
       S (b z),Finset.mem_union_right _ (Finset.mem_image_of_mem (S ∘ b) hz),
       hm hh.1,hm hh.2,h₂ z⟩
 
-theorem lowerCuts_brackets [FirstCountableTopology T] [OpensMeasurableSpace X]
+theorem hasContinuityBrackets_lowerCuts [FirstCountableTopology T] [OpensMeasurableSpace X]
     {g : I → X → T} (hg : ∀ i, Continuous (g i))
     (hp : ∀ i t, (P : Measure X) {x | g i x = t} = 0) :
     HasContinuityBrackets P (range (lowerCuts g)) :=
-  brackets_of_compact_parameters (fun _ _ h _ hx i => (hx i).trans (h i))
-    (lowerCuts_null_frontier hg hp) (continuous_lowerCuts_mass hg hp)
+  hasContinuityBrackets_range_of_compact_parameters (fun _ _ h _ hx i => (hx i).trans (h i))
+    (measure_frontier_lowerCuts_eq_zero hg hp) (continuous_lowerCuts_mass hg hp)
 
 end NonparametricBayes

@@ -22,12 +22,12 @@ open WhiteNoise FractionalPosterior
 /-- The space of square-summable real sequences. -/
 abbrev Coord := lp (fun _ : ℕ => ℝ) 2
 
-theorem coord_square (a : Coord) : HasSum (fun i => a i^2) (‖a‖^2) := by
+theorem hasSum_sq (a : Coord) : HasSum (fun i => a i^2) (‖a‖^2) := by
   have h := lp.hasSum_inner (𝕜 := ℝ) a a
   rw [real_inner_self_eq_norm_sq] at h
   exact h.congr_fun fun i => by simp [sq]
 
-theorem coord_inner (a b : Coord) : ∑' i, a i*b i = inner ℝ a b := by
+theorem tsum_eq_inner (a b : Coord) : ∑' i, a i*b i = inner ℝ a b := by
   rw [← (lp.hasSum_inner (𝕜 := ℝ) a b).tsum_eq]
   exact tsum_congr fun i => by simp [mul_comm]
 
@@ -45,7 +45,7 @@ def scaledError (h : E) (z : ℕ → ℝ) (x : E) : ℝ :=
   linearSeries (A h) z-inner ℝ (shiftAt A θ ε x) (A h)
 
 theorem noise_score_eq (a : Coord) (z : ℕ → ℝ) : noiseScore a z = linearSeries a z-‖a‖^2/2 := by
-  rw [noiseScore,(coord_square a).tsum_eq]
+  rw [noiseScore,(hasSum_sq a).tsum_eq]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 theorem shiftAt_continuous : Continuous (shiftAt A θ ε) := by unfold shiftAt;fun_prop
@@ -69,7 +69,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 theorem noise_weight_pos (z : ℕ → ℝ) (x : E) : 0 < noiseWeight A θ ε z x :=
   ENNReal.ofReal_pos.mpr (exp_pos _)
 
-theorem noise_weight_section [SecondCountableTopology E] (z : ℕ → ℝ) :
+theorem measurable_noiseWeight [SecondCountableTopology E] (z : ℕ → ℝ) :
     Measurable (noiseWeight A θ ε z) :=
   (noise_weight_measurable A θ ε).of_uncurry_left
 
@@ -81,22 +81,22 @@ theorem scaled_error_measurable [SecondCountableTopology E] (h : E) :
     ((shiftAt_continuous A θ ε).inner continuous_const).measurable.comp measurable_snd
   exact h₁.sub h₂
 
-theorem scaled_error_section [SecondCountableTopology E] (h : E) (z : ℕ → ℝ) :
+theorem measurable_scaledError [SecondCountableTopology E] (h : E) (z : ℕ → ℝ) :
     Measurable (scaledError A θ ε h z) :=
   (scaled_error_measurable A θ ε h).of_uncurry_left
 
 omit [MeasurableSpace E] [BorelSpace E] in
-theorem noise_weight_mass (x : E) : ∫⁻ z, noiseWeight A θ ε z x ∂noise = 1 := by
+theorem lintegral_noise_eq_one (x : E) : ∫⁻ z, noiseWeight A θ ε z x ∂noise = 1 := by
   have h := congrArg (fun P : Measure (ℕ → ℝ) => P univ)
-    (noise_likelihood (coord_square (shiftAt A θ ε x)).summable)
+    (withDensity_noise_eq_sequenceLaw (hasSum_sq (shiftAt A θ ε x)).summable)
   simp only [withDensity_apply _ MeasurableSet.univ,setLIntegral_univ,measure_univ] at h
   exact h
 
 theorem linear_square (a : Coord) :
     noise.map (linearSeries a) = gaussianReal 0 (‖a‖^2).toNNReal ∧
     ∫⁻ z, ENNReal.ofReal (linearSeries a z^2) ∂noise = ENNReal.ofReal (‖a‖^2) := by
-  have h := (noise_series (coord_square a).summable).2
-  rw [(coord_square a).tsum_eq] at h
+  have h := (noise_series (hasSum_sq a).summable).2
+  rw [(hasSum_sq a).tsum_eq] at h
   refine ⟨h,?_⟩
   have hs : ∫ x, x^2 ∂gaussianReal 0 (‖a‖^2).toNNReal = ‖a‖^2 := by
     have := variance_id_gaussianReal (μ := 0) (v := (‖a‖^2).toNNReal)
@@ -109,7 +109,7 @@ theorem linear_square (a : Coord) :
     h,← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun x => sq_nonneg x),hs]
 
 omit [MeasurableSpace E] [BorelSpace E] in
-theorem noise_budget (x : E) {r : ℝ} (hx : ‖shiftAt A θ ε x‖^2 ≤ r) :
+theorem logWeightBudget_noise (x : E) {r : ℝ} (hx : ‖shiftAt A θ ε x‖^2 ≤ r) :
     LogWeightBudget noise (fun z => noiseWeight A θ ε z x) (r/2) (ENNReal.ofReal r) := by
   let a := shiftAt A θ ε x
   refine ⟨fun z => ‖a‖^2/2-linearSeries a z,‖a‖^2/2,(measurable_linearSeries _).const_sub _,
@@ -123,7 +123,7 @@ theorem noise_budget (x : E) {r : ℝ} (hx : ‖shiftAt A θ ε x‖^2 ≤ r) :
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The matched identity behind the normal limit. -/
-theorem noise_matched (hε : ε ≠ 0) (h x : E) (t : ℝ) : ∀ᵐ z ∂noise,
+theorem ae_noiseWeight_mul_expo_eq (hε : ε ≠ 0) (h x : E) (t : ℝ) : ∀ᵐ z ∂noise,
     noiseWeight A θ ε z x*expo t (scaledError A θ ε h z x) =
       ENNReal.ofReal (exp (‖A h‖^2*t^2/2))*noiseWeight A θ ε z (x+(t*ε) • h) := by
   let a := shiftAt A θ ε x
@@ -132,10 +132,10 @@ theorem noise_matched (hε : ε ≠ 0) (h x : E) (t : ℝ) : ∀ᵐ z ∂noise,
     simp only [shiftAt,a,c,add_sub_right_comm,map_add,map_smul,smul_add,smul_smul]
     congr 2
     field_simp
-  filter_upwards [(noise_series (coord_square a).summable).1,
-    (noise_series (coord_square c).summable).1] with z ha hc
+  filter_upwards [(noise_series (hasSum_sq a).summable).1,
+    (noise_series (hasSum_sq c).summable).1] with z ha hc
   have hl : linearSeries (a+t • c : Coord) z = linearSeries a z+t*linearSeries c z := by
-    refine sumsTo.value ?_
+    refine sumsTo.ordered_eq ?_
     convert ha.add (hc.scale t) using 2 with i
     simp only [FunLike.coe_add,FunLike.coe_smul,Pi.add_apply,Pi.smul_apply,smul_eq_mul]
     ring
@@ -153,7 +153,7 @@ attribute [local irreducible] noiseWeight scaledError
 variable {A θ} {μ : Measure E} [IsProbabilityMeasure μ] [SecondCountableTopology E]
     {ι : Type*} {l : Filter ι} {e : ι → ℝ}
 
-theorem exp_scale (he : Tendsto e l (𝓝[>] 0)) {β : ℝ} (hβ : 0 < β) (a : ℝ) :
+theorem tendsto_exp_scale (he : Tendsto e l (𝓝[>] 0)) {β : ℝ} (hβ : 0 < β) (a : ℝ) :
     Tendsto (fun i => ENNReal.ofReal (exp (-(β/e i^2)+a))) l (𝓝 0) := by
   have h₁ : Tendsto (fun i => e i^2) l (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.mpr ⟨?_,(tendsto_nhdsWithin_iff.mp he).2.mono fun i hi => pow_pos hi 2⟩
@@ -165,7 +165,7 @@ theorem exp_scale (he : Tendsto e l (𝓝[>] 0)) {β : ℝ} (hβ : 0 < β) (a : 
   simpa using ENNReal.tendsto_ofReal h₃
 
 /-- The evidence exceeds every exponentially small level of order `ε⁻²`. -/
-theorem evidence_small (he : Tendsto e l (𝓝[>] 0))
+theorem tendsto_measure_noise_setOf_le (he : Tendsto e l (𝓝[>] 0))
     (hb : ∀ r : ℝ, 0 < r → μ {x | ‖A (x-θ)‖ < r} ≠ 0) {β : ℝ} (hβ : 0 < β) :
     Tendsto (fun i => noise {z | ∫⁻ x, noiseWeight A θ (e i) z x ∂μ ≤
       ENNReal.ofReal (exp (-(β/e i^2)))}) l (𝓝 0) := by
@@ -177,7 +177,9 @@ theorem evidence_small (he : Tendsto e l (𝓝[>] 0))
   have h₁ : Tendsto (fun i => ENNReal.ofReal (8/β*e i^2)) l (𝓝 0) := by
     have := ((tendsto_nhdsWithin_iff.mp he).1.pow 2).const_mul (8/β)
     simpa using ENNReal.tendsto_ofReal this
-  have h₂ := (exp_scale he (half_pos hβ) 0).eventually (gt_mem_nhds (pos_iff_ne_zero.mpr (hb _ h₀)))
+  have h₂ :=
+      (tendsto_exp_scale he (half_pos hβ) 0).eventually
+        (gt_mem_nhds (pos_iff_ne_zero.mpr (hb _ h₀)))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₁ (.of_forall fun _ => bot_le) ?_
   filter_upwards [hp,h₂] with i hi hj
   have hi' : 0 < e i^2 := pow_pos hi 2
@@ -188,8 +190,8 @@ theorem evidence_small (he : Tendsto e l (𝓝[>] 0))
     rw [shiftAt,norm_smul,mul_pow,norm_inv,norm_eq_abs,inv_pow,sq_abs,← div_eq_inv_mul]
     exact div_le_div_of_nonneg_right h₃ hi'.le
   have hd : 0 < β/4/e i^2 := by positivity
-  have h := log_weight_evidence (noise_weight_measurable A θ (e i)) hW (hb _ h₀) hd
-    fun x hx' => noise_budget A θ (e i) x (hx x hx')
+  have h := log_weight_evidence_le (noise_weight_measurable A θ (e i)) hW (hb _ h₀) hd
+    fun x hx' => logWeightBudget_noise A θ (e i) x (hx x hx')
   refine (measure_mono fun z hz => ?_).trans (h.trans_eq ?_)
   · have hz' : ∫⁻ x, noiseWeight A θ (e i) z x ∂μ ≤ ENNReal.ofReal (exp (-(β/e i^2))) := hz
     refine hz'.trans ?_
@@ -208,18 +210,20 @@ variable [CompleteSpace E] [IsGaussian μ] {h : E} {f : E → ℝ}
 
 omit [IsProbabilityMeasure μ] in
 /-- Moving the prior by a small multiple of an admissible direction does not change the evidence. -/
-theorem shifted_evidence (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
+theorem tendsto_shifted_evidence (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
     (he : Tendsto e l (𝓝[>] 0)) (hb : ∀ r : ℝ, 0 < r → μ {x | ‖A (x-θ)‖ < r} ≠ 0) (t : ℝ) :
     Tendsto (fun q : Σ _ : ι, ℕ → ℝ => ratioMass μ univ
       (fun x => noiseWeight A θ (e q.1) q.2 (x+(t*e q.1) • h)) (noiseWeight A θ (e q.1) q.2))
       (outerLimit l fun _ => noise) (𝓝 1) := by
   have hm (i : ι) : Measurable fun x : E => x+(t*e i) • h := by fun_prop
-  have (i : ι) := mapped_probability μ (hm i).aemeasurable
-  have key := evidence_ratio (l := l) (P := fun _ => noise) (ρ := fun _ => μ)
+  have (i : ι) := isProbabilityMeasure_map μ (hm i).aemeasurable
+  have key := tendsto_evidence_ratio (l := l) (P := fun _ => noise) (ρ := fun _ => μ)
     (ν := fun i => μ.map fun x => x+(t*e i) • h) (w := fun i => noiseWeight A θ (e i))
-    (fun i => noise_weight_measurable A θ (e i)) (fun i x => (noise_weight_mass A θ (e i) x).le) ?_
+    (fun i => noise_weight_measurable A θ (e i))
+      (fun i x => (lintegral_noise_eq_one A θ (e i) x).le) ?_
   · refine key.congr fun q => ?_
-    rw [ratioMass,Measure.restrict_univ,lintegral_map (noise_weight_section A θ (e q.1) q.2) (hm q.1)]
+    rw [ratioMass,Measure.restrict_univ,
+        lintegral_map (measurable_noiseWeight A θ (e q.1) q.2) (hm q.1)]
   intro b hb'
   let s := t^2*shiftEnergy μ f
   have h₀ : 0 ≤ s := mul_nonneg (sq_nonneg _) (shiftEnergy_nonneg _ _)
@@ -232,10 +236,10 @@ theorem shifted_evidence (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
   refine ⟨fun i => ENNReal.ofReal (exp (-(κ*b/4/e i^2))),
     fun i => shiftTail (shiftEnergy μ ((t*e i) • f)) b (κ/e i^2),.of_forall fun i =>
       ⟨(ENNReal.ofReal_pos.mpr (exp_pos _)).ne',ENNReal.ofReal_ne_top⟩,.of_forall fun i => ?_,
-      evidence_small he hb (by positivity),?_⟩
-  · exact (hs.smul (t*e i)).compare hc b (by positivity)
+      tendsto_measure_noise_setOf_le he hb (by positivity),?_⟩
+  · exact (hs.smul (t*e i)).exists_compare hc b (by positivity)
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (exp_scale he (show 0 < κ*b/4 by positivity) (b/2)) (.of_forall fun _ => bot_le) ?_
+      (tendsto_exp_scale he (show 0 < κ*b/4 by positivity) (b/2)) (.of_forall fun _ => bot_le) ?_
     filter_upwards [hp] with i hi
     have hi' : 0 < e i^2 := pow_pos hi 2
     rw [shiftTail,← ENNReal.ofReal_div_of_pos (exp_pos _),← exp_sub]
@@ -259,19 +263,19 @@ theorem matched_ae {ε : ℝ} (hε : ε ≠ 0) (h : E) (t : ℝ) : ∀ᵐ z ∂n
   have hg : Measurable (Function.uncurry fun z x => noiseWeight A θ ε z (x+(t*ε) • h)) :=
     (noise_weight_measurable A θ ε).comp (measurable_fst.prodMk (measurable_snd.add_const _))
   exact almost_matched (noise_weight_measurable A θ ε) hg (scaled_error_measurable A θ ε h)
-    (by rw [coe_toNNReal _ (sq_nonneg _)]) fun x => noise_matched A θ ε hε h x t
+    (by rw [coe_toNNReal _ (sq_nonneg _)]) fun x => ae_noiseWeight_mul_expo_eq A θ ε hε h x t
 
 omit [CompleteSpace E] [IsGaussian μ] in
 /-- The evidence is positive and finite for almost every noise. -/
-theorem evidence_finite (ε : ℝ) :
+theorem ae_lintegral_noiseWeight_mem_Ioo_zero (ε : ℝ) :
     ∀ᵐ z ∂noise, (∫⁻ x, noiseWeight A θ ε z x ∂μ) ∈ Ioo (0:ℝ≥0∞) ∞ := by
   have hw := noise_weight_measurable A θ ε
   have hz : Measurable fun z => ∫⁻ x, noiseWeight A θ ε z x ∂μ := hw.lintegral_prod_right
   have h₁ : ∫⁻ z, ∫⁻ x, noiseWeight A θ ε z x ∂μ ∂noise ≠ ∞ := by
     rw [lintegral_lintegral_swap hw.aemeasurable]
-    simp [noise_weight_mass]
+    simp [lintegral_noise_eq_one]
   filter_upwards [ae_lt_top hz h₁] with z h₂
-  refine ⟨(lintegral_pos_iff_support (noise_weight_section A θ ε z)).mpr ?_,h₂⟩
+  refine ⟨(lintegral_pos_iff_support (measurable_noiseWeight A θ ε z)).mpr ?_,h₂⟩
   have h₃ : Function.support (noiseWeight A θ ε z) = univ :=
     eq_univ_of_forall fun x => (noise_weight_pos A θ ε z x).ne'
   rw [h₃,measure_univ]
@@ -279,17 +283,20 @@ theorem evidence_finite (ε : ℝ) :
 
 omit [IsProbabilityMeasure μ] in
 /-- Theorem 2: the posterior law of the scaled error is asymptotically normal in probability. -/
-theorem posterior_normal (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
+theorem tendsto_posterior_normal (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
     (he : Tendsto e l (𝓝[>] 0)) (hb : ∀ r : ℝ, 0 < r → μ {x | ‖A (x-θ)‖ < r} ≠ 0)
     (F : (Σ _ : ι, ℕ → ℝ) → Measure E) [∀ q, IsProbabilityMeasure (F q)] :
     Tendsto (fun q : Σ _ : ι, ℕ → ℝ => law (weightedUpdate μ (noiseWeight A θ (e q.1) q.2) (F q))
-      (scaled_error_section A θ (e q.1) h q.2))
+      (measurable_scaledError A θ (e q.1) h q.2))
       (outerLimit l fun _ => noise) (𝓝 (centered (‖A h‖^2).toNNReal)) := by
   have hp : ∀ᶠ i in l, 0 < e i := (tendsto_nhdsWithin_iff.mp he).2
-  exact matched_limit (P := fun _ => noise) (ρ := fun _ => μ) (w := fun i => noiseWeight A θ (e i))
+  exact tendsto_matched (P := fun _ => noise) (ρ := fun _ => μ)
+      (w := fun i => noiseWeight A θ (e i))
     (g := fun t i z x => noiseWeight A θ (e i) z (x+(t*e i) • h))
-    (f := fun i => scaledError A θ (e i) h) (fun i z => noise_weight_section A θ (e i) z)
-    (fun i z => scaled_error_section A θ (e i) h z) (.of_forall fun i => evidence_finite (e i))
-    (fun t => hp.mono fun i hi => matched_ae hi.ne' h t) (fun t => shifted_evidence hc hs he hb t) F
+    (f := fun i => scaledError A θ (e i) h) (fun i z => measurable_noiseWeight A θ (e i) z)
+    (fun i z => measurable_scaledError A θ (e i) h z)
+      (.of_forall fun i => ae_lintegral_noiseWeight_mem_Ioo_zero (e i))
+    (fun t => hp.mono fun i hi => matched_ae hi.ne' h t)
+      (fun t => tendsto_shifted_evidence hc hs he hb t) F
 
 end NonparametricBayes.InverseProblem

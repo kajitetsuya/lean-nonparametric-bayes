@@ -24,7 +24,7 @@ def RootExpansion (x a : ℕ → ℝ) (p z : ℝ) : Prop :=
 
 variable {x y a b : ℕ → ℝ} {p q z w : ℝ}
 
-theorem RootExpansion.value (h : RootExpansion x a p z) : Tendsto x atTop (𝓝 p) := by
+theorem RootExpansion.tendsto_value (h : RootExpansion x a p z) : Tendsto x atTop (𝓝 p) := by
   have ht := h.1.add (h.2.div_atTop
     (tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))))
   rw [add_zero] at ht
@@ -46,14 +46,14 @@ theorem RootExpansion.sub (h : RootExpansion x a p z) (g : RootExpansion y b q w
 
 theorem RootExpansion.mul (h : RootExpansion x a p z) (g : RootExpansion y b q w) :
     RootExpansion (fun n => x n*y n) (fun n => a n*b n) (p*q) (z*q+p*w) :=
-  ⟨h.1.mul g.1,((h.2.mul g.value).add (h.1.mul g.2)).congr fun n => by ring⟩
+  ⟨h.1.mul g.1,((h.2.mul g.tendsto_value).add (h.1.mul g.2)).congr fun n => by ring⟩
 
 theorem RootExpansion.div (h : RootExpansion x a p z) (g : RootExpansion y b q w) (hq : q ≠ 0) :
     RootExpansion (fun n => x n/y n) (fun n => a n/b n) (p/q) ((z*q-p*w)/(q*q)) := by
   refine ⟨h.1.div g.1 hq,?_⟩
-  have ht := ((h.2.mul g.1).sub (h.1.mul g.2)).div (g.value.mul g.1) (mul_ne_zero hq hq)
+  have ht := ((h.2.mul g.1).sub (h.1.mul g.2)).div (g.tendsto_value.mul g.1) (mul_ne_zero hq hq)
   refine ht.congr' ?_
-  filter_upwards [g.value.eventually_ne hq,g.1.eventually_ne hq] with n hn hn'
+  filter_upwards [g.tendsto_value.eventually_ne hq,g.1.eventually_ne hq] with n hn hn'
   rw [Pi.div_apply]
   field_simp
   ring

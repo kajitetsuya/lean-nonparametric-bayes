@@ -22,7 +22,7 @@ variable {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure
     {α : Measure ℝ} [IsFiniteMeasure α] {D : Measure Draw} [IsProbabilityMeasure D]
     {V : ℕ → I → ℝ} {n : ℕ} {p : Ω → Fin n → ℝ} {g : Ω → Rank n → ℝ}
 
-theorem all_data_tail (h : Mixes α D V) (i : Fin n)
+theorem measure_simulation_le (h : Mixes α D V) (i : Fin n)
     (hp : MeasurePreserving p P (uniformLaw n)) (hg : Measurable g) (ht : tracks P g p)
     {y : ℝ} (hy : 0 < y) :
     simulation D P {z | ∃ (x : Fin n → ℝ) (t : ℝ),
@@ -35,9 +35,9 @@ theorem all_data_tail (h : Mixes α D V) (i : Fin n)
   have hA : MeasurableSet A :=
     measurableSet_le measurable_const (measurable_const.mul hm)
   have hB : MeasurableSet B :=
-    (crossing_measurable _ _).preimage (hg.prodMk hp.measurable)
-  have hl := last_proj (D := D) (P := P)
-  have hr := source_proj (D := D) (P := P)
+    (measurableSet_crossing _ _).preimage (hg.prodMk hp.measurable)
+  have hl := measurePreserving_last_proj (D := D) (P := P)
+  have hr := measurePreserving_fst_snd (D := D) (P := P)
   have h₁ := hl.quasiMeasurePreserving.ae hv
   have h₂ := hr.quasiMeasurePreserving.ae (hp.quasiMeasurePreserving.ae (uniform_support hn))
   have ha : simulation D P (Prod.snd ⁻¹' A) ≤ ENNReal.ofReal (exp (-y)) :=
@@ -54,6 +54,6 @@ theorem all_data_tail (h : Mixes α D V) (i : Fin n)
   refine ⟨rankAt x t,?_⟩
   change rankPrice n y ≤ discrepancy (g z.1.2) (p z.1.2) (rankAt x t)
   unfold price at hx
-  linarith [post_control (p := p) i (V n) x z hp' hv' (g z.1.2) t]
+  linarith [gap_le_add_discrepancy (p := p) i (V n) x z hp' hv' (g z.1.2) t]
 
 end NonparametricBayes.KieferCoupling

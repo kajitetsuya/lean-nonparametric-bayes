@@ -17,7 +17,7 @@ namespace NonparametricBayes
 
 variable {A : Type*} [Fintype A]
 
-theorem symmetric_split_inverse (i : A) {r : ℝ≥0} (hr : 2 ≤ r) :
+theorem lintegral_dirichletLaw_le (i : A) {r : ℝ≥0} (hr : 2 ≤ r) :
     (∫⁻ p, ((Fintype.card A : ℝ≥0∞)*ENNReal.ofReal (p i))⁻¹
       ∂dirichletLaw (fun _ : A => r)) ≤ ENNReal.ofReal (Real.exp (2/(r:ℝ))) := by
   classical
@@ -39,7 +39,7 @@ theorem symmetric_split_inverse (i : A) {r : ℝ≥0} (hr : 2 ≤ r) :
     exact_mod_cast (Fintype.card_ne_zero (α := A))
   have ht : d ≠ ∞ := ENNReal.natCast_ne_top _
   let f := fun p : A → ℝ => (d * ENNReal.ofReal (p i))⁻¹
-  have h := dirichlet_weighted a i hp (h := f) (by unfold f;fun_prop)
+  have h := dirichlet_weighted_eq a i hp (h := f) (by unfold f;fun_prop)
   rw [hu] at h
   have hb : (∫⁻ p, f p * ENNReal.ofReal (p i) ∂dirichletLaw a) ≤ d⁻¹ := by
     refine le_trans (lintegral_mono (g := fun _ => d⁻¹) ?_) (by simp)

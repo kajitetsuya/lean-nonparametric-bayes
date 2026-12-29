@@ -18,7 +18,7 @@ open scoped Topology
 
 variable {c : ℕ → ℝ} {v : ℕ → ℝ≥0}
 
-theorem absolute_square (hc : Summable fun i => |c i|) : Summable fun i => c i^2 := by
+theorem summable_absolute_square (hc : Summable fun i => |c i|) : Summable fun i => c i^2 := by
   have h (i : ℕ) := hc.le_tsum i (fun j _ => abs_nonneg (c j))
   refine Summable.of_nonneg_of_le (fun i => sq_nonneg _) (fun i => ?_)
     (hc.mul_right (∑' j, |c j|))
@@ -29,7 +29,7 @@ theorem controlled_prior (hv : ∀ i, 0 < v i) (hc : Summable fun i => |c i|) :
   let w := fun i => (|c i|).toNNReal
   have he (i) : (w i:ℝ) = |c i| := Real.coe_toNNReal _ (abs_nonneg _)
   have hw : Summable fun i => (w i:ℝ) := hc.congr fun i => (he i).symm
-  filter_upwards [ae_truth hv hw] with t ht
+  filter_upwards [ae_finiteEnergy_truth hv hw] with t ht
   unfold finiteEnergy at ht
   refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_) (hc.add ht)
   have hu : 0 < (v i:ℝ) := hv i
@@ -42,11 +42,12 @@ theorem controlled_prior (hv : ∀ i, 0 < v i) (hc : Summable fun i => |c i|) :
   refine (mul_le_mul_of_nonneg_left hx (abs_nonneg _)).trans_eq ?_
   ring
 
-theorem ae_functional_gap_tendsto_zero (hv : ∀ i, 0 < v i) (hc : Summable fun i => |c i|)
+theorem ae_admissible_and_tendsto_gap (hv : ∀ i, 0 < v i) (hc : Summable fun i => |c i|)
     (hu : compatible c v) :
     ∀ᵐ t ∂sequenceLaw (fun _ => 0) v, (∀ σ, admissible c v σ t) ∧
       Tendsto (fun n => gap c v (noise n) t) atTop (𝓝 0) := by
-  filter_upwards [controlled_prior hv hc,(functional_law hu (defined_zero _)).1] with t ht hd
-  exact ⟨controlled_admissible hv hd ht,controlled_gap hv (absolute_square hc) ht noise_limit⟩
+  filter_upwards [controlled_prior hv hc,(functional_law hu (sumsTo_defined_zero _)).1] with t ht hd
+  exact ⟨controlled_admissible hv hd ht,
+      tendsto_controlled_gap hv (summable_absolute_square hc) ht tendsto_noise⟩
 
 end NonparametricBayes.WhiteNoise

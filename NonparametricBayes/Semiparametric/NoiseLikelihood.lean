@@ -20,8 +20,8 @@ open WhiteNoise
 /-- The coordinates of standard white noise. -/
 def noise : Measure (ℕ → ℝ) := sequenceLaw (fun _ => 0) (fun _ => 1)
 
-theorem noise_probability : IsProbabilityMeasure noise := by unfold noise;infer_instance
-attribute [instance] noise_probability
+theorem isProbabilityMeasure_noise : IsProbabilityMeasure noise := by unfold noise;infer_instance
+attribute [instance] isProbabilityMeasure_noise
 
 /-- The log-likelihood ratio of a standardized shift. -/
 def noiseScore (m z : ℕ → ℝ) := linearSeries m z-(∑' i, m i^2)/2
@@ -55,7 +55,7 @@ theorem square_combination (hm : Summable fun i => m i^2) (ha : Summable fun i =
 def finiteWeight {I : Finset ℕ} (M : StrongDual ℝ (I → ℝ)) (i : ℕ) : ℝ :=
   if h : i ∈ I then M (Pi.single ⟨i,h⟩ 1) else 0
 
-theorem finite_functional {I : Finset ℕ} (M : StrongDual ℝ (I → ℝ)) (z : ℕ → ℝ) :
+theorem hasSum_finiteWeight_mul {I : Finset ℕ} (M : StrongDual ℝ (I → ℝ)) (z : ℕ → ℝ) :
     HasSum (fun i => finiteWeight M i*z i) (M (I.restrict z)) := by
   have h : M (I.restrict z) = ∑ i ∈ I, finiteWeight M i*z i := by
     rw [← Finset.sum_attach]
@@ -72,44 +72,45 @@ theorem finite_functional {I : Finset ℕ} (M : StrongDual ℝ (I → ℝ)) (z :
   refine hasSum_sum_of_ne_finset_zero fun i hi => ?_
   rw [finiteWeight,dite_eq_right hi,zero_mul]
 
-theorem finite_square {I : Finset ℕ} (M : StrongDual ℝ (I → ℝ)) :
+theorem summable_sq_finiteWeight {I : Finset ℕ} (M : StrongDual ℝ (I → ℝ)) :
     Summable fun i => finiteWeight M i^2 :=
   summable_of_ne_finset_zero (s := I) fun i hi => by rw [finiteWeight,dite_eq_right hi,zero_pow two_ne_zero]
 
-theorem noise_joint (h : Summable fun i => m i^2) (I : Finset ℕ) :
+theorem jointScore_noise (h : Summable fun i => m i^2) (I : Finset ℕ) :
     JointScore noise I.restrict (linearSeries m) (I.restrict m) (∑' i, m i^2)
       fun M => ∑' i, finiteWeight M i^2 where
   value := Finset.measurable_restrict I
   score := measurable_linearSeries m
   nonneg M t := by
-    have hs := square_combination h (finite_square M) t
+    have hs := square_combination h (summable_sq_finiteWeight M) t
     have he : M (I.restrict m) = ∑' i, m i*finiteWeight M i := by
-      rw [← (finite_functional M m).tsum_eq]
+      rw [← (hasSum_finiteWeight_mul M m).tsum_eq]
       exact tsum_congr fun i => mul_comm _ _
     rw [he,← hs.2.2]
     exact tsum_nonneg fun i => sq_nonneg _
   law M t := by
-    have hs := square_combination h (finite_square M) t
+    have hs := square_combination h (summable_sq_finiteWeight M) t
     have he : M (I.restrict m) = ∑' i, m i*finiteWeight M i := by
-      rw [← (finite_functional M m).tsum_eq]
+      rw [← (hasSum_finiteWeight_mul M m).tsum_eq]
       exact tsum_congr fun i => mul_comm _ _
     rw [he,← hs.2.2,← (noise_series hs.2.1).2]
     refine Measure.map_congr ?_
     filter_upwards [(noise_series h).1] with z hz
     have hf : sumsTo (fun i => finiteWeight M i*z i) (M (I.restrict z)) :=
-      (finite_functional M z).tendsto_sum_nat
+      (hasSum_finiteWeight_mul M z).tendsto_sum_nat
     have ht := hz.add (hf.scale t)
-    exact (sumsTo.value (by convert ht using 2;ring)).symm
+    exact (sumsTo.ordered_eq (by convert ht using 2;ring)).symm
   marginal M := by
-    rw [← (noise_series (finite_square M)).2]
+    rw [← (noise_series (summable_sq_finiteWeight M)).2]
     congr 1
     funext z
-    exact (sumsTo.value (finite_functional M z).tendsto_sum_nat).symm
+    exact (sumsTo.ordered_eq (hasSum_finiteWeight_mul M z).tendsto_sum_nat).symm
   variance _ := tsum_nonneg fun _ => sq_nonneg _
 
 /-- The noise shifted by `m`. -/
-theorem noise_shift (m : ℕ → ℝ) : noise.map (fun z => z+m) = sequenceLaw m (fun _ => 1) := by
-  have h := (affine_law m (fun _ : ℕ => (1:ℝ))).map_eq
+theorem map_add_eq_sequenceLaw (m : ℕ → ℝ) : noise.map (fun z => z+m) =
+    sequenceLaw m (fun _ => 1) := by
+  have h := (measurePreserving_affine m (fun _ : ℕ => (1:ℝ))).map_eq
   have h₁ : squared 1 = 1 := by
     ext
     exact one_pow 2
@@ -123,18 +124,18 @@ theorem noise_score_measurable (m : ℕ → ℝ) : Measurable (noiseScore m) :=
   (measurable_linearSeries m).sub_const _
 
 /-- The likelihood ratio of a square summable shift is the exponential of the score. -/
-theorem noise_likelihood (h : Summable fun i => m i^2) :
+theorem withDensity_noise_eq_sequenceLaw (h : Summable fun i => m i^2) :
     noise.withDensity (fun z => ENNReal.ofReal (exp (noiseScore m z))) =
       sequenceLaw m (fun _ => 1) := by
-  rw [← noise_shift]
+  rw [← map_add_eq_sequenceLaw]
   have hI (I : Finset ℕ) : (noise.withDensity fun z => ENNReal.ofReal (exp (noiseScore m z))).map
       I.restrict = (noise.map fun z => z+m).map I.restrict := by
     rw [Measure.map_map (Finset.measurable_restrict I) (show Measurable fun z : ℕ → ℝ => z+m from
       measurable_id.add_const m)]
-    exact (noise_joint h I).tilt_law
-  have := (noise_joint h ∅).tilt_probability
+    exact (jointScore_noise h I).tilt_law_eq
+  have := (jointScore_noise h ∅).isProbabilityMeasure_withDensity_ofReal_exp
   have : IsProbabilityMeasure (noise.withDensity fun z => ENNReal.ofReal (exp (noiseScore m z))) := this
-  have := mapped_probability noise (measurable_id.add_const m).aemeasurable
+  have := isProbabilityMeasure_map noise (measurable_id.add_const m).aemeasurable
   exact IsProjectiveLimit.unique (P := fun I : Finset ℕ => (noise.map fun z => z+m).map I.restrict)
     hI fun _ => rfl
 

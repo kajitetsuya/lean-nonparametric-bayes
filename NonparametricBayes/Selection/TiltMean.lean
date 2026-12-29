@@ -24,14 +24,14 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ] {P : Measure X}
 
 def stepCost (T : ℝ) (k : ℕ) := T*((k:ℝ)+1)
 
-theorem step_decay (T : ℝ) (k : ℕ) :
+theorem layerDecay_eq_layerDecay_pow (T : ℝ) (k : ℕ) :
     layerDecay (stepCost T k) = layerDecay T^(k+1) := by
   rw [layerDecay_pow,layerDecay,stepCost]
   push_cast
   rw [neg_mul]
 
 omit [IsProbabilityMeasure P] [IsMarkovKernel K] [IsProbabilityMeasure π] in
-theorem tilt_step (hw : MeasurableSet W) (hm : layerDecay T ≤ π W) (ht : 0 ≤ T)
+theorem tiltWitness_stepCost (hw : MeasurableSet W) (hm : layerDecay T ≤ π W) (ht : 0 ≤ T)
     (hg : ∀ θ ∈ W, ∃ r : ℝ, 0 < r ∧ T ≤ r*B ∧ LogTilt P (K θ) r (r*B-T))
     (k : ℕ) : TiltWitness P K π W (stepCost B k) (stepCost T k) := by
   refine ⟨hw,le_trans ?_ hm,?_⟩
@@ -43,7 +43,7 @@ theorem tilt_step (hw : MeasurableSet W) (hm : layerDecay T ≤ π W) (ht : 0 �
   unfold stepCost
   linarith [mul_le_mul_of_nonneg_right he (Nat.cast_nonneg (α := ℝ) k)]
 
-theorem IsPosterior.tilt_loss (hR : IsPosterior π K R) {D : Θ → ℝ} (hd : Measurable D)
+theorem IsPosterior.tilt_loss_le (hR : IsPosterior π K R) {D : Θ → ℝ} (hd : Measurable D)
     (hu : 0 < u) (ht : 1 ≤ T) (hw : MeasurableSet W) (hm : layerDecay T ≤ π W)
     (hg : ∀ θ ∈ W, ∃ r : ℝ, 0 < r ∧ T ≤ r*B ∧ LogTilt P (K θ) r (r*B-T))
     (S : ℕ → Set Θ)
@@ -52,12 +52,13 @@ theorem IsPosterior.tilt_loss (hR : IsPosterior π K R) {D : Θ → ℝ} (hd : M
       (2*layerDecay (stepCost B k+2*stepCost T k))) :
     (∫⁻ x, ∫⁻ θ, ENNReal.ofReal (D θ) ∂R x ∂P) ≤
       ENNReal.ofReal u * (1 + 5*(2*layerDecay T)) := by
-  refine geometric_posterior_loss hu hd ht fun k => ?_
+  refine geometric_posterior_loss_le hu hd ht fun k => ?_
   have ha : MeasurableSet (lossSlice D u k) := measurableSet_lt measurable_const hd
-  refine (hR.tilt_oracle ha (tilt_step hw hm (by linarith) hg k) (hs k) (hc k)).trans_eq ?_
-  rw [step_decay];ring
+  refine (hR.lintegral_measure_le_add_layerDecay ha (tiltWitness_stepCost hw hm (by linarith) hg k)
+      (hs k) (hc k)).trans_eq ?_
+  rw [layerDecay_eq_layerDecay_pow];ring
 
-theorem IsPosterior.tilt_mean (hR : IsPosterior π K R)
+theorem IsPosterior.tilt_mean_le (hR : IsPosterior π K R)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {s : Set E} {g : E → ℝ} {f : Θ → E} (hd : Measurable (g ∘ f))
     (hv : ConvexOn ℝ s g) (hgc : ContinuousOn g s) (hsc : IsClosed s)
@@ -71,6 +72,6 @@ theorem IsPosterior.tilt_mean (hR : IsPosterior π K R)
       (2*layerDecay (stepCost B k+2*stepCost T k))) :
     (∫⁻ x, ENNReal.ofReal (g (∫ θ, f θ ∂R x)) ∂P) ≤
       ENNReal.ofReal u * (1 + 5*(2*layerDecay T)) :=
-  (posterior_mean_jensen hv hgc hsc hn hi).trans (hR.tilt_loss hd hu ht hw hm hg S hs hc)
+  (posterior_mean_jensen_le hv hgc hsc hn hi).trans (hR.tilt_loss_le hd hu ht hw hm hg S hs hc)
 
 end NonparametricBayes

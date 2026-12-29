@@ -55,7 +55,7 @@ theorem WeightedTest.integral_transfer [IsFiniteMeasure Q]
   rw [← hf.map_eq] at hi ⊢
   exact integral_map hf.measurable.aemeasurable hi.aestronglyMeasurable
 
-theorem WeightedSeparated.pair [IsFiniteMeasure ν] [IsFiniteMeasure Q] [IsFiniteMeasure R]
+theorem WeightedSeparated.exists_pair [IsFiniteMeasure ν] [IsFiniteMeasure Q] [IsFiniteMeasure R]
     {Y : V → I → ℝ} {Z : W → I → ℝ} {δ : ℝ}
     (h : WeightedSeparated w δ Q Y R Z) (hw : ∀ i, 0 < w i)
     {f : U → V} {g : U → W} (hf : MeasurePreserving f ν Q) (hg : MeasurePreserving g ν R)

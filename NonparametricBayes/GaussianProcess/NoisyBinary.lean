@@ -32,16 +32,17 @@ theorem share_pos (n : ℕ) : 0 < share n := Real.exp_pos _
 theorem share_le (n : ℕ) : share n ≤ 1 :=
   Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
 
-instance prior_probability (n : ℕ) : IsProbabilityMeasure (prior n) := by
+instance isProbabilityMeasure_prior (n : ℕ) : IsProbabilityMeasure (prior n) := by
   constructor
   simp only [prior,add_apply,smul_apply,smul_eq_mul,measure_univ,mul_one]
   rw [← ENNReal.ofReal_add (share_pos n).le (sub_nonneg.mpr (share_le n)),
     add_sub_cancel,ENNReal.ofReal_one]
 
-theorem prior_false (n : ℕ) : prior n {false} = ENNReal.ofReal (share n) := by
+theorem measure_prior_singleton_eq_ofReal_share (n : ℕ) : prior n {false} =
+    ENNReal.ofReal (share n) := by
   simp [prior]
 
-theorem prior_true (n : ℕ) : prior n {true} = ENNReal.ofReal (1-share n) := by
+theorem measure_prior_singleton_eq (n : ℕ) : prior n {true} = ENNReal.ofReal (1-share n) := by
   simp [prior]
 
 def mean (n : ℕ) (b : Bool) : Fin n → ℝ := fun _ => if b then 1 else 0
@@ -49,7 +50,7 @@ def mean (n : ℕ) (b : Bool) : Fin n → ℝ := fun _ => if b then 1 else 0
 /-- The law of `n` independent normal observations with variance `256` and mean function `b`. -/
 def data (n : ℕ) (b : Bool) := normalProduct (mean n b) (fun _ => 256)
 
-instance data_probability (n : ℕ) (b : Bool) : IsProbabilityMeasure (data n b) := by
+instance isProbabilityMeasure_data (n : ℕ) (b : Bool) : IsProbabilityMeasure (data n b) := by
   unfold data
   infer_instance
 
@@ -58,13 +59,14 @@ def model (n : ℕ) : Kernel Bool (Fin n → ℝ) where
   toFun := data n
   measurable' := measurable_of_countable _
 
-instance model_markov (n : ℕ) : IsMarkovKernel (model n) := ⟨data_probability n⟩
+instance isMarkovKernel_model (n : ℕ) : IsMarkovKernel (model n) := ⟨isProbabilityMeasure_data n⟩
 
-theorem competing_information (n : ℕ) :
+theorem exists_toReal_kl_eq_and_centeredLogMoment_eq (n : ℕ) :
     ∃ h : FiniteKL (data n false) (model n true),
       (kl (data n false) (model n true)).toReal = n/512 ∧
       centeredLogMoment (data n false) (model n true) 2 h = ENNReal.ofReal (n/256) := by
-  obtain ⟨h,hk,hv⟩ := fixed_normal_information (mean n false) (mean n true)
+  obtain ⟨h,hk,hv⟩ :=
+      NonparametricBayes.exists_toReal_kl_eq_and_centeredLogMoment_eq (mean n false) (mean n true)
     (by norm_num : (256 : ℝ≥0) ≠ 0)
   have he : ∑ i, (mean n false i - mean n true i)^2 = (n:ℝ) := by simp [mean]
   rw [he] at hk hv
@@ -87,11 +89,11 @@ theorem rejects_truth {R : ∀ n : ℕ, Kernel (Fin n → ℝ) Bool} [∀ n, IsM
     (t := fun n => (n:ℝ)/256) (W := fun _ => {true}) ?_
   filter_upwards [share_tendsto.eventually (gt_mem_nhds (by norm_num : (0:ℝ)<1/2))] with n hn
   have hp : 0 < 1-share n := by linarith
-  rw [prior_true,prior_false]
+  rw [measure_prior_singleton_eq,measure_prior_singleton_eq_ofReal_share]
   refine ⟨by positivity,by norm_num,measurableSet_singleton _,ENNReal.ofReal_pos.mpr hp,?_,?_⟩
   · intro θ hθ
     rw [mem_singleton_iff.mp hθ]
-    obtain ⟨hf,hk,hv⟩ := competing_information n
+    obtain ⟨hf,hk,hv⟩ := exists_toReal_kl_eq_and_centeredLogMoment_eq n
     rw [Real.rpow_two,Real.sq_sqrt (by positivity)]
     exact ⟨hf,by linarith [Nat.cast_nonneg (α := ℝ) n],hv.le⟩
   unfold δ

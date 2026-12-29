@@ -17,15 +17,16 @@ open MeasureTheory ProbabilityTheory Set Filter Real
 open scoped ENNReal Topology
 namespace NonparametricBayes.BitModel
 
-attribute [local instance] alternativePrior_probability prior_probability observations_markov
+attribute [local instance] isProbabilityMeasure_alternativePrior isProbabilityMeasure_prior
+    isMarkovKernel_observations
 
 def rootRate (n : ℕ) := (√(n:ℝ))⁻¹
 
-theorem rootRate_info {n : ℕ} (hn : 0 < n) :
+theorem sq_rootRate_eq_one {n : ℕ} (hn : 0 < n) :
     (n:ℝ)*(rootRate n)^2 = 1 := by
   rw [rootRate,inv_pow,sq_sqrt (Nat.cast_nonneg _),mul_inv_cancel₀ (by positivity)]
 
-theorem rootRate_zero : Tendsto rootRate atTop (𝓝 0) :=
+theorem tendsto_rootRate : Tendsto rootRate atTop (𝓝 0) :=
   tendsto_inv_atTop_zero.comp (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
 
 theorem model_ball_conditions {r : ℕ → ℝ} (hr : ∀ᶠ n in atTop, 0 < r n)
@@ -41,13 +42,14 @@ theorem model_ball_conditions {r : ℕ → ℝ} (hr : ∀ᶠ n in atTop, 0 < r n
   refine ⟨?_,?_,?_,?_⟩
   · filter_upwards [hr,hi] with n hn hinfo
     intro s hs T hT
-    obtain ⟨F,hf,hc,hnet⟩ := model_entropy (hn.trans_le hs) T hT
+    obtain ⟨F,hf,hc,hnet⟩ := exists_model_entropy (hn.trans_le hs) T hT
     have hp : (F.card:ℝ) ≤ 1 := by exact_mod_cast hf
     exact ⟨F,hp.trans (one_le_exp_iff.mpr (by linarith)),hc,hnet⟩
   · intro n
     exact Measure.dirac_apply_of_mem (truth_mem _)
   · intro M
-    exact alternativePrior_small_ball (u := fun n => M*r n) (by simpa using ht.const_mul M)
+    exact eventually_measure_alternativePrior_eq_zero (u := fun n => M*r n)
+        (by simpa using ht.const_mul M)
   have ht' : Tendsto r atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr ⟨ht,hr⟩
   refine ⟨fun n => (r n)⁻¹/4, (tendsto_inv_nhdsGT_zero.comp ht').atTop_div_const
     (by norm_num),?_⟩
@@ -58,13 +60,13 @@ theorem model_ball_conditions {r : ℕ → ℝ} (hr : ∀ᶠ n in atTop, 0 < r n
     rw [loss_succ,div_mul_eq_mul_div,inv_mul_cancel₀ hn.ne']
     norm_num
 
-theorem separated_every {r : ℝ} (hr : 0 < r) {i : ℕ} (hi : i ≠ 0) :
+theorem inv_div_mul_lt_loss {r : ℝ} (hr : 0 < r) {i : ℕ} (hi : i ≠ 0) :
     r⁻¹/4*r < loss i := by
   cases i with
   | zero => exact (hi rfl).elim
   | succ j => rw [loss_succ,div_mul_eq_mul_div,inv_mul_cancel₀ hr.ne'];norm_num
 
-theorem two_model_cost (n : ℕ) {r : ℝ} (hr : 1 ≤ (n:ℝ)*r^2) :
+theorem two_model_cost_le (n : ℕ) {r : ℝ} (hr : 1 ≤ (n:ℝ)*r^2) :
     √1 + √1 ≤ exp (n*r^2) ∧ ∀ (S : Set ℕ) (s : ℝ),
       alternativePrior n S ≤ Measure.dirac (0:ℕ) (witness r) *
         ENNReal.ofReal (exp ((1/32)*s^2*(n*r^2))) := by
@@ -80,8 +82,8 @@ theorem slow_fast_rates :
     Tendsto radius atTop (𝓝 0) ∧ Tendsto (fun n : ℕ => n*(radius n)^2) atTop atTop ∧
     ∀ᶠ n in atTop, 0 < radius n ∧ radius n < 2*radius n ∧
       1 ≤ n*(radius n)^2 ∧ 1 ≤ n*(2*radius n)^2 := by
-  refine ⟨by simpa using radius_zero.const_mul 2,radius_zero,info_diverges,?_⟩
-  filter_upwards [eventually_gt_atTop 0,info_diverges.eventually (eventually_ge_atTop 1)]
+  refine ⟨by simpa using tendsto_radius.const_mul 2,tendsto_radius,tendsto_sq_radius,?_⟩
+  filter_upwards [eventually_gt_atTop 0,tendsto_sq_radius.eventually (eventually_ge_atTop 1)]
     with n hn hi
   have hr : 0 < radius n := by unfold radius;positivity
   exact ⟨hr,by linarith,hi,by linarith⟩
@@ -91,6 +93,6 @@ theorem model_selection_failure {R : ∀ n : ℕ, Kernel (Fin n → Point) ℕ}
     (∀ n, ENNReal.ofReal (1/4) ≤ ∫⁻ x, R n x ({0} : Set ℕ)ᶜ ∂sampleLaw base n) ∧
     (¬ OddsVanish atTop (sampleLaw base) R (fun _ => ({0} : Set ℕ)ᶜ)) ∧
     (¬ OddsDiverge atTop (sampleLaw base) R (fun _ => ({0} : Set ℕ))) :=
-  ⟨fun n => posterior_lower (hR n),(odds_failure R hR).2⟩
+  ⟨fun n => le_posterior (hR n),(odds_failure R hR).2⟩
 
 end NonparametricBayes.BitModel

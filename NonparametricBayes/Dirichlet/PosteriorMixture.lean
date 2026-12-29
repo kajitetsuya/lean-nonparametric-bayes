@@ -29,7 +29,7 @@ theorem IsDirichletProcess.weightedUpdate_eq_bootstrap_mixture (h : IsDirichletP
   let β := ∑ j, Measure.dirac (x j)
   have hk : IsDirichletProcess β (bayesianBootstrap x i) := isDirichletProcess_bootstrap x i
   have hp : IsProbabilityMeasure (betaProcessMixture D (bayesianBootstrap x i) (α.real univ) (β.real univ)) :=
-    betaProcessMixture_prob (D := D) (Q := bayesianBootstrap x i)
+    isProbabilityMeasure_betaProcessMixture (D := D) (Q := bayesianBootstrap x i)
     (ENNReal.toReal_pos h.1 (measure_ne_top _ _)) (ENNReal.toReal_pos hk.1 (measure_ne_top _ _))
   have he : β.real univ = Fintype.card I := by simp [β, Measure.real]
   rw [← he]

@@ -24,7 +24,7 @@ def proportional {Y : Type*} [MeasurableSpace Y] (μ : Measure Y) (w : Y → ℝ
 theorem normalized_eq {T Y : Type*} [MeasurableSpace T] [MeasurableSpace Y] {κ : Kernel T Y} [IsSFiniteKernel κ] {g : T × Y → ℝ≥0∞} (hg : Measurable g) (y₀ : Y) (p : T) : normalized κ hg y₀ p = proportional (κ p) (fun y => g (p,y)) y₀ := by
   classical
   by_cases h : ∫⁻ y, g (p,y) ∂κ p ≠ 0 ∧ ∫⁻ y, g (p,y) ∂κ p ≠ ⊤
-  · rw [normalized_of hg y₀ h.1 h.2,proportional,ite_eq_left h]
+  · rw [normalized_of_eq hg y₀ h.1 h.2,proportional,ite_eq_left h]
     rfl
   · rw [proportional,ite_eq_right h]
     exact piecewise_eq_of_notMem {θ | mass κ g θ ≠ 0 ∧ mass κ g θ ≠ ⊤} (fun θ => (mass κ g θ)⁻¹ • (κ θ).withDensity fun y => g (θ,y)) (fun _ => Measure.dirac y₀) h
@@ -79,22 +79,26 @@ theorem newLaws_eq (hB : ∀ j, ∀ᵐ s ∂B j, s ∈ Icc (0 : ℝ) 1) (hρ : �
   cases k with
   | inl j =>
     refine (normalized_eq _ y₀ (d,θ)).trans (proportional_congr ((hB j).mono fun s hs => ?_) y₀)
-    exact weight_formula e d θ (z := (τ j,s)) hs
+    exact weight_eq e d θ (z := (τ j,s)) hs
   | inr i =>
     refine (normalized_eq _ y₀ (d,θ)).trans ?_
-    rw [baseMark_of τ ρ y₀ i.2]
+    rw [baseMark_eq_fst τ ρ y₀ i.2]
     refine proportional_congr ((hρ (d i).1).mono fun s hs => ?_) y₀
-    exact (ite_eq_left (c := Fresh τ d i) i.2).trans (weight_formula e d θ (z := ((d i).1,s)) hs)
+    exact (ite_eq_left (c := Fresh τ d i) i.2).trans (weight_eq e d θ (z := ((d i).1,s)) hs)
 
 omit [MeasurableSpace Θ] [SFinite ν] in
 theorem tilted_eq (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1) (d : Fin n → ℝ × Bool) (θ : Θ) : tilted ν (fun z => riskSum (scaledJump e) ((d,θ),z)) = ν.withDensity fun z => ENNReal.ofReal (survivalWeight e d θ z) :=
-  withDensity_congr_ae (hν.mono fun _ hz => tilt_formula e d θ hz)
+  withDensity_congr_ae (hν.mono fun _ hz => tilt_eq e d θ hz)
 
 /-- The posterior law of the cumulative hazard process, for given data and parameter. -/
-theorem draw_formula (hB : ∀ j, ∀ᵐ s ∂B j, s ∈ Icc (0 : ℝ) 1) (hρ : ∀ x, ∀ᵐ s ∂ρ x, s ∈ Icc (0 : ℝ) 1) (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1) (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂ν ≠ ⊤)
+theorem draw_eq_prod_dirac (hB : ∀ j, ∀ᵐ s ∂B j, s ∈ Icc (0 : ℝ) 1)
+    (hρ : ∀ x, ∀ᵐ s ∂ρ x, s ∈ Icc (0 : ℝ) 1) (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1)
+      (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂ν ≠ ⊤)
     (d : Fin n → ℝ × Bool) (θ : Θ) :
     draw τ B ρ y₀ ν (measurable_scaledJump e he) (d,θ) = (Measure.dirac θ).prod (processLaw (newTimes τ d) (jumpLaws e τ B ρ y₀ d θ) (ν.withDensity fun z => ENNReal.ofReal (survivalWeight e d θ z))) := by
-  have h₁ := exponent_finite (a := scaledJump e) ν (measurable_scaledJump e he) (θ := θ) (fun i t => HazardModel.scaled_finite ν hf (e i θ) t) d
+  have h₁ :=
+      exponent_ne_top (a := scaledJump e) ν (measurable_scaledJump e he) (θ := θ)
+        (fun i t => HazardModel.lintegral_indicator_ne_top ν hf (e i θ) t) d
   have h₂ := draw_eq τ B ρ y₀ ν (measurable_scaledJump e he) (d,θ) h₁
   rw [h₂]
   congr 1
@@ -107,7 +111,9 @@ def meanHazard (d : Fin n → ℝ × Bool) (θ : Θ) : ℝ≥0∞ := ∑ i, ∫�
 omit [MeasurableSpace Θ] [SFinite ν] in
 open Classical in
 /-- The exponent of the tilt is the sum over the observations in the book. -/
-theorem exponent_formula (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1) (h₀ : ∀ x : ℝ, ν {z | z.1 = x} = 0) (d : Fin n → ℝ × Bool) (θ : Θ) : exponent ν (fun z => riskSum (scaledJump e) ((d,θ),z)) = meanHazard e ν d θ := by
+theorem exponent_eq_meanHazard (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1)
+    (h₀ : ∀ x : ℝ, ν {z | z.1 = x} = 0) (d : Fin n → ℝ × Bool) (θ : Θ) :
+      exponent ν (fun z => riskSum (scaledJump e) ((d,θ),z)) = meanHazard e ν d θ := by
   have hm (i : Fin n) : Measurable ({z : ℝ × ℝ | z.1 ≤ (d i).1}.indicator (fun z => ENNReal.ofReal ((1-(1-z.2)^(e i θ : ℝ))*∏ j ∈ Finset.univ.filter (fun j => j < i ∧ z.1 ≤ (d j).1), (1-z.2)^(e j θ : ℝ)))) := by
     have h₁ (j : Fin n) : Measurable fun z : ℝ × ℝ => (1-z.2)^(e j θ : ℝ) := (measurable_const.sub measurable_snd).pow_const _
     have h₂ : Measurable fun z : ℝ × ℝ => ∏ j ∈ Finset.univ.filter (fun j => j < i ∧ z.1 ≤ (d j).1), (1-z.2)^(e j θ : ℝ) := by
@@ -148,7 +154,9 @@ theorem exponent_formula (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1) (h₀ :
     split_ifs
     · exact Real.rpow_nonneg h₃ _
     · exact zero_le_one
-  rw [tilt_formula e d θ hz,Finset.prod_congr rfl fun i _ => hu i,← ENNReal.ofReal_one,← ENNReal.ofReal_sub _ h₅,Finset.prod_one_sub_ordered,sub_sub_cancel,ENNReal.ofReal_sum_of_nonneg fun i _ => hu' i]
+  rw [tilt_eq e d θ hz,Finset.prod_congr rfl fun i _ => hu i,← ENNReal.ofReal_one,
+      ← ENNReal.ofReal_sub _
+        h₅,Finset.prod_one_sub_ordered,sub_sub_cancel,ENNReal.ofReal_sum_of_nonneg fun i _ => hu' i]
   refine Finset.sum_congr rfl fun i _ => ?_
   by_cases hi : z.1 ≤ (d i).1
   · rw [indicator_of_mem (s := {z : ℝ × ℝ | z.1 ≤ (d i).1}) hi]
@@ -170,20 +178,25 @@ def norming (μ : Measure ℝ) (d : Fin n → ℝ × Bool) (θ : Θ) (x : ℝ) :
 omit [∀ j, IsProbabilityMeasure (B j)] [IsSFiniteKernel ρ] [SFinite ν] in
 open Classical in
 /-- The likelihood of the parameter is the product of exp(-ρ_n) and of the norming constants. -/
-theorem evidence_formula (hB : ∀ j, ∀ᵐ s ∂B j, s ∈ Icc (0 : ℝ) 1) (hρ : ∀ x, ∀ᵐ s ∂ρ x, s ∈ Icc (0 : ℝ) 1) (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1) (h₀ : ∀ x : ℝ, ν {z | z.1 = x} = 0) (d : Fin n → ℝ × Bool) (θ : Θ) :
+theorem evidence_eq (hB : ∀ j, ∀ᵐ s ∂B j, s ∈ Icc (0 : ℝ) 1)
+    (hρ : ∀ x, ∀ᵐ s ∂ρ x, s ∈ Icc (0 : ℝ) 1) (hν : ∀ᵐ z ∂ν, z.2 ∈ Icc (0 : ℝ) 1)
+      (h₀ : ∀ x : ℝ, ν {z | z.1 = x} = 0) (d : Fin n → ℝ × Bool) (θ : Θ) :
     KnownJumps.evidence τ B ρ y₀ ν (scaledJump e) (d,θ) = (⨅ K : Finset J, ∏ j ∈ K, norming e (B j) d θ (τ j))*(expNeg (meanHazard e ν d θ)*∏ i ∈ Finset.univ.filter (Fresh τ d), norming e (ρ (d i).1) d θ (d i).1) := by
   classical
-  have h₁ (j : J) : knownMass τ B (scaledJump e) j (d,θ) = norming e (B j) d θ (τ j) := lintegral_congr_ae ((hB j).mono fun s hs => weight_formula e d θ (z := (τ j,s)) hs)
+  have h₁ (j : J) : knownMass τ B (scaledJump e) j (d,θ) = norming e (B j) d θ (τ j) :=
+      lintegral_congr_ae ((hB j).mono fun s hs => weight_eq e d θ (z := (τ j,s)) hs)
   have h₂ (i : Fin n) : markMass τ ρ y₀ (scaledJump e) i (d,θ) = if Fresh τ d i then norming e (ρ (d i).1) d θ (d i).1 else 1 := by
     change ∫⁻ s, freshWeight τ (scaledJump e) i ((d,θ),s) ∂baseMark τ ρ y₀ Θ i (d,θ) = _
     split_ifs with h
-    · rw [baseMark_of τ ρ y₀ h]
-      exact lintegral_congr_ae ((hρ (d i).1).mono fun s hs => (ite_eq_left (c := Fresh τ d i) h).trans (weight_formula e d θ (z := ((d i).1,s)) hs))
+    · rw [baseMark_eq_fst τ ρ y₀ h]
+      exact lintegral_congr_ae
+          ((hρ (d i).1).mono fun s hs => (ite_eq_left (c := Fresh τ d i) h).trans
+            (weight_eq e d θ (z := ((d i).1,s)) hs))
     · rw [baseMark_of_not τ ρ y₀ h]
       have h₃ (s : ℝ) : freshWeight τ (scaledJump e) i ((d,θ),s) = 1 := ite_eq_right h
       simp only [h₃,lintegral_one,measure_univ]
   unfold KnownJumps.evidence knownFactor freshEvidence
   simp only [h₁,h₂]
-  rw [exponent_formula e ν hν h₀ d θ,← Finset.prod_filter]
+  rw [exponent_eq_meanHazard e ν hν h₀ d θ,← Finset.prod_filter]
 
 end NonparametricBayes.CoxFormulas

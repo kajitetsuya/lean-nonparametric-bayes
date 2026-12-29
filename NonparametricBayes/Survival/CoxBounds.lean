@@ -32,7 +32,8 @@ def cost (q : ℝ → ℝ) (R : ℝ) : ℝ := ∫ s in Ioo (0 : ℝ) 1, CoxFacto
 
 variable {q : ℝ → ℝ} {q₀ A B C α κ : ℝ}
 
-theorem integrable_cost (hi : IntegrableOn q (Ioo 0 1)) {R : ℝ} (hR : 0 ≤ R) : IntegrableOn (fun s => CoxFactors.ratio R s*q s) (Ioo 0 1) := by
+theorem integrableOn_ratio_mul (hi : IntegrableOn q (Ioo 0 1)) {R : ℝ} (hR : 0 ≤ R) :
+    IntegrableOn (fun s => CoxFactors.ratio R s*q s) (Ioo 0 1) := by
   have hm : Measurable (CoxFactors.ratio R) := (measurable_const.sub ((measurable_const.sub measurable_id).pow_const R)).div measurable_id
   refine Integrable.bdd_mul (c := 1+R) hi hm.aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ fun s hs => ?_))
   rw [Real.norm_of_nonneg (ratio_nonneg hR hs)]
@@ -42,7 +43,8 @@ theorem cost_nonneg (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) {R : ℝ} (hR : 
   setIntegral_nonneg measurableSet_Ioo fun s hs => mul_nonneg (ratio_nonneg hR hs) (hq s hs)
 
 theorem cost_diff (hi : IntegrableOn q (Ioo 0 1)) {R δ : ℝ} (hR : 0 ≤ R) (hδ : 0 ≤ δ) : cost q (R+δ)-cost q R = norming q δ (R+δ) := by
-  rw [cost,cost,norming_eq,← integral_sub (integrable_cost hi (add_nonneg hR hδ)) (integrable_cost hi hR)]
+  rw [cost,cost,norming_eq,
+      ← integral_sub (integrableOn_ratio_mul hi (add_nonneg hR hδ)) (integrableOn_ratio_mul hi hR)]
   refine setIntegral_congr_fun measurableSet_Ioo fun s hs => ?_
   have p := sub_pos.mpr hs.2
   change CoxFactors.ratio (R+δ) s*q s-CoxFactors.ratio R s*q s = weight δ (R+δ) s*q s
@@ -91,7 +93,8 @@ theorem cost_gap {R R' : ℝ} (hR : 0 < R) (hR' : R ≤ R') : 0 ≤ cost q R'-co
         have h₄ : s⁻¹ ≤ 2 := (inv_le_comm₀ hs.1 two_pos).mpr (by linarith)
         have h₅ : δ/(R+δ) ≤ δ/R := div_le_div_of_nonneg_left hδ₀ hR (by linarith)
         rw [e₁,mul_comm 2]
-        exact mul_le_mul ((power_gap hδ₁ (by linarith) hs).trans h₅) h₄ (inv_nonneg.mpr hs.1.le) (by positivity)
+        exact mul_le_mul ((power_gap_le hδ₁ (by linarith) hs).trans h₅) h₄ (inv_nonneg.mpr hs.1.le)
+            (by positivity)
       have h₄ := mul_le_mul_of_nonneg_right h₃ (hq s hs)
       have h₅ : 0 ≤ 2*δ*(A+C*2^κ)*(1-s)^R := by positivity
       linarith
@@ -154,13 +157,14 @@ theorem cost_le {R : ℝ} (hR : 1 ≤ R) : cost q R ≤ (4*(A+C*2^κ)+2*B)*√R 
   linarith
 
 /-- A lower bound for the norming constants over bounded relative risks. -/
-theorem norming_floor {l A C α κ W w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) :
+theorem exists_norming_floor {l A C α κ W w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C)
+    (hα : 0 < α) (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) :
     ∃ Y : ℝ, 1 ≤ Y ∧ ∀ q q₀, Near q q₀ C α κ → l ≤ q₀ → q₀ ≤ A → ∀ w ∈ Icc w₀ W, ∀ R, Y ≤ R → l/4*(w/R) ≤ norming q w R := by
   have hW₀ := hw₀.trans_le hW
   obtain ⟨C',hC'⟩ : ∃ C', C' = (1+W)*C+A*(W*(1+W)) := ⟨_,rfl⟩
   have hC₀ : 0 ≤ C' := by rw [hC']; positivity
   have hκ' : 0 ≤ κ+1 := by linarith
-  obtain ⟨D₀,hD₀,h₀⟩ := scaled_moment (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 0
+  obtain ⟨D₀,hD₀,h₀⟩ := exists_scaled_moment (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 0
   have ht : Tendsto (fun y : ℝ => D₀*y^(-α)) atTop (𝓝 0) := by
     have := (tendsto_rpow_neg_atTop hα).const_mul D₀
     rwa [mul_zero] at this

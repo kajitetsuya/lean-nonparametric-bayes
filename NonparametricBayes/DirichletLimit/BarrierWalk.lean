@@ -34,49 +34,49 @@ def free := killed univ
 
 variable {A : Set ℤ} {n k : ℕ} {z : ℤ}
 
-theorem initial (w : Path n) : prefixSum w 0 = 0 := by simp [prefixSum]
+theorem initial_eq_zero (w : Path n) : prefixSum w 0 = 0 := by simp [prefixSum]
 
-theorem terminal (w : Path n) : prefixSum w n = ∑ i, step (w i) :=
+theorem prefixSum_eq_sum (w : Path n) : prefixSum w n = ∑ i, step (w i) :=
   Finset.sum_congr rfl fun i _ => ite_eq_left i.isLt
 
-theorem prepend (w : Path n) (b : Bool) (k : ℕ) :
+theorem prefixSum_eq_step (w : Path n) (b : Bool) (k : ℕ) :
     prefixSum (Fin.cons b w) (k+1) = step b+prefixSum w k := by
   simp [prefixSum,Fin.sum_univ_succ]
 
-theorem survives_cons (w : Path n) (b : Bool) :
+theorem survives_cons_iff (w : Path n) (b : Bool) :
     survives A z (Fin.cons b w) ↔ z ∈ A ∧ survives A (z+step b) w := by
   unfold survives
-  rw [prepend,← add_assoc]
+  rw [prefixSum_eq_step,← add_assoc]
   constructor
   · rintro ⟨h,hh⟩
-    refine ⟨by simpa [initial] using hh 0 (by omega),h,fun i hi => ?_⟩
-    simpa only [prepend,← add_assoc] using hh (i+1) (by omega)
+    refine ⟨by simpa [initial_eq_zero] using hh 0 (by omega),h,fun i hi => ?_⟩
+    simpa only [prefixSum_eq_step,← add_assoc] using hh (i+1) (by omega)
   rintro ⟨hz,h,hh⟩
   refine ⟨h,fun i hi => ?_⟩
   cases i with
-  | zero => simpa [initial] using hz
-  | succ i => rw [prepend,← add_assoc];exact hh i (by omega)
+  | zero => simpa [initial_eq_zero] using hz
+  | succ i => rw [prefixSum_eq_step,← add_assoc];exact hh i (by omega)
 
-theorem killed_outside (hz : z ∉ A) (n : ℕ) : killed A n z = 0 := by
+theorem killed_eq_zero (hz : z ∉ A) (n : ℕ) : killed A n z = 0 := by
   refine Finset.sum_eq_zero fun w _ => ite_eq_right fun h => hz ?_
-  simpa [initial] using h.2 0 (Nat.zero_le _)
+  simpa [initial_eq_zero] using h.2 0 (Nat.zero_le _)
 
 theorem killed_zero (hz : z ∈ A) : killed A 0 z = if z = 0 then 1 else 0 := by
   have he (w : Path 0) : survives A z w ↔ z = 0 := by
     simp [survives,prefixSum,hz]
   simp [killed,he]
 
-theorem killed_step (hz : z ∈ A) (n : ℕ) :
+theorem killed_step_eq (hz : z ∈ A) (n : ℕ) :
     killed A (n+1) z = killed A n (z+1)+killed A n (z-1) := by
   let e : (Bool × Path n) ≃ Path (n+1) := Fin.consEquiv (fun _ => Bool)
   unfold killed
   rw [← e.sum_comp,Fintype.sum_prod_type,Fintype.sum_bool]
-  simp only [show ∀ p, e p = Fin.cons p.1 p.2 from fun _ => rfl,survives_cons,hz,
+  simp only [show ∀ p, e p = Fin.cons p.1 p.2 from fun _ => rfl,survives_cons_iff,hz,
     true_and,step,ite_true,Bool.false_eq_true,ite_false,sub_eq_add_neg]
 
-theorem free_step (n : ℕ) (z : ℤ) :
+theorem free_step_eq (n : ℕ) (z : ℤ) :
     free (n+1) z = free n (z+1)+free n (z-1) :=
-  killed_step (mem_univ _) n
+  killed_step_eq (mem_univ _) n
 
 theorem free_zero (z : ℤ) : free 0 z = if z = 0 then 1 else 0 :=
   killed_zero (mem_univ _)

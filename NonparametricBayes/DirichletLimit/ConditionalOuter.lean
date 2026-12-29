@@ -18,7 +18,7 @@ variable {X : Type*} [MeasurableSpace X] {P α : Measure X}
     {F : Set (X → ℝ)} {G : X → ℝ} {D : Measure (ProbabilityMeasure X)}
     [IsProbabilityMeasure D]
 
-theorem joint_posterior (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f)
+theorem exists_joint_posterior (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f)
     (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (ho : outerLIntegral (P+α) (fun z => ENNReal.ofReal (G z^2)) < ⊤)
     (h : IsDirichletProcess α D)
@@ -31,7 +31,7 @@ theorem joint_posterior (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f)
       JointAS (canonLaw P) α D (row canonSample)
         (fun n ω => R n (row canonSample n ω)) (evals F) (expected W) := by
   rw [outerLIntegral_eq_lintegral_measurableCover] at ho
-  obtain ⟨H,hH,hu,B,hm,hb,hB,A,ha,h₀,he⟩ := outer_envelope (G := G)
+  obtain ⟨H,hH,hu,B,hm,hb,hB,A,ha,h₀,he⟩ := exists_outer_envelope (G := G)
     (measurable_measurableCover _ _) ho (le_measurableCover _ _)
   have hp : P ≤ P+α := fun _ => by rw [add_apply];exact le_self_add
   have hα : α ≤ P+α := fun _ => by rw [add_apply];exact le_add_self
@@ -43,14 +43,14 @@ theorem joint_posterior (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f)
       (ae_of_all _ fun x => by rw [Real.norm_eq_abs];exact hF f h x)
   have h' := hd.isDonskerL2 hf hl
     (fun _ h => abs_integral_le_integral_of_envelope (h₂.integrable one_le_two) hF h)
-  obtain ⟨W,hW,hK,_,hc,ht⟩ := bootstrap_arbitrary hd hf h₂ hF
+  obtain ⟨W,hW,hK,_,hc,ht⟩ := exists_bootstrap_arbitrary hd hf h₂ hF
   refine ⟨W,hW,hK,hc,fun ε hε => ?_⟩
-  obtain ⟨r,hr,hr₀,hr'⟩ := small_tariff hf h' h₂ hF ht (ε/2) (half_pos hε)
+  obtain ⟨r,hr,hr₀,hr'⟩ := exists_tariff hf h' h₂ hF ht (ε/2) (half_pos hε)
   let x := fun n (ω : ℕ → X) => row canonSample n ω
   have hme (i : ℕ) : MeasurePreserving (canonSample i) (canonLaw P) P :=
     ⟨measurable_canonSample i,map_canonSample P i⟩
   have hi := hB.integrable one_le_two
-  have hs := empirical_slln hme (iIndepFun_canonSample P) hm (hi.mono_measure hp)
+  have hs := ae_tendsto_empirical hme (iIndepFun_canonSample P) hm (hi.mono_measure hp)
   have ha' : ∀ᵐ z ∂P, z ∈ A := ae_iff.mpr (le_bot_iff.mp ((hp _).trans h₀.le))
   have hh := ae_all_iff.mpr fun i => (hme i).quasiMeasurePreserving.ae ha'
   let cost := fun n ω => ENNReal.ofReal (penalty α D B (x n ω))
@@ -61,17 +61,18 @@ theorem joint_posterior (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f)
     fun_prop
   refine ⟨fun n ω => r n ω + cost n ω,fun n => (hr n).add (hm' n),?_,?_⟩
   · filter_upwards [hr₀,hs] with ω h₁ h₂
-    have ht' := penalty_vanish (α := α) (D := D) (x := fun n => x n ω) h₂
+    have ht' := tendsto_penalty (α := α) (D := D) (x := fun n => x n ω) h₂
     filter_upwards [h₁,ht'.eventually (ge_mem_nhds (half_pos hε))] with n hn he'
     refine (add_le_add hn (ENNReal.ofReal_le_ofReal he')).trans_eq ?_
     rw [← ENNReal.ofReal_add (half_pos hε).le (half_pos hε).le,add_halves]
   intro n i a
-  exact posterior_joint h ha (le_bot_iff.mp ((hα _).trans h₀.le)) hm (hi.mono_measure hα) hb
+  exact jointBound_posteriorSpace h ha (le_bot_iff.mp ((hα _).trans h₀.le)) hm (hi.mono_measure hα)
+      hb
     (fun j : F => hf _ j.2) (fun z hz j => (hF j j.2 z).trans_eq (he z hz)) (hx n)
     (hh.mono fun _ h' i => h' i) (M := fun ω => R n (x n ω))
     (fun ω => hR _ (Nat.zero_lt_of_lt i.isLt) _) i a (hr' n i)
 
-theorem conditional_outer_as (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f)
+theorem bernstein_von_mises_outerAS (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f)
     (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (ho : outerLIntegral (P+α) (fun z => ENNReal.ofReal (G z^2)) < ⊤)
     (h : IsDirichletProcess α D)
@@ -88,7 +89,8 @@ theorem conditional_outer_as (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable 
           condCoverGap (canonLaw P) (posteriorSpace D (α.real univ) (n+1))
             (fun z => φ (BridgeLimit.posterior (row canonSample (n+1) z.1) (i n)
               (evals F) (R (n+1) (row canonSample (n+1) z.1)) (a n) z.2)) ω) atTop (𝓝 0) := by
-  obtain ⟨W,hW,hK,hc,hj⟩ := joint_posterior hd hf hg ho h R hR
-  exact ⟨W,hW,hK,hc,hj.outer h,fun _ hφ i a => vanishing_width h hj hφ i a⟩
+  obtain ⟨W,hW,hK,hc,hj⟩ := exists_joint_posterior hd hf hg ho h R hR
+  exact ⟨W,hW,hK,hc,hj.outerBrackets_outer h,
+      fun _ hφ i a => ae_tendsto_condCoverGap_posteriorSpace h hj hφ i a⟩
 
 end NonparametricBayes.DirichletDonsker

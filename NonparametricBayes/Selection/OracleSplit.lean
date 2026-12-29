@@ -36,26 +36,26 @@ theorem oracleMargin_pos (hE : 0 ≤ E) (hD : 2 < D)
   · linarith [mul_lt_mul_of_pos_left hd (by positivity : 0 < E+1)]
   linarith
 
-theorem oracleScale_sq (hH : 1 ≤ H) (hε : 0 < ε) (x : ℝ) :
+theorem sq_le_oracleScale_sq (hH : 1 ≤ H) (hε : 0 < ε) (x : ℝ) :
     ε^2 ≤ H*ε^2 ∧ H*ε^2 ≤ (oracleScale H ε x)^2 := by
   have hh := zero_le_one.trans hH
   refine ⟨le_mul_of_one_le_left (sq_nonneg _) hH,?_⟩
   have ht := pow_le_pow_left₀ (show 0 ≤ √H*ε by positivity) (le_max_left _ x) 2
   rwa [mul_pow,sq_sqrt hh] at ht
 
-theorem priorScaleAt_bounds (hH : 1 ≤ H) (hε : 0 < ε) (hx : 0 < x) :
+theorem priorScaleAt_pos_and_priorScaleAt_le_oracleScale (hH : 1 ≤ H) (hε : 0 < ε) (hx : 0 < x) :
     0 < priorScaleAt H ε x ∧ priorScaleAt H ε x ≤ oracleScale H ε x := by
   rw [priorScaleAt,oracleScale]
   split
   · exact ⟨hx,le_max_right _ _⟩
   exact ⟨hε,(le_mul_of_one_le_left hε.le (one_le_sqrt.mpr hH)).trans (le_max_left _ _)⟩
 
-theorem oracle_size_margin (n : ℕ) (hH : 1 ≤ H) (hε : 0 < ε)
+theorem sq_le_sq_oracleScale (n : ℕ) (hH : 1 ≤ H) (hε : 0 < ε)
     (hr : 0 < oracleMargin K L M H E)
     {F : ℝ} (hF : F*x^2 ≤ E*(oracleScale H ε x)^2) :
     F*(n*x^2) + n*ε^2 + 2*(oracleMargin K L M H E*(n*ε^2)) ≤
       n*K*(M*oracleScale H ε x)^2 := by
-  have ht := (oracleScale_sq hH hε x).1.trans (oracleScale_sq hH hε x).2
+  have ht := (sq_le_oracleScale_sq hH hε x).1.trans (sq_le_oracleScale_sq hH hε x).2
   have hv : 2*oracleMargin K L M H E ≤ K*M^2-E-1 := by
     unfold oracleMargin
     linarith [min_le_left (K*M^2-E-1) ((K-2*L)*M^2*H-3)]
@@ -64,11 +64,11 @@ theorem oracle_size_margin (n : ℕ) (hH : 1 ≤ H) (hε : 0 < ε)
       mul_le_mul_of_nonneg_right hv (sq_nonneg (oracleScale H ε x))]
   linarith [mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg (α := ℝ) n)]
 
-theorem oracle_miss_margin (n : ℕ) (hH : 1 ≤ H) (hε : 0 < ε)
+theorem oracle_miss_margin_le (n : ℕ) (hH : 1 ≤ H) (hε : 0 < ε)
     (hr : 0 < oracleMargin K L M H E) (x : ℝ) :
     3*(n*ε^2)+2*(oracleMargin K L M H E*(n*ε^2)) ≤
       (n*K-2*(n*L))*(M*oracleScale H ε x)^2 := by
-  have ht := (oracleScale_sq hH hε x).2
+  have ht := (sq_le_oracleScale_sq hH hε x).2
   have hv : 2*oracleMargin K L M H E ≤ (K-2*L)*M^2*H-3 := by
     unfold oracleMargin
     linarith [min_le_right (K*M^2-E-1) ((K-2*L)*M^2*H-3)]

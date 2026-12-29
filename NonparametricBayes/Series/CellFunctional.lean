@@ -26,10 +26,10 @@ theorem cellLift_abs_integral (m : Fin K) (f : ℝ → ℝ) :
   simp_rw [he]
   simpa only [mul_one] using cellLift_integral m (fun y => |f y|) (fun _ => 1)
 
-theorem IsCellDualTable.integral (h : IsCellDualTable r g C)
+theorem IsCellDualTable.integral_unitBase_le (h : IsCellDualTable r g C)
     (m : Fin K) (i : Fin (r+1)) :
     (∫ x, |cellLift m (g (knotPattern m i)) x| ∂unitBase) ≤ C := by
-  have hμ := unitBase_probability
+  have hμ := isProbabilityMeasure_unitBase
   rw [cellLift_abs_integral]
   refine (integral_mono_ae (integrable_unitBase (h.1 _).abs)
     (integrable_const C) ?_).trans_eq (by simp)
@@ -38,7 +38,7 @@ theorem IsCellDualTable.integral (h : IsCellDualTable r g C)
     (measurableSet_Ico (a := (0:ℝ)) (b := 1))] with x hx
   exact h.2.1 _ _ hx
 
-theorem IsCellDualTable.recover (h : IsCellDualTable r g C)
+theorem IsCellDualTable.integral_unitBase_eq (h : IsCellDualTable r g C)
     (m : Fin K) (i : Fin (r+1)) (j : Fin (K+r)) :
     (∫ x, cellLift m (g (knotPattern m i)) x*splineBasis K r j x ∂unitBase) =
       if activeIndex m i = j then 1 else 0 := by
@@ -58,7 +58,7 @@ theorem IsCellDualTable.recover (h : IsCellDualTable r g C)
     (measurableSet_Ico (a := (0:ℝ)) (b := 1))] with y hy
   have hz : knotBasis K r j (m.val+y) = 0 := by
     by_contra hn
-    exact hj (activeIndex_of_ne_zero m hy hn)
+    exact hj (mem_range_activeIndex_of_ne_zero m hy hn)
   rw [hz,mul_zero]
 
 end NonparametricBayes

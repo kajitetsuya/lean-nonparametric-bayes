@@ -16,7 +16,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem IsPosterior.risk_iid_higher {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem IsPosterior.risk_iid_higher_le {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {n : ℕ} [MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {P : Measure X} [IsProbabilityMeasure P]
     {π : Measure Θ} [IsProbabilityMeasure π] {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K]
@@ -45,9 +45,9 @@ theorem IsPosterior.risk_iid_higher {Θ X : Type*} [MeasurableSpace Θ] [Measura
     nlinarith [mul_nonneg hc (show 0 ≤ (n:ℝ)*s by exact (by positivity : 0 ≤ (n:ℝ)*r^2).trans hl)]
   have h₂ : (C+3)*(n*r^2) ≤ E :=
     (mul_le_mul_of_nonneg_left hl (by positivity : 0 ≤ C+3)).trans he
-  have hb := evidence_budget (t := n*r^2) hm
+  have hb := evidence_budget_le (t := n*r^2) hm
   rw [show C*(n*r^2)+n*r^2+n*r^2+n*r^2 = (C+3)*(n*r^2) by ring] at hb
-  refine (hR.risk_at_threshold ha
+  refine (hR.risk_at_threshold_le ha
     (mul_ne_zero (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hw0)
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)) hfail
     ((add_le_add le_rfl hs).trans hb) (ht.testable h₁ h₂)).trans_eq ?_

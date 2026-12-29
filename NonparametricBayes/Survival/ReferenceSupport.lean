@@ -58,16 +58,17 @@ theorem ae_regular {α : Measure S} [SFinite α] {A : Set S} (hA : MeasurableSet
     refine ae_succ α C τ (measurableSet_regular C hA τ) ?_ (fun k => ?_) ?_
     · refine (ih (fun i => C i.succ) τ).mono fun d hd i => ?_
       refine Fin.cases ?_ (fun i => ?_) i
-      · exact ⟨fun _ => rfl,fun h => absurd ((fresh_zero τ (C 0,false) d).mp h).1 (by simp)⟩
-      · exact ⟨(hd i).1,fun h => (hd i).2 ((fresh_censored τ (C 0) d i).mp h)⟩
+      · exact ⟨fun _ => rfl,fun h => absurd ((fresh_zero_iff τ (C 0,false) d).mp h).1 (by simp)⟩
+      · exact ⟨(hd i).1,fun h => (hd i).2 ((fresh_cons_false_iff_fresh τ (C 0) d i).mp h)⟩
     · refine (ih (fun i => C i.succ) τ).mono fun d hd i => ?_
       refine Fin.cases ?_ (fun i => ?_) i
-      · exact ⟨fun h => absurd h (by simp),fun h => absurd rfl (((fresh_zero τ (τ k,true) d).mp h).2 k)⟩
-      · exact ⟨(hd i).1,fun h => (hd i).2 ((fresh_known τ k d i).mp h)⟩
+      · exact ⟨fun h => absurd h (by simp),
+          fun h => absurd rfl (((fresh_zero_iff τ (τ k,true) d).mp h).2 k)⟩
+      · exact ⟨(hd i).1,fun h => (hd i).2 ((fresh_cons_true_iff_fresh τ k d i).mp h)⟩
     · refine (measure_eq_zero_iff_ae_notMem.mp h₀).mono fun x hx => ?_
       refine (ih (fun i => C i.succ) (Fin.snoc (α := fun _ => S) τ x)).mono fun d hd i => ?_
       refine Fin.cases ?_ (fun i => ?_) i
       · exact ⟨fun h => absurd h (by simp),fun _ => hx⟩
-      · exact ⟨(hd i).1,fun h => (hd i).2 ((fresh_new τ x d i).mp h)⟩
+      · exact ⟨(hd i).1,fun h => (hd i).2 ((fresh_cons_true_iff_fresh_snoc τ x d i).mp h)⟩
 
 end NonparametricBayes.ReferenceSupport

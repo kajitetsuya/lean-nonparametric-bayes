@@ -19,7 +19,7 @@ Linearity and a deterministic bound for the empirical process
 open MeasureTheory Set Finset
 open scoped ENNReal NNReal
 
-namespace NonparametricBayes.Hellinger.VdW
+namespace NonparametricBayes.Hellinger.Maximal
 
 open NonparametricBayes.Hellinger.MLE
 
@@ -81,4 +81,4 @@ theorem abs_empiricalProcess_le_of_bounded [IsProbabilityMeasure P] {g : ùí≥ ‚Ü
         exact (abs_sub _ _).trans (add_le_add hmean hint)
     _ = 2 * Real.sqrt n * c := by ring
 
-end NonparametricBayes.Hellinger.VdW
+end NonparametricBayes.Hellinger.Maximal

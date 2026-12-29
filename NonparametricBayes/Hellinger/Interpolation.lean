@@ -67,7 +67,7 @@ theorem tailLogMoment_le_interpolationCoeff_mul_self {c : ℝ} (hc : 1 < c) (k :
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
 /-- Strict interpolation with the fixed-cutoff constant, including singular measures. -/
-theorem tailLogMoment_interpolation_strict {c k k' : ℝ} (hc : 1 < c)
+theorem tailLogMoment_interpolation_strict_le {c k k' : ℝ} (hc : 1 < c)
     (hk : 0 < k) (hkk' : k < k') :
     tailLogMoment μ ν c k ≤ ENNReal.ofReal (interpolationCoeff c) *
       hellingerSq μ ν ^ (1 - k / k') * tailLogMoment μ ν c k' ^ (k / k') := by
@@ -113,7 +113,7 @@ theorem tailLogMoment_interpolation_strict {c k k' : ℝ} (hc : 1 < c)
 
 /-- Full Theorem 2 interpolation, with every real exponent pair `k' ≥ k > 0`.
 The equal-exponent branch uses its direct extended-value theorem above. -/
-theorem tailLogMoment_interpolation {c k k' : ℝ} (hc : 1 < c)
+theorem tailLogMoment_interpolation_le {c k k' : ℝ} (hc : 1 < c)
     (hk : 0 < k) (hkk' : k ≤ k') :
     tailLogMoment μ ν c k ≤ ENNReal.ofReal (interpolationCoeff c) *
       hellingerSq μ ν ^ (1 - k / k') * tailLogMoment μ ν c k' ^ (k / k') := by
@@ -121,6 +121,6 @@ theorem tailLogMoment_interpolation {c k k' : ℝ} (hc : 1 < c)
   · subst k'
     simpa only [div_self hk.ne', sub_self, ENNReal.rpow_zero, mul_one, ENNReal.rpow_one]
       using (tailLogMoment_le_interpolationCoeff_mul_self (μ := μ) (ν := ν) hc k)
-  · exact tailLogMoment_interpolation_strict hc hk hlt
+  · exact tailLogMoment_interpolation_strict_le hc hk hlt
 
 end NonparametricBayes.Hellinger

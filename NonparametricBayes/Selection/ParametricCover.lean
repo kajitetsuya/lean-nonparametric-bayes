@@ -25,7 +25,7 @@ theorem eventual_oracle_multiplier {E K L t : ℝ} (hL : 0 ≤ L) (hk : 2*L < K)
     (eventually_ge_atTop (E+3*t))).and ((ht.const_mul_atTop (sub_pos.mpr hk)).eventually
     (eventually_ge_atTop (5*t)))
 
-theorem boundedOracleCovers {P : Measure X} {Q : Kernel Θ X} {prior : Measure Θ}
+theorem modelCovers_oracleResidual {P : Measure X} {Q : Kernel Θ X} {prior : Measure Θ}
     {n : ℕ} {H M D K L E ε : ℝ} (hH : 1 ≤ H) (hD : 2 < D) (hM : D < M)
     (hL : 0 ≤ L) (hε : 0 < ε) {t : ℝ} (ht₀ : 0 < t)
     (hi : 1 ≤ n*ε^2) (h₁ : E+3*t ≤ K*M^2) (h₂ : 5*t ≤ (K-2*L)*M^2)
@@ -56,24 +56,24 @@ theorem boundedOracleCovers {P : Measure X} {Q : Kernel Θ X} {prior : Measure �
     (le_mul_of_one_le_left (hx i).le hm'.le).trans
       (mul_le_mul_of_nonneg_left (le_max_right _ _) (by linarith))
 
-  refine ⟨hprior,hd,hS,fun i => oracleResidual_measurable (hS i) hd _ _ _ _,
+  refine ⟨hprior,hd,hS,fun i => measurableSet_oracleResidual (hS i) hd _ _ _ _,
     fun i θ hθ => modelSelection_cover θ (hsep i θ hθ),fun i => (hx i).trans_le (hw i),hm,hs,
     ?_,?_,htri,?_,fun i v hv => ht i v ((hw i).trans hv)⟩
   · intro i
     refine ⟨mul_nonneg (hF i).1 (by positivity),by positivity,?_,?_⟩
-    · have hh := oracleScale_sq hH hε (x i)
+    · have hh := sq_le_oracleScale_sq hH hε (x i)
       have hv := hi.trans (mul_le_mul_of_nonneg_left (hh.1.trans hh.2) (Nat.cast_nonneg _))
       have hu := mul_le_mul_of_nonneg_left (hF i).2 (Nat.cast_nonneg (α := ℝ) n)
       have hx' := mul_le_mul_of_nonneg_right h₁
         (show 0 ≤ (n:ℝ)*(oracleScale H ε (x i))^2 by positivity)
       linarith [mul_le_mul_of_nonneg_left hv ht₀.le]
-    have hh := oracleScale_sq hH hε (x i)
+    have hh := sq_le_oracleScale_sq hH hε (x i)
     have hv := hi.trans (mul_le_mul_of_nonneg_left (hh.1.trans hh.2) (Nat.cast_nonneg _))
     have hu := mul_le_mul_of_nonneg_right h₂
       (show 0 ≤ (n:ℝ)*(oracleScale H ε (x i))^2 by positivity)
     linarith [mul_le_mul_of_nonneg_left hv ht₀.le]
   · intro i v hv
-    obtain ⟨hy,hy'⟩ := priorScaleAt_bounds hH hε (hx i)
+    obtain ⟨hy,hy'⟩ := priorScaleAt_pos_and_priorScaleAt_le_oracleScale hH hε (hx i)
     have hj : D ≤ v/priorScaleAt H ε (x i) := by
       rw [le_div_iff₀ hy]
       exact (mul_le_mul hM.le hy' hy.le (by linarith)).trans hv

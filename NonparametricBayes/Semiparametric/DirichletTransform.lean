@@ -21,7 +21,7 @@ open BridgeLimit
 variable {X : Type*} [MeasurableSpace X]
 
 /-- A constant envelope has exponential moments with any quadratic rate. -/
-theorem constant_tail (α : Measure X) [IsFiniteMeasure α] {c : ℝ} (hc : 0 < c) :
+theorem envelopeTail_constant (α : Measure X) [IsFiniteMeasure α] {c : ℝ} (hc : 0 < c) :
     EnvelopeTail α (fun _ => 1) (α.real univ*exp (1/(4*c))) c := by
   intro s _
   refine ⟨integrable_const _,?_⟩
@@ -33,7 +33,8 @@ theorem constant_tail (α : Measure X) [IsFiniteMeasure α] {c : ℝ} (hc : 0 < 
   nlinarith [mul_nonneg hc.le (sq_nonneg (s-1/(2*c)))]
 
 /-- Uniform convergence of the Laplace transforms along a filter. -/
-theorem dirichlet_limit {I : Type*} {l : Filter I} {N : I → ℕ} (hN : Tendsto N l atTop) {α : Measure X} [IsFiniteMeasure α]
+theorem exists_dirichlet {I : Type*} {l : Filter I} {N : I → ℕ} (hN : Tendsto N l atTop)
+    {α : Measure X} [IsFiniteMeasure α]
     {P : Measure X} [IsProbabilityMeasure P] {x : ∀ i, Fin (N i) → X} {Q : I → Measure (ProbabilityMeasure X)}
     [∀ i, IsProbabilityMeasure (Q i)] (hQ : ∀ᶠ i in l, IsDirichletProcess (α+∑ j, Measure.dirac (x i j)) (Q i))
     {d : I → ℝ} (hd : Tendsto d l (𝓝 0)) {T : ℝ} (hT : 0 < T) :
@@ -67,10 +68,13 @@ theorem dirichlet_limit {I : Type*} {l : Filter I} {N : I → ℕ} (hN : Tendsto
   rw [mul_zero] at h₂
   filter_upwards [hQ,hN.eventually_gt_atTop 0,hd.eventually_le_const one_pos,h₁.eventually_le_const (by norm_num : (1/4:ℝ) < 1/2),
     h₂.eventually_le_const (by norm_num : (0:ℝ) < 1/6)] with i hq hi hd₁ h₃ h₄ f hf hf₁ h₅ h₆ t ht
-  have he := constant_tail α hc
+  have he := envelopeTail_constant α hc
   have h₇ : ∀ z, |f z| ≤ (fun _ : X => (1:ℝ)) z := hf₁
-  refine ⟨(early_bound hi hq he measurable_const (fun _ => zero_le_one) hf h₇ (fun _ => le_rfl) hT ht).1,?_⟩
-  have h₈ := total_bound (T := T) (M := 1) (u := 1/2) (δ := 1/4) hi hq he measurable_const (fun _ => zero_le_one) (integrable_const (μ := P) _)
+  refine ⟨(integrable_tilt_and_transform_le_coarse hi hq he measurable_const (fun _ => zero_le_one)
+      hf h₇ (fun _ => le_rfl) hT ht).1,?_⟩
+  have h₈ :=
+      abs_transform_le_totalError (T := T) (M := 1) (u := 1/2) (δ := 1/4) hi hq he measurable_const
+        (fun _ => zero_le_one) (integrable_const (μ := P) _)
     (integrable_const _) hf h₇ (fun _ => le_rfl) ht hC hc.le (by norm_num) (by norm_num) (by norm_num) (by rw [hcT]; exact h₃) h₄ h₅ h₆ hd₁
   simp only [one_pow,integral_const,probReal_univ,smul_eq_mul,mul_one] at h₈
   exact h₈

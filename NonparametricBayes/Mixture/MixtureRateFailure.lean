@@ -20,8 +20,9 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-attribute [local instance] thinExperiment_markov thinProduct_probability thinModel_probability
-  laplaceTruth_probability broadGaussian_probability
+attribute [local instance] isMarkovKernel_thinExperiment isProbabilityMeasure_thinProduct
+    isProbabilityMeasure_thinModel
+  isProbabilityMeasure_laplaceTruth isProbabilityMeasure_broadGaussian
 
 /-- The Hellinger distance from `P` to the normal mixture given by the pair `θ`. -/
 def mixtureLoss (P : Measure ℝ) (θ : MixingPair) := √(hellingerSq P (thinModel θ)).toReal
@@ -38,11 +39,11 @@ variable {R : ∀ n : ℕ, Kernel (Fin n → ℝ) MixingPair} [∀ n, IsMarkovKe
 theorem BroadTarget.posterior_rejects (hp : BroadTarget P) (hb : BoundedSecond P)
     (hR : ∀ n, IsPosterior thinProduct (thinExperiment n) (R n)) :
     Rejects atTop (fun n => sampleLaw P n) R (fun n => {θ | mixtureLoss P θ ≤ mixingRadius n}) := by
-  obtain ⟨W,B,hw,hπ,hB,h⟩ := hb.thin_witness
+  obtain ⟨W,B,hw,hπ,hB,h⟩ := hb.exists_thin_witness
   exact rejects_quadratic_prior (q := thinModel) hR hw hπ (fun n θ _ => thinExperiment_eq n θ)
-    hB (inv_pos.mpr thinBase_pos) h hp.thin_bound
+    hB (inv_pos.mpr thinBase_pos) h hp.eventually_measureReal_thinProduct_le
 
-theorem BroadTarget.rate_failure (hp : BroadTarget P) (hb : BoundedSecond P)
+theorem BroadTarget.not_contracts_rate_failure (hp : BroadTarget P) (hb : BoundedSecond P)
     (hR : ∀ n, IsPosterior thinProduct (thinExperiment n) (R n))
     {a : ℝ} (ha : 1/1024 < a) (t : ℝ) :
     ¬ Contracts atTop (fun n => sampleLaw P n) R (fun _ θ => ENNReal.ofReal (mixtureLoss P θ))
@@ -52,19 +53,20 @@ theorem BroadTarget.rate_failure (hp : BroadTarget P) (hb : BoundedSecond P)
     unfold mixingRadius
     positivity
   exact (hp.posterior_rejects hb hR).not_contracts hr (powerLogRate_pos a t)
-    (powerLogRate_ratio ha t)
+    (tendsto_powerLogRate_div_mixingRadius ha t)
 
 theorem normalMixture_supersmooth_rate_counterexample (hR : ∀ n, IsPosterior thinProduct (thinExperiment n) (R n)) :
     ¬ Contracts atTop (fun n => sampleLaw broadGaussian n) R
       (fun _ θ => ENNReal.ofReal (mixtureLoss broadGaussian θ))
       (fun n => ENNReal.ofReal (powerLogRate (1/2) (5/4) n)) :=
-  broadGaussian_target.rate_failure broadGaussian_bounded_second hR (by norm_num) _
+  broadTarget_broadGaussian.not_contracts_rate_failure broadGaussian_bounded_second hR (by norm_num)
+      _
 
 theorem normalMixture_ordinary_rate_counterexample (hR : ∀ n, IsPosterior thinProduct (thinExperiment n) (R n))
     (t : ℝ) :
     ¬ Contracts atTop (fun n => sampleLaw laplaceTruth n) R
       (fun _ θ => ENNReal.ofReal (mixtureLoss laplaceTruth θ))
       (fun n => ENNReal.ofReal (powerLogRate (1/4) t n)) :=
-  laplaceTruth_target.rate_failure laplace_bounded_second hR (by norm_num) _
+  broadTarget_laplaceTruth.not_contracts_rate_failure laplace_bounded_second hR (by norm_num) _
 
 end NonparametricBayes

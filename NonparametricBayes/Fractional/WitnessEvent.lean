@@ -18,7 +18,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P : Measure X} {π : Measure Θ} [IsFiniteMeasure π]
     {w : X → Θ → ℝ≥0∞} {A W : Set Θ}
 
-theorem LogWeightBudget.event {f : X → ℝ≥0∞} {u D v : ℝ}
+theorem LogWeightBudget.event_le {f : X → ℝ≥0∞} {u D v : ℝ}
     (h : LogWeightBudget P f u (ENNReal.ofReal v)) (hd : 0 < D) (E : Set X) :
     ENNReal.ofReal (1 + 2/D) * P E ≤ ENNReal.ofReal (v/D^2) +
       ENNReal.ofReal (2/D * Real.exp (u+D)) * ∫⁻ x in E, f x ∂P := by
@@ -32,18 +32,18 @@ theorem LogWeightBudget.event {f : X → ℝ≥0∞} {u D v : ℝ}
     simp only [div_eq_mul_inv]
     rw [lintegral_mul_const _ ha]
     exact mul_le_mul' hv le_rfl
-  refine tangent_on_event (g := fun x => a x / ENNReal.ofReal (D^2))
+  refine tangent_on_event_le (g := fun x => a x / ENNReal.ofReal (D^2))
     (ha.div measurable_const) ?_ ENNReal.ofReal_ne_top hh E
   filter_upwards [he] with x hx
   have hs := ENNReal.ofReal_le_ofReal
-    (centered_tangent (by norm_num : (1:ℝ) ≤ 2) hd hu (g x))
+    (centered_tangent_le (by norm_num : (1:ℝ) ≤ 2) hd hu (g x))
   rw [Real.rpow_two,Real.rpow_two,sq_abs,ENNReal.ofReal_add zero_le_one hb,ENNReal.ofReal_one,
     ENNReal.ofReal_add (by positivity) (by positivity),ENNReal.ofReal_div_of_pos (sq_pos_of_pos hd),
     ENNReal.ofReal_mul' (Real.exp_pos _).le] at hs
   rw [hx]
   exact hs
 
-theorem witness_event_bound [IsFiniteMeasure P]
+theorem witness_event_le [IsFiniteMeasure P]
     (hw : Measurable (Function.uncurry w)) (hW : MeasurableSet W) (hp : π W ≠ 0)
     {u D v B T : ℝ} (hd : 0 < D) (hv : 0 ≤ v) (hb : 0 ≤ B)
     (h : ∀ θ ∈ W, LogWeightBudget P (fun x => w x θ) u (ENNReal.ofReal v))
@@ -60,7 +60,7 @@ theorem witness_event_bound [IsFiniteMeasure P]
   calc
     _ = ∫⁻ _ in W, c * P E ∂π := (setLIntegral_const _ _).symm
     _ ≤ ∫⁻ θ in W, ENNReal.ofReal (v/D^2) + m * ∫⁻ x in E, w x θ ∂P ∂π :=
-      setLIntegral_mono' hW fun θ hθ => (h θ hθ).event hd E
+      setLIntegral_mono' hW fun θ hθ => (h θ hθ).event_le hd E
     _ ≤ (ENNReal.ofReal (v/D^2) + m * ENNReal.ofReal B) * π W := by
       rw [lintegral_add_left measurable_const, setLIntegral_const, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
         ← lintegral_lintegral_swap hw.aemeasurable, add_mul, mul_assoc]

@@ -20,7 +20,9 @@ section Transport
 variable {Y : Type*} [MeasurableSpace Y]
 
 /-- **A transport bound from matched atoms.** Two probability measures share the masses `v j` at the points `x j` and `y j`, and all costs between the other parts are at most `C`. -/
-theorem transport_atoms {J : Type*} [Fintype J] {P Q : Measure Y} [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {c : Y → Y → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) {v : J → ℝ≥0∞} {x y : J → Y} (hv : ∀ j, v j ≠ ∞)
+theorem transport_le {J : Type*} [Fintype J] {P Q : Measure Y} [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] {c : Y → Y → ℝ≥0∞} (hc : Measurable (Function.uncurry c))
+      {v : J → ℝ≥0∞} {x y : J → Y} (hv : ∀ j, v j ≠ ∞)
     (hP : ∑ j, v j • Measure.dirac (x j) ≤ P) (hQ : ∑ j, v j • Measure.dirac (y j) ≤ Q) {S : Set Y} (hPS : ∀ᵐ u ∂P, u ∈ S) (hQS : ∀ᵐ u ∂Q, u ∈ S) {C : ℝ≥0∞} (hC : ∀ u ∈ S, ∀ u' ∈ S, c u u' ≤ C) :
     transport 1 c P Q ≤ ∑ j, v j*c (x j) (y j)+(1-∑ j, v j)*C := by
   set α := ∑ j, v j • Measure.dirac (x j) with hα
@@ -55,7 +57,7 @@ theorem transport_atoms {J : Type*} [Fintype J] {P Q : Measure Y} [IsProbability
     rw [Finset.sum_congr rfl fun j _ => e j]
     rw [add_comm]
     exact hQ₁
-  refine (transport_le γ h₁ h₂).trans ?_
+  refine (TransportDistance.transport_le γ h₁ h₂).trans ?_
   simp only [ENNReal.rpow_one,div_one]
   have hc' : Measurable fun z : Y × Y => c z.1 z.2 := hc
   rw [hγ,lintegral_add_measure,lintegral_finsetSum_measure,lintegral_smul_measure]
@@ -114,7 +116,9 @@ theorem exists_matching {K : ℕ} {a : Fin (K+1) → E} {w : Fin (K+1) → ℝ} 
     exact abs_le.mpr ⟨by linarith [h₆.1],by linarith [h₆.2]⟩
 
 /-- The transport distance from matched atoms. -/
-theorem matching_transport {K : ℕ} {Q : Measure E} [IsProbabilityMeasure Q] {a : ℕ → E} {w : ℕ → ℝ} (hQ : Truth Q K w a) {Θ : Set E} (ha : ∀ k ≤ K, a k ∈ Θ) {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x ∈ Θ, ∀ y ∈ Θ, ‖x-y‖ ≤ C) {z : ℕ → ℝ × E} (hz : Good Θ z)
+theorem wasserstein_le {K : ℕ} {Q : Measure E} [IsProbabilityMeasure Q] {a : ℕ → E} {w : ℕ → ℝ}
+    (hQ : Truth Q K w a) {Θ : Set E} (ha : ∀ k ≤ K, a k ∈ Θ) {C : ℝ} (hC₀ : 0 ≤ C)
+      (hC : ∀ x ∈ Θ, ∀ y ∈ Θ, ‖x-y‖ ≤ C) {z : ℕ → ℝ × E} (hz : Good Θ z)
     {σ : Equiv.Perm (Fin (K+1))} {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (h : ∀ k : Fin (K+1), ‖(z (σ k)).2-a k‖ ≤ s ∧ abs (weight z (σ k)-w k) ≤ t) :
     wasserstein 1 (mixing z : Measure E) Q ≤ ENNReal.ofReal (s+(K+1)*t*C) := by
   set v : Fin (K+1) → ℝ := fun k => min (weight z (σ k)) (w k) with hv
@@ -136,7 +140,10 @@ theorem matching_transport {K : ℕ} {Q : Measure E} [IsProbabilityMeasure Q] {a
     refine Finset.sum_le_sum fun k _ => ?_
     rw [smul_apply,smul_apply,smul_eq_mul,smul_eq_mul]
     exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (min_le_right _ _)) _
-  have h₁ := transport_atoms (c := edist) measurable_edist (fun k => ENNReal.ofReal_ne_top) hP hQ' (hz.series.ae hz.location) (hQ.series.ae fun k => ha k (Nat.lt_succ_iff.mp k.2)) (C := ENNReal.ofReal C) fun x hx y hy => by
+  have h₁ :=
+      transport_le (c := edist) measurable_edist (fun k => ENNReal.ofReal_ne_top) hP hQ'
+        (hz.series.ae hz.location) (hQ.series.ae fun k => ha k (Nat.lt_succ_iff.mp k.2))
+          (C := ENNReal.ofReal C) fun x hx y hy => by
     rw [edist_dist,dist_eq_norm]; exact ENNReal.ofReal_le_ofReal (hC x hx y hy)
   refine h₁.trans ?_
   have h₂ : ∑ k, ENNReal.ofReal (v k)*edist (z (σ k)).2 (a k) ≤ ENNReal.ofReal s := by
@@ -160,14 +167,21 @@ theorem matching_transport {K : ℕ} {Q : Measure E} [IsProbabilityMeasure Q] {a
 
 variable {ρ : Measure E} [ρ.IsAddHaarMeasure] {f : E → ℝ} {μ : Measure E} [IsProbabilityMeasure μ] {Θ : Set E} {Q : Measure E} [IsProbabilityMeasure Q] {K : ℕ} {w : ℕ → ℝ} {a : ℕ → E} {m : ℝ≥0} {G : Measure E} [IsProbabilityMeasure G] {D : ℕ}
 
-/-- **Corollary 1.** With posterior probability converging to one in mean, a permutation matches the first `K+1` atoms and weights with the true ones up to `n^(-1/2+γ)`, and the Wasserstein distance has the same bound. The exceptional events are in the measurable sets of `posterior_shape`. -/
-theorem corollary_one (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)] (hs : IsProbabilityMeasure (sticks m G)) (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
+/-- **Corollary 1.** With posterior probability converging to one in mean, a permutation matches the
+first `K+1` atoms and weights with the true ones up to `n^(-1/2+γ)`, and the Wasserstein distance
+has the same bound. The exceptional events are in the measurable sets of `exists_posterior_shape`.
+-/
+theorem exists_perm_atoms_close (h : Setting ρ f μ Θ Q K w a m G D)
+    {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)]
+      (hs : IsProbabilityMeasure (sticks m G))
+        (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
     {γ : ℝ} (hγ : 0 < γ) : Tendsto (fun n => ∫⁻ x, R n x {z | (∃ σ : Equiv.Perm (Fin (K+1)), ∀ k : Fin (K+1), ‖(z (σ k)).2-a k‖ ≤ (n : ℝ)^(-(1/2-γ)) ∧ abs (weight z (σ k)-w k) ≤ (n : ℝ)^(-(1/2-γ))) ∧
       wasserstein 1 (mixing z : Measure E) Q ≤ ENNReal.ofReal ((n : ℝ)^(-(1/2-γ)))}ᶜ ∂data Q μ n) atTop (𝓝 0) := by
   set β := min γ (1/4)/2 with hβ
   have hβ₀ : 0 < β := by positivity
   have hβ₁ : β < γ := by linarith [min_le_left γ (1/4),show 0 < min γ (1/4) by positivity]
-  obtain ⟨δ,hδ,hδ₁,hsep,A,hA,V,-,hV,hz⟩ := posterior_shape h hs hR hβ₀ (by linarith [min_le_right γ (1/4)])
+  obtain ⟨δ,hδ,hδ₁,hsep,A,hA,V,-,hV,hz⟩ :=
+      exists_posterior_shape h hs hR hβ₀ (by linarith [min_le_right γ (1/4)])
   have hd (j k : Fin (K+1)) (hjk : j ≠ k) : Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ) := Metric.ball_disjoint_ball (by rw [dist_eq_norm]; linarith [hsep j k hjk])
   obtain ⟨c,hc,hcw⟩ : ∃ c > 0, ∀ k : Fin (K+1), 4*c ≤ w k := by
     refine ⟨Finset.univ.inf' ⟨0,Finset.mem_univ 0⟩ (fun k : Fin (K+1) => w k)/4,div_pos ((Finset.lt_inf'_iff _).mpr fun k _ => h.truth.pos k (Nat.lt_succ_iff.mp k.2)) (by norm_num),fun k => ?_⟩
@@ -203,7 +217,8 @@ theorem corollary_one (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kernel 
   have h₈ : 0 ≤ 2*(K+1)/c*e n := by positivity
   have h₉ : 0 ≤ (K+1)*(2*e n)*C := by positivity
   refine hzn ⟨⟨σ,fun k => ⟨(hσ k).1.trans (by linarith),(hσ k).2.trans (by linarith)⟩⟩,?_⟩
-  exact (matching_transport h.truth h.location hC₀ hC hg h₈ (by positivity) hσ).trans (ENNReal.ofReal_le_ofReal (by linarith))
+  exact (wasserstein_le h.truth h.location hC₀ hC hg h₈ (by positivity) hσ).trans
+      (ENNReal.ofReal_le_ofReal (by linarith))
 
 end NonparametricBayes.AtomMatching
 end

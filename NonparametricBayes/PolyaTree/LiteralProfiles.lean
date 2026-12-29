@@ -31,34 +31,35 @@ def PublishedSchedule (δ : ℝ) (a : ℕ → ℝ≥0) (L : ℕ → ℕ) :=
 
 theorem rawPowerShape_profile {δ : ℝ} (hδ : 0 < δ) :
     ShapeProfile (rawPowerShape δ) ((2:ℝ)^(-δ)) (√(8+(2:ℝ)^(2*δ))) (fun _ => 1) := by
-  refine profile_by_square (by positivity) (by positivity) monotone_const
+  refine shapeProfile_sqrt (by positivity) (by positivity) monotone_const
     (fun j => ⟨le_rfl,one_le_sqrt.mpr (by linarith [Nat.cast_nonneg (α := ℝ) j])⟩) ?_
   intro j
-  rw [rawPowerShape,Real.coe_toNNReal _ (by positivity),depth_power_identity,one_pow,mul_one]
+  rw [rawPowerShape,Real.coe_toNNReal _ (by positivity),depth_power_eq,one_pow,mul_one]
   exact ⟨one_le_rpow one_le_two (by positivity),le_add_of_nonneg_left (by norm_num)⟩
 
 theorem rawLogShape_profile {δ : ℝ} (hδ : 0 < δ) :
     ShapeProfile (rawLogShape δ) ((2:ℝ)^(-δ)) (√(8+(2:ℝ)^(2*δ)))
       (fun j => √(j+1:ℝ)) := by
-  refine profile_by_square (by positivity) (by positivity) ?_
+  refine shapeProfile_sqrt (by positivity) (by positivity) ?_
     (fun j => ⟨one_le_sqrt.mpr (by linarith [Nat.cast_nonneg (α := ℝ) j]),le_rfl⟩) ?_
   · intro i j hij
     exact sqrt_le_sqrt (by exact_mod_cast Nat.add_le_add_right hij 1)
   intro j
   rw [rawLogShape,Real.coe_toNNReal _ (by positivity),mul_assoc (j+1:ℝ),
-    depth_power_identity,sq_sqrt (by positivity),mul_comm (j+1:ℝ)]
+    depth_power_eq,sq_sqrt (by positivity),mul_comm (j+1:ℝ)]
   exact ⟨le_mul_of_one_le_left (by positivity) (one_le_rpow one_le_two (by positivity)),
     mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by norm_num)) (by positivity)⟩
 
-theorem PublishedSchedule.spec {δ : ℝ} {a : ℕ → ℝ≥0} {L : ℕ → ℕ}
+theorem PublishedSchedule.exists_spec {δ : ℝ} {a : ℕ → ℝ≥0} {L : ℕ → ℕ}
     (h : PublishedSchedule δ a L) (hδ : 0 < δ) :
     ∃ s B, ShapeProfile a ((2:ℝ)^(-δ)) (√(8+(2:ℝ)^(2*δ))) s ∧
       0 < B ∧ Tendsto L atTop atTop ∧
       ∀ᶠ n in atTop, ProfileCut ((2:ℝ)^(-δ)) s B n (L n) := by
   rcases h with h|⟨rfl,rfl⟩|⟨rfl,rfl⟩
-  · exact h.spec hδ
-  · exact ⟨_,_,rawPowerShape_profile hδ,zero_lt_one,pureDepth_diverges hδ,pureDepth_cut hδ⟩
+  · exact h.exists_spec hδ
+  · exact ⟨_,_,rawPowerShape_profile hδ,zero_lt_one,tendsto_pureDepth hδ,
+      eventually_profileCut_pureDepth hδ⟩
   exact ⟨_,_,rawLogShape_profile hδ,sqrt_pos.mpr (depthCost_pos (depthBase_gt hδ)),
-    logDepth_diverges hδ,logDepth_cut hδ⟩
+    tendsto_logDepth hδ,eventually_profileCut_logDepth hδ⟩
 
 end NonparametricBayes

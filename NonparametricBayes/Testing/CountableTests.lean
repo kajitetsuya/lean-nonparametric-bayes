@@ -20,7 +20,7 @@ variable {X Θ I : Type*} [MeasurableSpace X] [Countable I]
 
 /-- The supremum of the local tests retains each of the individual
 miss bounds. Overlap of cells may improve the bound. -/
-theorem simultaneous_tests (h : ∀ i, Testable P Q (U i) (α i) (β i)) :
+theorem exists_simultaneous_tests (h : ∀ i, Testable P Q (U i) (α i) (β i)) :
     ∃ φ : X → ℝ≥0∞, Measurable φ ∧ (∀ x, φ x ≤ 1) ∧
       (∫⁻ x, φ x ∂P) ≤ ∑' i, α i ∧
       ∀ i, ∀ θ ∈ U i, (∫⁻ x, 1 - φ x ∂Q θ) ≤ β i := by
@@ -39,7 +39,7 @@ theorem simultaneous_tests (h : ∀ i, Testable P Q (U i) (α i) (β i)) :
 
 /-- Aggregate miss costs using the actual prior masses and an arbitrary
 residual event. No partition, disjointness, or common miss budget is needed. -/
-theorem integrated_cover_miss [MeasurableSpace Θ] {π : Measure Θ} {A B : Set Θ}
+theorem integrated_cover_miss_le [MeasurableSpace Θ] {π : Measure Θ} {A B : Set Θ}
     {f : Θ → ℝ≥0∞} (hc : A ⊆ B ∪ ⋃ i, U i) (hB : MeasurableSet B)
     (hU : ∀ i, MeasurableSet (U i)) (hb : ∀ θ ∈ B, f θ ≤ 1)
     (hu : ∀ i, ∀ θ ∈ U i, f θ ≤ β i) :

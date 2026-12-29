@@ -50,18 +50,18 @@ theorem extended_integral_sub {μ : Measure X} {c d : X → ℝ} (hi : Integrabl
 
 variable [IsFiniteMeasure P] [IsFiniteMeasure Q] [SigmaFinite R]
 
-theorem transform_right_slope (hp : P ≪ R) (hq : Q ≪ R) :
+theorem tendsto_transform_right_slope (hp : P ≪ R) (hq : Q ≪ R) :
     Tendsto (fun t => (↑(slope (hellingerTransform P Q) 0 t) : EReal))
       (𝓝[>] 0) (𝓝 (-overlapEntropy Q P R)) := by
   let F := fun x => geometricKernel (P.rnDeriv R x).toReal (Q.rnDeriv R x).toReal
   let d := fun x => endpointKernel (P.rnDeriv R x).toReal (Q.rnDeriv R x).toReal
   have hi (s : ℝ) (hs : s ∈ Icc (0:ℝ) 1) : Integrable (fun x => F x s) R :=
     integrable_transformDensity P Q R hs
-  have hd (x : X) : HasDerivAt (F x) (d x) 0 := geometricKernel_deriv _ _
-  have hc (x : X) : ConvexOn ℝ univ (F x) := geometricKernel_convex _ _
-  have ht := integrated_right_slope (fun s => measurable_transformDensity P Q R s) hi hc hd
+  have hd (x : X) : HasDerivAt (F x) (d x) 0 := hasDerivAt_geometricKernel _ _
+  have hc (x : X) : ConvexOn ℝ univ (F x) := convexOn_geometricKernel _ _
+  have ht := tendsto_slope_integral (fun s => measurable_transformDensity P Q R s) hi hc hd
   have he : hellingerTransform P Q = fun s => ∫ x, F x s ∂R :=
-    funext (transform_reference hp hq)
+    funext (hellingerTransform_eq_integral_transformDensity hp hq)
   rw [he]
   have h0 := hi 0 (left_mem_Icc.mpr zero_le_one)
   have h1 := hi 1 (right_mem_Icc.mpr zero_le_one)
@@ -72,7 +72,7 @@ theorem transform_right_slope (hp : P ≪ R) (hq : Q ≪ R) :
   simp only [Pi.sub_apply,integral_sub h1 h0] at hh
   exact hh ▸ ht
 
-theorem transform_left_slope (hp : P ≪ R) (hq : Q ≪ R) :
+theorem tendsto_transform_left_slope (hp : P ≪ R) (hq : Q ≪ R) :
     Tendsto (fun t => (↑(slope (hellingerTransform P Q) 1 t) : EReal))
       (𝓝[<] 1) (𝓝 (overlapEntropy P Q R)) := by
   have hs : Tendsto (fun t : ℝ => 1-t) (𝓝[<] 1) (𝓝[>] 0) := by
@@ -81,7 +81,7 @@ theorem transform_left_slope (hp : P ≪ R) (hq : Q ≪ R) :
     refine ⟨by simpa using (tendsto_const_nhds (x := (1:ℝ))).sub ht, ?_⟩
     filter_upwards [self_mem_nhdsWithin] with t ht'
     exact sub_pos.mpr ht'
-  have h := ((transform_right_slope hq hp).comp hs).neg
+  have h := ((tendsto_transform_right_slope hq hp).comp hs).neg
   rw [neg_neg] at h
   refine h.congr' (Eventually.of_forall fun t => ?_)
   simp only [Function.comp_apply,slope_def_field,transform_symm P Q,

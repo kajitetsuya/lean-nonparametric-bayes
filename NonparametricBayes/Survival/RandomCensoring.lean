@@ -114,7 +114,8 @@ theorem measurableSet_early (m : ℕ) : MeasurableSet {d : Fin n → ℝ × Bool
   rw [h]
   exact MeasurableSet.iInter fun i => measurableSet_lt (measurable_pi_apply i).fst measurable_const
 
-theorem recorded_early {C : Fin n → EReal} (hC : ∀ i, C i ≠ ⊥) {p : A} (hp : ∀ i, C i = ⊤ → P i p {⊤} = 0) (m : ℕ) :
+theorem restrict_recorded_eq_restrict_experiment {C : Fin n → EReal} (hC : ∀ i, C i ≠ ⊥) {p : A}
+    (hp : ∀ i, C i = ⊤ → P i p {⊤} = 0) (m : ℕ) :
     (recorded P (C,p)).restrict {d | ∀ i, (d i).1 < m} = (experiment P (fun i => (min (C i) ((m : ℝ) : EReal)).toReal) p).restrict {d | ∀ i, (d i).1 < m} := by
   have m₁ (i : Fin n) : Measurable fun x => record (C i,x) := measurable_record.comp measurable_prodMk_left
   have m₂ (i : Fin n) : Measurable (observe (min (C i) ((m : ℝ) : EReal)).toReal) := measurable_observe.comp measurable_prodMk_left
@@ -135,7 +136,9 @@ theorem recorded_early {C : Fin n → EReal} (hC : ∀ i, C i ≠ ⊥) {p : A} (
 /-- A common posterior for all finite censoring times is the posterior for given censoring times that can be infinite. -/
 theorem posterior_fixed {π : Measure A} [SFinite π] {Q : Kernel (Fin n → ℝ × Bool) A} [IsSFiniteKernel Q] (h : ∀ C : Fin n → ℝ, IsPosterior π (experiment P C) Q) {C : Fin n → EReal}
     (hC : ∀ i, C i ≠ ⊥ ∧ (C i = ⊤ → ∀ᵐ p ∂π, P i p {⊤} = 0)) : IsPosterior π ((recorded P).comap (fun p => (C,p)) measurable_prodMk_left) Q := by
-  refine localize (E := fun m : ℕ => {d : Fin n → ℝ × Bool | ∀ i, (d i).1 < m}) measurableSet_early ?_ (fun m => experiment P fun i => (min (C i) ((m : ℝ) : EReal)).toReal) (fun m => ?_) fun m => h _
+  refine isPosterior_localize (E := fun m : ℕ => {d : Fin n → ℝ × Bool | ∀ i, (d i).1 < m})
+      measurableSet_early ?_ (fun m => experiment P fun i => (min (C i) ((m : ℝ) : EReal)).toReal)
+        (fun m => ?_) fun m => h _
   · refine eq_univ_of_forall fun d => mem_iUnion.mpr ?_
     choose k hk using fun i => exists_nat_gt (d i).1
     refine ⟨Finset.univ.sup k,fun i => (hk i).trans_le ?_⟩
@@ -144,11 +147,11 @@ theorem posterior_fixed {π : Measure A} [SFinite π] {Q : Kernel (Fin n → ℝ
       by_cases hi : C i = ⊤
       · exact ((hC i).2 hi).mono fun p hp _ => hp
       · exact ae_of_all _ fun p hp => (hi hp).elim
-    exact h₁.mono fun p hp => recorded_early P (fun i => (hC i).1) hp m
+    exact h₁.mono fun p hp => restrict_recorded_eq_restrict_experiment P (fun i => (hC i).1) hp m
 
 /-- A common posterior for all fixed censoring times is the posterior for random censoring times, which can be infinite. -/
 theorem posterior_random {π : Measure A} [SFinite π] {Q : Kernel (Fin n → ℝ × Bool) A} [IsSFiniteKernel Q] (h : ∀ C : Fin n → ℝ, IsPosterior π (experiment P C) Q) (G : Measure (Fin n → EReal)) [IsProbabilityMeasure G]
     (hG : ∀ᵐ C ∂G, ∀ i, C i ≠ ⊥ ∧ (C i = ⊤ → ∀ᵐ p ∂π, P i p {⊤} = 0)) : IsPosterior π (averaged G (recorded P)) Q :=
-  average G (recorded P) (hG.mono fun _ hC => posterior_fixed P h hC)
+  isPosterior_average G (recorded P) (hG.mono fun _ hC => posterior_fixed P h hC)
 
 end NonparametricBayes.RandomCensoring

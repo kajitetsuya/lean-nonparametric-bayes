@@ -19,10 +19,10 @@ open scoped Topology
 
 def narrow (d : ℝ) := openUniform.map (d * ·)
 
-theorem narrow_prob (d : ℝ) : IsProbabilityMeasure (narrow d) :=
+theorem isProbabilityMeasure_narrow (d : ℝ) : IsProbabilityMeasure (narrow d) :=
   (Measure.isProbabilityMeasure_map_iff (show AEMeasurable (d * ·) openUniform by fun_prop)).mpr
-    openUniform_probability
-attribute [instance] narrow_prob
+    isProbabilityMeasure_openUniform
+attribute [instance] isProbabilityMeasure_narrow
 
 theorem narrow_support {d : ℝ} (hd : 0 < d) : ∀ᵐ x ∂narrow d, x ∈ Ioo 0 d := by
   unfold narrow
@@ -30,22 +30,22 @@ theorem narrow_support {d : ℝ} (hd : 0 < d) : ∀ᵐ x ∂narrow d, x ∈ Ioo 
   filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) measurableSet_Ioo] with x hx
   exact ⟨mul_pos hd hx.1,mul_lt_of_lt_one_right hd hx.2⟩
 
-theorem narrow_ac {d : ℝ} (hd : 0 < d) : narrow d ≪ volume := by
+theorem absolutelyContinuous_narrow {d : ℝ} (hd : 0 < d) : narrow d ≪ volume := by
   refine Measure.AbsolutelyContinuous.mk fun A hA hz => ?_
   rw [narrow,Measure.map_apply (by fun_prop) hA]
   apply Measure.restrict_le_self.absolutelyContinuous
   rw [Real.volume_preimage_mul_left hd.ne',hz,mul_zero]
 
-theorem narrow_crossing {d p : ℝ} (hd : 0 < d) (hp : p ∈ Ioo (0:ℝ) 1) :
+theorem inverseCDF_pos {d p : ℝ} (hd : 0 < d) (hp : p ∈ Ioo (0:ℝ) 1) :
     0 < inverseCDF (narrow d) p := by
   have hz : narrow d (Iic 0) = 0 := measure_eq_zero_iff_ae_notMem.mpr
     ((narrow_support hd).mono fun _ hx => hx.1.not_ge)
   by_contra! h
-  have hh := (inverseCDF_le (narrow d) hp 0).mp h
+  have hh := (inverseCDF_le_iff_le_cdf (narrow d) hp 0).mp h
   rw [cdf_eq_real,measureReal_def,hz,ENNReal.toReal_zero] at hh
   exact hp.1.not_ge hh
 
-theorem narrow_shape {s a d : ℕ → ℝ} (hd : ∀ᶠ n in atTop, 0 < d n)
+theorem shapeLimit_narrow {s a d : ℕ → ℝ} (hd : ∀ᶠ n in atTop, 0 < d n)
     (hs : ∀ᶠ n in atTop, 0 < s n*a n)
     (h : Tendsto (fun n => s n*a n*d n) atTop (𝓝 0)) :
     shapeLimit atTop (fun n => narrow (d n)) s a (fun _ => 0) 0 := by
@@ -53,7 +53,7 @@ theorem narrow_shape {s a d : ℕ → ℝ} (hd : ∀ᶠ n in atTop, 0 < d n)
     apply Subtype.ext
     exact gaussianReal_zero_var 0
   rw [shapeLimit,he]
-  apply dirac_limit_of_concentration
+  apply tendsto_dirac_of_concentration
   intro U hU
   obtain ⟨ε,hε,hB⟩ := Metric.mem_nhds_iff.mp hU
   refine tendsto_const_nhds.congr' ?_

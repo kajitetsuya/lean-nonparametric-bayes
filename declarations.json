@@ -413,7 +413,7 @@
       "declaration": "NonparametricBayes.RandomPartition.sampling_formula",
       "file": "NonparametricBayes/SpeciesSampling/SamplingFormula.lean",
       "relation": "Source form",
-      "deviation": "`RandomPartition.blocks_formula` is the second formula."
+      "deviation": "`RandomPartition.blocks_eq` is the second formula."
     },
     {
       "key": "kingman",
@@ -440,7 +440,7 @@
       "declaration": "NonparametricBayes.SpeciesSampling.pitmanYor_partition",
       "file": "NonparametricBayes/SpeciesSampling/PitmanYorPartition.lean",
       "relation": "Variant",
-      "deviation": "Part (i). `SpeciesSampling.finite_partition` is part (ii). It is not proved that the partition probabilities determine the law of the weights."
+      "deviation": "Part (i). `SpeciesSampling.measure_bind_speciesLaw_eq_ofReal_pitmanYorProbability` is part (ii). It is not proved that the partition probabilities determine the law of the weights."
     },
     {
       "key": "pitman-yor-posterior",
@@ -473,7 +473,7 @@
       "key": "cluster-number-consistency",
       "source": "Ascolani, Lijoi, Rebaudo, and Zanella (2022) Theorem 1",
       "title": "Consistency for the number of clusters",
-      "declaration": "NonparametricBayes.ClusterStudy.consistency",
+      "declaration": "NonparametricBayes.ClusterStudy.tendsto_modelPosterior_clusterCount",
       "file": "NonparametricBayes/Mixture/ClusterStudy.lean",
       "relation": "Correction",
       "deviation": "With a random concentration parameter. A lower bound for the base measure near the true locations is a hypothesis."
@@ -482,7 +482,7 @@
       "key": "cluster-number-inconsistency",
       "source": "Ascolani, Lijoi, Rebaudo, and Zanella (2022) Theorem 1",
       "title": "Inconsistency with a fixed concentration parameter",
-      "declaration": "NonparametricBayes.ClusterStudy.inconsistency",
+      "declaration": "NonparametricBayes.ClusterStudy.exists_lt_one_modelPosterior_clusterCount_le",
       "file": "NonparametricBayes/Mixture/ClusterStudy.lean",
       "relation": "Variant",
       "deviation": "Almost surely and uniformly in the sample size."
@@ -491,28 +491,28 @@
       "key": "pitman-yor-bvm",
       "source": "Franssen and van der Vaart (2022) Theorem 1",
       "title": "Bernstein–von Mises theorem for the Pitman–Yor process",
-      "declaration": "NonparametricBayes.MeanPosterior.MeanPair.mixture",
+      "declaration": "NonparametricBayes.MeanPosterior.MeanPair.pitmanYor_bernstein_von_mises",
       "file": "NonparametricBayes/SpeciesSampling/LimitForms.lean",
       "relation": "Variant",
-      "deviation": "For a true law that is a mixture of a discrete law and a law without atoms, on a standard Borel space. A measurable envelope is integrable under the true law and the base measure. The limit is in probability, and almost sure if the envelope is square integrable under the true law. `MeanPosterior.MeanPair.limit_shift` has the conditions on the functions minus constants."
+      "deviation": "For a true law that is a mixture of a discrete law and a law without atoms, on a standard Borel space. A measurable envelope is integrable under the true law and the base measure. The limit is in probability, and almost sure if the envelope is square integrable under the true law. `MeanPosterior.MeanPair.exists_shift` has the conditions on the functions minus constants."
     },
     {
       "key": "pitman-yor-discrete",
       "source": "Franssen and van der Vaart (2022) Corollary 2",
       "title": "Pitman–Yor posterior for a discrete true law",
-      "declaration": "NonparametricBayes.MeanPosterior.MeanPair.polynomial",
+      "declaration": "NonparametricBayes.MeanPosterior.MeanPair.pitmanYor_bernstein_von_mises_of_polynomial",
       "file": "NonparametricBayes/SpeciesSampling/LimitForms.lean",
       "relation": "Variant",
-      "deviation": "With polynomial bounds for the masses and the envelope, and the center at the empirical measure. `MeanPosterior.MeanPair.regular` is the form with a regularly varying count of atoms."
+      "deviation": "With polynomial bounds for the masses and the envelope, and the center at the empirical measure. `MeanPosterior.MeanPair.exists_regular` is the form with a regularly varying count of atoms."
     },
     {
       "key": "pitman-yor-atomless",
       "source": "GV (2017) Lemma 14.39, p. 471",
       "title": "Pitman–Yor posterior for a true law without atoms",
-      "declaration": "NonparametricBayes.MeanPosterior.MeanPair.atomless_shift",
+      "declaration": "NonparametricBayes.MeanPosterior.MeanPair.pitmanYor_bernstein_von_mises_of_atomless",
       "file": "NonparametricBayes/SpeciesSampling/LimitShifts.lean",
       "relation": "Correction",
-      "deviation": "The limit is in probability. It is almost sure if the envelope is square integrable under the true law, which the lemma does not assume. `PosteriorArray.entropy_pair` and `PosteriorArray.bracketing_pair` give the conditions from entropy integrals."
+      "deviation": "The limit is in probability. It is almost sure if the envelope is square integrable under the true law, which the lemma does not assume. `PosteriorArray.donskerPair_entropy` and `PosteriorArray.exists_bracketing_pair` give the conditions from entropy integrals."
     },
     {
       "key": "mixture-kl-support",
@@ -539,7 +539,7 @@
       "declaration": "NonparametricBayes.ordinary_prior_failure",
       "file": "NonparametricBayes/Mixture/MixturePriorFailure.lean",
       "relation": "Counterexample",
-      "deviation": "A base measure with very thin tails meets the stated conditions, but the prior mass is too small. `supersmooth_prior_failure` is the other branch."
+      "deviation": "A base measure with very thin tails meets the stated conditions, but the prior mass is too small. `eventually_measureReal_thinProduct_lt_exp` is the other branch."
     },
     {
       "key": "mixture-rate",
@@ -591,7 +591,7 @@
       "source": "Agapiou and Castillo (2023) Theorem 1",
       "title": "Adaptation with heavy-tailed series",
       "declaration": "NonparametricBayes.HeavyTailedSeries.adaptive_contraction",
-      "file": "NonparametricBayes/Series/HeavyClients.lean",
+      "file": "NonparametricBayes/Series/HeavySobolevPriors.lean",
       "relation": "Variant",
       "deviation": "In the sequence model. `HeavyTailedSeries.adaptive_contraction_supNorm` uses the supremum norm, with a localized basis as a hypothesis."
     },
@@ -692,7 +692,7 @@
       "declaration": "NonparametricBayes.LatticeCounterexample.oracle_inequality_counterexample",
       "file": "NonparametricBayes/Selection/BoundaryFailure.lean",
       "relation": "Counterexample",
-      "deviation": "On the product lattice of the paper, all three conclusions fail. `IsPosterior.tilt_oracle` is a bound under explicit conditions on the omitted mass."
+      "deviation": "On the product lattice of the paper, all three conclusions fail. `IsPosterior.lintegral_measure_le_add_layerDecay` is a bound under explicit conditions on the omitted mass."
     },
     {
       "key": "variational-objective",
@@ -782,7 +782,7 @@
       "declaration": "NonparametricBayes.stationary_entropy_escape_incompatible",
       "file": "NonparametricBayes/GaussianProcess/SupersmoothFailure.lean",
       "relation": "Counterexample",
-      "deviation": "For part (ii). `holder_scale_failure` concerns part (i). `mixed_gaussian_rates` gives sufficient conditions, without a rate for a general spectrum."
+      "deviation": "For part (ii). `eventually_holder_scale_failure_lt` concerns part (i). `exists_mixed_gaussian_rates` gives sufficient conditions, without a rate for a general spectrum."
     },
     {
       "key": "regression-trees",
@@ -809,7 +809,7 @@
       "declaration": "NonparametricBayes.DeepGaussianProcess.graph_regression_risk_le",
       "file": "NonparametricBayes/GaussianProcess/GraphRegression.lean",
       "relation": "Conditional",
-      "deviation": "The joint prior mass and the covers are inputs. `DeepGaussianProcess.printed_log_rate_counterexample` concerns the logarithmic factor in Theorem 2."
+      "deviation": "The joint prior mass and the covers are inputs. `DeepGaussianProcess.eventually_lintegral_posterior_log_rate_eq_one` concerns the logarithmic factor in Theorem 2."
     },
     {
       "key": "ridge-random-design",
@@ -836,7 +836,7 @@
       "declaration": "NonparametricBayes.LocalAsymptoticNormality.functional_bernstein_von_mises",
       "file": "NonparametricBayes/Semiparametric/FunctionalLimit.lean",
       "relation": "Correction",
-      "deviation": "The Gaussian center has the factor n^(−1/2), and the priors are compared on the images of the sieve. The local expansion is a hypothesis. `LocalAsymptoticNormality.printed_centering_counterexample` refutes the printed center."
+      "deviation": "The Gaussian center has the factor n^(−1/2), and the priors are compared on the images of the sieve. The local expansion is a hypothesis. `LocalAsymptoticNormality.unscaledKernel_centering_counterexample` refutes the printed center."
     },
     {
       "key": "strict-semiparametric-bvm",
@@ -845,7 +845,7 @@
       "declaration": "NonparametricBayes.LocalAsymptoticNormality.strict_bernstein_von_mises",
       "file": "NonparametricBayes/Semiparametric/StrictLimit.lean",
       "relation": "Correction",
-      "deviation": "For translations of the nuisance parameter. The bound on the remainder is two-sided. `LocalAsymptoticNormality.printed_remainder_counterexample` shows that one side is not enough."
+      "deviation": "For translations of the nuisance parameter. The bound on the remainder is two-sided. `LocalAsymptoticNormality.remainder_counterexample` shows that one side is not enough."
     },
     {
       "key": "vector-bvm",
@@ -872,13 +872,13 @@
       "declaration": "NonparametricBayes.WhiteNoise.sobolev_functional_bernstein_von_mises",
       "file": "NonparametricBayes/Semiparametric/SobolevFunctional.lean",
       "relation": "Source form",
-      "deviation": "Other parts of the theorem are `WhiteNoise.ae_functional_gap_tendsto_zero` and `WhiteNoise.functional_gap_tendstoInMeasure`."
+      "deviation": "Other parts of the theorem are `WhiteNoise.ae_admissible_and_tendsto_gap` and `WhiteNoise.ae_admissible_noise_and_tendstoInMeasure_sequenceLaw`."
     },
     {
       "key": "dirichlet-bvm",
       "source": "GV (2017) Theorem 12.2, pp. 364–365",
       "title": "Bernstein–von Mises theorem for the Dirichlet process over a Donsker class",
-      "declaration": "NonparametricBayes.DirichletDonsker.conditional_outer_as",
+      "declaration": "NonparametricBayes.DirichletDonsker.bernstein_von_mises_outerAS",
       "file": "NonparametricBayes/DirichletLimit/ConditionalOuter.lean",
       "relation": "Variant",
       "deviation": "For any Donsker class of measurable functions whose envelope has a finite outer second moment under the sum of the true law and the base measure. The limit holds outer almost surely, with the center at the empirical measure and at the posterior mean. The posterior is the Dirichlet process with the updated base measure at every data vector."
@@ -899,7 +899,7 @@
       "declaration": "NonparametricBayes.DirichletDonsker.posterior_kolmogorov",
       "file": "NonparametricBayes/DirichletLimit/CdfLimit.lean",
       "relation": "Correction",
-      "deviation": "The true law has no atoms. `BridgeLimit.unrestricted_failure` shows that this condition cannot be dropped. The base measure may have atoms."
+      "deviation": "The true law has no atoms. `BridgeLimit.exists_unrestricted_failure` shows that this condition cannot be dropped. The base measure may have atoms."
     },
     {
       "key": "dirichlet-strong-approximation",
@@ -926,7 +926,7 @@
       "declaration": "NonparametricBayes.LaplaceTransform.uniform_laplaceTransform_limit",
       "file": "NonparametricBayes/DirichletLimit/UniformLaplace.lean",
       "relation": "Variant",
-      "deviation": "Uniform over a measurable Glivenko–Cantelli class. `DirichletDonsker.posterior_laplace` has the Glivenko–Cantelli condition with outer probabilities, for a class of measurable functions."
+      "deviation": "Uniform over a measurable Glivenko–Cantelli class. `DirichletDonsker.uniformLaplace_canonLaw` has the Glivenko–Cantelli condition with outer probabilities, for a class of measurable functions."
     },
     {
       "key": "fractional-bvm",
@@ -951,7 +951,7 @@
       "source": "Giordano and Kekkonen (2018) Theorem 2 and Corollary 3",
       "title": "Linear inverse problems",
       "declaration": "NonparametricBayes.InverseProblem.linear_functional_bernstein_von_mises",
-      "file": "NonparametricBayes/Semiparametric/InversePrinted.lean",
+      "file": "NonparametricBayes/Semiparametric/InverseCoordinates.lean",
       "relation": "Correction",
       "deviation": "A factor in (2.3) is corrected. For every version of the posterior, at a fixed truth."
     },
@@ -959,7 +959,7 @@
       "key": "joint-inverse-bvm",
       "source": "Giordano and Kekkonen (2018) Theorem 2",
       "title": "Joint limits of finitely many linear functionals",
-      "declaration": "NonparametricBayes.InverseProblem.inverse_joint",
+      "declaration": "NonparametricBayes.InverseProblem.joint_functional_bernstein_von_mises",
       "file": "NonparametricBayes/Semiparametric/InverseJoint.lean",
       "relation": "Generalization",
       "deviation": "The Cramér–Wold device, for every version of the posterior."
@@ -969,9 +969,9 @@
       "source": "Monard, Nickl, and Paternain (2021) Theorems 3.7 and 3.8",
       "title": "Nonlinear inverse problems",
       "declaration": "NonparametricBayes.NonlinearInverseProblem.gaussian_bernstein_von_mises",
-      "file": "NonparametricBayes/Semiparametric/NonlinearPrinted.lean",
+      "file": "NonparametricBayes/Semiparametric/NonlinearRates.lean",
       "relation": "Correction",
-      "deviation": "The limiting variance has the square of the noise level as a factor. `NonlinearInverseProblem.printed_variance_refuted` treats noise level two. The conditions on the forward map are hypotheses."
+      "deviation": "The limiting variance has the square of the noise level as a factor. `NonlinearInverseProblem.exists_isPosterior_not_tendsto_variance` treats noise level two. The conditions on the forward map are hypotheses."
     },
     {
       "key": "causal-bvm",
@@ -1004,7 +1004,7 @@
       "key": "one-step-donsker",
       "source": "Yiu, Fong, Holmes, and Rousseau (2025) Theorem 1",
       "title": "One-step corrected posteriors with influence functions in a Donsker class",
-      "declaration": "NonparametricBayes.OneStep.one_step_donsker",
+      "declaration": "NonparametricBayes.OneStep.one_step_bernstein_von_mises_of_donsker",
       "file": "NonparametricBayes/Semiparametric/OneStepDonsker.lean",
       "relation": "Source form",
       "deviation": "Under conditions (a), (b), and (c). The functions of the class are measurable, and no envelope condition is assumed."
@@ -1013,7 +1013,7 @@
       "key": "polya-tree-cdf",
       "source": "Castillo (2017) Theorems 2 and 3",
       "title": "Distribution functions under Pólya tree priors",
-      "declaration": "NonparametricBayes.castillo_cdf_bernstein_von_mises",
+      "declaration": "NonparametricBayes.polyaTree_cdf_bernstein_von_mises",
       "file": "NonparametricBayes/PolyaTree/CastilloProcesses.lean",
       "relation": "Variant",
       "deviation": "Convergence in the bounded Lipschitz sense with outer integrals, for every version of the posterior."
@@ -1050,7 +1050,7 @@
       "source": "Rousseau and Szabó (2016) Theorem 1",
       "title": "Coverage for hierarchical sieve priors",
       "declaration": "NonparametricBayes.SieveCoverage.hierarchical_honesty_counterexample",
-      "file": "NonparametricBayes/Coverage/SegmentPrinted.lean",
+      "file": "NonparametricBayes/Coverage/SegmentVerification.lean",
       "relation": "Counterexample",
       "deviation": "For the reading in which the class of truths can be any subset, as on p. 8. The corrected theorems are in the same folder."
     },
@@ -1068,7 +1068,7 @@
       "source": "Giordano and Kekkonen (2018) Corollary 5",
       "title": "Credible intervals in linear inverse problems",
       "declaration": "NonparametricBayes.InverseProblem.credibleInterval_coverage",
-      "file": "NonparametricBayes/Semiparametric/InversePrinted.lean",
+      "file": "NonparametricBayes/Semiparametric/InverseCoordinates.lean",
       "relation": "Variant",
       "deviation": "Exact radii exist, for a functional that is not zero."
     },
@@ -1097,7 +1097,7 @@
       "declaration": "NonparametricBayes.NeutralPartitions.partition_conjugacy",
       "file": "NonparametricBayes/Survival/NeutralPartitions.lean",
       "relation": "Variant",
-      "deviation": "The first part, for independent censoring times with fixed laws. `HazardProcess.hazard_conjugacy` is the second part, for independent increments."
+      "deviation": "The first part, for independent censoring times with fixed laws. `HazardProcess.exists_hazard_conjugacy` is the second part, for independent increments."
     },
     {
       "key": "cox-posterior",
@@ -1115,7 +1115,7 @@
       "declaration": "NonparametricBayes.HazardTheorem.bernstein_von_mises",
       "file": "NonparametricBayes/Survival/HazardTheorem.lean",
       "relation": "Variant",
-      "deviation": "For right censored data and almost every data sequence, in the space of bounded functions on an interval. The posterior mean and the Nelson–Aalen estimator are both allowed as centers. `HazardTheorem.beta_conditions` verifies the conditions for beta processes."
+      "deviation": "For right censored data and almost every data sequence, in the space of bounded functions on an interval. The posterior mean and the Nelson–Aalen estimator are both allowed as centers. `HazardTheorem.smoothConditions_betaFunction` verifies the conditions for beta processes."
     },
     {
       "key": "cox-bvm",
@@ -1130,7 +1130,7 @@
       "key": "multiscale-hazard",
       "source": "Castillo and van der Pas (2020) Theorem 3",
       "title": "Donsker theorem for the cumulative hazard function",
-      "declaration": "NonparametricBayes.HazardDonsker.theorem_three",
+      "declaration": "NonparametricBayes.HazardDonsker.bernstein_von_mises_cumulativeHazard",
       "file": "NonparametricBayes/Survival/HazardDonsker.lean",
       "relation": "Variant",
       "deviation": "For the Haar basis and any prior on step hazard rates. The conditions on the prior are hypotheses."
@@ -1139,7 +1139,7 @@
       "key": "hazard-supremum",
       "source": "Castillo and van der Pas (2020) Theorem 4",
       "title": "Contraction of the hazard rate in the supremum norm",
-      "declaration": "NonparametricBayes.HazardRate.theorem_four",
+      "declaration": "NonparametricBayes.HazardRate.hazardRate_contraction_sup",
       "file": "NonparametricBayes/Survival/HazardRate.lean",
       "relation": "Variant",
       "deviation": "Part (a), for the Haar basis and regularity at most one. The conditions on the prior are hypotheses."
@@ -1148,10 +1148,10 @@
       "key": "cox-multiscale",
       "source": "Ning and Castillo (2022) Theorems 1–3",
       "title": "Multiscale analysis of the Cox model",
-      "declaration": "NonparametricBayes.CoxModelLimits.theorem_two",
+      "declaration": "NonparametricBayes.CoxModel.bernstein_von_mises_joint",
       "file": "NonparametricBayes/Survival/CoxModelLimits.lean",
       "relation": "Variant",
-      "deviation": "Theorem 2, the joint Donsker theorem for the regression coefficient and the cumulative hazard function. `CoxModelLimits.theorem_one` treats finitely many functionals, and `CoxModelLimits.theorem_three` the conditional hazard rate in the supremum norm. The conditions on the prior are hypotheses."
+      "deviation": "Theorem 2, the joint Donsker theorem for the regression coefficient and the cumulative hazard function. `CoxModel.bernstein_von_mises_finite` treats finitely many functionals, and `CoxModel.hazardRate_contraction_sup` the conditional hazard rate in the supremum norm. The conditions on the prior are hypotheses."
     }
   ]
 }

@@ -26,7 +26,7 @@ theorem real_le {L : Measure ℝ} (h : IsHazard L) (x : ℝ) : L.real {x} ≤ 1 
 theorem jumps_eq (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) (y₀ : ℝ) {d : Fin n → ℝ × Bool} (hd : Regular L d) :
     posteriorJumps (fun x : atoms L => (x : ℝ)) (fun x => atomMark c L x) (betaKernel c) y₀ d = fun k => atomMark (newScale c d) (newHazard c L d) (newTimes (fun x : atoms L => (x : ℝ)) d k) := by
   have h₁ (x : ℝ) : newScale c d x*(1-(newHazard c L d).real {x}) = c x*(1-L.real {x})+((atRisk d x-deaths d x : ℕ) : ℝ) := by
-    rw [mul_sub,mul_one,newHazard_atom hc₀ h d x,Nat.cast_sub (deaths_le d x),newScale]
+    rw [mul_sub,mul_one,newScale_eq hc₀ h d x,Nat.cast_sub (deaths_le d x),newScale]
     ring
   funext k
   cases k with
@@ -36,29 +36,30 @@ theorem jumps_eq (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) (
       rcases (real_le h x).lt_or_eq with h₂ | h₂
       · exact Or.inl (mul_pos (hc₀ x) (sub_pos.mpr h₂))
       · exact Or.inr (by rw [hd x x.2 h₂,Nat.sub_self])
-    refine (proportional_beta ha hb y₀).trans ?_
+    refine (proportional_beta_eq ha hb y₀).trans ?_
     change _ = atomMark (newScale c d) (newHazard c L d) (x : ℝ)
-    rw [atomMark,newHazard_atom hc₀ h d x,h₁]
+    rw [atomMark,newScale_eq hc₀ h d x,h₁]
   | inr i =>
-    have hk : 0 < deaths d (d i).1 := deaths_pos.mpr ⟨i,i.2.1,rfl⟩
+    have hk : 0 < deaths d (d i).1 := deaths_pos_iff.mpr ⟨i,i.2.1,rfl⟩
     have h₂ : L.real {(d i).1} = 0 := by
       by_contra h₃
       have h₄ : (d i).1 ∈ atoms L := fun h₅ => h₃ (by rw [Measure.real,h₅,ENNReal.toReal_zero])
       exact i.2.2.1 ⟨_,h₄⟩ rfl
-    refine (proportional_new hc (hc₀ (d i).1) hk y₀).trans ?_
+    refine (proportional_new_eq hc (hc₀ (d i).1) hk y₀).trans ?_
     change _ = atomMark (newScale c d) (newHazard c L d) (d i).1
-    rw [atomMark,newHazard_atom hc₀ h d,h₁,h₂,mul_zero,zero_add,sub_zero,mul_one]
+    rw [atomMark,newScale_eq hc₀ h d,h₁,h₂,mul_zero,zero_add,sub_zero,mul_one]
 
 /-- The part of the new hazard measure without atoms. -/
-theorem smooth_new (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) (d : Fin n → ℝ × Bool) :
+theorem smooth_eq_withDensity_smooth (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L)
+    (d : Fin n → ℝ × Bool) :
     smooth (newHazard c L d) = (smooth L).withDensity fun x => ENNReal.ofReal (c x)*(ENNReal.ofReal (newScale c d x))⁻¹ := by
   have hD : {x | 0 < deaths d x}.Finite := by
     refine (Set.finite_range fun i => (d i).1).subset fun x hx => ?_
-    obtain ⟨i,hi⟩ := deaths_pos.mp hx
+    obtain ⟨i,hi⟩ := deaths_pos_iff.mp hx
     exact ⟨i,hi.2⟩
   have m₁ : MeasurableSet (atoms L) := h.countable.measurableSet
   have m₂ : MeasurableSet (atoms (newHazard c L d)) := by
-    rw [atoms_new hc₀]
+    rw [atoms_new_eq hc₀]
     exact m₁.union hD.measurableSet
   have m₃ : Measurable fun x => (ENNReal.ofReal (newScale c d x))⁻¹ := (measurable_newScale hc d).ennreal_ofReal.inv
   have h₁ : (failureCount d).restrict (atoms (newHazard c L d))ᶜ = 0 := by
@@ -66,10 +67,10 @@ theorem smooth_new (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L)
     refine Measure.restrict_eq_zero.mpr ?_
     rw [failureCount_apply d m₂.compl]
     refine Finset.sum_eq_zero fun i _ => ite_eq_right fun h₂ => h₂.2 ?_
-    rw [atoms_new hc₀]
-    exact Or.inr (deaths_pos.mpr ⟨i,h₂.1,rfl⟩)
+    rw [atoms_new_eq hc₀]
+    exact Or.inr (deaths_pos_iff.mpr ⟨i,h₂.1,rfl⟩)
   have h₂ : L.restrict (atoms (newHazard c L d))ᶜ = smooth L := by
-    rw [atoms_new hc₀,compl_union,inter_comm,← Measure.restrict_restrict hD.measurableSet.compl]
+    rw [atoms_new_eq hc₀,compl_union,inter_comm,← Measure.restrict_restrict hD.measurableSet.compl]
     exact Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.mp (hD.countable.measure_zero (smooth L)))
   have h₃ {A : Set ℝ} (hA : MeasurableSet A) : (newHazard c L d).restrict A = ((L.restrict A).withDensity (fun x => ENNReal.ofReal (c x))+(failureCount d).restrict A).withDensity fun x => (ENNReal.ofReal (newScale c d x))⁻¹ := by
     rw [newHazard,restrict_withDensity hA,Measure.restrict_add,restrict_withDensity hA]
@@ -77,7 +78,8 @@ theorem smooth_new (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L)
   rfl
 
 /-- The intensity of the posterior is the intensity of the new beta process. -/
-theorem intensity_new [SFinite L] (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) (d : Fin n → ℝ × Bool) :
+theorem withDensity_compProd_smooth_eq_compProd_smooth [SFinite L] (hc : Measurable c)
+    (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) (d : Fin n → ℝ × Bool) :
     (smooth L ⊗ₘ betaKernel c).withDensity (fun z => ENNReal.ofReal ((1-z.2)^atRisk d z.1)) = smooth (newHazard c L d) ⊗ₘ betaKernel (newScale c d) := by
   have m₁ : Measurable fun z : ℝ × ℝ => ENNReal.ofReal ((1-z.2)^atRisk d z.1) := by
     have h₁ : Measurable fun z : ℝ × ℝ => (1-z.2)^(atRisk d z.1 : ℝ) := (measurable_const.sub measurable_snd).pow ((measurable_atRisk d).comp measurable_fst)
@@ -87,7 +89,8 @@ theorem intensity_new [SFinite L] (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (
   refine Measure.ext_of_lintegral _ fun f hf => ?_
   have m₃ : Measurable fun z : ℝ × ℝ => ENNReal.ofReal ((1-z.2)^atRisk d z.1)*f z := m₁.mul hf
   have m₄ : Measurable fun x => ∫⁻ s, f (x,s) ∂betaKernel (newScale c d) x := hf.lintegral_kernel_prod_right'
-  rw [lintegral_withDensity_eq_lintegral_mul _ m₁ hf,Measure.lintegral_compProd hf,smooth_new hc hc₀ h d,lintegral_withDensity_eq_lintegral_mul _ m₂ m₄]
+  rw [lintegral_withDensity_eq_lintegral_mul _ m₁ hf,Measure.lintegral_compProd hf,
+      smooth_eq_withDensity_smooth hc hc₀ h d,lintegral_withDensity_eq_lintegral_mul _ m₂ m₄]
   refine (Measure.lintegral_compProd m₃).trans (lintegral_congr fun x => ?_)
   have h₁ : ENNReal.ofReal (newScale c d x) ≠ 0 := (ENNReal.ofReal_pos.mpr (newScale_pos hc₀ d x)).ne'
   have m₅ : Measurable fun s => betaDensity (newScale c d) (x,s)*f (x,s) := ((measurable_betaDensity hc').comp measurable_prodMk_left).mul (hf.comp measurable_prodMk_left)
@@ -103,13 +106,21 @@ theorem intensity_new [SFinite L] (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (
     _ = ENNReal.ofReal (c x)*((ENNReal.ofReal (newScale c d x))⁻¹*ENNReal.ofReal (newScale c d x))*(kernelDensity 0 (c x) s*ENNReal.ofReal ((1-s)^atRisk d x))*f (x,s) := by rw [ENNReal.inv_mul_cancel h₁ ENNReal.ofReal_ne_top,mul_one]
     _ = _ := by ring
 
-theorem hazardPosterior_beta [SFinite L] [Countable (atoms L)] (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) (y₀ : ℝ) {d : Fin n → ℝ × Bool} (hd : Regular L d) :
+theorem hazardPosterior_eq_betaProcess [SFinite L] [Countable (atoms L)] (hc : Measurable c)
+    (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) (y₀ : ℝ) {d : Fin n → ℝ × Bool} (hd : Regular L d) :
     hazardPosterior y₀ (fun x : atoms L => (x : ℝ)) (fun x => atomMark c L x) (smooth L ⊗ₘ betaKernel c) (betaKernel c) d = betaProcess (newScale c d) (newHazard c L d) := by
-  have hν : ∀ᵐ z ∂(smooth L ⊗ₘ betaKernel c), z.2 ∈ Icc (0 : ℝ) 1 := (Measure.ae_compProd_iff (measurable_snd measurableSet_Icc)).mpr (ae_of_all _ fun x => betaKernel_unit hc x)
+  have hν : ∀ᵐ z ∂(smooth L ⊗ₘ betaKernel c), z.2 ∈ Icc (0 : ℝ) 1 :=
+      (Measure.ae_compProd_iff (measurable_snd measurableSet_Icc)).mpr
+        (ae_of_all _ fun x => ae_betaKernel_unit_mem_Icc hc x)
   have hσ : Function.Injective (newTimes (fun x : atoms L => (x : ℝ)) d) := newTimes_injective _ Subtype.val_injective d
-  refine (hazardPosterior_apply y₀ (fun x : atoms L => (x : ℝ)) (fun x => atomMark c L x) (smooth L ⊗ₘ betaKernel c) (betaKernel c) (fun x => betaMark_unit _ _) (betaKernel_unit hc) hν SurvivalPosterior.time_null (mean_finite hc hc₀ h) d).trans ?_
-  rw [betaProcess,← process_reindex hσ (range_newTimes hc₀ L d) (atomMark (newScale c d) (newHazard c L d))]
-  exact process_congr _ (jumps_eq hc hc₀ h y₀ hd) (intensity_new hc hc₀ h d)
+  refine (hazardPosterior_apply y₀ (fun x : atoms L => (x : ℝ)) (fun x => atomMark c L x)
+      (smooth L ⊗ₘ betaKernel c) (betaKernel c) (fun x => ae_betaMark_unit_mem_Icc _ _)
+        (ae_betaKernel_unit_mem_Icc hc) hν SurvivalPosterior.measure_compProd_eq_zero
+          (lintegral_compProd_smooth_ne_top hc hc₀ h) d).trans ?_
+  rw [betaProcess,
+      ← process_reindex_eq hσ (range_newTimes hc₀ L d) (atomMark (newScale c d) (newHazard c L d))]
+  exact process_congr _ (jumps_eq hc hc₀ h y₀ hd)
+      (withDensity_compProd_smooth_eq_compProd_smooth hc hc₀ h d)
 
 /-- The new parameter is a hazard measure. -/
 theorem newHazard_isHazard (hc₀ : ∀ x, 0 < c x) (hc : Measurable c) (h : IsHazard L) (d : Fin n → ℝ × Bool) : IsHazard (newHazard c L d) := by
@@ -135,9 +146,9 @@ theorem newHazard_isHazard (hc₀ : ∀ x, 0 < c x) (hc : Measurable c) (h : IsH
       refine add_le_add ((mul_le_mul_right (h.atom_le x) _).trans (mul_one _).le) (by exact_mod_cast deaths_le d x)
     rw [newHazard_singleton]
     exact (mul_le_mul_right h₁ _).trans (ENNReal.inv_mul_le_one _)
-  · rw [atoms_new hc₀,union_inter_distrib_right]
+  · rw [atoms_new_eq hc₀,union_inter_distrib_right]
     refine (h.locallyFinite t).union (((Set.finite_range fun i => (d i).1).subset fun x hx => ?_).subset inter_subset_left)
-    obtain ⟨i,hi⟩ := deaths_pos.mp hx
+    obtain ⟨i,hi⟩ := deaths_pos_iff.mp hx
     exact ⟨i,hi.2⟩
 
 theorem lifetime_bot (N : Measure (ℝ × ℝ)) : lifetime N {(⊥ : EReal)} = 0 := by
@@ -149,11 +160,14 @@ theorem lifetime_bot (N : Measure (ℝ × ℝ)) : lifetime N {(⊥ : EReal)} = 0
   · have h₁ : Real.toEReal ⁻¹' {(⊥ : EReal)} = ∅ := by
       ext x
       simp
-    rw [hazardLaw_of _ h,add_apply,Measure.map_apply measurable_coe_real_ereal (measurableSet_singleton _),h₁,measure_empty,smul_apply,h₀,smul_zero,add_zero]
+    rw [hazardLaw_eq_map_failureTimes _ h,add_apply,
+        Measure.map_apply measurable_coe_real_ereal
+          (measurableSet_singleton _),h₁,measure_empty,smul_apply,h₀,smul_zero,add_zero]
   · rw [hazardLaw_of_not _ h,h₀]
 
 /-- An observation that is at risk after time x comes from a survival time after x. -/
-theorem atRisk_record {C X : EReal} {x : ℝ} (hC : C ≠ ⊥) (hX : X ≠ ⊥) (h : AtRisk (record (C,X)) x) : (x : EReal) < X := by
+theorem atRisk_record_lt {C X : EReal} {x : ℝ} (hC : C ≠ ⊥) (hX : X ≠ ⊥)
+    (h : AtRisk (record (C,X)) x) : (x : EReal) < X := by
   by_cases h₁ : X ≤ C
   · have h₂ : record (C,X) = (X.toReal,true) := ite_eq_left (c := X ≤ C) h₁
     rw [h₂] at h
@@ -201,13 +215,18 @@ theorem censored_atRisk (G : Measure (Fin n → EReal)) [IsProbabilityMeasure G]
   have m₂ : MeasurableSet {q : ℝ × Bool | ¬AtRisk q x} := (measurable_prodMk_right measurableSet_atRisk).compl
   refine (ae_map_iff (m₁ i).aemeasurable m₂).mpr ?_
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp h,measure_eq_zero_iff_ae_notMem.mp (lifetime_bot N)] with X h₂ h₃ h₄
-  exact h₂ (atRisk_record (hC i) h₃ h₄)
+  exact h₂ (atRisk_record_lt (hC i) h₃ h₄)
 
 /-- At an atom of mass one, the survival function jumps to zero. -/
-theorem lifetime_atom (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L) [SFinite L] (x : atoms L) (hx : L.real {(x : ℝ)} = 1) : ∀ᵐ N ∂betaProcess c L, lifetime N (Ioi ((x : ℝ) : EReal)) = 0 := by
+theorem ae_measure_lifetime_Ioi_eq_zero (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazard L)
+    [SFinite L] (x : atoms L) (hx : L.real {(x : ℝ)} = 1) : ∀ᵐ N ∂betaProcess c L,
+      lifetime N (Ioi ((x : ℝ) : EReal)) = 0 := by
   have : Countable (atoms L) := h.countable
   have : SigmaFinite L := h.sigmaFinite
-  have h₁ := lifetime_survival (α := smooth L) (ρ := betaKernel c) (fun x : atoms L => atomMark c L x) Subtype.val_injective (atoms_locallyFinite h) (mean_finite hc hc₀ h) x
+  have h₁ :=
+      ae_measure_lifetime_Ioi_eq_expNeg (α := smooth L) (ρ := betaKernel c)
+        (fun x : atoms L => atomMark c L x) Subtype.val_injective (atoms_locallyFinite h)
+          (lintegral_compProd_smooth_ne_top hc hc₀ h) x
   have m₁ : Measurable fun N : Measure (ℝ × ℝ) => through logJump N x := Measure.measurable_lintegral (measurable_logJump.indicator (measurableSet_upto _))
   have h₂ : ∀ᵐ N ∂betaProcess c L, through logJump N x = ⊤ := by
     have m₂ : MeasurableSet {N : Measure (ℝ × ℝ) | through logJump N x = ⊤} := m₁ (measurableSet_singleton ⊤)
@@ -234,18 +253,23 @@ theorem beta_conjugacy (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (h : IsHazar
   have : SigmaFinite L := h.sigmaFinite
   have := sigmaFinite_intensity hc (smooth L)
   have (x : ℝ) : SigmaFinite (betaKernel c x) := sigmaFinite_betaKernel hc x
-  refine ⟨hazardPosterior 0 (fun x : atoms L => (x : ℝ)) (fun x => atomMark c L x) (smooth L ⊗ₘ betaKernel c) (betaKernel c),inferInstance,hazard_posterior _ Subtype.val_injective (atoms_locallyFinite h) (mean_finite hc hc₀ h) 0 G hG,?_⟩
+  refine ⟨hazardPosterior 0 (fun x : atoms L => (x : ℝ)) (fun x => atomMark c L x)
+      (smooth L ⊗ₘ betaKernel c) (betaKernel c),inferInstance,hazard_posterior _
+        Subtype.val_injective (atoms_locallyFinite h) (lintegral_compProd_smooth_ne_top hc hc₀ h) 0
+          G hG,?_⟩
   have h₁ : ∀ᵐ d ∂(censored G ∘ₘ betaProcess c L), ∀ x : atoms L, L.real {(x : ℝ)} = 1 → ∀ i, ¬AtRisk (d i) x := by
     refine ae_all_iff.mpr fun x => ?_
     by_cases hx : L.real {(x : ℝ)} = 1
     · have hm := measurableSet_noRisk (n := n) (x : ℝ)
       have h₂ : ∀ᵐ d ∂(censored G ∘ₘ betaProcess c L), ∀ i, ¬AtRisk (d i) x := by
-        refine (Measure.ae_comp_iff hm).mpr ((lifetime_atom hc hc₀ h x hx).mono fun N hN => ?_)
+        refine (Measure.ae_comp_iff hm).mpr
+            ((ae_measure_lifetime_Ioi_eq_zero hc hc₀ h x hx).mono fun N hN => ?_)
         exact censored_atRisk G (hG.mono fun C hC i => (hC i).1) hN
       exact h₂.mono fun d hd _ => hd
     · exact ae_of_all _ fun d h' => (hx h').elim
-  refine h₁.mono fun d hd => hazardPosterior_beta hc hc₀ h 0 fun x hx hx' => ?_
+  refine h₁.mono fun d hd => hazardPosterior_eq_betaProcess hc hc₀ h 0 fun x hx hx' => ?_
   classical
-  rw [risk_split,Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun i _ => hd ⟨x,hx⟩ hx' i),add_zero]
+  rw [atRisk_eq_deaths,
+      Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun i _ => hd ⟨x,hx⟩ hx' i),add_zero]
 
 end NonparametricBayes.BetaConjugacy

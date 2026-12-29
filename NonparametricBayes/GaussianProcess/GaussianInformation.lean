@@ -24,7 +24,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 
 /-- A local bound below forces growth of the exponent when the
 center has zero mass. The radius need not tend to zero. -/
-theorem ball_information {x : X} (hx : μ {y | dist y x = 0} = 0)
+theorem tendsto_ball_information {x : X} (hx : μ {y | dist y x = 0} = 0)
     {r : ℕ → ℝ} (hr : ∀ᶠ n in atTop, 0 < r n)
     (hb : ∀ᶠ n in atTop, ENNReal.ofReal (exp (-(n*(r n)^2))) ≤ μ (ball x (r n))) :
     Tendsto (fun n : ℕ => (n:ℝ)*(r n)^2) atTop atTop := by
@@ -83,16 +83,16 @@ theorem gaussian_zero_atom (hc : (∫ x, x ∂μ) = 0) (hn : μ ≠ Measure.dira
   rw [charFunDual_eq_charFun_map_one,charFunDual_eq_charFun_map_one,hu,
     Measure.map_dirac' L.measurable,map_zero]
 
-theorem gaussian_information (hc : (∫ x, x ∂μ) = 0) (hn : μ ≠ Measure.dirac 0)
+theorem tendsto_gaussian_information (hc : (∫ x, x ∂μ) = 0) (hn : μ ≠ Measure.dirac 0)
     (hw : w ∈ μ.support) {r : ℕ → ℝ} (hr : ∀ᶠ n in atTop, 0 < r n)
     (h : ∀ᶠ n in atTop, gaussianConcentration μ w (r n) ≤ n*(r n)^2) :
     Tendsto (fun n : ℕ => (n:ℝ)*(r n)^2) atTop atTop := by
-  refine ball_information (x := 0) (μ := μ) ?_ hr ?_
+  refine tendsto_ball_information (x := 0) (μ := μ) ?_ hr ?_
   · simpa using gaussian_zero_atom hc hn
   filter_upwards [hr,h] with n hn' hc'
   exact (gaussian_concentration_mass hc hw hn' hc').1
 
-theorem gaussian_ball_upper (hc : (∫ x, x ∂μ) = 0) (hw : w ∈ μ.support)
+theorem gaussian_ball_le (hc : (∫ x, x ∂μ) = 0) (hw : w ∈ μ.support)
     {r t : ℝ} (hr : 0 < r) (h : t ≤ gaussianConcentration μ w r) :
     μ (ball w r) ≤ ENNReal.ofReal (exp (-t)) := by
   have hh := h.trans (gaussian_small_ball_of_support hc hw hr).1
@@ -102,7 +102,7 @@ theorem gaussian_ball_upper (hc : (∫ x, x ∂μ) = 0) (hw : w ∈ μ.support)
   rw [measureReal_def,exp_log (ENNReal.toReal_pos hp.ne' hf)] at he
   exact (ENNReal.ofReal_toReal hf).symm.trans_le (ENNReal.ofReal_le_ofReal he)
 
-theorem gaussian_lower_radius (hc : (∫ x, x ∂μ) = 0) (hw : w ∈ μ.support)
+theorem tendsto_gaussian_radius (hc : (∫ x, x ∂μ) = 0) (hw : w ∈ μ.support)
     {δ t : ℕ → ℝ} (hδ : ∀ᶠ n in atTop, 0 < δ n) (ht : Tendsto t atTop atTop)
     (h : ∀ᶠ n in atTop, t n ≤ gaussianConcentration μ w (δ n)) :
     Tendsto δ atTop (𝓝 0) := by
@@ -113,6 +113,6 @@ theorem gaussian_lower_radius (hc : (∫ x, x ∂μ) = 0) (hw : w ∈ μ.support
   filter_upwards [hδ,h,hz.eventually (gt_mem_nhds hp)] with n hn hi hj
   rw [Real.dist_eq,sub_zero,abs_of_pos hn]
   exact lt_of_not_ge fun hh =>
-    hj.not_ge ((measure_mono (ball_subset_ball hh)).trans (gaussian_ball_upper hc hw hn hi))
+    hj.not_ge ((measure_mono (ball_subset_ball hh)).trans (gaussian_ball_le hc hw hn hi))
 
 end NonparametricBayes

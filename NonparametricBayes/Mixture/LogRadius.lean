@@ -16,14 +16,14 @@ namespace NonparametricBayes
 variable {X : Type*} [NormedAddCommGroup X] [MeasurableSpace X]
     {μ : Measure X} {p : X → ℝ} {a b τ β s : ℝ}
 
-theorem log_radius_exp (hb : 0 < b) (ht : 0 < τ) (hβ : 0 < β) (hs : s ∈ Ioc (0:ℝ) 1) :
+theorem log_radius_exp_eq_one (hb : 0 < b) (ht : 0 < τ) (hβ : 0 < β) (hs : s ∈ Ioc (0:ℝ) 1) :
     s^(2*β)*exp (b*((2*β/b)^τ⁻¹*(-log s)^τ⁻¹)^τ) = 1 := by
   have hn : 0 ≤ -log s := neg_nonneg.mpr (log_nonpos hs.1.le hs.2)
   rw [mul_rpow (by positivity) (by positivity),rpow_inv_rpow (by positivity) ht.ne',
     rpow_inv_rpow hn ht.ne',rpow_def_of_pos hs.1,← exp_add,← mul_assoc b,
     mul_div_cancel₀ _ hb.ne',show log s*(2*β)+2*β*(-log s) = 0 by ring,exp_zero]
 
-theorem log_radius_mass (hp : IsUnitDensity μ p) (hb : 0 < b)
+theorem log_radius_mass_le (hp : IsUnitDensity μ p) (hb : 0 < b)
     (ht : 0 < τ) (hβ : 0 < β)
     (hi : Integrable (fun x => exp (b*‖x‖^τ)*p x) μ)
     (hs : s ∈ Ioc (0:ℝ) 1) {E : Set X} (he : MeasurableSet E)
@@ -43,7 +43,7 @@ theorem log_radius_mass (hp : IsUnitDensity μ p) (hb : 0 < b)
   rw [Metric.mem_closedBall,dist_zero_right,not_le] at hw
   refine le_mul_of_one_le_left hx ?_
   calc
-    1 = _ := (log_radius_exp hb ht hβ hs).symm
+    1 = _ := (log_radius_exp_eq_one hb ht hβ hs).symm
     _ ≤ _ := mul_le_mul_of_nonneg_left (exp_le_exp.mpr (mul_le_mul_of_nonneg_left
       (rpow_le_rpow (by positivity) hw.le ht.le) hb.le)) (by positivity)
 

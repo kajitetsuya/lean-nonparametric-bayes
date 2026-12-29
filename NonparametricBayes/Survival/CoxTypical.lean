@@ -44,12 +44,14 @@ end Limits
 variable [BorelSpace E] {R : Measure (Obs E)} [IsProbabilityMeasure R] {β₀ : E} {a b K : ℝ}
 
 omit [MeasurableSpace E] [BorelSpace E] in
-theorem inner_bound (v : E) {z : E} (hz : ‖z‖ ≤ K) : |(inner ℝ v z : ℝ)| ≤ ‖v‖*K := (abs_real_inner_le_norm v z).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg v))
+theorem inner_le (v : E) {z : E} (hz : ‖z‖ ≤ K) : |(inner ℝ v z : ℝ)| ≤ ‖v‖*K :=
+    (abs_real_inner_le_norm v z).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg v))
 
 theorem measurable_inner (v : E) : Measurable fun z : E => (inner ℝ v z : ℝ) := (continuous_const.inner continuous_id).measurable
 
 omit [BorelSpace E] [IsProbabilityMeasure R] in
-theorem atFailure_bound (h : Model R β₀ a b K) {φ : ℝ → ℝ} {M : ℝ} (hM : ∀ x ≤ b, |φ x| ≤ M) : ∀ᵐ z ∂R, |atFailure φ z| ≤ M := by
+theorem ae_abs_atFailure_le (h : Model R β₀ a b K) {φ : ℝ → ℝ} {M : ℝ} (hM : ∀ x ≤ b, |φ x| ≤ M) :
+    ∀ᵐ z ∂R, |atFailure φ z| ≤ M := by
   filter_upwards [h.times] with z hz
   exact (norm_indicator_le_norm_self (s := {z : Obs E | z.1.2 = true}) (fun z => φ z.1.1) z).trans (hM _ hz.2)
 
@@ -64,9 +66,11 @@ theorem integrable_vector (h : Model R β₀ a b K) (x : ℝ) : Integrable ({z :
   refine (Integrable.of_bound m₁.aestronglyMeasurable (Real.exp (‖β₀‖*K)*K) ?_).indicator (measurable_time measurableSet_Ici)
   filter_upwards [h.bounded] with z hz
   rw [norm_smul,Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact mul_le_mul (Real.exp_le_exp.mpr ((le_abs_self _).trans (inner_bound β₀ hz))) hz (norm_nonneg _) (Real.exp_pos _).le
+  exact mul_le_mul (Real.exp_le_exp.mpr ((le_abs_self _).trans (inner_le β₀ hz))) hz (norm_nonneg _)
+      (Real.exp_pos _).le
 
-theorem inner_vector (h : Model R β₀ a b K) (v : E) (x : ℝ) : inner ℝ v (riskVector R β₀ x) = riskLimit R β₀ (fun z => inner ℝ v z) x := by
+theorem inner_eq_riskLimit (h : Model R β₀ a b K) (v : E) (x : ℝ) : inner ℝ v (riskVector R β₀ x) =
+    riskLimit R β₀ (fun z => inner ℝ v z) x := by
   rw [riskVector,← integral_inner (integrable_vector h x)]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   by_cases hz : z ∈ {z : Obs E | x ≤ z.1.1}
@@ -74,12 +78,14 @@ theorem inner_vector (h : Model R β₀ a b K) (v : E) (x : ℝ) : inner ℝ v (
   · simp only [indicator_of_notMem hz,inner_zero_right]
 
 omit [BorelSpace E] [FiniteDimensional ℝ E] in
-theorem vector_bound (h : Model R β₀ a b K) (x : ℝ) : ‖riskVector R β₀ x‖ ≤ Real.exp (‖β₀‖*K)*K := by
+theorem norm_riskVector_le_exp (h : Model R β₀ a b K) (x : ℝ) : ‖riskVector R β₀ x‖ ≤
+    Real.exp (‖β₀‖*K)*K := by
   have := norm_integral_le_of_norm_le_const (f := {z : Obs E | x ≤ z.1.1}.indicator fun z => Real.exp (inner ℝ β₀ z.2) • z.2) (μ := R) (C := Real.exp (‖β₀‖*K)*K) (by
     filter_upwards [h.bounded] with z hz
     refine (norm_indicator_le_norm_self _ _).trans ?_
     rw [norm_smul,Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact mul_le_mul (Real.exp_le_exp.mpr ((le_abs_self _).trans (inner_bound β₀ hz))) hz (norm_nonneg _) (Real.exp_pos _).le)
+    exact mul_le_mul (Real.exp_le_exp.mpr ((le_abs_self _).trans (inner_le β₀ hz))) hz
+        (norm_nonneg _) (Real.exp_pos _).le)
   rwa [probReal_univ,mul_one] at this
 
 theorem measurable_vector : Measurable (riskVector R β₀) := by
@@ -115,57 +121,66 @@ theorem continuous_failLimit (h : Model R β₀ a b K) {φ : ℝ → ℝ} (hφ :
 
 omit [FiniteDimensional ℝ E] in
 /-- Bounds of the limits of the risk means. -/
-theorem limit_bounds (h : Model R β₀ a b K) : ∃ c M : ℝ, 0 < c ∧ 0 ≤ M ∧ (∀ x ≤ b, c ≤ riskLimit R β₀ (fun _ => 1) x) ∧ (∀ x, |riskLimit R β₀ (fun _ => 1) x| ≤ M) := by
+theorem exists_limit_bounds (h : Model R β₀ a b K) : ∃ c M : ℝ, 0 < c ∧ 0 ≤ M ∧
+    (∀ x ≤ b, c ≤ riskLimit R β₀ (fun _ => 1) x) ∧ (∀ x, |riskLimit R β₀ (fun _ => 1) x| ≤ M) := by
   obtain ⟨c,hc,h₁⟩ := riskLimit_pos h
-  have h₂ := riskLimit_bound h (f := fun _ => 1) (M := 1) fun _ _ => by rw [abs_one]
+  have h₂ := abs_riskLimit_le_exp h (f := fun _ => 1) (M := 1) fun _ _ => by rw [abs_one]
   exact ⟨c,_,hc,by positivity,h₁,h₂⟩
 
-theorem quotient_bound {c M x y : ℝ} (hc : 0 < c) (hx : c ≤ x) (hy : |y| ≤ M) (k : ℕ) : |y/x^k| ≤ M/c^k := by
+theorem quotient_le {c M x y : ℝ} (hc : 0 < c) (hx : c ≤ x) (hy : |y| ≤ M) (k : ℕ) : |y/x^k| ≤
+    M/c^k := by
   have hx₀ := hc.trans_le hx
   rw [abs_div,abs_of_pos (pow_pos hx₀ k)]
   exact div_le_div₀ ((abs_nonneg y).trans hy) hy (pow_pos hc k) (pow_le_pow_left₀ hc.le hx k)
 
-theorem inner_drift (h : Model R β₀ a b K) (v : E) (t : ℝ) : inner ℝ v (driftLimit R β₀ t) = failLimit R (fun x => riskLimit R β₀ (fun z => inner ℝ v z) x/riskLimit R β₀ (fun _ => 1) x^2) t := by
+theorem inner_eq_failLimit (h : Model R β₀ a b K) (v : E) (t : ℝ) : inner ℝ v (driftLimit R β₀ t) =
+    failLimit R (fun x => riskLimit R β₀ (fun z => inner ℝ v z) x/riskLimit R β₀ (fun _ => 1) x^2)
+      t := by
   have hi : Integrable (fun z : Obs E => (riskLimit R β₀ (fun _ => 1) z.1.1^2)⁻¹ • riskVector R β₀ z.1.1) R := by
-    obtain ⟨c,M,hc,hM,h₁,h₂⟩ := limit_bounds h
+    obtain ⟨c,M,hc,hM,h₁,h₂⟩ := exists_limit_bounds h
     have m₁ : Measurable (riskLimit R β₀ fun _ => 1) := measurable_riskLimit measurable_const
     refine Integrable.of_bound ((((m₁.pow_const 2).inv.smul measurable_vector).comp measurable_time)).aestronglyMeasurable ((c^2)⁻¹*(Real.exp (‖β₀‖*K)*K)) ?_
     filter_upwards [h.times] with z hz
     have h₃ := h₁ _ hz.2
     rw [norm_smul,Real.norm_of_nonneg (by positivity)]
-    exact mul_le_mul (inv_anti₀ (by positivity) (pow_le_pow_left₀ hc.le h₃ 2)) (vector_bound h _) (norm_nonneg _) (by positivity)
+    exact mul_le_mul (inv_anti₀ (by positivity) (pow_le_pow_left₀ hc.le h₃ 2))
+        (norm_riskVector_le_exp h _) (norm_nonneg _) (by positivity)
   have hi' : Integrable ({z : Obs E | -t ≤ -z.1.1}.indicator ({z : Obs E | z.1.2 = true}.indicator fun z => (riskLimit R β₀ (fun _ => 1) z.1.1^2)⁻¹ • riskVector R β₀ z.1.1)) R := (hi.indicator measurableSet_failed).indicator (measurable_reverse measurableSet_Ici)
   rw [driftLimit,failIntegral,← integral_inner hi']
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   by_cases hz : z ∈ {z : Obs E | -t ≤ -z.1.1}
   · by_cases hz' : z ∈ {z : Obs E | z.1.2 = true}
-    · simp only [indicator_of_mem hz,indicator_of_mem hz',atFailure,real_inner_smul_right,inner_vector h,inv_mul_eq_div]
+    · simp only
+        [indicator_of_mem hz,indicator_of_mem hz',atFailure,real_inner_smul_right,
+          inner_eq_riskLimit h,inv_mul_eq_div]
     · simp only [indicator_of_mem hz,indicator_of_notMem hz',atFailure,inner_zero_right]
   · simp only [indicator_of_notMem hz,inner_zero_right]
 
 theorem continuous_driftLimit (h : Model R β₀ a b K) : Continuous (driftLimit R β₀) := by
   let B := stdOrthonormalBasis ℝ E
-  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := limit_bounds h
+  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := exists_limit_bounds h
   have e : driftLimit R β₀ = fun t => ∑ i, (inner ℝ (B i) (driftLimit R β₀ t) : ℝ) • B i := funext fun t => (B.sum_repr' _).symm
   rw [e]
   refine continuous_finsetSum _ fun i _ => Continuous.smul ?_ continuous_const
-  simp only [inner_drift h]
+  simp only [inner_eq_failLimit h]
   refine continuous_failLimit h ((measurable_riskLimit (measurable_inner _)).div ((measurable_riskLimit measurable_const).pow_const 2)) (M := Real.exp (‖β₀‖*K)*(‖B i‖*K)/c^2) fun x hx => ?_
-  exact quotient_bound hc (h₁ x hx) (riskLimit_bound h (fun z hz => inner_bound _ hz) x) 2
+  exact quotient_le hc (h₁ x hx) (abs_riskLimit_le_exp h (fun z hz => inner_le _ hz) x) 2
 
 /-- The variance over the observations at risk is positive at every time x ≤ b. -/
 theorem riskVariance_pos (h : Model R β₀ a b K) {v : E} (hv : v ≠ 0) {x : ℝ} (hx : x ≤ b) : 0 < riskVariance R β₀ v x := by
-  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := limit_bounds h
+  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := exists_limit_bounds h
   have h₃ := hc.trans_le (h₁ x hx)
   let μ := riskLimit R β₀ (fun z => inner ℝ v z) x/riskLimit R β₀ (fun _ => 1) x
   have m₁ : MeasurableSet {z : Obs E | x ≤ z.1.1} := measurable_time measurableSet_Ici
   have hi {f : E → ℝ} {M : ℝ} (hf : Measurable f) (hM : ∀ z, ‖z‖ ≤ K → |f z| ≤ M) : Integrable ({z : Obs E | x ≤ z.1.1}.indicator (weighted β₀ f)) R :=
-    (Integrable.of_bound (measurable_weighted hf).aestronglyMeasurable _ (weighted_bound h hM)).indicator m₁
+    (Integrable.of_bound (measurable_weighted hf).aestronglyMeasurable _
+      (ae_abs_weighted_le_exp h hM)).indicator m₁
   have hq (z : E) (hz : ‖z‖ ≤ K) : |(inner ℝ v z : ℝ)*inner ℝ v z| ≤ ‖v‖*K*(‖v‖*K) := by
     rw [abs_mul]
-    exact mul_le_mul (inner_bound v hz) (inner_bound v hz) (abs_nonneg _) ((abs_nonneg _).trans (inner_bound v hz))
+    exact mul_le_mul (inner_le v hz) (inner_le v hz) (abs_nonneg _)
+        ((abs_nonneg _).trans (inner_le v hz))
   have i₀ := hi (f := fun _ => 1) (M := 1) measurable_const fun _ _ => by rw [abs_one]
-  have i₁ := hi (measurable_inner v) fun z hz => inner_bound v hz
+  have i₁ := hi (measurable_inner v) fun z hz => inner_le v hz
   have m₂ : Measurable fun z : E => (inner ℝ v z : ℝ)*inner ℝ v z := (measurable_inner v).mul (measurable_inner v)
   have i₂ := hi m₂ hq
   let g : Obs E → ℝ := {z : Obs E | x ≤ z.1.1}.indicator (weighted β₀ fun z => (inner ℝ v z-μ)^2)
@@ -199,7 +214,7 @@ theorem riskVariance_measurable (v : E) : Measurable (riskVariance R β₀ v) :=
   ((measurable_riskLimit ((measurable_inner v).mul (measurable_inner v))).div (measurable_riskLimit measurable_const)).sub (((measurable_riskLimit (measurable_inner v)).div (measurable_riskLimit measurable_const)).pow_const 2)
 
 theorem information_pos (h : Model R β₀ a b K) {v : E} (hv : v ≠ 0) : 0 < informationLimit R β₀ v := by
-  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := limit_bounds h
+  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := exists_limit_bounds h
   have h₀ : ∀ᵐ z ∂R, 0 ≤ atFailure (riskVariance R β₀ v) z := by
     filter_upwards [h.times] with z hz
     by_cases hz' : z ∈ {z : Obs E | z.1.2 = true}
@@ -208,13 +223,14 @@ theorem information_pos (h : Model R β₀ a b K) {v : E} (hv : v ≠ 0) : 0 < i
     · rw [atFailure,indicator_of_notMem hz']
   have hq (z : E) (hz : ‖z‖ ≤ K) : |(inner ℝ v z : ℝ)*inner ℝ v z| ≤ ‖v‖*K*(‖v‖*K) := by
     rw [abs_mul]
-    exact mul_le_mul (inner_bound v hz) (inner_bound v hz) (abs_nonneg _) ((abs_nonneg _).trans (inner_bound v hz))
+    exact mul_le_mul (inner_le v hz) (inner_le v hz) (abs_nonneg _)
+        ((abs_nonneg _).trans (inner_le v hz))
   have hi : Integrable (atFailure (riskVariance R β₀ v)) R := by
     refine Integrable.of_bound (measurable_atFailure (riskVariance_measurable v)).aestronglyMeasurable (Real.exp (‖β₀‖*K)*(‖v‖*K*(‖v‖*K))/c^1) ?_
     filter_upwards [h.times] with z hz
     refine (norm_indicator_le_norm_self (s := {z : Obs E | z.1.2 = true}) (fun z => riskVariance R β₀ v z.1.1) z).trans ?_
     rw [Real.norm_of_nonneg (riskVariance_pos h hv hz.2).le]
-    have k₁ := quotient_bound hc (h₁ _ hz.2) (riskLimit_bound h hq z.1.1) 1
+    have k₁ := quotient_le hc (h₁ _ hz.2) (abs_riskLimit_le_exp h hq z.1.1) 1
     rw [pow_one] at k₁
     exact (sub_le_self _ (sq_nonneg _)).trans ((le_abs_self _).trans k₁)
   refine (integral_nonneg_of_ae h₀).lt_of_ne fun h₃ => h.failures (measure_eq_zero_iff_ae_notMem.mpr ?_)

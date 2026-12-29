@@ -19,7 +19,7 @@ namespace NonparametricBayes
 variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P Q : Measure X}
 
-theorem individual_tail_transfer {f : X → ℝ≥0∞}
+theorem individual_tail_transfer_le {f : X → ℝ≥0∞}
     (hf : Measurable f) (hb : ∀ x, f x ≤ 1) {z : ℝ≥0∞} (hz : z ≠ 0) (ht : z ≠ ∞) :
     (∫⁻ x, f x ∂P) ≤ P {x | Q.rnDeriv P x < z} + z⁻¹ * ∫⁻ x, f x ∂Q := by
   let E := {x | Q.rnDeriv P x < z}
@@ -47,7 +47,7 @@ theorem individual_tail_transfer {f : X → ℝ≥0∞}
 variable {π : Measure Θ} [IsFiniteMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
 
-theorem IsPosterior.risk_individual (hR : IsPosterior π K R)
+theorem IsPosterior.risk_individual_le (hR : IsPosterior π K R)
     {A W : Set Θ} (ha : MeasurableSet A) (hw : MeasurableSet W) (hp : π W ≠ 0)
     {z e u : ℝ≥0∞} (hz : z ≠ 0) (ht : z ≠ ∞)
     (hl : ∀ θ ∈ W, P {x | (K θ).rnDeriv P x < z} ≤ e)
@@ -55,13 +55,13 @@ theorem IsPosterior.risk_individual (hR : IsPosterior π K R)
     (∫⁻ x, R x A ∂P) ≤ e + u := by
   have h1 : (∫⁻ θ, ∫⁻ x, R x A ∂K θ ∂π) = π A := by
     rw [← Measure.lintegral_bind K.aemeasurable (R.measurable_coe ha).aemeasurable]
-    simpa using hR.integrate ha (measurable_const (a := (1:ℝ≥0∞)))
+    simpa using hR.integrate_eq ha (measurable_const (a := (1:ℝ≥0∞)))
   apply (ENNReal.mul_le_mul_iff_left hp (measure_ne_top _ _)).mp
   rw [add_mul,← setLIntegral_const]
   refine le_trans (b := ∫⁻ θ in W, e + z⁻¹ * (∫⁻ x, R x A ∂K θ) ∂π) ?_ ?_
   · apply lintegral_mono_ae
     filter_upwards [ae_restrict_mem hw] with θ hθ
-    exact (individual_tail_transfer (P := P) (Q := K θ) (R.measurable_coe ha)
+    exact (individual_tail_transfer_le (P := P) (Q := K θ) (R.measurable_coe ha)
       (fun _ => prob_le_one) hz ht).trans (add_le_add (hl θ hθ) le_rfl)
   rw [lintegral_add_left measurable_const,setLIntegral_const,
     lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr hz)]

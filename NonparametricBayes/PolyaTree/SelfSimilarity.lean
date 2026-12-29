@@ -26,19 +26,20 @@ def SelfSimilar {X : Type*} [MeasurableSpace X] (μ : Measure X) (code : X → �
 theorem measurable_dyadicMean (P : Measure (ℕ → Bool)) (j : ℕ) : Measurable (dyadicMean P j) := by
   have h : dyadicMean P j = fun x => ∑ l ∈ binaryLevel j, (binaryCell l).indicator (fun _ => 2^j*binaryMass P l) x := by
     funext x
-    rw [Finset.sum_eq_single_of_mem (pathNode x j) (mem_binaryLevel.mpr (pathNode_length x j)) fun l hl hn => ?_]
+    rw [Finset.sum_eq_single_of_mem (pathNode x j)
+        (mem_binaryLevel_iff_length_eq.mpr (length_pathNode_eq x j)) fun l hl hn => ?_]
     · refine (indicator_of_mem ?_ _).symm
       change pathNode x (pathNode x j).length = _
-      rw [pathNode_length]
+      rw [length_pathNode_eq]
     · refine indicator_of_notMem (fun h => hn ?_) _
       change pathNode x l.length = l at h
-      rw [← h,mem_binaryLevel.mp hl]
+      rw [← h,mem_binaryLevel_iff_length_eq.mp hl]
   rw [h]
   exact Finset.measurable_fun_sum _ fun l _ => measurable_const.indicator (measurableSet_binaryCell l)
 
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] {α c C : ℝ}
 
-theorem dyadicMean_step (hP : ∀ l, 0 < binaryMass P l) (j : ℕ) (x : ℕ → Bool) :
+theorem abs_dyadicMean_eq (hP : ∀ l, 0 < binaryMass P l) (j : ℕ) (x : ℕ → Bool) :
     |dyadicMean P (j+1) x-dyadicMean P j x| = 2*dyadicMean P j x*|binaryTransition P (pathNode x j)-1/2| := by
   let l := pathNode x j
   have h₀ := hP l
@@ -64,15 +65,15 @@ theorem dyadicMean_step (hP : ∀ l, 0 < binaryMass P l) (j : ℕ) (x : ℕ → 
     ring
 
 /-- The projection is the constant function plus the Haar terms above level `j`. -/
-theorem dyadicMean_haar (j : ℕ) (x : ℕ → Bool) :
+theorem dyadicMean_eq (j : ℕ) (x : ℕ → Bool) :
     dyadicMean P j x = 1+∑ i ∈ Finset.range j, haarMass (binaryMass P) (pathNode x i)*((√2)^i*if x i then -1 else 1) := by
   induction j with
-  | zero => simp [dyadicMean,pathNode,(binaryMass_flow P).1]
+  | zero => simp [dyadicMean,pathNode,(binaryFlow_binaryMass P).1]
   | succ j ih =>
     rw [Finset.sum_range_succ,← add_assoc,← ih]
     have hs : (√2)^j*(√2)^j = 2^j := by rw [← mul_pow,mul_self_sqrt two_pos.le]
     have h := binaryMass_add P (pathNode x j)
-    rw [dyadicMean,dyadicMean,haarMass,pathNode_length,pathNode]
+    rw [dyadicMean,dyadicMean,haarMass,length_pathNode_eq,pathNode]
     have e (d s : ℝ) : (√2)^j*d*((√2)^j*s) = 2^j*(d*s) := by rw [← hs]; ring
     rw [e,← h,pow_succ]
     cases x j
@@ -82,25 +83,27 @@ theorem dyadicMean_haar (j : ℕ) (x : ℕ → Bool) :
       ring
 
 /-- If no split in a block of levels is unequal enough, the projection error is small at every deeper level. -/
-theorem projection_close (h : RegularPathTruth P α c C) (hα : 0 < α) (hc : 0 < c) (hC : 0 ≤ C) {j k : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
+theorem abs_dyadicMean_le (h : RegularPathTruth P α c C) (hα : 0 < α) (hc : 0 < c) (hC : 0 ≤ C)
+    {j k : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
     (hk : 2*C^2*((2:ℝ)^(-α))^k/(1-(2:ℝ)^(-α)) ≤ ε/4)
     (hs : ∀ l : List Bool, j ≤ l.length → l.length < j+k → |binaryTransition P l-1/2| ≤ ε/(8*(C+1)*(k+1))*((2:ℝ)^(-α))^l.length)
     (x : ℕ → Bool) (m : ℕ) : |dyadicMean P (j+m) x-dyadicMean P j x| ≤ ε/2*((2:ℝ)^(-α))^j := by
-  obtain ⟨hb₀,hb₁⟩ : (2:ℝ)^(-α) ∈ Ioo (0:ℝ) 1 := dyadic_decay hα
+  obtain ⟨hb₀,hb₁⟩ : (2:ℝ)^(-α) ∈ Ioo (0:ℝ) 1 := dyadic_decay_mem_Ioo hα
   let b := (2:ℝ)^(-α)
   have hb₂ : 0 < 1-b := sub_pos.mpr hb₁
   have hp (l : List Bool) : 0 < binaryMass P l := pos_of_mul_pos_left (hc.trans_le (h l).1.1) (by positivity)
   have hM (i : ℕ) : 0 ≤ dyadicMean P i x ∧ dyadicMean P i x ≤ C := by
     have h₁ := (h (pathNode x i)).1.2
-    rw [pathNode_length,mul_comm] at h₁
+    rw [length_pathNode_eq,mul_comm] at h₁
     exact ⟨mul_nonneg (by positivity) (hp _).le,h₁⟩
   let g := fun i : ℕ => if i < k then ε/(4*(k+1))*b^j else 2*C^2*b^j*b^i
   have hg (i : ℕ) : |dyadicMean P (j+i+1) x-dyadicMean P (j+i) x| ≤ g i := by
-    rw [dyadicMean_step hp]
+    rw [abs_dyadicMean_eq hp]
     have h₁ := hM (j+i)
     by_cases hi : i < k
-    · have h₂ := hs (pathNode x (j+i)) (by rw [pathNode_length]; lia) (by rw [pathNode_length]; lia)
-      rw [pathNode_length] at h₂
+    · have h₂ :=
+        hs (pathNode x (j+i)) (by rw [length_pathNode_eq]; lia) (by rw [length_pathNode_eq]; lia)
+      rw [length_pathNode_eq] at h₂
       have h₃ : b^(j+i) ≤ b^j := pow_le_pow_of_le_one hb₀.le hb₁.le (Nat.le_add_right _ _)
       simp only [g,ite_eq_left hi]
       calc _ ≤ 2*(C+1)*(ε/(8*(C+1)*(k+1))*b^j) := by
@@ -110,7 +113,7 @@ theorem projection_close (h : RegularPathTruth P α c C) (hα : 0 < α) (hc : 0 
             field_simp
             ring
     · have h₂ := (h (pathNode x (j+i))).2
-      rw [pathNode_length] at h₂
+      rw [length_pathNode_eq] at h₂
       simp only [g,ite_eq_right hi]
       calc _ ≤ 2*C*(C*b^(j+i)) := mul_le_mul (by linarith) h₂ (abs_nonneg _) (by positivity)
         _ = _ := by rw [pow_add]; ring
@@ -167,31 +170,33 @@ theorem projection_close (h : RegularPathTruth P α c C) (hα : 0 < α) (hc : 0 
   linarith
 
 /-- The dyadic means converge to the density almost everywhere. -/
-theorem dyadicMean_limit {X : Type*} [mX : MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {code : X → ℕ → Bool} {f : X → ℝ}
+theorem ae_tendsto_dyadicMean {X : Type*} [mX : MeasurableSpace X] {μ : Measure X}
+    [IsProbabilityMeasure μ] {code : X → ℕ → Bool} {f : X → ℝ}
     (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool) (hf : IsUnitDensity μ f) :
     ∀ᵐ x ∂μ, Tendsto (fun j => dyadicMean ((profileLaw μ f).map code) j (code x)) atTop (𝓝 (f x)) := by
-  have hi := hf.probability
+  have hi := hf.isProbabilityMeasure_profileLaw
   have hp : IsProbabilityMeasure ((profileLaw μ f).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
   have ha : profileLaw μ f ≪ μ := withDensity_absolutelyContinuous _ _
   have hb : (profileLaw μ f).map code ≪ uniformPaths Bool := by
     rw [← hμ]
     exact ha.map hc
-  have h₁ := pathDensity_limit hb
+  have h₁ := ae_tendsto_two_pow_mul_binaryMass hb
   rw [← hμ] at h₁
-  filter_upwards [ae_of_ae_map hc.aemeasurable h₁,rnDeriv_generating_map hc hg ha,
+  filter_upwards [ae_of_ae_map hc.aemeasurable h₁,rnDeriv_generating_map_ae_eq hc hg ha,
     Measure.rnDeriv_withDensity μ (f := fun x => ENNReal.ofReal (f x)) hf.1.ennreal_ofReal,hf.2.1] with x hx h₂ h₃ h₄
   change (profileLaw μ f).rnDeriv μ x = _ at h₃
   rw [← h₂,h₃,ENNReal.toReal_ofReal h₄] at hx
   exact hx
 
 /-- A self-similar density has an unequal split in every block of a fixed number of levels. -/
-theorem SelfSimilar.split {X : Type*} [mX : MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {code : X → ℕ → Bool}
+theorem SelfSimilar.exists_split {X : Type*} [mX : MeasurableSpace X] {μ : Measure X}
+    [IsProbabilityMeasure μ] {code : X → ℕ → Bool}
     (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
     (hα : 0 < α) (hc₀ : 0 < c) (hC : 0 ≤ C) {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ, ∃ ζ > (0:ℝ), ∀ (f : X → ℝ) (j₀ : ℕ), IsUnitDensity μ f → RegularPathTruth ((profileLaw μ f).map code) α c C →
       SelfSimilar μ code f α ε j₀ → ∀ j ≥ j₀, ∃ l : List Bool, j ≤ l.length ∧ l.length < j+k ∧
         ζ*((2:ℝ)^(-α))^l.length < |binaryTransition ((profileLaw μ f).map code) l-1/2| := by
-  obtain ⟨hb₀,hb₁⟩ : (2:ℝ)^(-α) ∈ Ioo (0:ℝ) 1 := dyadic_decay hα
+  obtain ⟨hb₀,hb₁⟩ : (2:ℝ)^(-α) ∈ Ioo (0:ℝ) 1 := dyadic_decay_mem_Ioo hα
   obtain ⟨k,hk⟩ : ∃ k : ℕ, 2*C^2*((2:ℝ)^(-α))^k/(1-(2:ℝ)^(-α)) < ε/4 := by
     have h := ((tendsto_pow_atTop_nhds_zero_of_lt_one hb₀.le hb₁).const_mul (2*C^2)).div_const (1-(2:ℝ)^(-α))
     rw [mul_zero,zero_div] at h
@@ -199,11 +204,11 @@ theorem SelfSimilar.split {X : Type*} [mX : MeasurableSpace X] {μ : Measure X} 
   refine ⟨k,ε/(8*(C+1)*(k+1)),by positivity,fun f j₀ hf hP hs j hj => ?_⟩
   by_contra hn
   push Not at hn
-  have hi := hf.probability
+  have hi := hf.isProbabilityMeasure_profileLaw
   have hp : IsProbabilityMeasure ((profileLaw μ f).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
-  have h₁ := projection_close hP hα hc₀ hC hε.le hk.le hn
+  have h₁ := abs_dyadicMean_le hP hα hc₀ hC hε.le hk.le hn
   have h₂ : ∀ᵐ x ∂μ, ‖f x-dyadicMean ((profileLaw μ f).map code) j (code x)‖ ≤ ε/2*((2:ℝ)^(-α))^j := by
-    filter_upwards [dyadicMean_limit hc hg hμ hf] with x hx
+    filter_upwards [ae_tendsto_dyadicMean hc hg hμ hf] with x hx
     rw [norm_eq_abs]
     have hj : Tendsto (fun m : ℕ => j+m) atTop atTop := tendsto_atTop_mono (fun m => Nat.le_add_left m j) tendsto_id
     exact le_of_tendsto ((hx.comp hj).sub_const _).abs (Eventually.of_forall fun m => h₁ (code x) m)

@@ -25,7 +25,7 @@ theorem hasTestCover_of_external {A : Set Θ} {P : Measure X} {Q : Θ → Measur
     (ht : ∀ x ∈ A, Testable P Q {z | z ∈ A ∧ d x z < r}
       (ENNReal.ofReal (Real.exp (-E))) (ENNReal.ofReal (Real.exp (-E)))) :
     HasTestCover P Q A H E := by
-  obtain ⟨F,hF,hc',hu⟩ := hn.recenter (Subset.refl A) (fun y _ => hd y)
+  obtain ⟨F,hF,hc',hu⟩ := hn.exists_recenter (Subset.refl A) (fun y _ => hd y)
   rw [add_halves] at hc'
   let f := (Fintype.equivFin (↥F)).symm
   refine ⟨_,fun i => {z | d (f i) z < r},?_,?_, fun i => ht _ (hF (f i).property)⟩
@@ -73,7 +73,7 @@ theorem contracts_iid_kl_local [MeasurableSpace Θ]
     rw [he]
     refine ⟨finiteKL_pi (fun _ => hf),?_⟩
     unfold sampleLaw
-    rw [kl_pi,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
+    rw [kl_eq_sum,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
       ENNReal.toReal_mul, ENNReal.toReal_natCast]
     exact mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg n)
   · intro j hj

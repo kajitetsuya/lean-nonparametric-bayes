@@ -28,7 +28,7 @@ def joinedBridge (g h : Rank n → ℝ) (z : ℝ × ℝ) (k : Rank (n+n)) :=
 
 def joinedCost (n : ℕ) (E F : ℝ) (z : ℝ × ℝ) := energy n z + max E F
 
-theorem root_shift (a : ℝ≥0) :
+theorem root_shift_le (a : ℝ≥0) :
     (√(2*(a:ℝ))-radius (half+a : ℝ≥0))^2 ≤ 1 := by
   have he : radius (half+a : ℝ≥0) = √(1+2*(a:ℝ)) := by
     unfold radius
@@ -42,22 +42,22 @@ theorem root_shift (a : ℝ≥0) :
   nlinarith [sq_sqrt h₁,sq_sqrt (show 0 ≤ 1+2*(a:ℝ) by positivity),
     mul_le_mul_of_nonneg_left hm (sqrt_nonneg (2*(a:ℝ)))]
 
-theorem energy_radius (n : ℕ) (z : ℝ × ℝ) :
+theorem energy_radius_le (n : ℕ) (z : ℝ × ℝ) :
     (√((n+n:ℕ):ℝ)-radius z.2)^2 ≤ 2*energy n z := by
   have hx : ((n+n:ℕ):ℝ) = 2*((n:ℝ≥0):ℝ) := by push_cast;ring
   rw [hx]
-  have h := root_shift n
+  have h := root_shift_le n
   unfold energy
   nlinarith [sq_nonneg (√(2*((n:ℝ≥0):ℝ))+radius z.2-2*radius (half+n : ℝ≥0)),
     mul_nonneg (show 0 ≤ 2*((n:ℝ≥0):ℝ) by positivity) (sq_nonneg (splitSign z.1))]
 
-theorem energy_share (n : ℕ) (z : ℝ × ℝ) :
+theorem add_le_energy (n : ℕ) (z : ℝ × ℝ) :
     ((n+n:ℕ):ℝ)*(2*z.1-1)^2 ≤ energy n z := by
   unfold energy splitSign
   rw [Nat.cast_add,NNReal.coe_natCast,← two_mul]
   exact le_trans (le_add_of_nonneg_left zero_le_one) (le_add_of_nonneg_right (sq_nonneg _))
 
-theorem joined_endpoint {g h : Rank n → ℝ} (z : ℝ × ℝ)
+theorem joinedBridge_eq_zero {g h : Rank n → ℝ} (z : ℝ × ℝ)
     (hg : ∀ k : Rank n, k.val = 0 ∨ k.val = n → g k = 0)
     (hh : ∀ k : Rank n, k.val = 0 ∨ k.val = n → h k = 0)
     (k : Rank (n+n)) (hk : k.val = 0 ∨ k.val = n+n) : joinedBridge g h z k = 0 := by

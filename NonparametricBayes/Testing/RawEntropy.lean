@@ -19,7 +19,7 @@ open Hellinger.MLE
 def rawEntropy (N : ℕ∞) : ℝ≥0∞ :=
   if N = ⊤ then ⊤ else ENNReal.ofReal (Real.sqrt (Real.log (N.toNat : ℝ)))
 
-theorem entropy_cost (N : ℕ∞) : entropyIntegrand N ≤ 1 + rawEntropy N := by
+theorem entropyIntegrand_le (N : ℕ∞) : entropyIntegrand N ≤ 1 + rawEntropy N := by
   by_cases h : N = ⊤
   · simp [rawEntropy,h]
   let u := Real.log (N.toNat : ℝ)
@@ -30,7 +30,7 @@ theorem entropy_cost (N : ℕ∞) : entropyIntegrand N ≤ 1 + rawEntropy N := b
   apply Real.sqrt_le_iff.mpr
   exact ⟨by positivity,by nlinarith [Real.sq_sqrt hu,Real.sqrt_nonneg u]⟩
 
-theorem rawEntropy_lower {N : ℕ∞} (hn : 2 ≤ N) :
+theorem ofReal_le_rawEntropy {N : ℕ∞} (hn : 2 ≤ N) :
     ENNReal.ofReal (1/2) ≤ rawEntropy N := by
   by_cases h : N = ⊤
   · simp [rawEntropy,h]
@@ -52,7 +52,7 @@ theorem padded_le_raw (μ : Measure X) (r : ℝ) (S : Set (X → ℝ≥0)) :
     hBracketingIntegral μ r S ≤ ENNReal.ofReal r + rawBracketing μ r S := by
   calc
     _ ≤ ∫⁻ ε in Ioc 0 r, 1 + rawEntropy (hBracketingNumber μ (ENNReal.ofReal ε) S) :=
-      lintegral_mono fun _ => entropy_cost _
+      lintegral_mono fun _ => entropyIntegrand_le _
     _ = _ := by
       rw [lintegral_add_left measurable_const]
       simp [rawBracketing,Real.volume_Ioc]
@@ -83,7 +83,7 @@ theorem two_le_bracketing_of_pair (hp : p ∈ S) (hq : q ∈ S) {ε : ℝ≥0∞
     omega
   exact_mod_cast hh
 
-theorem rawBracketing_lower (hp : p ∈ S) (hq : q ∈ S) {r : ℝ}
+theorem ofReal_two_le_rawBracketing (hp : p ∈ S) (hq : q ∈ S) {r : ℝ}
     (h : ENNReal.ofReal r ≤ hdist μ p q) :
     ENNReal.ofReal (r/2) ≤ rawBracketing μ r S := by
   calc
@@ -92,7 +92,7 @@ theorem rawBracketing_lower (hp : p ∈ S) (hq : q ∈ S) {r : ℝ}
       congr 1
       ring
     _ ≤ _ := setLIntegral_mono' measurableSet_Ioc fun _ hu =>
-      rawEntropy_lower (two_le_bracketing_of_pair hp hq
+      ofReal_le_rawEntropy (two_le_bracketing_of_pair hp hq
         ((ENNReal.ofReal_le_ofReal hu.2).trans h))
 
 end NonparametricBayes

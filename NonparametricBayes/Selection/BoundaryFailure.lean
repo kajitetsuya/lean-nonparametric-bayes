@@ -40,11 +40,11 @@ theorem tariff_ge {A : ℝ} (hA : 640 ≤ A) {n : ℕ} (hn : 0 < n) :
   have hs : 1 ≤ √(n:ℝ) := by simpa using sqrt_le_sqrt h
   exact hA.trans (le_mul_of_one_le_right (by linarith) hs)
 
-theorem squared_info (A : ℝ) {n : ℕ} (hn : 0 < n) (m) :
+theorem squared_eq_price (A : ℝ) {n : ℕ} (hn : 0 < n) (m) :
     n * squared A n m = price (tariff A n) m := by
   rw [squared,mul_div_cancel₀ _ (by positivity)]
 
-theorem squared_oracle (A : ℝ) (n : ℕ) : squared A n 0 = (2*A)/√(n:ℝ) := by
+theorem squared_eq (A : ℝ) (n : ℕ) : squared A n 0 = (2*A)/√(n:ℝ) := by
   by_cases hn : n = 0
   · simp [squared,hn]
   have hp : 0 < (n:ℝ) := by positivity
@@ -52,17 +52,17 @@ theorem squared_oracle (A : ℝ) (n : ℕ) : squared A n 0 = (2*A)/√(n:ℝ) :=
   field_simp
   nlinarith [congrArg (fun u => A*u) (sq_sqrt hp.le)]
 
-theorem oracle_limits {A : ℝ} (hA : 0 < A) :
+theorem tendsto_oracle {A : ℝ} (hA : 0 < A) :
     Tendsto (fun n => squared A n 0) atTop (𝓝 0) ∧
     Tendsto (fun n : ℕ => n*squared A n 0) atTop atTop := by
   have hs : Tendsto (fun n : ℕ => √(n:ℝ)) atTop atTop :=
     tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
   constructor
-  · simp_rw [squared_oracle]
+  · simp_rw [squared_eq]
     exact tendsto_const_nhds.div_atTop hs
   refine (hs.const_mul_atTop (by positivity : 0 < 2*A)).congr' ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
-  rw [squared_info A hn]
+  rw [squared_eq_price A hn]
   simp [price,size,tariff]
   ring
 
@@ -77,7 +77,7 @@ theorem oracle_inequality_counterexample {A C D : ℝ} (hA : 640 ≤ A) (hC : 0 
       (rhs < ∫ x, (posterior b n x).real {f | C*u < (loss N f 0)^2} ∂P) ∧
       (rhs < ∫ x, (posterior b n x).real (model m)ᶜ ∂P) ∧
       (E*u < ∫ x, (loss N (center b n x) 0)^2 ∂P) := by
-  obtain ⟨hz,hi⟩ := oracle_limits (by linarith : 0 < A)
+  obtain ⟨hz,hi⟩ := tendsto_oracle (by linarith : 0 < A)
   have ht : Tendsto (fun n : ℕ => D*exp (-(n*squared A n 0/D))) atTop (𝓝 0) := by
     simpa using (tendsto_exp_neg_atTop_nhds_zero.comp (hi.atTop_div_const hD)).const_mul D
   filter_upwards [eventually_gt_atTop m.1,
@@ -87,7 +87,7 @@ theorem oracle_inequality_counterexample {A C D : ℝ} (hA : 640 ≤ A) (hC : 0 
   have hn : 0 < n := by omega
   obtain ⟨hw,hb,hs⟩ := width_bounds n
   have hu : 0 ≤ C*squared A n 0 := by
-    rw [squared_oracle]
+    rw [squared_eq]
     have : 0 < A := by linarith
     positivity
   obtain ⟨h₁,h₂,h₃⟩ := boundary_risk hw (by positivity) hs

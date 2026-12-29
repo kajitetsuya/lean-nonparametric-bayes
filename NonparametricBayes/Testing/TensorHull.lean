@@ -22,7 +22,7 @@ variable {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X
 def tensorDensities (S : ∀ i, Set (X i → ℝ)) : Set ((∀ i, X i) → ℝ) :=
   (fun q x => ∏ i, q i (x i)) '' Set.pi univ S
 
-theorem powerIntegral_hull (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
+theorem powerIntegral_le_prod (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
     {p : ∀ i, X i → ℝ} {S : ∀ i, Set (X i → ℝ)}
     {a b : ℝ} (hb : 0 < b) {U : ι → ℝ≥0∞}
     (hp : ∀ i, Measurable (p i)) (hn : ∀ i x, 0 ≤ p i x)
@@ -39,19 +39,19 @@ theorem powerIntegral_hull (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i
     funext x
     simp only [Finset.sum_apply,Pi.smul_apply,smul_eq_mul,← hZ]
   rw [heq]
-  have hh := powerIntegral_product (q := q) μ hp (fun j i => hq i _ (hmem j i)) hn hj
-    (fun i v hv => powerIntegral_weighted (fun j => hmem j i) (fun j => hj j i) hv hb (h i)) w hw
+  have hh := powerIntegral_product_le (q := q) μ hp (fun j i => hq i _ (hmem j i)) hn hj
+    (fun i v hv => powerIntegral_weighted_le (fun j => hmem j i) (fun j => hj j i) hv hb (h i)) w hw
   simpa only [he,Real.one_rpow,ENNReal.ofReal_one,one_mul] using hh
 
 /-- Products of coordinate laws. The alternatives need not be probabilities. -/
 def tensorLaws (S : ∀ i, Set (Measure (X i))) : Set (Measure (∀ i, X i)) :=
   Measure.pi '' Set.pi univ S
 
-theorem tensor_riskDensity (μ P : ∀ i, Measure (X i))
+theorem riskDensity_ae_eq_prod (μ P : ∀ i, Measure (X i))
     [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (P i)] (h : ∀ i, P i ≪ μ i) :
     riskDensity (Measure.pi μ) (Measure.pi P) =ᵐ[Measure.pi μ]
       fun x => ∏ i, riskDensity (μ i) (P i) (x i) := by
-  filter_upwards [rnDeriv_pi_sigma h] with x hx
+  filter_upwards [rnDeriv_pi_sigma_ae_eq h] with x hx
   simp only [riskDensity,hx,ENNReal.toReal_prod]
 
 theorem convexHull_congr_ae {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}
@@ -85,7 +85,7 @@ theorem tensor_hull_bound (μ P : ∀ i, Measure (X i))
     have hm (i) := hQ i (mem_univ i)
     have : ∀ i, SigmaFinite (Q i) := fun i => hf i _ (hm i)
     exact ⟨_,⟨fun i => riskDensity (μ i) (Q i),fun i _ => ⟨Q i,hm i,rfl⟩,rfl⟩,
-      tensor_riskDensity μ Q (fun i => hq i _ (hm i))⟩
+      riskDensity_ae_eq_prod μ Q (fun i => hq i _ (hm i))⟩
   obtain ⟨g,hg,he⟩ := convexHull_congr_ae hd hc
   have hm (i) (q) (hq' : q ∈ D i) : Measurable q := by
     obtain ⟨Q,_,rfl⟩ := hq'
@@ -93,11 +93,11 @@ theorem tensor_hull_bound (μ P : ∀ i, Measure (X i))
   have hn : ∀ i, ∀ q ∈ D i, ∀ x, 0 ≤ q x := by
     rintro i _ ⟨Q,_,rfl⟩ x
     exact ENNReal.toReal_nonneg
-  have ht := powerIntegral_hull μ hb (fun i =>
+  have ht := powerIntegral_le_prod μ hb (fun i =>
     (Measure.measurable_rnDeriv (P i) (μ i)).ennreal_toReal)
     (fun _ _ => ENNReal.toReal_nonneg) hm hn h hg
   refine le_trans (le_of_eq (lintegral_congr_ae ?_)) ht
-  filter_upwards [he,tensor_riskDensity μ P hp] with x hx hx'
+  filter_upwards [he,riskDensity_ae_eq_prod μ P hp] with x hx hx'
   simp only [riskDensity] at hx'
   simp only [hx,hx',riskDensity]
 

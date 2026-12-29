@@ -33,10 +33,10 @@ theorem rampContrast_le (x : J → I) (w : J → ℝ) (l : List Bool) :
     |rampContrast x w l| ≤ ∑ i, |w i| := by
   unfold rampContrast
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-  rw [abs_mul,abs_of_nonneg (dyadicRamp_bounds _ _).1]
-  exact mul_le_of_le_one_right (abs_nonneg _) (dyadicRamp_bounds _ _).2
+  rw [abs_mul,abs_of_nonneg (dyadicRamp_mem_Icc_zero _ _).1]
+  exact mul_le_of_le_one_right (abs_nonneg _) (dyadicRamp_mem_Icc_zero _ _).2
 
-theorem rampContrast_ae {P : Measure I} (hp : P ≪ volume) (x : J → I) (w : J → ℝ) :
+theorem ae_tendsto_rampContrast {P : Measure I} (hp : P ≪ volume) (x : J → I) (w : J → ℝ) :
     ∀ᵐ y ∂P, Tendsto (fun j => rampContrast x w (pathNode (dyadicCode y) j))
       atTop (𝓝 (stepContrast x w y)) := by
   have hn : ∀ᵐ y ∂P, ∀ i, y ≠ x i := by
@@ -44,9 +44,9 @@ theorem rampContrast_ae {P : Measure I} (hp : P ≪ volume) (x : J → I) (w : J
     rw [ae_iff]
     simpa only [not_not,ofPred_eq_eq_singleton] using (hp (measure_singleton (x i)) : P {x i} = 0)
   filter_upwards [hn] with y hy
-  exact tendsto_finsetSum univ fun i _ => (rampAt_limit (hy i)).const_mul (w i)
+  exact tendsto_finsetSum univ fun i _ => (tendsto_rampAt (hy i)).const_mul (w i)
 
-theorem rampContrast_variance {P : Measure I} [IsProbabilityMeasure P] (hp : P ≪ volume)
+theorem tendsto_levelVariance {P : Measure I} [IsProbabilityMeasure P] (hp : P ≪ volume)
     (x : J → I) (w : J → ℝ) :
     Tendsto (fun j => levelVariance (P.map dyadicCode) j (rampContrast x w))
       atTop (𝓝 (bridgeQuadratic P x w)) := by
@@ -54,7 +54,7 @@ theorem rampContrast_variance {P : Measure I} [IsProbabilityMeasure P] (hp : P �
   let K := ∑ i, |w i|
   have hm (j : ℕ) : Measurable (F j) :=
     Finset.measurable_sum _ fun i _ => measurable_const.mul (measurable_rampAt _ _)
-  have ht := rampContrast_ae hp x w
+  have ht := ae_tendsto_rampContrast hp x w
   have h₁ := tendsto_integral_of_dominated_convergence (μ := P) (F := F)
     (f := stepContrast x w) (fun _ => K) (fun j => (hm j).aestronglyMeasurable)
     (integrable_const _) (fun j => ae_of_all _ fun y => by

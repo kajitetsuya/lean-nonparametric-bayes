@@ -22,7 +22,7 @@ variable {X U : Type*} [MeasurableSpace X] [MeasurableSpace U]
     {B : U → ProbabilityMeasure X} {Q : Measure (ProbabilityMeasure X)}
     [IsProbabilityMeasure Q] {G : X → ℝ}
 
-abbrev Source (X U : Type*) [MeasurableSpace X] := (ProbabilityMeasure X × U) × ℝ
+abbrev Input (X U : Type*) [MeasurableSpace X] := (ProbabilityMeasure X × U) × ℝ
 
 /-- The simulation space of the posterior: a prior draw, a bootstrap seed, and an independent beta
 weight. -/
@@ -31,19 +31,19 @@ def augment (D : Measure (ProbabilityMeasure X)) (P : Measure U) (a : ℝ) (n : 
 
 /-- The random probability measure obtained by mixing a prior draw and a bootstrap draw with the
 simulated weight. -/
-def lifted (B : U → ProbabilityMeasure X) (z : Source X U) :=
+def lifted (B : U → ProbabilityMeasure X) (z : Input X U) :=
   convexDraw ((z.1.1,B z.1.2),z.2)
 
-def perturb (G : X → ℝ) (B : U → ProbabilityMeasure X) (z : Source X U) :=
+def perturb (G : X → ℝ) (B : U → ProbabilityMeasure X) (z : Input X U) :=
   (atMeasure G z.1.1 + atMeasure G (B z.1.2))*z.2
 
-theorem augment_probability {a : ℝ} (ha : 0 < a) (hn : 0 < n) :
+theorem isProbabilityMeasure_augment {a : ℝ} (ha : 0 < a) (hn : 0 < n) :
     IsProbabilityMeasure (augment D P a n) := by
   have := isProbabilityMeasureBeta ha (by positivity : 0 < (n:ℝ))
   unfold augment
   infer_instance
 
-theorem lifted_posterior (h : IsDirichletProcess α D)
+theorem measurePreserving_lifted_posterior (h : IsDirichletProcess α D)
     {x : Fin n → X} {i : Fin n} (hb : MeasurePreserving B P (bayesianBootstrap x i))
     (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q) :
     MeasurePreserving (lifted B) (augment D P (α.real univ) n) Q := by
@@ -58,7 +58,7 @@ theorem lifted_posterior (h : IsDirichletProcess α D)
       (congrArg (fun m => m.map convexDraw) ht.map_eq)⟩
 
 omit [IsProbabilityMeasure P] in
-theorem perturb_control (h : IsDirichletProcess α D)
+theorem ae_perturb_nonneg_and_abs_atMeasure_le_perturb (h : IsDirichletProcess α D)
     {x : Fin n → X} {i : Fin n} (hb : MeasurePreserving B P (bayesianBootstrap x i))
     (hg : Measurable G) (hi : Integrable G α) (hp : ∀ x, 0 ≤ G x) :
     ∀ᵐ z ∂augment D P (α.real univ) n, 0 ≤ perturb G B z ∧
@@ -77,6 +77,6 @@ theorem perturb_control (h : IsDirichletProcess α D)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hl,
     Measure.quasiMeasurePreserving_snd.ae (betaMeasure_support (α.real univ) n)] with z hz hv
   exact ⟨mul_nonneg (add_nonneg (atMeasure_nonneg hp _) (atMeasure_nonneg hp _)) hv.1,
-    fun f hf hf' => centered_gap hz.1 hz.2 hf hf' hv⟩
+    fun f hf hf' => abs_atMeasure_le_atMeasure hz.1 hz.2 hf hf' hv⟩
 
 end NonparametricBayes.BridgeLimit

@@ -19,14 +19,14 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
 
 omit [IsFiniteMeasure π] [IsMarkovKernel K] in
-theorem restrict_density_lower {Z : X → ℝ≥0∞} (hl : P.withDensity Z ≤ K ∘ₘ π)
+theorem le_restrict_density {Z : X → ℝ≥0∞} (hl : P.withDensity Z ≤ K ∘ₘ π)
     (G : Set X) : (P.restrict G).withDensity Z ≤ K ∘ₘ π := by
   refine le_trans ?_ hl
   refine Measure.le_iff.mpr fun s hs => ?_
   rw [withDensity_apply _ hs,withDensity_apply _ hs]
   exact lintegral_mono' (Measure.restrict_mono le_rfl Measure.restrict_le_self) le_rfl
 
-theorem tail_on_good {Z f : X → ℝ≥0∞} (hf : Measurable f)
+theorem tail_on_good_le {Z f : X → ℝ≥0∞} (hf : Measurable f)
     {z r u : ℝ≥0∞} (hr : r ≠ 0) (hrt : r ≠ ∞)
     (hg : (∫⁻ x in {x | z ≤ Z x}, f x ∂P) ≤ r*u) :
     P {x | r ≤ f x} ≤ P {x | Z x < z} + u := by
@@ -41,13 +41,13 @@ theorem tail_on_good {Z f : X → ℝ≥0∞} (hf : Measurable f)
   · exact Or.inl h'
   exact Or.inr ⟨hx,h'⟩
 
-theorem IsPosterior.tail_residual (hR : IsPosterior π K R) {A : Set Θ}
+theorem IsPosterior.tail_residual_le (hR : IsPosterior π K R) {A : Set Θ}
     (ha : MeasurableSet A) {Z : X → ℝ≥0∞} (hZ : Measurable Z) (hl : P.withDensity Z ≤ K ∘ₘ π)
     {z r u : ℝ≥0∞} (hz : z ≠ 0) (hzt : z ≠ ∞) (hr : r ≠ 0) (hrt : r ≠ ∞)
     (hm : π A ≤ z * (r*u)) :
     P {x | r ≤ R x A} ≤ P {x | Z x < z} + u := by
-  apply tail_on_good (R.measurable_coe ha) hr hrt
-  refine (hR.risk_residual ha hZ (restrict_density_lower hl _) hz hzt).trans ?_
+  apply tail_on_good_le (R.measurable_coe ha) hr hrt
+  refine (hR.risk_residual_le ha hZ (le_restrict_density hl _) hz hzt).trans ?_
   rw [Measure.restrict_apply (measurableSet_lt hZ measurable_const)]
   have he : {x | Z x < z} ∩ {x | z ≤ Z x} = ∅ :=
     eq_empty_of_forall_notMem fun x hx => (show Z x < z from hx.1).not_ge hx.2

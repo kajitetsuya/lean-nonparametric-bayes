@@ -26,19 +26,23 @@ def osc (ε δ : ℝ) (S : Set (Icc a b)) (z : Icc a b → ℝ) : ℝ := ⨆ p :
 
 variable {ε δ : ℝ} {S : Set (Icc a b)}
 
-theorem osc_bdd (z : Icc a b → ℝ) : BddAbove (range fun p : {p : Pairs a b δ // p.1.1 ∈ S ∧ p.1.2 ∈ S} => min 1 (|z p.1.1.1-z p.1.1.2|/ε)) := ⟨1,by rintro _ ⟨p,rfl⟩; exact min_le_left _ _⟩
+theorem bddAbove_range_one_min_abs (z : Icc a b → ℝ) :
+    BddAbove (range fun p :
+      {p : Pairs a b δ // p.1.1 ∈ S ∧ p.1.2 ∈ S} => min 1 (|z p.1.1.1-z p.1.1.2|/ε)) :=
+        ⟨1,by rintro _ ⟨p,rfl⟩; exact min_le_left _ _⟩
 
 theorem osc_nonneg (hε : 0 < ε) (z : Icc a b → ℝ) : 0 ≤ osc ε δ S z := Real.iSup_nonneg fun _ => le_min zero_le_one (div_nonneg (abs_nonneg _) hε.le)
 
 theorem osc_le_one (z : Icc a b → ℝ) : osc ε δ S z ≤ 1 := Real.iSup_le (fun _ => min_le_left _ _) zero_le_one
 
 theorem le_osc (z : Icc a b → ℝ) {s t : Icc a b} (h : dist s t < δ) (hs : s ∈ S) (ht : t ∈ S) : min 1 (|z s-z t|/ε) ≤ osc ε δ S z :=
-  le_ciSup (osc_bdd (ε := ε) (S := S) z) ⟨⟨(s,t),h⟩,hs,ht⟩
+  le_ciSup (bddAbove_range_one_min_abs (ε := ε) (S := S) z) ⟨⟨(s,t),h⟩,hs,ht⟩
 
 theorem osc_mono (hε : 0 < ε) (z : Icc a b → ℝ) : osc ε δ S z ≤ osc ε δ univ z :=
   Real.iSup_le (fun p => le_osc z p.1.2 (mem_univ _) (mem_univ _)) (osc_nonneg hε z)
 
-theorem osc_lipschitz (hε : 0 < ε) (z w : LInf (Icc a b)) : osc ε δ S z ≤ osc ε δ S w+2/ε*‖z-w‖ := by
+theorem osc_lipschitz_le (hε : 0 < ε) (z w : LInf (Icc a b)) : osc ε δ S z ≤
+    osc ε δ S w+2/ε*‖z-w‖ := by
   refine Real.iSup_le (fun p => ?_) (add_nonneg (osc_nonneg hε _) (by positivity))
   refine le_trans ?_ (add_le_add_left (le_osc w p.1.2 p.2.1 p.2.2) _)
   have h₁ := abs_apply_sub_le z w p.1.1.1
@@ -62,11 +66,11 @@ def oscFun (hε : 0 < ε) (δ : ℝ) : LInf (Icc a b) →ᵇ ℝ :=
     (LipschitzWith.continuous (K := ⟨2/ε,by positivity⟩) (LipschitzWith.of_dist_le_mul fun z w => by
       rw [Real.dist_eq,dist_eq_norm]
       refine abs_le.mpr ⟨?_,?_⟩
-      · have h := osc_lipschitz (δ := δ) (S := univ) hε w z
+      · have h := osc_lipschitz_le (δ := δ) (S := univ) hε w z
         rw [norm_sub_rev] at h
         change -(2/ε*‖z-w‖) ≤ _
         linarith
-      · have h := osc_lipschitz (δ := δ) (S := univ) hε z w
+      · have h := osc_lipschitz_le (δ := δ) (S := univ) hε z w
         change _ ≤ 2/ε*‖z-w‖
         linarith)) 1 fun z => by
       rw [Real.norm_eq_abs,abs_of_nonneg (osc_nonneg hε _)]
@@ -96,7 +100,8 @@ theorem exists_right (t : Icc a b) : ∃ u : ℕ → Icc a b, (∀ n, u n ∈ gr
   · exact ⟨fun _ => t,fun _ => Or.inl h,fun _ => le_rfl,tendsto_const_nhds⟩
 
 /-- For right-continuous functions the oscillation is determined by the values on the grid. -/
-theorem osc_grid (hε : 0 < ε) {z : Icc a b → ℝ} (hz : ∀ t, ContinuousWithinAt z (Ici t) t) : osc ε δ univ z = osc ε δ (grid a b) z := by
+theorem osc_grid_eq (hε : 0 < ε) {z : Icc a b → ℝ} (hz : ∀ t, ContinuousWithinAt z (Ici t) t) :
+    osc ε δ univ z = osc ε δ (grid a b) z := by
   refine le_antisymm (Real.iSup_le (fun p => ?_) (osc_nonneg hε z)) (osc_mono hε z)
   obtain ⟨u,hu,hu',hu₀⟩ := exists_right p.1.1.1
   obtain ⟨v,hv,hv',hv₀⟩ := exists_right p.1.1.2
@@ -151,7 +156,10 @@ structure Paths (κ : ∀ n, Kernel E (Ω n)) (X : ∀ n, Ω n → LInf (Icc a b
   continuous : ∀ h, ∀ᵐ z ∂L h, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∀ s t, dist s t < δ → |z s-z t| ≤ ε
 
 omit [MeasurableSpace E] [BorelSpace E] in
-theorem outer_oscillation {Λ : Type*} [MeasurableSpace Λ] {μ : Measure Λ} [IsProbabilityMeasure μ] {Y : Λ → LInf (Icc a b)} (hY : ∀ t, Measurable fun ω => Y ω t) {A : Set Λ} (hA : MeasurableSet A) (hA' : μ Aᶜ = 0) (hr : ∀ ω ∈ A, ∀ t, ContinuousWithinAt (Y ω) (Ici t) t) {ε δ : ℝ} (hε : 0 < ε) :
+theorem outerExp_osc_eq_integral_osc {Λ : Type*} [MeasurableSpace Λ] {μ : Measure Λ}
+    [IsProbabilityMeasure μ] {Y : Λ → LInf (Icc a b)} (hY : ∀ t, Measurable fun ω => Y ω t)
+      {A : Set Λ} (hA : MeasurableSet A) (hA' : μ Aᶜ = 0)
+        (hr : ∀ ω ∈ A, ∀ t, ContinuousWithinAt (Y ω) (Ici t) t) {ε δ : ℝ} (hε : 0 < ε) :
     outerExp μ (fun ω => osc ε δ univ (Y ω)) = ∫ ω, osc ε δ (grid a b) (Y ω) ∂μ := by
   classical
   have m₁ : Measurable fun ω => osc ε δ (grid a b) (Y ω) := measurable_osc hY
@@ -169,12 +177,13 @@ theorem outer_oscillation {Λ : Type*} [MeasurableSpace Λ] {μ : Measure Λ} [I
   refine outerExp_le_integral hb m₂ i₂ fun ω => ?_
   by_cases h : ω ∈ A
   · rw [piecewise_eq_of_mem _ _ _ h]
-    exact (osc_grid hε (hr ω h)).le
+    exact (osc_grid_eq hε (hr ω h)).le
   · rw [piecewise_eq_of_notMem _ _ _ h]
     exact osc_le_one _
 
 /-- The process is asymptotically equicontinuous under the mixture. -/
-theorem Paths.equicontinuous (P : Paths κ X m r L) (hρ : Averages ρ m r G) : AsymptoticallyEquicontinuous (fun n => ρ n ⊗ₘ κ n) (fun n p => X n p.2) atTop := by
+theorem Paths.asymptoticallyEquicontinuous_compProd (P : Paths κ X m r L) (hρ : Averages ρ m r G) :
+    AsymptoticallyEquicontinuous (fun n => ρ n ⊗ₘ κ n) (fun n p => X n p.2) atTop := by
   intro ε η hε hη
   let φ (k n : ℕ) (β : E) : ℝ := ∫ ω, osc ε (1/((k : ℝ)+1)) (grid a b) (X n ω) ∂κ n β
   let φ₀ (k : ℕ) (h : E) : ℝ := ∫ z, osc ε (1/((k : ℝ)+1)) univ z ∂L h
@@ -190,7 +199,7 @@ theorem Paths.equicontinuous (P : Paths κ X m r L) (hρ : Averages ρ m r G) : 
   have h₁ (k : ℕ) (h : E) : Tendsto (fun n => φ k n (m n+(r n)⁻¹ • h)) atTop (𝓝 (φ₀ k h)) := by
     refine (P.limit h (oscFun hε (1/((k : ℝ)+1)))).congr fun n => ?_
     obtain ⟨A,hA,hA',hr⟩ := P.regular n
-    exact outer_oscillation (P.measurable n) hA (hA' _) hr hε
+    exact outerExp_osc_eq_integral_osc (P.measurable n) hA (hA' _) hr hε
   have h₂ (k : ℕ) := hρ (φ k) (φ₀ k) (m₂ k) (b₂ k) (h₁ k)
   have m₃ (k : ℕ) : Measurable (φ₀ k) := by
     refine measurable_of_tendsto_metrizable (f := fun (n : ℕ) h => φ k n (m n+(r n)⁻¹ • h)) (fun n => ?_) (tendsto_pi_nhds.mpr (h₁ k))
@@ -228,7 +237,7 @@ theorem Paths.equicontinuous (P : Paths κ X m r L) (hρ : Averages ρ m r G) : 
   · obtain ⟨s,t,hst,hp⟩ := hp
     refine Or.inr ?_
     change 1 ≤ osc ε (1/((k : ℝ)+1)) (grid a b) (X n p.2)
-    rw [← osc_grid hε (hr _ h)]
+    rw [← osc_grid_eq hε (hr _ h)]
     refine le_trans (le_of_eq ?_) (le_osc (ε := ε) (X n p.2) hst (mem_univ _) (mem_univ _))
     exact (min_eq_left ((one_le_div hε).mpr hp.le)).symm
   · exact Or.inl h
@@ -259,7 +268,9 @@ theorem measurable_marginal (hX : ∀ n t, Measurable fun ω => X n ω t) (n : �
 
 omit [IsProbabilityMeasure G] [∀ h, IsProbabilityMeasure (L h)] in
 /-- The finite-dimensional marginals converge to the mixtures of the conditional limits. -/
-theorem Paths.marginals (P : Paths κ X m r L) (hρ : Averages ρ m r G) (hr : ∀ᶠ n in atTop, r n ≠ 0) {k : ℕ} (c : Fin k → Icc a b ⊕ ι) {Q : Measure (EuclideanSpace ℝ (Fin k))}
+theorem Paths.weakConv_compProd (P : Paths κ X m r L) (hρ : Averages ρ m r G)
+    (hr : ∀ᶠ n in atTop, r n ≠ 0) {k : ℕ} (c : Fin k → Icc a b ⊕ ι)
+      {Q : Measure (EuclideanSpace ℝ (Fin k))}
     (hQ : ∀ g : EuclideanSpace ℝ (Fin k) →ᵇ ℝ, ∫ v, g v ∂Q = ∫ h, ∫ z, g (coordVec c (sumLInf (z,coordinates w h))) ∂L h ∂G) :
     WeakConv (fun n => ρ n ⊗ₘ κ n) (fun n p => coordVec c (joint w X m r n p)) atTop Q := by
   intro g
@@ -296,7 +307,8 @@ theorem Paths.marginals (P : Paths κ X m r L) (hρ : Averages ρ m r G) (hr : �
 
 omit [IsProbabilityMeasure G] [FiniteDimensional ℝ E] in
 /-- The weak limit of the local parameter. -/
-theorem parameter_limit (hρ : Averages ρ m r G) (hr : ∀ᶠ n in atTop, r n ≠ 0) : WeakConv ρ (fun n β => r n • (β-m n)) atTop G := by
+theorem weakConv_sub (hρ : Averages ρ m r G) (hr : ∀ᶠ n in atTop, r n ≠ 0) :
+    WeakConv ρ (fun n β => r n • (β-m n)) atTop G := by
   intro g
   have hN : 0 < ‖g‖+1 := by positivity
   have m₁ (n : ℕ) : Measurable fun β => g (r n • (β-m n)) := (g.continuous.comp ((continuous_id.sub continuous_const).const_smul (r n))).measurable
@@ -322,7 +334,8 @@ theorem coordinate_tight {T : Type*} {Λ : ℕ → Type*} [∀ n, MeasurableSpac
 /-- The process is asymptotically tight under the mixture. -/
 theorem Paths.process_tight (P : Paths κ X m r L) (hρ : Averages ρ m r G) (h₁ : ∀ t, ∃ Q : Measure (EuclideanSpace ℝ (Fin 1)), IsProbabilityMeasure Q ∧ WeakConv (fun n => ρ n ⊗ₘ κ n) (fun n p => coordVec (fun _ : Fin 1 => Sum.inl t) (joint w X m r n p)) atTop Q) :
     AsymptoticallyTight (fun n => ρ n ⊗ₘ κ n) (fun n p => X n p.2) atTop := by
-  refine asymptoticallyTight_of_equicontinuous isCompact_univ.totallyBounded (fun t => ?_) (P.equicontinuous hρ)
+  refine asymptoticallyTight_of_equicontinuous isCompact_univ.totallyBounded (fun t => ?_)
+      (P.asymptoticallyEquicontinuous_compProd hρ)
   obtain ⟨Q,hQ,h₂⟩ := h₁ t
   exact coordinate_tight h₂
 
@@ -330,7 +343,7 @@ theorem parameter_tight (hρ : Averages ρ m r G) (hr : ∀ᶠ n in atTop, r n �
   have := FiniteDimensional.proper_real E
   have h₅ : WeakConv (fun n => ρ n ⊗ₘ κ n) (fun n (p : E × Ω n) => r n • (p.1-m n)) atTop G := by
     intro g
-    refine (parameter_limit hρ hr g).congr fun n => ?_
+    refine (weakConv_sub hρ hr g).congr fun n => ?_
     have m₁ : Measurable fun β => g (r n • (β-m n)) := (g.continuous.comp ((continuous_id.sub continuous_const).const_smul (r n))).measurable
     have m₂ : Measurable fun p : E × Ω n => g (r n • (p.1-m n)) := m₁.comp measurable_fst
     rw [outerExp_eq_integral ⟨‖g‖,fun β => g.norm_coe_le_norm _⟩ m₁,outerExp_eq_integral ⟨‖g‖,fun p => g.norm_coe_le_norm _⟩ m₂]
@@ -340,11 +353,14 @@ theorem parameter_tight (hρ : Averages ρ m r G) (hr : ∀ᶠ n in atTop, r n �
   exact h₅.asymptoticallyTight_of_polishSpace.comp_continuous (continuous_coordinates w)
 
 /-- The joint weak limit of the process and the local parameter. -/
-theorem Paths.joint_limit [Nonempty (Icc a b)] (P : Paths κ X m r L) (hρ : Averages ρ m r G) (hr : ∀ᶠ n in atTop, r n ≠ 0) (Q : ∀ k, (Fin k → Icc a b ⊕ ι) → Measure (EuclideanSpace ℝ (Fin k))) [∀ k c, IsProbabilityMeasure (Q k c)]
+theorem Paths.exists_joint [Nonempty (Icc a b)] (P : Paths κ X m r L) (hρ : Averages ρ m r G)
+    (hr : ∀ᶠ n in atTop, r n ≠ 0)
+      (Q : ∀ k, (Fin k → Icc a b ⊕ ι) → Measure (EuclideanSpace ℝ (Fin k)))
+        [∀ k c, IsProbabilityMeasure (Q k c)]
     (hQ : ∀ k c (g : EuclideanSpace ℝ (Fin k) →ᵇ ℝ), ∫ v, g v ∂Q k c = ∫ h, ∫ z, g (coordVec c (sumLInf (z,coordinates w h))) ∂L h ∂G) :
     ∃ ν : Measure (LInf (Icc a b ⊕ ι)), IsProbabilityMeasure ν ∧ (∀ ε : ℝ, 0 < ε → ∃ K : Set (LInf (Icc a b ⊕ ι)), IsCompact K ∧ ENNReal.ofReal (1-ε) ≤ ν K) ∧
       WeakConv (fun n => ρ n ⊗ₘ κ n) (joint w X m r) atTop ν ∧ ∀ k (c : Fin k → Icc a b ⊕ ι), ν.map (coordVec c) = Q k c := by
-  have h₁ (k : ℕ) (c : Fin k → Icc a b ⊕ ι) := P.marginals w hρ hr c (hQ k c)
+  have h₁ (k : ℕ) (c : Fin k → Icc a b ⊕ ι) := P.weakConv_compProd w hρ hr c (hQ k c)
   have h₂ := P.process_tight w hρ fun t => ⟨_,inferInstance,h₁ 1 fun _ => Sum.inl t⟩
   have h₄ := parameter_tight (κ := κ) w hρ hr
   obtain ⟨ν,hν,ht,hw,hm⟩ := exists_weakConv_sumLInf h₂ h₄ Q h₁

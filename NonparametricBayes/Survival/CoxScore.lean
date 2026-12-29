@@ -93,7 +93,7 @@ theorem measurable_compensator [SFinite ν] (hl₀ : Integrable l₀ ν) (hp₀ 
   exact (measurable_failure hg a).sub (measurable_term hl₀ hp₀ hg hB)
 
 omit [BorelSpace V] [MeasurableSpace V] in
-theorem joint_size {z : V} (hz : ‖z‖ ≤ c) (x : ℝ) : |joint a g z x| ≤ ‖a‖*c+|g x| :=
+theorem abs_joint_le {z : V} (hz : ‖z‖ ≤ c) (x : ℝ) : |joint a g z x| ≤ ‖a‖*c+|g x| :=
   (abs_add_le _ _).trans (add_le_add ((abs_real_inner_le_norm a z).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg a))) le_rfl)
 
 omit [BorelSpace V] [MeasurableSpace V] in
@@ -101,7 +101,7 @@ theorem failure_le (hB : ∀ x, |g x| ≤ B) (hc : 0 ≤ c) {z : ℝ × Bool × 
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   rw [failure]
   split_ifs
-  · exact (joint_size hz _).trans (add_le_add le_rfl (hB _))
+  · exact (abs_joint_le hz _).trans (add_le_add le_rfl (hB _))
   · rw [abs_zero]
     positivity
 
@@ -113,7 +113,7 @@ theorem compensator_le (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x
   refine mul_le_mul (link_le hz θ₀) ?_ (abs_nonneg _) (Real.exp_nonneg _)
   refine (norm_integral_le_of_norm_le (f := fun x => l₀ x*joint a g z.2.2 x) i.restrict (ae_of_all _ fun x => ?_)).trans (setIntegral_le_integral i (ae_of_all _ hs))
   rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (hp₀ x)]
-  exact mul_le_mul_of_nonneg_left (joint_size hz x) (hp₀ x)
+  exact mul_le_mul_of_nonneg_left (abs_joint_le hz x) (hp₀ x)
 
 variable [IsProbabilityMeasure P] [SFinite ν]
 
@@ -125,7 +125,9 @@ theorem integrable_compensator (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 �
 
 omit [IsProbabilityMeasure P] in
 /-- The two parts have the same mean for a nonnegative direction. -/
-theorem mean_nonneg (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hn : ∀ᵐ z ∂P, ∀ x, 0 ≤ joint a g z.2.2 x) :
+theorem integral_failure_eq_integral_compensator (hP : Compensated P ν θ₀ l₀)
+    (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B)
+      (hn : ∀ᵐ z ∂P, ∀ x, 0 ≤ joint a g z.2.2 x) :
     ∫ z, failure a g z ∂P = ∫ z, compensator ν θ₀ l₀ a g z ∂P := by
   have n₁ : ∀ᵐ z ∂P, 0 ≤ failure a g z := hn.mono fun z hz => by
     rw [failure]
@@ -145,13 +147,16 @@ theorem mean_nonneg (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ 
   rw [h]
   refine lintegral_congr_ae (hn.mono fun z hz => ?_)
   change ∫⁻ x in Iic z.1, ENNReal.ofReal (link θ₀ z.2.2*l₀ x)*ENNReal.ofReal (joint a g z.2.2 x) ∂ν = ENNReal.ofReal (compensator ν θ₀ l₀ a g z)
-  have i : Integrable (fun x => l₀ x*joint a g z.2.2 x) ν := integrable_mul hl₀ (measurable_joint hg a _) (joint_bound hB a _)
+  have i : Integrable (fun x => l₀ x*joint a g z.2.2 x) ν :=
+      integrable_mul hl₀ (measurable_joint hg a _) (CoxExpansion.abs_joint_le hB a _)
   rw [compensator,← integral_const_mul,ofReal_integral_eq_lintegral_ofReal (i.restrict.const_mul _) (ae_of_all _ fun x => mul_nonneg (link_pos _ _).le (mul_nonneg (hp₀ x) (hz x)))]
   refine lintegral_congr fun x => ?_
   rw [← ENNReal.ofReal_mul (mul_nonneg (link_pos _ _).le (hp₀ x)),mul_assoc]
 
 /-- The score has mean zero. -/
-theorem mean_term (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) : ∫ z, term ν θ₀ l₀ a g z ∂P = 0 := by
+theorem mean_term_eq_zero (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x)
+    (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) : ∫ z,
+      term ν θ₀ l₀ a g z ∂P = 0 := by
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   let D : ℝ := ‖a‖*c+B
   have hD : 0 ≤ D := by positivity
@@ -161,12 +166,16 @@ theorem mean_term (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν
   have m₂ : Measurable g₂ := measurable_const
   have b₁ (x : ℝ) : |g₁ x| ≤ B+D := (abs_add_le _ _).trans (add_le_add (hB x) (abs_of_nonneg hD).le)
   have b₂ (x : ℝ) : |g₂ x| ≤ D := (abs_of_nonneg hD).le
-  have k₁ := mean_nonneg (a := a) (g := g₁) hP hl₀ hp₀ m₁ b₁ (hz.mono fun z h x => by
-    have := (abs_le.mp ((joint_size (a := a) (g := g) h x).trans (add_le_add le_rfl (hB x)))).1
+  have k₁ :=
+      integral_failure_eq_integral_compensator (a := a) (g := g₁) hP hl₀ hp₀ m₁ b₁
+        (hz.mono fun z h x => by
+    have := (abs_le.mp ((abs_joint_le (a := a) (g := g) h x).trans (add_le_add le_rfl (hB x)))).1
     change 0 ≤ inner ℝ a z.2.2+(g x+D)
     change -D ≤ inner ℝ a z.2.2+g x at this
     linarith)
-  have k₂ := mean_nonneg (a := (0 : V)) (g := g₂) hP hl₀ hp₀ m₂ b₂ (ae_of_all _ fun z x => by
+  have k₂ :=
+      integral_failure_eq_integral_compensator (a := (0 : V)) (g := g₂) hP hl₀ hp₀ m₂ b₂
+        (ae_of_all _ fun z x => by
     change 0 ≤ inner ℝ (0 : V) z.2.2+D
     rw [inner_zero_left,zero_add]
     exact hD)
@@ -196,7 +205,9 @@ theorem mean_term (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν
 
 omit [SFinite ν] in
 /-- The second moment of the failure part. -/
-theorem failure_square (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) :
+theorem integral_sq_failure_le_exp (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν)
+    (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hc : 0 ≤ c)
+      (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) :
     ∫ z, failure a g z^2 ∂P ≤ Real.exp (‖θ₀‖*c)*squareMass ν (‖a‖*c) g l₀ := by
   have ha : 0 ≤ ‖a‖*c := mul_nonneg (norm_nonneg a) hc
   have hs (x : ℝ) : 0 ≤ ‖a‖*c+|g x| := add_nonneg ha (abs_nonneg _)
@@ -222,21 +233,22 @@ theorem failure_square (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l�
     rw [← ENNReal.ofReal_mul (mul_nonneg (link_pos _ _).le (hp₀ x)),mul_assoc]
     refine ENNReal.ofReal_le_ofReal (mul_le_mul (link_le h₁ θ₀) (mul_le_mul_of_nonneg_left ?_ (hp₀ x)) (mul_nonneg (hp₀ x) (sq_nonneg _)) (Real.exp_nonneg _))
     rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) (joint_size h₁ x) 2
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_joint_le h₁ x) 2
   refine (lintegral_mono_ae b).trans ?_
   rw [lintegral_const,measure_univ,mul_one]
 
 /-- The score of one observation is bounded and centered, with a bound for the second moment. -/
 theorem centered_term (hP : Compensated P ν θ₀ l₀) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) :
     Centered P (term ν θ₀ l₀ a g) ((‖a‖*c+B)*(1+Real.exp (‖θ₀‖*c)*∫ x, l₀ x ∂ν)) (scoreVariance ν θ₀ l₀ c a g) := by
-  refine ⟨measurable_term hl₀ hp₀ hg hB,hz.mono fun z h => ?_,mean_term hP hl₀ hp₀ hg hB hc hz,?_⟩
+  refine ⟨measurable_term hl₀ hp₀ hg hB,hz.mono fun z h => ?_,
+      mean_term_eq_zero hP hl₀ hp₀ hg hB hc hz,?_⟩
   · have h₁ := failure_le (a := a) hB hc h
     have h₂ := compensator_le (θ₀ := θ₀) (a := a) hl₀ hp₀ hg hB hc h
     have h₃ := mul_le_mul_of_nonneg_left (mass_le hl₀ hp₀ hg hB (‖a‖*c)) (Real.exp_nonneg (‖θ₀‖*c))
     have h₄ := abs_sub (failure a g z) (compensator ν θ₀ l₀ a g z)
     rw [term_eq]
     linarith
-  · have k₁ := failure_square (a := a) hP hl₀ hp₀ hg hB hc hz
+  · have k₁ := integral_sq_failure_le_exp (a := a) hP hl₀ hp₀ hg hB hc hz
     have f₁ : Integrable (fun z => failure a g z^2) P := Integrable.of_bound ((measurable_failure hg a).pow_const 2).aestronglyMeasurable ((‖a‖*c+B)^2) (hz.mono fun z h => by
       rw [Real.norm_eq_abs,abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) (failure_le hB hc h) 2)

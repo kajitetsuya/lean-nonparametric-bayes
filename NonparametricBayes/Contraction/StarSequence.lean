@@ -26,18 +26,18 @@ abbrev sample (n : ℕ) : Measure (Row n) := uniformOn univ
 gives a point mass. -/
 abbrev model (n : ℕ) := laws (sample n) 0
 
-theorem row_tests (n : ℕ) (r : ℝ) (hr : 0 < r) (θ : Bool ⊕ Row n) (hθ : r < distance θ) :
+theorem testable_sample (n : ℕ) (r : ℝ) (hr : 0 < r) (θ : Bool ⊕ Row n) (hθ : r < distance θ) :
     Testable (sample n) (model n) {z | coverMetric z θ < r/2}
       (ENNReal.ofReal (Real.exp (-(n*r^2)))) (ENNReal.ofReal (Real.exp (-(n*r^2)))) := by
   have hn : 2 * Real.exp n ≤ Fintype.card (Row n) := by
     rw [Fintype.card_fin,Nat.cast_add,Nat.cast_one]
     exact (Nat.le_ceil _).trans (le_add_of_nonneg_right zero_le_one)
-  exact local_tests _ _ (uniform_pair_bound hn) r hr θ hθ
+  exact testable_laws _ _ (measure_uniformOn_le hn) r hr θ hθ
 
 theorem star_posterior_exists (n : ℕ) :
     ∃ R : Kernel (Row n) (Bool ⊕ Row n), ∃ _hR : IsMarkovKernel R,
       IsPosterior (prior (sample n)) (model n) R := by
-  have : MeasurableSingletonClass (Bool ⊕ Row n) := ⟨fun _ => all_events _⟩
+  have : MeasurableSingletonClass (Bool ⊕ Row n) := ⟨fun _ => measurableSet_all_events _⟩
   exact ⟨posterior _ _,inferInstance,isPosterior_canonical⟩
 
 /-- At information one, the multiplier √n/2 diverges, yet the bad
@@ -65,8 +65,8 @@ theorem two_metric_entropy_counterexample
     have h1 : (n:ℝ)*(ε n)^2 = 1 := by
       unfold ε
       rw [inv_pow,Real.sq_sqrt (Nat.cast_nonneg _),mul_inv_cancel₀ (by positivity)]
-    exact ⟨he,h1,fun _ hs => entropy_condition h1.ge (he.trans hs),
-      fun _ hj => ratio_condition _ (mem_singleton _) h1.ge _ hj⟩
+    exact ⟨he,h1,fun _ hs => exists_entropy h1.ge (he.trans hs),
+      fun _ hj => measure_prior_band_le _ (mem_singleton _) h1.ge _ hj⟩
   intro h
   have he := h (ENNReal.ofReal (1/2)) (by positivity) ENNReal.ofReal_lt_top
   have hu : Tendsto (fun _ : ℕ => (1:ℝ≥0∞)) atTop (𝓝 0) := by
@@ -78,7 +78,7 @@ theorem two_metric_entropy_counterexample
       field_simp
     rw [h1]
     have hh : {x | ENNReal.ofReal (1/2) ≤ R n x {θ | 1/2 ≤ distance θ}} = univ :=
-      eq_univ_of_forall (bad_mass 0 (hR n))
+      eq_univ_of_forall (le_bad_mass 0 (hR n))
     rw [hh,measure_univ]
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hu)
 

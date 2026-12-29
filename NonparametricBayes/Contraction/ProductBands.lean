@@ -52,7 +52,7 @@ theorem product_band_costs {ι Θ : Type*} [Fintype ι] {X : ι → Type*}
       rw [averageHellinger_symm (q y) (q x)]
       exact average_triangle _ _ _
     intro x hx
-    exact shifted_product_test hp (hq x hx.1) q
+    exact testable_shifted_product_test hp (hq x hx.1) q
       (fun z hz => hK z (by exact hz.1.1)) (fun z hz => hq z (by exact hz.1.1)) hs hx.2.1.le
       (fun z hz => (averageHellinger_symm (q z) (q x)).trans_le hz.2.le)
   refine ⟨F.card,b,hF,?_,?_⟩

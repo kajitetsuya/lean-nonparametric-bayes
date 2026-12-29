@@ -22,7 +22,7 @@ theorem strong_kiefer (α : Measure ℝ) [IsFiniteMeasure α] :
         CommonStrong α P Q K F := by
   obtain ⟨Ω,m,Q,K,F,hQ,h,h₁⟩ := posterior_kiefer α
   refine ⟨Ω,m,Q,K,F,hQ,h₁,fun P hP => ?_⟩
-  obtain ⟨C,hC,he⟩ := CdfMax.empirical_lil P
-  exact h.iid hC.le he
+  obtain ⟨C,hC,he⟩ := CdfMax.exists_ae_eventually_abs_empiricalCdf_le_frequency P
+  exact h.commonStrong_iid hC.le he
 
 end NonparametricBayes.DirichletDonsker

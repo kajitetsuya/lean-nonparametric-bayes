@@ -24,11 +24,12 @@ variable {E X : Type*} [MeasurableSpace E] [MeasurableSpace X] {P : Measure X} [
 /-- The uniform law on the unit interval. -/
 def uniform : Measure ℝ := volume.restrict (Ioc 0 1)
 
-theorem uniform_probability : IsProbabilityMeasure uniform := ⟨by simp [uniform]⟩
+theorem isProbabilityMeasure_uniform : IsProbabilityMeasure uniform := ⟨by simp [uniform]⟩
 
-attribute [local instance] uniform_probability
+attribute [local instance] isProbabilityMeasure_uniform
 
-theorem uniform_le {p : ℝ} (hp : p ∈ Icc (0:ℝ) 1) : uniform {u | u ≤ p} = ENNReal.ofReal p := by
+theorem measure_uniform_eq {p : ℝ} (hp : p ∈ Icc (0:ℝ) 1) : uniform {u | u ≤ p} =
+    ENNReal.ofReal p := by
   have h : {u | u ≤ p} ∩ Ioc 0 1 = Ioc 0 p := by
     ext u
     exact ⟨fun h => ⟨h.2.1,h.1⟩,fun h => ⟨h.2,h.1,h.2.trans hp.2⟩⟩
@@ -41,7 +42,8 @@ def discardDensity (P : Measure X) (φ : E → X → ℝ) (e : E) (x : X) : ℝ 
 def discardKernel (P : Measure X) [IsProbabilityMeasure P] (φ : E → X → ℝ) : Kernel E X :=
   (Kernel.const E P).withDensity fun e x => ENNReal.ofReal (discardDensity P φ e x)
 
-theorem mean_mem (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) :
+theorem integrable_and_integral_mem_Icc_zero (hφ : Measurable (Function.uncurry φ))
+    (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) :
     Integrable (φ e) P ∧ ∫ x, φ e x ∂P ∈ Icc (0:ℝ) (1/2) := by
   have h : Integrable (φ e) P := Integrable.of_bound (hφ.comp measurable_prodMk_left).aestronglyMeasurable (1/2)
     (ae_of_all _ fun x => by rw [Real.norm_eq_abs,abs_of_nonneg (hφ₁ e x).1]; exact (hφ₁ e x).2)
@@ -49,7 +51,7 @@ theorem mean_mem (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ 
 
 theorem discardDensity_mem (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) (x : X) :
     discardDensity P φ e x ∈ Icc (0:ℝ) 2 := by
-  obtain ⟨h₁,h₂⟩ := (mean_mem (P := P) hφ hφ₁ e).2
+  obtain ⟨h₁,h₂⟩ := (integrable_and_integral_mem_Icc_zero (P := P) hφ hφ₁ e).2
   obtain ⟨h₃,h₄⟩ := hφ₁ e x
   have h : 0 < 1-∫ x, φ e x ∂P := by linarith
   exact ⟨div_nonneg (by linarith) h.le,(div_le_iff₀ h).mpr (by linarith)⟩
@@ -63,9 +65,10 @@ theorem discardKernel_apply (hφ : Measurable (Function.uncurry φ)) (e : E) :
   rw [discardKernel,Kernel.withDensity_apply _ (measurable_discardDensity hφ).ennreal_ofReal]
   rfl
 
-theorem discard_scale (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) {A : Set X} (hA : MeasurableSet A) :
+theorem discard_scale_eq (hφ : Measurable (Function.uncurry φ))
+    (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) {A : Set X} (hA : MeasurableSet A) :
     ENNReal.ofReal (1-∫ x, φ e x ∂P)*discardKernel P φ e A = ∫⁻ x in A, ENNReal.ofReal (1-φ e x) ∂P := by
-  obtain ⟨h₁,h₂⟩ := (mean_mem (P := P) hφ hφ₁ e).2
+  obtain ⟨h₁,h₂⟩ := (integrable_and_integral_mem_Icc_zero (P := P) hφ hφ₁ e).2
   have h : 0 < 1-∫ x, φ e x ∂P := by linarith
   rw [discardKernel_apply hφ,withDensity_apply _ hA,← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_congr fun x => ?_
@@ -73,7 +76,7 @@ theorem discard_scale (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x
 
 theorem lintegral_complement (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) :
     ∫⁻ x, ENNReal.ofReal (1-φ e x) ∂P = ENNReal.ofReal (1-∫ x, φ e x ∂P) := by
-  have h := mean_mem (P := P) hφ hφ₁ e
+  have h := integrable_and_integral_mem_Icc_zero (P := P) hφ hφ₁ e
   have h₁ : Integrable (fun x => 1-φ e x) P := (integrable_const 1).sub h.1
   rw [← ofReal_integral_eq_lintegral_ofReal h₁ (ae_of_all _ fun x => by
     have := (hφ₁ e x).2
@@ -81,11 +84,12 @@ theorem lintegral_complement (hφ : Measurable (Function.uncurry φ)) (hφ₁ : 
     linarith),integral_sub (integrable_const _) h.1]
   simp
 
-theorem discardKernel_markov (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) : IsMarkovKernel (discardKernel P φ) := by
+theorem isMarkovKernel_discardKernel (hφ : Measurable (Function.uncurry φ))
+    (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) : IsMarkovKernel (discardKernel P φ) := by
   refine ⟨fun e => ⟨?_⟩⟩
-  have h := discard_scale (P := P) hφ hφ₁ e MeasurableSet.univ
+  have h := discard_scale_eq (P := P) hφ hφ₁ e MeasurableSet.univ
   rw [setLIntegral_univ,lintegral_complement hφ hφ₁ e] at h
-  have h₁ := (mean_mem (P := P) hφ hφ₁ e).2.2
+  have h₁ := (integrable_and_integral_mem_Icc_zero (P := P) hφ hφ₁ e).2.2
   have h₂ : ENNReal.ofReal (1-∫ x, φ e x ∂P) ≠ 0 := (ENNReal.ofReal_pos.mpr (by linarith)).ne'
   exact (ENNReal.mul_right_inj h₂ ENNReal.ofReal_ne_top).mp (h.trans (mul_one _).symm)
 
@@ -98,9 +102,10 @@ theorem measurable_replace (hφ : Measurable (Function.uncurry φ)) : Measurable
   exact Measurable.ite h (by fun_prop) (by fun_prop)
 
 /-- The replaced observation has the original law. -/
-theorem replace_preserving (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) :
+theorem measurePreserving_replace (hφ : Measurable (Function.uncurry φ))
+    (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) :
     MeasurePreserving (replace φ e) ((P.prod uniform).prod (discardKernel P φ e)) P := by
-  have := discardKernel_markov (P := P) hφ hφ₁
+  have := isMarkovKernel_discardKernel (P := P) hφ hφ₁
   have hm : Measurable (replace φ e) := (measurable_replace hφ).comp measurable_prodMk_left
   refine ⟨hm,Measure.ext fun A hA => ?_⟩
   have hφ₂ : Measurable (φ e) := hφ.comp measurable_prodMk_left
@@ -123,10 +128,12 @@ theorem replace_preserving (hφ : Measurable (Function.uncurry φ)) (hφ₁ : �
     have h₅ : φ e x ∈ Icc (0:ℝ) 1 := ⟨(hφ₁ e x).1,(hφ₁ e x).2.trans (by norm_num)⟩
     simp only [h₂]
     rw [lintegral_add_left (measurable_const.indicator hs),lintegral_indicator_const hs,lintegral_indicator_const hs.compl,
-      prob_compl_eq_one_sub hs,uniform_le h₅,ENNReal.ofReal_sub _ h₅.1,ENNReal.ofReal_one,mul_comm,mul_comm (discardKernel P φ e A)]
+      prob_compl_eq_one_sub hs,measure_uniform_eq h₅,ENNReal.ofReal_sub _
+        h₅.1,ENNReal.ofReal_one,mul_comm,mul_comm (discardKernel P φ e A)]
   simp only [h₁]
   have h₂ : Measurable fun x => ENNReal.ofReal (1-φ e x) := (hφ₂.const_sub 1).ennreal_ofReal
-  rw [lintegral_add_right _ (h₂.mul_const _),lintegral_mul_const _ h₂,lintegral_complement hφ hφ₁,discard_scale hφ hφ₁ e hA]
+  rw [lintegral_add_right _ (h₂.mul_const _),lintegral_mul_const _ h₂,lintegral_complement hφ hφ₁,
+      discard_scale_eq hφ hφ₁ e hA]
   have h₃ : ∫⁻ x, ENNReal.ofReal (φ e x)*A.indicator 1 x ∂P = ∫⁻ x in A, ENNReal.ofReal (φ e x) ∂P := by
     rw [← lintegral_indicator hA]
     refine lintegral_congr fun x => ?_
@@ -145,13 +152,14 @@ theorem measurable_replaceSample (hφ : Measurable (Function.uncurry φ)) : Meas
   exact (measurable_replace hφ).comp
     (by fun_prop : Measurable fun w : (E × (Fin n → X) × (Fin n → ℝ)) × (Fin n → X) => (w.1.1,(w.1.2.1 i,w.1.2.2 i),w.2 i))
 
-theorem replaceSample_preserving (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) :
+theorem measurePreserving_replaceSample (hφ : Measurable (Function.uncurry φ))
+    (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) (e : E) :
     MeasurePreserving (fun w : ((Fin n → X) × (Fin n → ℝ)) × (Fin n → X) => replaceSample φ ((e,w.1),w.2))
       (((Measure.pi fun _ => P).prod (Measure.pi fun _ => uniform)).prod (Measure.pi fun _ => discardKernel P φ e)) (Measure.pi fun _ => P) := by
-  have := discardKernel_markov (P := P) hφ hφ₁
+  have := isMarkovKernel_discardKernel (P := P) hφ hφ₁
   have h₁ := (measurePreserving_arrowProdEquivProdArrow X ℝ (Fin n) (fun _ => P) fun _ => uniform).symm
   have h₂ := (measurePreserving_arrowProdEquivProdArrow (X × ℝ) X (Fin n) (fun _ => P.prod uniform) fun _ => discardKernel P φ e).symm
-  exact (measurePreserving_pi _ _ fun _ => replace_preserving hφ hφ₁ e).comp
+  exact (measurePreserving_pi _ _ fun _ => measurePreserving_replace hφ hφ₁ e).comp
     (h₂.comp (h₁.prod (MeasurePreserving.id (Measure.pi fun _ : Fin n => discardKernel P φ e))))
 
 /-- The event that the replaced sample is likely to leave `G`. -/
@@ -160,15 +168,16 @@ def riskySet (P : Measure X) [IsProbabilityMeasure P] (φ : E → X → ℝ) (G 
 
 theorem measurableSet_riskySet (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) {G : Set (Fin n → X)}
     (hG : MeasurableSet G) : MeasurableSet (riskySet P φ G) := by
-  have := discardKernel_markov (P := P) hφ hφ₁
+  have := isMarkovKernel_discardKernel (P := P) hφ hφ₁
   let κ : Kernel (E × (Fin n → X) × (Fin n → ℝ)) (Fin n → X) := (finiteExperiment fun _ : Fin n => discardKernel P φ).comap Prod.fst measurable_fst
   exact measurableSet_le measurable_const (Kernel.measurable_kernel_prodMk_left (κ := κ) (measurable_replaceSample hφ hG.compl))
 
-theorem riskySet_bound (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) {G : Set (Fin n → X)}
+theorem riskySet_le (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2))
+    {G : Set (Fin n → X)}
     (hG : MeasurableSet G) (e : E) :
     ((Measure.pi fun _ => P).prod (Measure.pi fun _ => uniform)) {w | (e,w) ∈ riskySet P φ G} ≤ 2*(Measure.pi fun _ => P) Gᶜ := by
-  have := discardKernel_markov (P := P) hφ hφ₁
-  have hp := replaceSample_preserving (P := P) (n := n) hφ hφ₁ e
+  have := isMarkovKernel_discardKernel (P := P) hφ hφ₁
+  have hp := measurePreserving_replaceSample (P := P) (n := n) hφ hφ₁ e
   have hm := hp.measurable hG.compl
   have h := meas_ge_le_lintegral_div (μ := (Measure.pi fun _ : Fin n => P).prod (Measure.pi fun _ : Fin n => uniform))
     (measurable_measure_prodMk_left (ν := Measure.pi fun _ : Fin n => discardKernel P φ e) hm).aemeasurable
@@ -186,14 +195,15 @@ theorem measurableSet_riskySamples (hφ : Measurable (Function.uncurry φ)) (hφ
     (by fun_prop : Measurable fun w : (E × (Fin n → X)) × (Fin n → ℝ) => (w.1.1,w.1.2,w.2)) (measurableSet_riskySet hφ hφ₁ hG)
   exact measurableSet_le measurable_const (measurable_measure_prodMk_left h)
 
-theorem riskySamples_bound (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) {G : Set (Fin n → X)}
+theorem riskySamples_le (hφ : Measurable (Function.uncurry φ))
+    (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) {G : Set (Fin n → X)}
     (hG : MeasurableSet G) (e : E) : (Measure.pi fun _ => P) {x | (e,x) ∈ riskySamples P φ G} ≤ 4*(Measure.pi fun _ => P) Gᶜ := by
   have hm : MeasurableSet {w : (Fin n → X) × (Fin n → ℝ) | (e,w) ∈ riskySet P φ G} := measurable_prodMk_left (measurableSet_riskySet hφ hφ₁ hG)
   have h := meas_ge_le_lintegral_div (μ := Measure.pi fun _ : Fin n => P)
     (measurable_measure_prodMk_left (ν := Measure.pi fun _ : Fin n => uniform) hm).aemeasurable
     (ENNReal.inv_ne_zero.mpr ENNReal.ofNat_ne_top) (ENNReal.inv_ne_top.mpr two_ne_zero)
   rw [← Measure.prod_apply hm,div_eq_mul_inv,inv_inv,mul_comm] at h
-  refine h.trans ((mul_le_mul_right (riskySet_bound hφ hφ₁ hG e) 2).trans_eq ?_)
+  refine h.trans ((mul_le_mul_right (riskySet_le hφ hφ₁ hG e) 2).trans_eq ?_)
   rw [← mul_assoc]
   norm_num
 
@@ -203,7 +213,7 @@ theorem discard_moments (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e
       ∫ x, f x^2 ∂discardKernel P φ e ≤ 2*∫ x, f x^2 ∂P := by
   have hd := discardDensity_mem (P := P) hφ hφ₁ e
   have hm : Measurable (discardDensity P φ e) := (measurable_discardDensity hφ).comp measurable_prodMk_left
-  have h₁ := (mean_mem (P := P) hφ hφ₁ e).2
+  have h₁ := (integrable_and_integral_mem_Icc_zero (P := P) hφ hφ₁ e).2
   have h₂ : 0 < 1-∫ x, φ e x ∂P := by linarith [h₁.2]
   have hi : Integrable f P := hf.integrable one_le_two
   have hi₂ : Integrable (fun x => φ e x*f x) P := hi.bdd_mul (hφ.comp measurable_prodMk_left).aestronglyMeasurable
@@ -231,12 +241,13 @@ theorem discard_moments (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e
     exact mul_le_mul_of_nonneg_right (hd x).2 (sq_nonneg _)
 
 /-- A thinned sum is small for every choice of the uniform variables outside the risky set. -/
-theorem thinned_sum (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) {G : Set (Fin n → X)} {e : E} {x : Fin n → X}
+theorem thinned_sum_le (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2))
+    {G : Set (Fin n → X)} {e : E} {x : Fin n → X}
     {u : Fin n → ℝ} (hu : (e,x,u) ∉ riskySet P φ G) {f : X → ℝ} (hf : MemLp f 2 P) (h₀ : ∫ x, f x ∂P = 0) (hK : 0 < K)
     (hv : n*∫ x, f x^2 ∂P ≤ K^2/4) (hm : n*|∫ x, φ e x*f x ∂P| ≤ K) (hs : ∀ x ∈ G, |∑ i, f (x i)| ≤ K) :
     |∑ i, if u i ≤ φ e (x i) then f (x i) else 0| ≤ 4*K := by
   classical
-  have := discardKernel_markov (P := P) hφ hφ₁
+  have := isMarkovKernel_discardKernel (P := P) hφ hφ₁
   obtain ⟨m₁,m₂,m₃⟩ := discard_moments hφ hφ₁ e hf h₀
   let Y : Fin n → X → ℝ := fun i y => if u i ≤ φ e (x i) then 0 else f y
   have hY (i : Fin n) : MemLp (Y i) 2 (discardKernel P φ e) := by
@@ -255,7 +266,7 @@ theorem thinned_sum (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, 
     · simp only [Y,h,ite_true,integral_zero,abs_zero]
       positivity
     · simpa only [Y,h,ite_false] using m₂
-  have h₁ := coordinate_tail hY (v := K^2/2) (by
+  have h₁ := coordinate_tail_le hY (v := K^2/2) (by
     refine (Finset.sum_le_sum fun i _ => hY₁ i).trans ?_
     rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
     linarith) hK
@@ -278,7 +289,8 @@ theorem thinned_sum (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, 
   constructor <;> linarith [h₃.1,h₃.2,h₄.1,h₄.2,h₆.1,h₆.2]
 
 /-- The mean of the thinned sum over the uniform variables is the weighted sum. -/
-theorem weighted_sum (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) {G : Set (Fin n → X)} {e : E} {x : Fin n → X}
+theorem weighted_sum_le (hφ : Measurable (Function.uncurry φ))
+    (hφ₁ : ∀ e x, φ e x ∈ Icc (0:ℝ) (1/2)) {G : Set (Fin n → X)} {e : E} {x : Fin n → X}
     (hx : (e,x) ∉ riskySamples P φ G) {f : X → ℝ} (hf : MemLp f 2 P) (h₀ : ∫ x, f x ∂P = 0) (hK : 0 < K)
     (hv : n*∫ x, f x^2 ∂P ≤ K^2/4) (hm : n*|∫ x, φ e x*f x ∂P| ≤ K) (hs : ∀ x ∈ G, |∑ i, f (x i)| ≤ K) (h₂ : ∑ i, f (x i)^2 ≤ 32*K^2) :
     |∑ i, φ e (x i)*f (x i)| ≤ 8*K := by
@@ -293,13 +305,13 @@ theorem weighted_sum (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x,
       by_cases h : u ≤ φ e (x i) <;> simp [Y,h]
     have h₃ := hφ₁ e (x i)
     rw [h,integral_indicator_const _ (measurableSet_le measurable_id measurable_const : MeasurableSet {u : ℝ | u ≤ φ e (x i)}),measureReal_def,
-      uniform_le ⟨h₃.1,h₃.2.trans (by norm_num)⟩,ENNReal.toReal_ofReal h₃.1,smul_eq_mul]
+      measure_uniform_eq ⟨h₃.1,h₃.2.trans (by norm_num)⟩,ENNReal.toReal_ofReal h₃.1,smul_eq_mul]
   have hY₃ (i : Fin n) : variance (Y i) uniform ≤ f (x i)^2/4 := by
     have h : ∀ u, Y i u ∈ Icc (min 0 (f (x i))) (max 0 (f (x i))) := fun u => by
       by_cases h : u ≤ φ e (x i) <;> simp [Y,h]
     refine (variance_le_sq_of_bounded (ae_of_all _ h) (hY₀ i).aemeasurable).trans_eq ?_
     rcases le_total 0 (f (x i)) with h|h <;> simp [h] <;> ring
-  have h₃ := coordinate_tail hY (v := 8*K^2) (by
+  have h₃ := coordinate_tail_le hY (v := 8*K^2) (by
     refine (Finset.sum_le_sum fun i _ => hY₃ i).trans ?_
     rw [← Finset.sum_div]
     linarith) (show 0 < 4*K by positivity)
@@ -307,7 +319,7 @@ theorem weighted_sum (hφ : Measurable (Function.uncurry φ)) (hφ₁ : ∀ e x,
     rw [show 8*K^2/(4*K)^2 = (2:ℝ)⁻¹ by field_simp; norm_num,ENNReal.ofReal_inv_of_pos two_pos,ENNReal.ofReal_ofNat]
   obtain ⟨u,hu₁,hu₂⟩ := exists_outside (not_le.mp hx) (h₃.trans_eq h₄)
   have h₅ : |∑ i, Y i (u i)-∑ i, ∫ u, Y i u ∂uniform| < 4*K := not_le.mp hu₂
-  have h₆ : |∑ i, Y i (u i)| ≤ 4*K := thinned_sum hφ hφ₁ hu₁ hf h₀ hK hv hm hs
+  have h₆ : |∑ i, Y i (u i)| ≤ 4*K := thinned_sum_le hφ hφ₁ hu₁ hf h₀ hK hv hm hs
   simp only [hY₂] at h₅
   rw [abs_le] at *
   rw [abs_lt] at h₅
@@ -321,7 +333,8 @@ structure SmallSums (P : Measure X) (G : Set (Fin n → X)) (K : ℝ) (f : X →
   sums : ∀ x ∈ G, |∑ i, f (x i)| ≤ K
 
 /-- The sums of squares and the sums with a bounded multiplier are uniformly small outside a jointly measurable set. The sections of this set have probability at most 53 times that of the complement of `G`. The bound for the weighted sums requires that the mean of the weighted function is small. -/
-theorem multiplier_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncurry ψ)) {B : ℝ} (hB : 0 < B) (hψ₁ : ∀ e x, |ψ e x| ≤ B) (hK : 0 < K)
+theorem exists_multiplier_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncurry ψ)) {B : ℝ}
+    (hB : 0 < B) (hψ₁ : ∀ e x, |ψ e x| ≤ B) (hK : 0 < K)
     {G : Set (Fin n → X)} (hG : MeasurableSet G) : ∃ N : Set (E × (Fin n → X)), MeasurableSet N ∧
       (∀ e, (Measure.pi fun _ => P) {x | (e,x) ∈ N} ≤ 53*(Measure.pi fun _ => P) Gᶜ) ∧
       ∀ e x, (e,x) ∉ N → ∀ f, SmallSums P G K f → (∑ i, f (x i)^2 ≤ 32*K^2) ∧
@@ -334,11 +347,15 @@ theorem multiplier_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncur
       exact (div_le_one hB).mpr (hψ₁ e x)
     obtain ⟨h₁,h₂⟩ := abs_le.mp h
     constructor <;> simp only [φ] <;> linarith
-  obtain ⟨S,hS,hS₁,hS₂⟩ := SignCube.square_sums (F := P) (T := {f : X → ℝ // SmallSums P G K f}) (g := fun f => f.1)
+  obtain ⟨S,hS,hS₁,hS₂⟩ :=
+      SignCube.exists_square_sums (F := P) (T := {f : X → ℝ // SmallSums P G K f})
+        (g := fun f => f.1)
     (fun f => f.2.square) (fun f => f.2.center) hK (fun f => f.2.second) hG fun x hx f => f.2.sums x hx
   refine ⟨riskySamples P φ G ∪ Prod.snd ⁻¹' (S ∪ Gᶜ),(measurableSet_riskySamples hφ hφ₁ hG).union (measurable_snd (hS.union hG.compl)),fun e => ?_,
     fun e x hx f hf => ?_⟩
-  · refine (measure_union_le _ _).trans ((add_le_add (riskySamples_bound hφ hφ₁ hG e) ((measure_union_le _ _).trans (add_le_add hS₁ le_rfl))).trans_eq ?_)
+  · refine (measure_union_le _ _).trans
+      ((add_le_add (riskySamples_le hφ hφ₁ hG e)
+        ((measure_union_le _ _).trans (add_le_add hS₁ le_rfl))).trans_eq ?_)
     ring
   · simp only [mem_union,mem_preimage,not_or,mem_compl_iff,not_not] at hx
     obtain ⟨hx₁,hx₂,hx₃⟩ := hx
@@ -351,7 +368,7 @@ theorem multiplier_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncur
         simp only [φ]
         field_simp
       rw [h,integral_add (hi.div_const _) (hi₂.div_const _),integral_div,integral_div,hf.center,zero_div,zero_add]
-    have h₄ := weighted_sum hφ hφ₁ hx₁ hf.square hf.center hK hf.second (by
+    have h₄ := weighted_sum_le hφ hφ₁ hx₁ hf.square hf.center hK hf.second (by
       rw [h₃,abs_div,abs_of_pos (by positivity : 0 < 4*B),← mul_div_assoc,div_le_iff₀ (by positivity)]
       linarith) hf.sums h₂
     have h₅ : ∑ i, ψ e (x i)*f (x i) = 4*B*(∑ i, φ e (x i)*f (x i))-B*∑ i, f (x i) := by

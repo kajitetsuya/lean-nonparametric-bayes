@@ -59,7 +59,7 @@ theorem density_gap_le_sup (M : Measure X) (f g : X → ℝ) {p : ℝ≥0∞} (h
 
 /-- Identify the Hellinger distance with its root-density L² expression
 under any σ-finite common reference measure. -/
-theorem root_density_L2 {P Q M : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q]
+theorem eLpNorm_eq_hellingerSq_rpow {P Q M : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q]
     [SigmaFinite M] (hp : P ≪ M) (hq : Q ≪ M) :
     eLpNorm (fun x => √(P.rnDeriv M x).toReal - √(Q.rnDeriv M x).toReal) 2 M =
       hellingerSq P Q ^ (1 / 2 : ℝ) := by

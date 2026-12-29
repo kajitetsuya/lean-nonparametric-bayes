@@ -44,10 +44,10 @@ def special (m : ℕ) : Label m := Classical.choice (cells_nonempty m)
 theorem label_card {m : ℕ} (S : Label m) : S.val.card = cellSize m :=
   (Finset.mem_powersetCard.mp S.property).2
 
-theorem label_blocks {m : ℕ} (S : Label m) : S.val ⊆ Finset.range (blockSize m) :=
+theorem le_range_blockSize {m : ℕ} (S : Label m) : S.val ⊆ Finset.range (blockSize m) :=
   (Finset.mem_powersetCard.mp S.property).1
 
-theorem grid_card (m : ℕ) :
+theorem card_label_le_blockSize_pow (m : ℕ) :
     Fintype.card (Label m) ≤ blockSize m ^ cellSize m := by
   unfold Label
   rw [Fintype.card_coe,cells,Finset.card_powersetCard,Finset.card_range]
@@ -56,10 +56,10 @@ theorem grid_card (m : ℕ) :
 theorem grid_card_pos (m : ℕ) : 0 < Fintype.card (Label m) :=
   Fintype.card_pos_iff.mpr (cells_nonempty m)
 
-theorem log_grid (m : ℕ) :
+theorem log_card_label_le (m : ℕ) :
     log (Fintype.card (Label m)) ≤ 11*((m:ℝ)+1)^5 := by
   have h := log_le_log (show 0 < (Fintype.card (Label m):ℝ) by exact_mod_cast grid_card_pos m)
-    (Nat.cast_le.mpr (grid_card m))
+    (Nat.cast_le.mpr (card_label_le_blockSize_pow m))
   rw [Nat.cast_pow,log_pow,blockSize,cellSize] at h
   push_cast at h
   rw [log_mul (by norm_num) (by positivity),log_pow] at h
@@ -74,7 +74,7 @@ def spikeSet {m : ℕ} (S : Label m) := {x : Point | x.1 = m ∧ x.2 ∈ S.val}
 
 /-- The missed cell can be required to differ from one nominated
 label, fixed before observing the design. -/
-theorem missed_cell {m n : ℕ} (hn : n ≤ (m+1)^10) (hm : 1 ≤ m)
+theorem exists_forall_notMem_spikeSet {m n : ℕ} (hn : n ≤ (m+1)^10) (hm : 1 ≤ m)
     (x : Fin n → Point) (S : Label m) :
     ∃ T : Label m, T ≠ S ∧ ∀ i, x i ∉ spikeSet T := by
   let J := Finset.range (blockSize m)

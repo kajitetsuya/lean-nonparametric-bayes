@@ -21,7 +21,7 @@ variable {r C : ℝ} {b : ℕ} {c : ℕ → ℝ}
 
 def overhead (r C : ℝ) := C*(2*2^(2*r))
 
-theorem one_step (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hC : 0 < C)
+theorem exists_one_step_le (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hC : 0 < C)
     (hc : compressed c C) {k : ℕ} (hk : 0 < k) :
     ∃ J : ℕ, ∀ n N : ℕ,
     ∑ i ∈ range N, charge r c n i ≤ (∑ i ∈ range J, charge r c n i) +
@@ -30,18 +30,19 @@ theorem one_step (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hC : 0 < C)
   obtain ⟨M,hM⟩ := eventually_atTop.1 ((hc k hk).and (eventually_gt_atTop 0))
   refine ⟨k*M,fun n N => ?_⟩
   rw [← sum_sub_distrib,mul_sum]
-  refine prefix_charge hk M N (charge_nonneg r c n)
-    (fun i => mul_nonneg (by unfold overhead;positivity) (sub_nonneg.mpr (weight_step hb c k n i))) ?_
+  refine prefix_charge_le hk M N (charge_nonneg r c n)
+    (fun i => mul_nonneg (by unfold overhead;positivity)
+      (sub_nonneg.mpr (weight_step_le hb c k n i))) ?_
   intro i hi s hs
   obtain ⟨h₁,h₂⟩ := hM i hi
-  have h₃ := block_charge hr hb hk h₂ (mem_range.mp hs) n
+  have h₃ := block_charge_le hr hb hk h₂ (mem_range.mp hs) n
   unfold charge weight overhead
   rw [← mul_assoc]
   refine (mul_le_mul (h₁ s hs) h₃ (defect_nonneg (signal_nonneg _ _ _ _))
     (by positivity)).trans_eq ?_
   ring
 
-theorem many_steps (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hp : 0 < b) (hC : 0 < C)
+theorem exists_many_steps_le (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hp : 0 < b) (hC : 0 < C)
     (hc : compressed c C) (L : ℕ) :
     ∃ J : ℕ, ∀ n N : ℕ, L*(∑ i ∈ range N, charge r c n i) ≤
       L*(∑ i ∈ range J, charge r c n i) + overhead r C*((∑ i ∈ range N, weight r c 1 n i) -
@@ -50,7 +51,7 @@ theorem many_steps (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hp : 0 < b) (hC : 0 
   | zero => exact ⟨0,by simp⟩
   | succ L ih =>
     obtain ⟨J,hJ⟩ := ih
-    obtain ⟨K,hK⟩ := one_step hr hb hC hc (show 0 < b^L by positivity)
+    obtain ⟨K,hK⟩ := exists_one_step_le hr hb hC hc (show 0 < b^L by positivity)
     refine ⟨max J K,fun n N => ?_⟩
     have h (j) (hj : j ≤ max J K) : ∑ i ∈ range j, charge r c n i ≤
         ∑ i ∈ range (max J K), charge r c n i :=

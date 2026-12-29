@@ -21,7 +21,7 @@ open Matrix
 variable {X ι Ω Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace Θ]
     {Q : Measure Ω} {K : Kernel Ω Θ} [IsMarkovKernel K]
 
-theorem outer_risk {A B : Set Θ} {E : Ω → Set Θ} {S : Set Ω}
+theorem outer_risk_le {A B : Set Θ} {E : Ω → Set Θ} {S : Set Ω}
     (hb : MeasurableSet B) (hs : ∀ y ∉ S, A ⊆ B ∪ E y) :
     (∫⁻ y, K y A ∂Q) ≤ Q S + (∫⁻ y, K y B ∂Q) + (∫⁻ y, K y (E y) ∂Q) := by
   let T := toMeasurable Q S
@@ -39,7 +39,7 @@ variable [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
     [Fintype ι] [DecidableEq ι] {R r s θ e a b : ℝ} {n : ℕ} {f : X → ι → ℝ}
     {m : X → ℝ} {g : Θ → X → ℝ}
 
-theorem sample_transfer (hn : 0 < n) (ht : θ ∈ Ioc (0:ℝ) 1)
+theorem sample_transfer_le (hn : 0 < n) (ht : θ ∈ Ioc (0:ℝ) 1)
     (hs : 0 < s) (hr : 0 < R)
     (hf : Measurable f) (hb : ∀ᵐ x ∂P, f x ⬝ᵥ f x ≤ R)
     (hS : (s • (1 : Matrix ι ι ℝ)-population P f).PosSemidef)
@@ -57,13 +57,13 @@ theorem sample_transfer (hn : 0 < n) (ht : θ ∈ Ioc (0:ℝ) 1)
   let F := {u : Fin n → X | ¬ Stable f (population P f) r s u}
   have hq := Measure.le_map_apply hx.measurable.aemeasurable F (μ := Q)
   rw [hx.map_eq] at hq
-  have hu := hq.trans (frame_bound hn ht hs hr hf hb hS hl hd hj)
-  refine le_trans (outer_risk (S := x ⁻¹' F) hB ?_) (add_le_add (add_le_add hu le_rfl) le_rfl)
+  have hu := hq.trans (frame_le hn ht hs hr hf hb hS hl hd hj)
+  refine le_trans (outer_risk_le (S := x ⁻¹' F) hB ?_) (add_le_add (add_le_add hu le_rfl) le_rfl)
   intro y hy z hz
   have h₀ : Stable f (population P f) r s (x y) := not_not.mp hy
   by_contra h
   have h₁ : z ∉ B := fun hh => h (.inl hh)
   have h₂ : z ∉ E y := fun hh => h (.inr hh)
-  exact (hA z hz).not_ge (uniform_transfer hn hf hb h₀ (hi z h₁) (he y z h₂) (ha z h₁) hm)
+  exact (hA z hz).not_ge (uniform_transfer_le hn hf hb h₀ (hi z h₁) (he y z h₂) (ha z h₁) hm)
 
 end NonparametricBayes.EmpiricalGram

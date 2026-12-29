@@ -37,7 +37,7 @@ theorem level_sub (ψ : Option Wave → E) (f g : Coeff) (l : ℕ) :
     level ψ (f-g) l = level ψ f l - level ψ g l := by
   simp [level,block,sub_smul,Finset.sum_sub_distrib]
 
-theorem Synthesis.bound (h : Synthesis ψ P C) (hp : 0 < P) {l : ℕ}
+theorem Synthesis.norm_level_le_dyad (h : Synthesis ψ P C) (hp : 0 < P) {l : ℕ}
     (hm : 0 ≤ M) (hf : BlockBound P (block f l) M) :
     ‖level ψ f l‖ ≤ C*dyad l^(1/2-1/P)*M := by
   have hc := h.1
@@ -46,31 +46,32 @@ theorem Synthesis.bound (h : Synthesis ψ P C) (hp : 0 < P) {l : ℕ}
   refine (rpow_le_rpow (by positivity) hf (by positivity : 0 ≤ 1/P)).trans_eq ?_
   rw [← rpow_mul hm,mul_one_div_cancel hp.ne',rpow_one]
 
-theorem Synthesis.low (h : Synthesis ψ P C) (hp : 0 < P) (l : ℕ)
+theorem Synthesis.norm_level_le_sqrt_dyad (h : Synthesis ψ P C) (hp : 0 < P) (l : ℕ)
     (hm : 0 ≤ M) (hf : ∀ i, |block f l i| ≤ M) :
     ‖level ψ f l‖ ≤ C*M*√(dyad l) := by
   have hl := zero_lt_one.trans_le (dyad_ge l)
-  have he := sup_block hp hm hf
+  have he := blockBound_card_rpow_mul hp hm hf
   rw [show (Fintype.card (Fin (2^l)):ℝ) = dyad l by simp [dyad]] at he
-  refine (h.bound hp (by positivity) he).trans_eq ?_
+  refine (h.norm_level_le_dyad hp (by positivity) he).trans_eq ?_
   rw [← mul_assoc, mul_assoc C,← rpow_add hl,sub_add_cancel,sqrt_eq_rpow];ring
 
-theorem Synthesis.high (h : Synthesis ψ P C) (hp : 0 < p) (hu : p ≤ P) {l : ℕ}
+theorem Synthesis.norm_level_le_dyad_rpow (h : Synthesis ψ P C) (hp : 0 < p) (hu : p ≤ P) {l : ℕ}
     (hm : 0 ≤ M) (hf : BlockBound p (block f l) (M*dyad l^(-decay s p))) :
     ‖level ψ f l‖ ≤ C*M*dyad l^(-residual s p P) := by
   have hl := zero_lt_one.trans_le (dyad_ge l)
-  refine (h.bound (hp.trans_le hu) (by positivity)
+  refine (h.norm_level_le_dyad (hp.trans_le hu) (by positivity)
     (hf.stronger (by positivity) hp hu)).trans_eq ?_
   rw [mul_mul_mul_comm,← rpow_add hl,
     show 1/2-1/P + -decay s p = -residual s p P by unfold decay residual;ring]
 
-theorem Synthesis.middle (h : Synthesis ψ P C) (hp : 0 < p) (hu : p ≤ P) {l : ℕ}
+theorem Synthesis.middle_le (h : Synthesis ψ P C) (hp : 0 < p) (hu : p ≤ P) {l : ℕ}
     (hm : 0 ≤ M) (hf : BlockBound p (block f l) (M*dyad l^(-decay s p)))
     (hv : 0 ≤ U) (ha : ∀ i, |block f l i| ≤ U) :
     ‖level ψ f l‖ ≤ C*M^(p/P)*U^(1-p/P)*dyad l^(-(eta s p P)/P) := by
   have hl := zero_lt_one.trans_le (dyad_ge l)
   have hP := hp.trans_le hu
-  refine (h.bound hP (by positivity) (hf.interpolate (by positivity) hp hu hv ha)).trans_eq ?_
+  refine (h.norm_level_le_dyad hP (by positivity)
+      (hf.interpolate (by positivity) hp hu hv ha)).trans_eq ?_
   have he : 1/2-1/P + -decay s p*(p/P) = -(eta s p P)/P := by
     unfold decay eta
     field_simp
@@ -78,7 +79,7 @@ theorem Synthesis.middle (h : Synthesis ψ P C) (hp : 0 < p) (hu : p ≤ P) {l :
   rw [mul_rpow hm (by positivity),← rpow_mul hl.le,← he,rpow_add hl]
   ring
 
-theorem relative_block (hg : Envelope s p M g) (hp : 1 ≤ p) (hk : 0 ≤ K) {l : ℕ}
+theorem blockBound_block (hg : Envelope s p M g) (hp : 1 ≤ p) (hk : 0 ≤ K) {l : ℕ}
     (he : ∀ i, |block (f-g) l i| ≤ K*|block g l i| + (dyad l)^(-(s+1))) :
     BlockBound p (block (f-g) l) ((K*M+1)*dyad l^(-decay s p)) := by
   have hl := zero_lt_one.trans_le (dyad_ge l)
@@ -88,10 +89,10 @@ theorem relative_block (hg : Envelope s p M g) (hp : 1 ≤ p) (hk : 0 ≤ K) {l 
   rw [show (Fintype.card (Fin (2^l)):ℝ) = dyad l by simp [dyad],← rpow_add hl]
   exact rpow_le_rpow_of_exponent_le (dyad_ge l) (by unfold decay; linarith)
 
-theorem Synthesis.truth [CompleteSpace E] (h : Synthesis ψ P C) (hp : 0 < p)
+theorem Synthesis.summable_level [CompleteSpace E] (h : Synthesis ψ P C) (hp : 0 < p)
     (hu : p ≤ P) (hg : Envelope s p M g) (he : 0 < residual s p P) :
     Summable (level ψ g) :=
   ((dyad_summable he).mul_left (C*M)).of_norm_bounded fun l =>
-    h.high hp hu hg.1 (hg.2.2 l)
+    h.norm_level_le_dyad_rpow hp hu hg.1 (hg.2.2 l)
 
 end NonparametricBayes.BesovSeries

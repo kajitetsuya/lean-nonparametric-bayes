@@ -28,41 +28,42 @@ theorem correctFrequencies_ae (P : Measure (ℕ → Bool)) [IsProbabilityMeasure
   have hm := measurableSet_binaryCell (i::l)
   have hi : Integrable ((binaryCell (i::l)).indicator (1 : (ℕ → Bool) → ℝ)) P :=
     (integrable_const _).indicator hm
-  have ht := sample_average_ae (f := (binaryCell (i::l)).indicator 1)
+  have ht := ae_tendsto_sample_average (f := (binaryCell (i::l)).indicator 1)
     (measurable_const.indicator hm) hi
   rw [integral_indicator_one hm] at ht
   filter_upwards [ht] with x hx
-  simp only [nodeCounts,routed_count,visits_prefix,binaryMass]
+  simp only [nodeCounts,count_routedLabels_eq_visits,visits_eq_sum_range,binaryMass]
   exact hx
 
 def gaussianSplit (P : Measure (ℕ → Bool)) (z : List Bool → Bool → ℝ) (l : List Bool) :=
   splitLimit (binaryMass P (false::l)) (binaryMass P (true::l)) (z l false) (z l true)
 
-theorem coupled_node_center {n : ℕ} (a : ℕ → ℝ≥0) (y : TreeData n) (l : List Bool) :
+theorem posteriorSplit_eq_add_nodeCounts {n : ℕ} (a : ℕ → ℝ≥0) (y : TreeData n) (l : List Bool) :
     posteriorSplit a y l = ((a l.length:ℝ)+nodeCounts y l false)/
       (((a l.length:ℝ)+nodeCounts y l false)+(a l.length+nodeCounts y l true:ℝ)) := by
-  simp only [posteriorSplit,nodeCounts,routed_count]
+  simp only [posteriorSplit,nodeCounts,count_routedLabels_eq_visits]
   congr 1
   linarith [visits_add y l]
 
-theorem coupled_node_left {n : ℕ} (y : TreeData n) (u : SplitSource) (l : List Bool) :
+theorem coupledSplits_eq_countDraw {n : ℕ} (y : TreeData n) (u : SplitInput) (l : List Bool) :
     coupledSplits y u l false = countDraw (nodeCounts y l false) (u l false)/
       (countDraw (nodeCounts y l false) (u l false)+countDraw (nodeCounts y l true) (u l true)) := by
   rw [coupledSplits,coupledNode,proportions,Fintype.sum_bool,add_comm]
 
-theorem CorrectFrequencies.split_limit {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
+theorem CorrectFrequencies.rootExpansion_coupledSplits {P : Measure (ℕ → Bool)}
+    [IsProbabilityMeasure P]
     {x : ℕ → ℕ → Bool} (h : CorrectFrequencies P x) (hp : ∀ l, 0 < binaryMass P l)
-    (a : ℕ → ℝ≥0) {u : SplitSource} (hu : GoodSource u) (l : List Bool) :
+    (a : ℕ → ℝ≥0) {u : SplitInput} (hu : GoodInput u) (l : List Bool) :
     RootExpansion (fun n => coupledSplits (prefixSample n x) u l false)
       (fun n => posteriorSplit a (prefixSample n x) l)
       (binaryTransition P l) (gaussianSplit P (normalArray u) l) := by
   have hm : binaryMass P (false::l)+binaryMass P (true::l) = binaryMass P l := by
-    obtain ⟨_,_,h₁,h₂⟩ := (binaryMass_flow P).2 l
+    obtain ⟨_,_,h₁,h₂⟩ := (binaryFlow_binaryMass P).2 l
     linarith
-  have hh := split_expansion (hp _) (hp _) (h l false) (h l true)
+  have hh := rootExpansion_countDraw_div_countDraw (hp _) (hp _) (h l false) (h l true)
     (a l.length) (a l.length) (hu l false) (hu l true)
   rw [hm] at hh
-  simp_rw [coupled_node_center,coupled_node_left]
+  simp_rw [posteriorSplit_eq_add_nodeCounts,coupledSplits_eq_countDraw]
   exact hh
 
 end NonparametricBayes

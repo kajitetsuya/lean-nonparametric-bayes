@@ -18,7 +18,8 @@ namespace NonparametricBayes.RegressionTree
 
 open scoped Topology
 
-theorem shared_truth {X E : Type*} [MeasurableSpace X] (G : Measure X) [IsProbabilityMeasure G]
+theorem exists_shared_truth {X E : Type*} [MeasurableSpace X] (G : Measure X)
+    [IsProbabilityMeasure G]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     (v : E) (hv : ‖v‖ = 1)
     {Θ Φ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] [∀ n, MeasurableSpace (Φ n)]
@@ -33,7 +34,7 @@ theorem shared_truth {X E : Type*} [MeasurableSpace X] (G : Measure X) [IsProbab
         {θ | M*rate p n < empirical n (f n θ) (w n θ) u} ∂fixed n u) atTop (𝓝 0)) ∧
       (¬ ∃ M : ℝ, 0 < M ∧ Tendsto (fun n => ∫⁻ x, S n x
         {θ | M*rate p n < normLoss v (z n θ) (σ n θ) u} ∂random G n u) atTop (𝓝 0)) :=
-  simultaneous_obstruction G R S
+  exists_simultaneous_obstruction G R S
     (fun n θ => empirical n (f n θ) (w n θ))
     (fun n θ => normLoss v (z n θ) (σ n θ))
     (fun n => empirical_measurable (hf n) (hw n))
@@ -43,7 +44,7 @@ theorem shared_truth {X E : Type*} [MeasurableSpace X] (G : Measure X) [IsProbab
 
 def midpoint (x : ℝ) := decide (x ≤ 1/2)
 
-theorem midpoint_exact (u : ℝ) :
+theorem exists_midpoint (u : ℝ) :
     ∃ a : Bool → ℝ, (∀ x, a (midpoint x) = u) ∧
       (∀ x ∈ Icc (0:ℝ) 1, ∀ y ∈ Icc (0:ℝ) 1, midpoint x = midpoint y → |x-y| ≤ 1/2) := by
   refine ⟨fun _ => u,fun _ => rfl,?_⟩
@@ -56,7 +57,7 @@ theorem midpoint_exact (u : ℝ) :
   rw [abs_le]
   grind
 
-theorem fails_balance :
+theorem tendsto_sq_smoothness_div_log :
     Tendsto (fun n : ℕ => n*(smoothness n)^2/log n) atTop (𝓝 0) := by
   have ht := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
   have he : Tendsto (fun n : ℕ => 1/log n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop ht

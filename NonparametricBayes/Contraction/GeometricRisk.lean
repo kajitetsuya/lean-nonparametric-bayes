@@ -23,7 +23,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
 /-- The cost of countably many local tests with geometric budgets. A
 separate bad event B can be used for all remaining alternatives. -/
-theorem IsPosterior.risk_geometric (hR : IsPosterior π K R)
+theorem IsPosterior.risk_geometric_le (hR : IsPosterior π K R)
     {A B : Set Θ} (hA : MeasurableSet A) (hB : MeasurableSet B)
     {Z : X → ℝ≥0∞} (hZ : Measurable Z) (hl : P.withDensity Z ≤ K ∘ₘ π)
     {z : ℝ≥0∞} (hz : z ≠ 0) (ht : z ≠ ∞)
@@ -34,7 +34,7 @@ theorem IsPosterior.risk_geometric (hR : IsPosterior π K R)
     (h₂ : ∀ i, β i * π (U i) ≤ z * (L * s^(i+1))) :
     (∫⁻ x, R x A ∂P) ≤ r * (1-r)⁻¹ + P {x | Z x < z} +
       (z⁻¹ * π B + L * (s * (1-s)⁻¹)) := by
-  apply (hR.risk_of_countable_cover hA hB hZ hl hz ht U hU hc h).trans
+  apply (hR.risk_le_of_countable_cover hA hB hZ hl hz ht U hU hc h).trans
   rw [mul_add]
   refine add_le_add (add_le_add ?_ le_rfl) (add_le_add le_rfl ?_)
   · exact (tsum_le_tsum h₁).trans_eq (ENNReal.tsum_geometric_add_one r)
@@ -44,7 +44,7 @@ theorem IsPosterior.risk_geometric (hR : IsPosterior π K R)
 
 /-- The evidence loss for a witness of positive mass with equal first
 and second log budgets. The reserve is half of the actual mass. -/
-theorem evidence_half_mass [IsProbabilityMeasure P]
+theorem evidence_half_mass_le [IsProbabilityMeasure P]
     [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     {W : Set Θ} (hW : MeasurableSet W) (hw : 0 < π W)
     {t : ℝ} (ht : 0 < t)
@@ -76,7 +76,8 @@ theorem evidence_half_mass [IsProbabilityMeasure P]
   refine lintegral_mono_ae ?_
   filter_upwards [ae_restrict_mem hW] with θ hθ
   obtain ⟨hf,h₁,h₂⟩ := hm θ hθ
-  apply le_trans _ ((likelihood_lower_tail hf h₁ ht (by norm_num : (0 : ℝ) < 2)).trans
+  apply le_trans _
+      ((measure_setOf_lt_le_centeredLogMoment hf h₁ ht (by norm_num : (0 : ℝ) < 2)).trans
     (ENNReal.div_le_div_right h₂ _))
   apply measure_mono_ae
   filter_upwards [ratio_ae P K θ] with x hx using fun h => lt_of_eq_of_lt hx.symm h

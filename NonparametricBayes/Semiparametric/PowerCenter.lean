@@ -20,7 +20,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P μ : Measure X} {π : Measure Θ} [IsProbabilityMeasure π]
     {w : X → Θ → ℝ≥0∞} {r : X → ℝ≥0∞} {a m : ℝ}
 
-theorem power_budget {f : X → ℝ≥0∞} (ha : a ∈ Ioo (0:ℝ) 1) (hm : 0 ≤ m)
+theorem logWeightBudget_powerWeight {f : X → ℝ≥0∞} (ha : a ∈ Ioo (0:ℝ) 1) (hm : 0 ≤ m)
     (h : LogWeightBudget P f m (ENNReal.ofReal m)) :
     LogWeightBudget P (fun x => powerWeight (f x) a) (a*m) (ENNReal.ofReal (a*m)) := by
   obtain ⟨g,b,hg,hb,he,hv⟩ := h
@@ -39,16 +39,16 @@ theorem power_budget {f : X → ℝ≥0∞} (ha : a ∈ Ioo (0:ℝ) 1) (hm : 0 �
 def distant (P : Measure X) (w : X → Θ → ℝ≥0∞) (r : X → ℝ≥0∞) (a m : ℝ) :=
   {θ | (↑(4*(a*m)/(1-a)) : EReal) ≤ relativeDivergence P w r a θ}
 
-theorem measurable_distant (P : Measure X) (hw : Measurable (Function.uncurry w))
+theorem measurableSet_distant (P : Measure X) (hw : Measurable (Function.uncurry w))
     (hr : Measurable r) (ha : a < 1) (m : ℝ) [IsProbabilityMeasure P] :
     MeasurableSet (distant P w r a m) := by
   have he : distant P w r a m = smallAffinity P (relativePower w r a) (4*(a*m)) := by
     ext θ
-    exact affinityDivergence_ge ha _
+    exact one_sub_le_affinityDivergence_iff ha _
   rw [he]
   exact measurableSet_le (relativePower_measurable hw hr a).lintegral_prod_left measurable_const
 
-theorem effective_tail [IsProbabilityMeasure P] [SigmaFinite μ]
+theorem effective_tail_le [IsProbabilityMeasure P] [SigmaFinite μ]
     (hP : P ≪ μ) (hw : Measurable (Function.uncurry w))
     (hq : ∀ᵐ θ ∂π, (∫⁻ z, w z θ ∂μ) ≤ 1)
     (hr : Measurable r) (hz : ∀ᵐ z ∂P, r z ∈ Ioo (0:ℝ≥0∞) ∞)
@@ -61,18 +61,18 @@ theorem effective_tail [IsProbabilityMeasure P] [SigmaFinite μ]
         (distant P w r a m)} ≤ ENNReal.ofReal (2/(a*m)) := by
   have hu : 0 < a*m := by linarith
   have hm' : 0 ≤ m := nonneg_of_mul_nonneg_right hu.le ha.1
-  have he := centered_affinity_tail (relativePower_measurable hw hr a) F
-    (relativePower_normalizer hP hw hq hz ha) hW hm hu (show 0 ≤ a*m/2 by linarith) hp
-    (fun θ hθ => power_budget ha hm' (h θ hθ))
+  have he := centered_affinity_tail_le (relativePower_measurable hw hr a) F
+    (ae_lintegral_relativePower_lt_top hP hw hq hz ha) hW hm hu (show 0 ≤ a*m/2 by linarith) hp
+    (fun θ hθ => logWeightBudget_powerWeight ha hm' (h θ hθ))
   rw [show a*m+(a*m+a*m+2*(a*m/2)) = 4*(a*m) by ring,
     show 2*(a*m)/(a*m)^2 = 2/(a*m) by field_simp] at he
   refine le_trans (measure_mono_ae ?_) he
-  filter_upwards [relativePower_update (π := π) hw hr hz F a] with z hz'
+  filter_upwards [updateKernel_ae_eq_updateKernel (π := π) hw hr hz F a] with z hz'
   intro h'
   rw [hz']
   have heq : smallAffinity P (relativePower w r a) (4*(a*m)) = distant P w r a m := by
     ext θ
-    exact (affinityDivergence_ge ha.2 _).symm
+    exact (one_sub_le_affinityDivergence_iff ha.2 _).symm
   rw [heq]
   exact h'
 

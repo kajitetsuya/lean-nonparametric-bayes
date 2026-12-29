@@ -21,7 +21,7 @@ namespace NonparametricBayes.BridgeLimit
 open SignWalk
 open scoped Topology
 
-theorem series_continuous {x : ℝ} (hx : 0 < x) : ContinuousAt kolmogorov x := by
+theorem continuousAt_kolmogorov {x : ℝ} (hx : 0 < x) : ContinuousAt kolmogorov x := by
   have he (j) : Tendsto (fun t => alternatingTerm t j) (𝓝 x) (𝓝 (alternatingTerm x j)) :=
     (show Continuous (fun t => alternatingTerm t j) by
       unfold alternatingTerm gaussianTerm;fun_prop).continuousAt
@@ -35,10 +35,10 @@ theorem series_continuous {x : ℝ} (hx : 0 < x) : ContinuousAt kolmogorov x := 
       (by exact mul_nonpos_of_nonpos_of_nonneg (by norm_num) (sq_nonneg _))
   exact (tendsto_tsum_of_dominated_convergence hs he hu).const_mul 2
 
-theorem tail_continuous (two : Bool) {x : ℝ} (hx : 0 < x) : ContinuousAt (tail two) x := by
+theorem continuousAt_tail (two : Bool) {x : ℝ} (hx : 0 < x) : ContinuousAt (tail two) x := by
   cases two
   · exact (show Continuous (fun x : ℝ => exp (-2*x^2)) by fun_prop).continuousAt
-  exact series_continuous hx
+  exact continuousAt_kolmogorov hx
 
 theorem tendsto_cdfTail {I : Type*} {c : ℝ → I} {f : I → ℝ → ℝ}
     {α : Measure ℝ} [IsFiniteMeasure α]
@@ -53,7 +53,7 @@ theorem tendsto_cdfTail {I : Type*} {c : ℝ → I} {f : I → ℝ → ℝ}
     (hp : RampLimits (fun m => averageHit (x (2*m)) two)
       (fun a d => target (rampTest c two a d))) {t : ℝ} (ht : 0 < t) :
     Tendsto (fun n => cdfTail (R n) n two t) atTop (𝓝 (tail two t)) :=
-  common_ramps (posterior_ramps h hc hq hb two) hp (fun _ hv =>
-    permutation_limit _ hx two hv) ht (tail_continuous _ ht)
+  tendsto_common_ramps (rampLimits_cdfTail h hc hq hb two) hp (fun _ hv =>
+    tendsto_averageHit _ hx two hv) ht (continuousAt_tail _ ht)
 
 end NonparametricBayes.BridgeLimit

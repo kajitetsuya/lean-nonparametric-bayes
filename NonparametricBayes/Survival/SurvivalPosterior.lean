@@ -20,12 +20,17 @@ open FinitePoisson HazardSums CensoredLaws WeightedKernels MarkedProducts Poisso
 variable {Θ Y : Type*} [MeasurableSpace Θ] [MeasurableSpace Y] {n m : ℕ} {a : Fin n → Θ × (ℝ × Y) → ℝ≥0∞}
 
 /-- The mean of an integral with respect to a Poisson process. -/
-theorem mean_integral {X : Type*} [MeasurableSpace X] (ν : Measure X) [SFinite ν] {f : X → ℝ≥0∞} (hf : Measurable f) : ∫⁻ N, ∫⁻ x, f x ∂N ∂PoissonProcess.law ν = ∫⁻ x, f x ∂ν := by
-  rw [PoissonProcess.law,lintegral_map (Measure.measurable_lintegral hf) PoissonProcess.measurable_sum,PoissonProcess.mecke ν (F := fun p => f p.1) (hf.comp measurable_fst)]
+theorem mean_integral_eq {X : Type*} [MeasurableSpace X] (ν : Measure X) [SFinite ν] {f : X → ℝ≥0∞}
+    (hf : Measurable f) : ∫⁻ N, ∫⁻ x, f x ∂N ∂PoissonProcess.law ν = ∫⁻ x, f x ∂ν := by
+  rw [PoissonProcess.law,
+      lintegral_map (Measure.measurable_lintegral hf)
+        PoissonProcess.measurable_sum,PoissonProcess.lintegral_parts_eq_lintegral_law ν
+          (F := fun p => f p.1) (hf.comp measurable_fst)]
   simp only [lintegral_const,measure_univ,mul_one]
 
 /-- An intensity with a base measure without atoms has no mass at a fixed time. -/
-theorem time_null {α : Measure ℝ} [SFinite α] [NullSingletonClass α] {ρ : Kernel ℝ Y} [IsSFiniteKernel ρ] (x : ℝ) : (α ⊗ₘ ρ) {z | z.1 = x} = 0 := by
+theorem measure_compProd_eq_zero {α : Measure ℝ} [SFinite α] [NullSingletonClass α] {ρ : Kernel ℝ Y}
+    [IsSFiniteKernel ρ] (x : ℝ) : (α ⊗ₘ ρ) {z | z.1 = x} = 0 := by
   have hs : MeasurableSet {z : ℝ × Y | z.1 = x} := measurable_fst (measurableSet_singleton x)
   rw [Measure.compProd_apply hs]
   refine (lintegral_congr_ae ((measure_eq_zero_iff_ae_notMem.mp (measure_singleton (μ := α) x)).mono fun t ht => ?_)).trans lintegral_zero
@@ -36,15 +41,17 @@ section Fixed
 variable (ν : Measure (ℝ × Y)) [SFinite ν] {b : ℝ × Y → ℝ≥0∞} (hb : Measurable b) {C : ℝ} (hf : ∫⁻ z, {z : ℝ × Y | z.1 ≤ C}.indicator (chance b) z ∂ν ≠ ⊤)
 include hb hf
 
-theorem size_law : ∀ᵐ N ∂PoissonProcess.law ν, size (hazard b C) N < ⊤ := by
+theorem ae_size_law_lt : ∀ᵐ N ∂PoissonProcess.law ν, size (hazard b C) N < ⊤ := by
   refine ae_lt_top (measurable_size (measurable_hazard hb C)) ?_
-  have h₁ : ∫⁻ N, size (hazard b C) N ∂PoissonProcess.law ν = ∫⁻ z, (hazard b C z : ℝ≥0∞) ∂ν := mean_integral ν (measurable_hazard hb C).coe_nnreal_ennreal
+  have h₁ : ∫⁻ N, size (hazard b C) N ∂PoissonProcess.law ν = ∫⁻ z, (hazard b C z : ℝ≥0∞) ∂ν :=
+      mean_integral_eq ν (measurable_hazard hb C).coe_nnreal_ennreal
   rw [h₁]
   simp_rw [coe_hazard]
   exact hf
 
-theorem size_total (y : Fin m → ℝ × Y) : ∀ᵐ N ∂PoissonProcess.law ν, size (hazard b C) (points y+N) < ⊤ := by
-  refine (size_law ν hb hf).mono fun N hN => ?_
+theorem ae_size_total_lt (y : Fin m → ℝ × Y) : ∀ᵐ N ∂PoissonProcess.law ν,
+    size (hazard b C) (points y+N) < ⊤ := by
+  refine (ae_size_law_lt ν hb hf).mono fun N hN => ?_
   rw [size,lintegral_add_measure,lintegral_points _ (measurable_hazard hb C).coe_nnreal_ennreal]
   exact ENNReal.add_lt_top.mpr ⟨ENNReal.sum_lt_top.mpr fun k _ => ENNReal.coe_lt_top,hN⟩
 
@@ -58,7 +65,9 @@ instance (Pi : Measure Θ) [SFinite Pi] (τ : Fin m → ℝ) (x : Θ → Fin m �
 theorem measurable_total {τ : Fin m → ℝ} {x : Θ → Fin m → Y} (hx : Measurable x) : Measurable fun q : Θ × Measure (ℝ × Y) => (q.1,points (fixedPoints τ x q.1)+q.2) :=
   measurable_fst.prodMk (((measurable_points m).comp ((measurable_fixedPoints τ hx).comp measurable_fst)).add measurable_snd)
 
-theorem prior_probability (Pi : Measure Θ) [IsProbabilityMeasure Pi] (τ : Fin m → ℝ) {x : Θ → Fin m → Y} (hx : Measurable x) (ν : Measure (ℝ × Y)) [SFinite ν] : IsProbabilityMeasure (prior Pi τ x ν) :=
+theorem isProbabilityMeasure_prior (Pi : Measure Θ) [IsProbabilityMeasure Pi] (τ : Fin m → ℝ)
+    {x : Θ → Fin m → Y} (hx : Measurable x) (ν : Measure (ℝ × Y)) [SFinite ν] :
+      IsProbabilityMeasure (prior Pi τ x ν) :=
   (Measure.isProbabilityMeasure_map_iff (measurable_total hx).aemeasurable).mpr inferInstance
 
 /-- The law of the observations with censoring times C, given the parameter and the random measure. -/
@@ -80,7 +89,9 @@ instance {A : Type*} [MeasurableSpace A] (P : Fin n → Kernel A EReal) [∀ i, 
 def IsModel (a : Fin n → Θ × (ℝ × Y) → ℝ≥0∞) (π : Measure (Θ × Measure (ℝ × Y))) (P : Fin n → Kernel (Θ × Measure (ℝ × Y)) EReal) (C : Fin n → ℝ) : Prop :=
   ∀ i, ∀ t ≤ C i, ∀ᵐ p ∂π, P i p (Ioi (t : EReal)) = expNeg (through (fun z => a i (p.1,z)) p.2 t)
 
-theorem IsModel.ae_all {π : Measure (Θ × Measure (ℝ × Y))} {P : Fin n → Kernel (Θ × Measure (ℝ × Y)) EReal} {C : Fin n → ℝ} (h : IsModel a π P C) : ∀ᵐ p ∂π, ∀ i, HasSurvival (fun z => a i (p.1,z)) p.2 (P i p) (C i) :=
+theorem IsModel.ae_hasSurvival_snd {π : Measure (Θ × Measure (ℝ × Y))}
+    {P : Fin n → Kernel (Θ × Measure (ℝ × Y)) EReal} {C : Fin n → ℝ} (h : IsModel a π P C) :
+      ∀ᵐ p ∂π, ∀ i, HasSurvival (fun z => a i (p.1,z)) p.2 (P i p) (C i) :=
   ae_all_iff.mpr fun i => (h i (C i) le_rfl).and (ae_all_iff.mpr fun q => by
     by_cases hq : (q : ℝ) ≤ C i
     · exact (h i q hq).mono fun p hp _ => hp
@@ -93,30 +104,45 @@ variable {α : Measure ℝ} [SigmaFinite α] [NullSingletonClass α] {ρ : Kerne
 omit [∀ x, SigmaFinite (ρ x)] [SigmaFinite (α ⊗ₘ ρ)] in
 include hτ ha in
 /-- The law of the data, given the random measure, is the bare law times the survival factors. -/
-theorem data_law {θ : Θ} (hf : ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
+theorem ae_lintegral_experiment_points_eq {θ : Θ}
+    (hf : ∀ i, ∀ t : ℝ, ∫⁻ z,
+      {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
     (hP : ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∀ i, HasSurvival (fun z => a i (θ,z)) (points (fixedPoints τ x θ)+Measure.sum ω) (P i (θ,points (fixedPoints τ x θ)+Measure.sum ω)) (C i))
     {f : (Fin n → ℝ × Bool) × Measure (ℝ × Y) → ℝ≥0∞} (hF : Measurable f) :
     ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∫⁻ d, f (d,points (fixedPoints τ x θ)+Measure.sum ω) ∂experiment P C (θ,points (fixedPoints τ x θ)+Measure.sum ω) =
       ∫⁻ d, factors a C θ (d,points (fixedPoints τ x θ)+Measure.sum ω)*f (d,points (fixedPoints τ x θ)+Measure.sum ω) ∂(Measure.pi fun i => bare (measurable_hazard ((ha i).comp measurable_prodMk_left : Measurable fun z => a i (θ,z)) (C i)) (C i) (points (fixedPoints τ x θ)+Measure.sum ω)) := by
   have hb (i : Fin n) : Measurable fun z => a i (θ,z) := (ha i).comp measurable_prodMk_left
-  have h₁ (i : Fin n) (t : ℝ) := FixedHazards.ae_identity (hb i) (α ⊗ₘ ρ) time_null (fixedPoints τ x θ) hτ t (hf i t)
+  have h₁ (i : Fin n) (t : ℝ) :=
+      FixedHazards.ae_ae_identity_eq_one (hb i) (α ⊗ₘ ρ) measure_compProd_eq_zero
+        (fixedPoints τ x θ) hτ t (hf i t)
   have h₂ : ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∀ i, size (hazard (fun z => a i (θ,z)) (C i)) (points (fixedPoints τ x θ)+Measure.sum ω) < ⊤ :=
-    ae_all_iff.mpr fun i => ae_of_ae_map PoissonProcess.measurable_sum.aemeasurable (size_total (α ⊗ₘ ρ) (hb i) (hf i (C i)) (fixedPoints τ x θ))
-  filter_upwards [hP,h₂,ae_all_iff.mpr (PoissonProcess.ae_part (α ⊗ₘ ρ)),ae_all_iff.mpr fun i => h₁ i (C i),ae_all_iff.mpr fun i => ae_all_iff.mpr fun q : ℚ => h₁ i q] with ω h₃ h₄ h₅ h₆ h₇
+    ae_all_iff.mpr fun i => ae_of_ae_map PoissonProcess.measurable_sum.aemeasurable
+      (ae_size_total_lt (α ⊗ₘ ρ) (hb i) (hf i (C i)) (fixedPoints τ x θ))
+  filter_upwards
+      [hP,h₂,ae_all_iff.mpr (PoissonProcess.ae_part_lt (α ⊗ₘ ρ)),ae_all_iff.mpr fun i => h₁ i (C i),
+        ae_all_iff.mpr fun i => ae_all_iff.mpr fun q : ℚ => h₁ i q] with ω h₃ h₄ h₅ h₆ h₇
   have (j : ℕ) : IsFiniteMeasure (ω j) := ⟨h₅ j⟩
   have : SFinite (points (fixedPoints τ x θ)) := by unfold points; infer_instance
   have hm (i : Fin n) : Measurable (observe (C i)) := measurable_observe.comp measurable_prodMk_left
   have (i : Fin n) : IsProbabilityMeasure ((P i (θ,points (fixedPoints τ x θ)+Measure.sum ω)).map (observe (C i))) := (Measure.isProbabilityMeasure_map_iff (hm i).aemeasurable).mpr inferInstance
-  have h₈ := weighted_pi (fun i => bare (measurable_hazard (hb i) (C i)) (C i) (points (fixedPoints τ x θ)+Measure.sum ω)) (fun i => (P i (θ,points (fixedPoints τ x θ)+Measure.sum ω)).map (observe (C i)))
+  have h₈ :=
+      weighted_pi_eq
+        (fun i => bare (measurable_hazard (hb i) (C i)) (C i)
+          (points (fixedPoints τ x θ)+Measure.sum ω))
+            (fun i => (P i (θ,points (fixedPoints τ x θ)+Measure.sum ω)).map (observe (C i)))
     (w := fun i e => factor (fun z => a i (θ,z)) (C i) (e,points (fixedPoints τ x θ)+Measure.sum ω)) (fun i => (measurable_factor (hb i) (C i)).comp measurable_prodMk_right) (κ := fun _ => 1)
-    (fun i g hg => by rw [one_mul]; exact observation_law (hb i) (h₃ i) (h₆ i) (h₇ i) (h₄ i) hg) (H := fun d => f (d,points (fixedPoints τ x θ)+Measure.sum ω)) (hF.comp measurable_prodMk_right)
+    (fun i g hg => by rw [one_mul]; exact lintegral_bare_eq (hb i) (h₃ i) (h₆ i) (h₇ i) (h₄ i) hg)
+      (H := fun d => f (d,points (fixedPoints τ x θ)+Measure.sum ω))
+        (hF.comp measurable_prodMk_right)
   rw [experiment_apply]
   rw [Finset.prod_const_one,one_mul] at h₈
   exact h₈.symm
 
 include hτ in
 /-- The joint law of the data and the random measure for a fixed parameter. -/
-theorem conditional_law (y₀ : Y) {θ : Θ} (hf : ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
+theorem conditional_law_eq (y₀ : Y) {θ : Θ}
+    (hf : ∀ i, ∀ t : ℝ, ∫⁻ z,
+      {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
     (hP : ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∀ i, HasSurvival (fun z => a i (θ,z)) (points (fixedPoints τ x θ)+Measure.sum ω) (P i (θ,points (fixedPoints τ x θ)+Measure.sum ω)) (C i))
     {F : (Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ N, ∫⁻ d, F (d,θ,points (fixedPoints τ x θ)+N) ∂experiment P C (θ,points (fixedPoints τ x θ)+N) ∂PoissonProcess.law (α ⊗ₘ ρ) =
@@ -133,14 +159,17 @@ theorem conditional_law (y₀ : Y) {θ : Θ} (hf : ∀ i, ∀ t : ℝ, ∫⁻ z,
     exact (measurable_product (fun i => measurable_hazard (hb i) (C i)) C h).comp (measurable_const.prodMk ht : Measurable fun N : Measure (ℝ × Y) => ((),points (fixedPoints τ x θ)+N))
   have h₁ : ∫⁻ N, ∫⁻ d, F (d,θ,points (fixedPoints τ x θ)+N) ∂experiment P C (θ,points (fixedPoints τ x θ)+N) ∂PoissonProcess.law (α ⊗ₘ ρ) = jointMean (α ⊗ₘ ρ) (fun i => measurable_hazard (hb i) (C i)) C (fun p => factors a C θ p*F (p.1,θ,p.2)) (fixedPoints τ x θ) := by
     rw [jointMean,PoissonProcess.law,lintegral_map m₁ PoissonProcess.measurable_sum,lintegral_map m₂ PoissonProcess.measurable_sum]
-    exact lintegral_congr_ae (data_law hτ ha P C hf hP hF₁)
-  rw [h₁,joint_law (y₀ := y₀) _ (fun i => size_law (α ⊗ₘ ρ) (hb i) (hf i (C i))) C hF₂ (fixedPoints τ x θ) hτ,← lintegral_indicator (measurableSet_legal C)]
-  refine lintegral_congr_ae ((ae_regular (measurableSet_badTimes ρ ha C θ) (badTimes_null ρ ha fun i => hf i (C i)) C τ).mono fun d hd => ?_)
+    exact lintegral_congr_ae (ae_lintegral_experiment_points_eq hτ ha P C hf hP hF₁)
+  rw [h₁,jointMean_eq (y₀ := y₀) _ (fun i => ae_size_law_lt (α ⊗ₘ ρ) (hb i) (hf i (C i))) C hF₂
+      (fixedPoints τ x θ) hτ,← lintegral_indicator (measurableSet_legal C)]
+  refine lintegral_congr_ae
+      ((ae_regular (measurableSet_badTimes ρ ha C θ)
+        (measure_badTimes_eq_zero ρ ha fun i => hf i (C i)) C τ).mono fun d hd => ?_)
   by_cases h : Legal C d
   · rw [indicator_of_mem (s := {d | Legal C d}) h]
     exact cell_eq τ ρ y₀ (α ⊗ₘ ρ) ha hx hd h hF
   · rw [indicator_of_notMem (s := {d | Legal C d}) h]
-    exact cell_illegal ρ y₀ (α ⊗ₘ ρ) h θ (fixedPoints τ x θ) F
+    exact cell_illegal_eq_zero ρ y₀ (α ⊗ₘ ρ) h θ (fixedPoints τ x θ) F
 
 /-- The posterior law of the parameter and the random measure. The parameter has the density proportional to the evidence, and given the parameter the random measure is the posterior draw. -/
 def posterior (Pi : Measure Θ) [SFinite Pi] (θ₀ : Θ) (y₀ : Y) (τ : Fin m → ℝ) (α : Measure ℝ) (ρ : Kernel ℝ Y) [IsSFiniteKernel ρ] [SFinite α] {x : Θ → Fin m → Y} (hx : Measurable x) (ha : ∀ i, Measurable (a i)) : Kernel (Fin n → ℝ × Bool) (Θ × Measure (ℝ × Y)) :=
@@ -154,10 +183,13 @@ include hτ in
 /-- The posterior for right censored data with given censoring times. -/
 theorem isPosterior (Pi : Measure Θ) [IsProbabilityMeasure Pi] (θ₀ : Θ) (y₀ : Y) (hf : ∀ᵐ θ ∂Pi, ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
     (hP : IsModel a (prior Pi τ x (α ⊗ₘ ρ)) P C) : IsPosterior (prior Pi τ x (α ⊗ₘ ρ)) (experiment P C) (posterior Pi θ₀ y₀ τ α ρ hx ha) := by
-  have := prior_probability Pi τ hx (α ⊗ₘ ρ)
+  have := isProbabilityMeasure_prior Pi τ hx (α ⊗ₘ ρ)
   refine posterior_of_joint (M := (reference α C m τ).restrict {d | Legal C d}) _ θ₀ _ fun F hF => ?_
   have hP₁ : ∀ᵐ θ ∂Pi, ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∀ i, HasSurvival (fun z => a i (θ,z)) (points (fixedPoints τ x θ)+Measure.sum ω) (P i (θ,points (fixedPoints τ x θ)+Measure.sum ω)) (C i) := by
-    have h₁ : ∀ᵐ q ∂Pi.prod (PoissonProcess.law (α ⊗ₘ ρ)), ∀ i, HasSurvival (fun z => a i (q.1,z)) (points (fixedPoints τ x q.1)+q.2) (P i (q.1,points (fixedPoints τ x q.1)+q.2)) (C i) := ae_of_ae_map (measurable_total hx).aemeasurable hP.ae_all
+    have h₁ : ∀ᵐ q ∂Pi.prod (PoissonProcess.law (α ⊗ₘ ρ)), ∀ i,
+        HasSurvival (fun z => a i (q.1,z)) (points (fixedPoints τ x q.1)+q.2)
+          (P i (q.1,points (fixedPoints τ x q.1)+q.2)) (C i) :=
+            ae_of_ae_map (measurable_total hx).aemeasurable hP.ae_hasSurvival_snd
     exact (Measure.ae_ae_of_ae_prod h₁).mono fun θ hθ => ae_of_ae_map PoissonProcess.measurable_sum.aemeasurable hθ
   have m₁ : Measurable fun p : Θ × Measure (ℝ × Y) => ∫⁻ d, F (d,p) ∂experiment P C p := (hF.comp measurable_swap).lintegral_kernel_prod_right'
   have m₂ : Measurable fun q : Θ × Measure (ℝ × Y) => ∫⁻ d, F (d,q.1,points (fixedPoints τ x q.1)+q.2) ∂experiment P C (q.1,points (fixedPoints τ x q.1)+q.2) := m₁.comp (measurable_total hx)
@@ -168,7 +200,7 @@ theorem isPosterior (Pi : Measure Θ) [IsProbabilityMeasure Pi] (θ₀ : Θ) (y�
   rw [prior,lintegral_map m₁ (measurable_total hx),lintegral_prod _ m₂.aemeasurable,h₃]
   refine lintegral_congr_ae ?_
   filter_upwards [hf,hP₁] with θ h₁ h₂
-  exact conditional_law hτ hx ha P C y₀ h₁ h₂ hF
+  exact conditional_law_eq hτ hx ha P C y₀ h₁ h₂ hF
 
 end Main
 

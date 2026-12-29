@@ -23,7 +23,8 @@ theorem cellRatio_measurable (P T : Measure (ℕ → Bool)) [IsProbabilityMeasur
   (cell_mass_measurable P n).div (cell_mass_measurable T n)
 
 omit [IsProbabilityMeasure P] in
-theorem cellRatio_integral (ha : P ≪ T) {n : ℕ} {s : Set (ℕ → Bool)} (hs : MeasurableSet[pathFiltration Bool n] s) :
+theorem cellRatio_integral_eq (ha : P ≪ T) {n : ℕ} {s : Set (ℕ → Bool)}
+    (hs : MeasurableSet[pathFiltration Bool n] s) :
     (∫⁻ x in s, cellRatio P T n x ∂T) = P s := by
   classical
   obtain ⟨hs',hu⟩ := (show MeasurableSet[pathSigma Bool n] s from hs)
@@ -41,12 +42,13 @@ theorem cellRatio_integral (ha : P ≪ T) {n : ℕ} {s : Set (ℕ → Bool)} (hs
     rw [← lintegral_indicator hs']
     refine lintegral_congr fun x => ?_
     change _ = g (pathNode x n)*_
-    rw [hg,binaryCell_path]
+    rw [hg,binaryCell_eq_pathCell]
     by_cases hx : x ∈ s <;> simp [hx,cellRatio]
   have h2 : P s = ∫⁻ x, g (pathNode x n) ∂P := by
     simp_rw [hg]
     rw [lintegral_indicator hs',setLIntegral_const,one_mul]
-  rw [h1,h2,level_average T (fun l => g l*(P (binaryCell l)/T (binaryCell l))),level_average]
+  rw [h1,h2,lintegral_eq_sum_binaryLevel T (fun l => g l*(P (binaryCell l)/T (binaryCell l))),
+      lintegral_eq_sum_binaryLevel]
   refine Finset.sum_congr rfl fun l _ => ?_
   rw [mul_assoc,ENNReal.div_mul_cancel' (fun h => ha h) (fun h => absurd h (measure_ne_top _ _))]
 
@@ -54,7 +56,7 @@ theorem cellRatio_integral (ha : P ≪ T) {n : ℕ} {s : Set (ℕ → Bool)} (hs
 theorem cellRatio_tendsto (ha : P ≪ T) :
     ∀ᵐ x ∂T, Tendsto (fun n => cellRatio P T n x) atTop (𝓝 (P.rnDeriv T x)) := by
   have hf (n) : (∫⁻ x, cellRatio P T n x ∂T) ≠ ∞ := by
-    rw [← setLIntegral_univ,cellRatio_integral ha MeasurableSet.univ]
+    rw [← setLIntegral_univ,cellRatio_integral_eq ha MeasurableSet.univ]
     exact measure_ne_top _ _
   have hm (n) : Measurable (cellRatio P T n) := (cellRatio_measurable P T n).mono ((pathFiltration Bool).le n) le_rfl
   have he (n) : (fun x => (cellRatio P T n x).toReal) =ᵐ[T]
@@ -64,9 +66,9 @@ theorem cellRatio_tendsto (ha : P ≪ T) :
       (cellRatio_measurable P T n).ennreal_toReal.stronglyMeasurable.aestronglyMeasurable
     intro s hs _
     rw [integral_toReal (hm n).aemeasurable.restrict (ae_restrict_of_ae (ae_lt_top (hm n) (hf n))),
-      cellRatio_integral ha hs,Measure.setIntegral_toReal_rnDeriv ha,measureReal_def]
+      cellRatio_integral_eq ha hs,Measure.setIntegral_toReal_rnDeriv ha,measureReal_def]
   have hv : StronglyMeasurable[⨆ n, pathFiltration Bool n] (fun x => (P.rnDeriv T x).toReal) := by
-    rw [pathFiltration_generates]
+    rw [iSup_seq_pathFiltration_eq_pi]
     exact (Measure.measurable_rnDeriv _ _).ennreal_toReal.stronglyMeasurable
   have ht := Measure.integrable_toReal_rnDeriv.tendsto_ae_condExp (ℱ := pathFiltration Bool) hv
   filter_upwards [ae_all_iff.mpr he,ht,Measure.rnDeriv_ne_top P T,
@@ -76,7 +78,7 @@ theorem cellRatio_tendsto (ha : P ≪ T) :
 
 def midLaw (P Q : Measure (ℕ → Bool)) := (2:ℝ≥0∞)⁻¹ • (P+Q)
 
-instance midLaw_probability : IsProbabilityMeasure (midLaw P Q) := by
+instance isProbabilityMeasure_midLaw : IsProbabilityMeasure (midLaw P Q) := by
   constructor
   simp only [midLaw,smul_apply,smul_eq_mul,add_apply,measure_univ]
   rw [one_add_one_eq_two,ENNReal.inv_mul_cancel (by norm_num) (by norm_num)]
@@ -87,14 +89,15 @@ theorem midLaw_ac : P ≪ midLaw P Q ∧ Q ≪ midLaw P Q :=
     (Measure.AbsolutelyContinuous.rfl.add_right' P).smul_right (by simp)⟩
 
 omit [IsProbabilityMeasure P] [IsProbabilityMeasure Q] in
-theorem cellRatio_variation (hp : P ≪ T) (hq : Q ≪ T) (n : ℕ) :
+theorem lintegral_eq_ofReal_levelVariation (hp : P ≪ T) (hq : Q ≪ T) (n : ℕ) :
     (∫⁻ x, ENNReal.ofReal (|(cellRatio P T n x).toReal-(cellRatio Q T n x).toReal|) ∂T) =
       ENNReal.ofReal (levelVariation (binaryMass P) (binaryMass Q) n) := by
   let f := fun l => ENNReal.ofReal (|(P (binaryCell l)/T (binaryCell l)).toReal-(Q (binaryCell l)/T (binaryCell l)).toReal|)
   have he (x : ℕ → Bool) : ENNReal.ofReal (|(cellRatio P T n x).toReal-(cellRatio Q T n x).toReal|) = f (pathNode x n) := by
-    simp only [f,binaryCell_path,cellRatio]
+    simp only [f,binaryCell_eq_pathCell,cellRatio]
   simp_rw [he]
-  rw [level_average,levelVariation,ENNReal.ofReal_sum_of_nonneg (fun _ _ => abs_nonneg _)]
+  rw [lintegral_eq_sum_binaryLevel,levelVariation,
+      ENNReal.ofReal_sum_of_nonneg (fun _ _ => abs_nonneg _)]
   refine Finset.sum_congr rfl fun l _ => ?_
   by_cases hz : T (binaryCell l) = 0
   · simp [hz,binaryMass,measureReal_def,hp hz,hq hz]
@@ -106,7 +109,8 @@ theorem cellRatio_variation (hp : P ≪ T) (hq : Q ≪ T) (n : ℕ) :
   rfl
 
 /-- Level distances control the total variation distance of any two laws. -/
-theorem tvDist_of_levels {b : ℝ} (h : ∀ n, levelVariation (binaryMass P) (binaryMass Q) n ≤ b) : tvDist P Q ≤ b := by
+theorem tvDist_le_of_levels {b : ℝ} (h : ∀ n, levelVariation (binaryMass P) (binaryMass Q) n ≤ b) :
+    tvDist P Q ≤ b := by
   have hb : 0 ≤ b := (Finset.sum_nonneg fun _ _ => abs_nonneg _).trans (h 0)
   let M := midLaw P Q
   obtain ⟨hp,hq⟩ := midLaw_ac (P := P) (Q := Q)
@@ -117,25 +121,27 @@ theorem tvDist_of_levels {b : ℝ} (h : ∀ n, levelVariation (binaryMass P) (bi
     ((hm P n).ennreal_toReal.sub (hm Q n).ennreal_toReal)).ennreal_ofReal
   have hv : (∫⁻ x, atTop.liminf (fun n => f n x) ∂M) ≤ ENNReal.ofReal b := by
     refine (lintegral_liminf_le hf).trans (liminf_le_of_frequently_le' (.of_forall ?_))
-    exact fun n => (cellRatio_variation hp hq n).trans_le (ENNReal.ofReal_le_ofReal (h n))
+    exact fun n => (lintegral_eq_ofReal_levelVariation hp hq n).trans_le
+        (ENNReal.ofReal_le_ofReal (h n))
   have hi : Integrable (fun x => |(P.rnDeriv M x).toReal-(Q.rnDeriv M x).toReal|) M :=
     (Measure.integrable_toReal_rnDeriv.sub Measure.integrable_toReal_rnDeriv).abs
   apply (ENNReal.ofReal_le_ofReal_iff hb).mp
-  rw [tvDist_density hp hq,ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => abs_nonneg _)]
+  rw [tvDist_eq hp hq,ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => abs_nonneg _)]
   refine le_trans (le_of_eq (lintegral_congr_ae ?_)) hv
   filter_upwards [cellRatio_tendsto hp,cellRatio_tendsto hq,Measure.rnDeriv_ne_top P M,Measure.rnDeriv_ne_top Q M]
     with x hx hy hx' hy' using
     (ENNReal.tendsto_ofReal (((ENNReal.tendsto_toReal hx').comp hx).sub ((ENNReal.tendsto_toReal hy').comp hy)).abs).liminf_eq.symm
 
-theorem cell_mass_ae (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] : ∀ᵐ x ∂P, ∀ n, P (pathCell x n) ≠ 0 := by
+theorem ae_measure_pathCell_ne_zero (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] : ∀ᵐ x ∂P,
+    ∀ n, P (pathCell x n) ≠ 0 := by
   classical
   refine ae_all_iff.mpr fun n => ?_
   have hm : Measurable (fun x => P (pathCell x n)) := (cell_mass_measurable P n).mono ((pathFiltration Bool).le n) le_rfl
   have hi : Measurable (fun x => if P (pathCell x n) = 0 then (1:ℝ≥0∞) else 0) :=
     Measurable.ite (hm (measurableSet_singleton 0)) measurable_const measurable_const
   have h0 : (∫⁻ x, (if P (pathCell x n) = 0 then (1:ℝ≥0∞) else 0) ∂P) = 0 := by
-    have h := level_average P (fun l => if P (binaryCell l) = 0 then 1 else 0) n
-    simp_rw [binaryCell_path] at h
+    have h := lintegral_eq_sum_binaryLevel P (fun l => if P (binaryCell l) = 0 then 1 else 0) n
+    simp_rw [binaryCell_eq_pathCell] at h
     rw [h]
     refine Finset.sum_eq_zero fun l _ => ?_
     by_cases hl : P (binaryCell l) = 0 <;> simp [hl]
@@ -143,16 +149,17 @@ theorem cell_mass_ae (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] : ∀
   simp [hp] at hx
 
 /-- A bounded average of the cell ratios gives absolute continuity. -/
-theorem ac_of_cellRatio (h : atTop.liminf (fun n => ∫⁻ x, cellRatio P Q n x ∂P) ≠ ∞) : P ≪ Q := by
+theorem absolutelyContinuous_of_cellRatio
+    (h : atTop.liminf (fun n => ∫⁻ x, cellRatio P Q n x ∂P) ≠ ∞) : P ≪ Q := by
   let M := midLaw P Q
-  have hM : IsProbabilityMeasure M := midLaw_probability
+  have hM : IsProbabilityMeasure M := isProbabilityMeasure_midLaw
   have hP : P.HaveLebesgueDecomposition M := Measure.haveLebesgueDecomposition_of_sigmaFinite P M
   have hQ : Q.HaveLebesgueDecomposition M := Measure.haveLebesgueDecomposition_of_sigmaFinite Q M
   obtain ⟨hp,hq'⟩ := midLaw_ac (P := P) (Q := Q)
   have hm (n) : Measurable (cellRatio P Q n) := (cellRatio_measurable P Q n).mono ((pathFiltration Bool).le n) le_rfl
   have hf := ae_lt_top (Measurable.liminf hm) (ne_top_of_le_ne_top h (lintegral_liminf_le hm))
   have hq : ∀ᵐ x ∂P, ∀ n, Q (pathCell x n) ≠ 0 := by
-    filter_upwards [hf,cell_mass_ae P] with x hx h0 n hz
+    filter_upwards [hf,ae_measure_pathCell_ne_zero P] with x hx h0 n hz
     refine hx.ne (Tendsto.liminf_eq (tendsto_const_nhds.congr' ?_))
     filter_upwards [eventually_ge_atTop n] with k hk
     have hs : pathCell x k ⊆ pathCell x n := fun y hy i hi => hy i (hi.trans_le hk)

@@ -18,7 +18,7 @@ namespace NonparametricBayes
 def entropyFactor (q : ℕ) (k p B : ℝ) :=
   (k+1+p+4)*B + q*(log (3*(√(q:ℝ)+1))+1+p*B)
 
-theorem series_entropy_budget {J q : ℕ} {a c k U M B v : ℝ} (hu : 3 ≤ U)
+theorem series_entropy_budget_le {J q : ℕ} {a c k U M B v : ℝ} (hu : 3 ≤ U)
     (hj : 1 ≤ J) (hJ : (J:ℝ) ≤ U) (hm : 0 ≤ M) (hM : M ≤ U)
     (ha : 0 < a) (hc : 0 ≤ c) (hk : 0 ≤ k) (hv : 1 ≤ v)
     (hb : J*log U ≤ B*v) {D : ℝ} (hd : entropyFactor q k ((c+2)/a) B ≤ D) :
@@ -32,14 +32,14 @@ theorem series_entropy_budget {J q : ℕ} {a c k U M B v : ℝ} (hu : 3 ≤ U)
     (show (1:ℝ) ≤ J by exact_mod_cast hj)).trans hb
   have hu' : log (3*(√(q:ℝ)+1))+v+p*log U ≤ (log (3*(√(q:ℝ)+1))+1+p*B)*v := by
     linarith [mul_le_mul_of_nonneg_left hl hp,mul_le_mul_of_nonneg_left hv hm']
-  apply coefficientWidth_cost hu hj hJ ha hc hk hm hM
+  apply coefficientWidth_cost_le hu hj hJ ha hc hk hm hM
   refine le_trans ?_ (mul_le_mul_of_nonneg_right hd (zero_le_one.trans hv))
   change (k+1+p+4)*J*log U + nuisanceCost q v p U ≤ entropyFactor q k p B*v
   unfold nuisanceCost entropyFactor
   linarith [mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ k+1+p+4),
     mul_le_mul_of_nonneg_left hu' (Nat.cast_nonneg q : (0:ℝ) ≤ q)]
 
-theorem series_statistical_diameter {j J n : ℕ} {a c k U ε C w z v : ℝ}
+theorem series_statistical_diameter_le {j J n : ℕ} {a c k U ε C w z v : ℝ}
     (ha : 0 < a) (hc : 0 ≤ c) (hk : 0 ≤ k) (hC : 0 ≤ C) (hn : 0 < n)
     (hj : j ≤ J) (hJ : (J:ℝ) ≤ U) (h₁ : (n:ℝ) ≤ U) (h₂ : n/ε ≤ U) (hε : 0 < ε)
     (hw : 0 ≤ w) (hz : 0 ≤ z)
@@ -53,11 +53,11 @@ theorem series_statistical_diameter {j J n : ℕ} {a c k U ε C w z v : ℝ}
   have h₃ : w ≤ functionWidth a c U := hseries.trans
     ((mul_le_mul_of_nonneg_right
       (rpow_le_rpow (Nat.cast_nonneg _) (Nat.cast_le.mpr hj) hk) (by positivity)).trans
-      (coefficientWidth_bound hu hJ hk a c))
+      (rpow_le_functionWidth hu hJ hk a c))
   have h₄ := mul_le_mul_of_nonneg_left
     (add_le_add (rpow_le_rpow hw h₃ ha.le) (rpow_le_rpow hz hnuis ha.le))
     (by positivity : 0 ≤ C*(n:ℝ)^c)
-  have ht := mul_le_mul_of_nonneg_left (functionWidth_power ha hc hn hε h₁ h₂) hC
+  have ht := mul_le_mul_of_nonneg_left (rpow_mul_functionWidth_le ha hc hn hε h₁ h₂) hC
   rw [mul_div_assoc]
   linarith
 

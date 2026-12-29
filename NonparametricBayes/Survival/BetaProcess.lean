@@ -69,12 +69,14 @@ theorem atoms_locallyFinite {L : Measure ℝ} (h : IsHazard L) : CountableJumps.
   exact ⟨x.2,hx⟩
 
 /-- The mean of the jumps up to time t is finite. -/
-theorem mean_finite {c : ℝ → ℝ} (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) {L : Measure ℝ} [SFinite L] (h : IsHazard L) (t : ℝ) : ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(smooth L ⊗ₘ betaKernel c) ≠ ⊤ := by
+theorem lintegral_compProd_smooth_ne_top {c : ℝ → ℝ} (hc : Measurable c) (hc₀ : ∀ x, 0 < c x)
+    {L : Measure ℝ} [SFinite L] (h : IsHazard L) (t : ℝ) : ∫⁻ z,
+      {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(smooth L ⊗ₘ betaKernel c) ≠ ⊤ := by
   have hm : Measurable ({z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump)) := (measurable_chance measurable_logJump).indicator (measurableSet_upto t)
   have h₁ (x : ℝ) : ∫⁻ s, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) (x,s) ∂betaKernel c x = (Iic t).indicator 1 x := by
     by_cases hx : x ≤ t
-    · rw [indicator_of_mem (s := Iic t) hx,Pi.one_apply,← betaKernel_mean hc (hc₀ x)]
-      refine lintegral_congr_ae ((betaKernel_unit hc x).mono fun s hs => ?_)
+    · rw [indicator_of_mem (s := Iic t) hx,Pi.one_apply,← lintegral_betaKernel_eq_one hc (hc₀ x)]
+      refine lintegral_congr_ae ((ae_betaKernel_unit_mem_Icc hc x).mono fun s hs => ?_)
       exact (indicator_of_mem (s := {z : ℝ × ℝ | z.1 ≤ t}) (a := (x,s)) hx _).trans (chance_self (z := (x,s)) hs)
     · rw [indicator_of_notMem (s := Iic t) hx]
       have h₂ (s : ℝ) : {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) (x,s) = 0 := indicator_of_notMem (s := {z : ℝ × ℝ | z.1 ≤ t}) (a := (x,s)) hx _
@@ -158,12 +160,15 @@ instance (c : ℝ → ℝ) (L : Measure ℝ) [SFinite L] (d : Fin n → ℝ × B
 theorem newHazard_singleton (c : ℝ → ℝ) (L : Measure ℝ) (d : Fin n → ℝ × Bool) (x : ℝ) : newHazard c L d {x} = (ENNReal.ofReal (newScale c d x))⁻¹*(ENNReal.ofReal (c x)*L {x}+deaths d x) := by
   rw [newHazard,withDensity_apply _ (measurableSet_singleton x),lintegral_singleton,add_apply,withDensity_apply _ (measurableSet_singleton x),lintegral_singleton,failureCount_singleton]
 
-theorem newHazard_atom {c : ℝ → ℝ} (hc₀ : ∀ x, 0 < c x) {L : Measure ℝ} (h : IsHazard L) (d : Fin n → ℝ × Bool) (x : ℝ) : newScale c d x*(newHazard c L d).real {x} = c x*L.real {x}+deaths d x := by
+theorem newScale_eq {c : ℝ → ℝ} (hc₀ : ∀ x, 0 < c x) {L : Measure ℝ} (h : IsHazard L)
+    (d : Fin n → ℝ × Bool) (x : ℝ) : newScale c d x*(newHazard c L d).real {x} =
+      c x*L.real {x}+deaths d x := by
   have h₁ : ENNReal.ofReal (c x)*L {x} ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top (h.atom_le x))
   rw [Measure.real,newHazard_singleton,ENNReal.toReal_mul,ENNReal.toReal_inv,ENNReal.toReal_ofReal (newScale_pos hc₀ d x).le,mul_inv_cancel_left₀ (newScale_pos hc₀ d x).ne',ENNReal.toReal_add h₁ (ENNReal.natCast_ne_top _),ENNReal.toReal_mul,ENNReal.toReal_ofReal (hc₀ x).le,ENNReal.toReal_natCast]
   rfl
 
-theorem deaths_pos {d : Fin n → ℝ × Bool} {x : ℝ} : 0 < deaths d x ↔ ∃ i, (d i).2 = true ∧ (d i).1 = x := by
+theorem deaths_pos_iff {d : Fin n → ℝ × Bool} {x : ℝ} : 0 < deaths d x ↔ ∃ i, (d i).2 = true ∧
+    (d i).1 = x := by
   classical
   rw [deaths,Finset.card_pos]
   constructor
@@ -173,7 +178,8 @@ theorem deaths_pos {d : Fin n → ℝ × Bool} {x : ℝ} : 0 < deaths d x ↔ �
     exact ⟨i,Finset.mem_filter.mpr ⟨Finset.mem_univ i,hi⟩⟩
 
 /-- The atoms of the new hazard measure are the atoms of the old one and the failure times. -/
-theorem atoms_new {c : ℝ → ℝ} (hc₀ : ∀ x, 0 < c x) (L : Measure ℝ) (d : Fin n → ℝ × Bool) : atoms (newHazard c L d) = atoms L ∪ {x | 0 < deaths d x} := by
+theorem atoms_new_eq {c : ℝ → ℝ} (hc₀ : ∀ x, 0 < c x) (L : Measure ℝ) (d : Fin n → ℝ × Bool) :
+    atoms (newHazard c L d) = atoms L ∪ {x | 0 < deaths d x} := by
   ext x
   change newHazard c L d {x} ≠ 0 ↔ L {x} ≠ 0 ∨ 0 < deaths d x
   rw [newHazard_singleton,mul_ne_zero_iff]
@@ -183,18 +189,18 @@ theorem atoms_new {c : ℝ → ℝ} (hc₀ : ∀ x, 0 < c x) (L : Measure ℝ) (
 
 /-- The fixed times of the posterior are the atoms of the new hazard measure. -/
 theorem range_newTimes {c : ℝ → ℝ} (hc₀ : ∀ x, 0 < c x) (L : Measure ℝ) (d : Fin n → ℝ × Bool) : range (newTimes (fun x : atoms L => (x : ℝ)) d) = atoms (newHazard c L d) := by
-  rw [atoms_new hc₀,newTimes,Sum.elim_range,Subtype.range_coe]
+  rw [atoms_new_eq hc₀,newTimes,Sum.elim_range,Subtype.range_coe]
   ext x
   constructor
   · rintro (h | ⟨i,rfl⟩)
     · exact Or.inl h
-    · exact Or.inr (deaths_pos.mpr ⟨i,i.2.1,rfl⟩)
+    · exact Or.inr (deaths_pos_iff.mpr ⟨i,i.2.1,rfl⟩)
   · rintro (h | h)
     · exact Or.inl h
     · by_cases hx : x ∈ atoms L
       · exact Or.inl hx
       · classical
-        obtain ⟨i,hi⟩ := deaths_pos.mp h
+        obtain ⟨i,hi⟩ := deaths_pos_iff.mp h
         have hs : (Finset.univ.filter fun i => (d i).2 = true ∧ (d i).1 = x).Nonempty := ⟨i,Finset.mem_filter.mpr ⟨Finset.mem_univ i,hi⟩⟩
         let k := (Finset.univ.filter fun i => (d i).2 = true ∧ (d i).1 = x).min' hs
         have hk : (d k).2 = true ∧ (d k).1 = x := (Finset.mem_filter.mp (Finset.min'_mem _ hs)).2
@@ -205,7 +211,9 @@ theorem range_newTimes {c : ℝ → ℝ} (hc₀ : ∀ x, 0 < c x) (L : Measure �
           exact hj'.2.trans hk.2
 
 /-- The law of the process does not depend on the names of the fixed times. -/
-theorem process_reindex {K Y : Type*} [Countable K] [MeasurableSpace Y] {σ : K → ℝ} (hσ : Function.Injective σ) {A : Set ℝ} (hA : range σ = A) (M : ℝ → Measure Y) [∀ x, IsProbabilityMeasure (M x)] (μ : Measure (ℝ × Y)) [SFinite μ] :
+theorem process_reindex_eq {K Y : Type*} [Countable K] [MeasurableSpace Y] {σ : K → ℝ}
+    (hσ : Function.Injective σ) {A : Set ℝ} (hA : range σ = A) (M : ℝ → Measure Y)
+      [∀ x, IsProbabilityMeasure (M x)] (μ : Measure (ℝ × Y)) [SFinite μ] :
     processLaw σ (fun k => M (σ k)) μ = processLaw (fun x : A => (x : ℝ)) (fun x => M x) μ := by
   subst hA
   let e : K ≃ range σ := Equiv.ofInjective σ hσ

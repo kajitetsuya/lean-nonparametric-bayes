@@ -19,12 +19,12 @@ namespace NonparametricBayes.RegressionTree
 
 open scoped Topology
 
-attribute [local instance] base_finite variance_probability
+attribute [local instance] isFiniteMeasure_base isProbabilityMeasure_variancePrior
 
 /-- The rate `(log n / n) ^ (1/3)`. -/
 def oneRate (n : ℕ) := (log n/n)^(1/3:ℝ)
 
-theorem oneRate_small (M : ℝ) :
+theorem tendsto_oneRate_pow (M : ℝ) :
     Tendsto (fun n : ℕ => n * (M*oneRate n)^4) atTop (𝓝 0) := by
   have ht := (isLittleO_log_rpow_rpow_atTop (4/3:ℝ)
     (by norm_num : (0:ℝ) < 1/3)).tendsto_div_nhds_zero
@@ -40,12 +40,13 @@ theorem oneRate_small (M : ℝ) :
     show (4/3:ℝ) = 1/3+1 by norm_num,rpow_add_one (by positivity : (n:ℝ) ≠ 0)]
   field_simp
 
-theorem thin_price {a b C : ℝ} (hab : a < b) (hc : 0 < C) {r : ℕ → ℝ}
+theorem eventually_measure_variancePrior_nearOne_le {a b C : ℝ} (hab : a < b) (hc : 0 < C)
+    {r : ℕ → ℝ}
     (hr : ∀ᶠ n in atTop, 0 < r n) (hs : Tendsto (fun n : ℕ => n*(r n)^4) atTop (𝓝 0)) :
     ∀ᶠ n : ℕ in atTop, variancePrior a b (nearOne (r n)) ≤
       ENNReal.ofReal (exp (-(4*(n*C)))) := by
   let F := base a b univ / mass a b
-  have ht : F ≠ ∞ := ENNReal.div_ne_top (measure_ne_top _ _) (mass_good hab).1.ne'
+  have ht : F ≠ ∞ := ENNReal.div_ne_top (measure_ne_top _ _) (mass_good_mem_Ioo hab).1.ne'
   have he := tendsto_exp_neg_atTop_nhds_zero.comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
   have hz := ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal he) (Or.inr ht)
@@ -55,7 +56,7 @@ theorem thin_price {a b C : ℝ} (hab : a < b) (hc : 0 < C) {r : ℕ → ℝ}
   have hq : 4*(n*C)+n ≤ ((r n)^4)⁻¹ := by
     rw [inv_eq_one_div,le_div_iff₀ (by positivity)]
     linarith [(lt_div_iff₀ (by positivity)).mp hn]
-  refine (variance_small hab hv).trans ?_
+  refine (measure_variancePrior_nearOne_le hab hv).trans ?_
   have hw : ENNReal.ofReal (exp (-((r n)^4)⁻¹)) ≤
       ENNReal.ofReal (exp (-(4*(n*C))))*ENNReal.ofReal (exp (-(n:ℝ))) := by
     rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]

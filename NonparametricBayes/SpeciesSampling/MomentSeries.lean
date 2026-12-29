@@ -25,7 +25,8 @@ def momentSeries (μ : Measure Ω) (X : Ω → ℝ≥0∞) : PowerSeries ℝ := 
 /-- All moments are finite. -/
 def FiniteMoments (μ : Measure Ω) (X : Ω → ℝ≥0∞) : Prop := ∀ n : ℕ, ∫⁻ ω, X ω^n ∂μ ≠ ∞
 
-theorem moment_add {μ : Measure Ω} {X Y : Ω → ℝ≥0∞} (hX : Measurable X) (hY : Measurable Y) (h : IndepFun X Y μ) (n : ℕ) :
+theorem lintegral_add_pow_eq_sum_antidiagonal {μ : Measure Ω} {X Y : Ω → ℝ≥0∞} (hX : Measurable X)
+    (hY : Measurable Y) (h : IndepFun X Y μ) (n : ℕ) :
     ∫⁻ ω, (X ω+Y ω)^n ∂μ = ∑ p ∈ Finset.antidiagonal n, (n.choose p.1 : ℝ≥0∞)*((∫⁻ ω, X ω^p.1 ∂μ)*∫⁻ ω, Y ω^p.2 ∂μ) := by
   have h₁ (ω : Ω) : (X ω+Y ω)^n = ∑ p ∈ Finset.antidiagonal n, (n.choose p.1 : ℝ≥0∞)*(X ω^p.1*Y ω^p.2) := by
     rw [(Commute.all (X ω) (Y ω)).add_pow']
@@ -42,7 +43,7 @@ theorem moment_add {μ : Measure Ω} {X Y : Ω → ℝ≥0∞} (hX : Measurable 
 theorem FiniteMoments.add {μ : Measure Ω} {X Y : Ω → ℝ≥0∞} (hX : Measurable X) (hY : Measurable Y) (h : IndepFun X Y μ) (hx : FiniteMoments μ X) (hy : FiniteMoments μ Y) :
     FiniteMoments μ fun ω => X ω+Y ω := by
   intro n
-  rw [moment_add hX hY h]
+  rw [lintegral_add_pow_eq_sum_antidiagonal hX hY h]
   exact ENNReal.sum_ne_top.mpr fun p _ => ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.mul_ne_top (hx _) (hy _))
 
 theorem momentSeries_add {μ : Measure Ω} {X Y : Ω → ℝ≥0∞} (hX : Measurable X) (hY : Measurable Y) (h : IndepFun X Y μ) (hx : FiniteMoments μ X) (hy : FiniteMoments μ Y) :
@@ -50,7 +51,9 @@ theorem momentSeries_add {μ : Measure Ω} {X Y : Ω → ℝ≥0∞} (hX : Measu
   ext n
   rw [coeff_mul]
   simp only [momentSeries,coeff_mk]
-  rw [moment_add hX hY h,ENNReal.toReal_sum fun p _ => ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.mul_ne_top (hx _) (hy _)),Finset.sum_div]
+  rw [lintegral_add_pow_eq_sum_antidiagonal hX hY h,
+      ENNReal.toReal_sum fun p _ => ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
+        (ENNReal.mul_ne_top (hx _) (hy _)),Finset.sum_div]
   refine Finset.sum_congr rfl fun p hp => ?_
   have h₁ := Finset.mem_antidiagonal.mp hp
   have h₂ : (n.choose p.1 : ℝ)*(p.1 ! : ℝ)*(p.2 ! : ℝ) = (n ! : ℝ) := by
@@ -97,7 +100,8 @@ theorem rising_succ (x : ℝ) (n : ℕ) : rising x (n+1) = x*rising (x+1) n := b
   push_cast
   ring
 
-theorem gamma_moment_pos (n : ℕ) : ∀ {a : ℝ≥0}, 0 < a → ∫⁻ x, ENNReal.ofReal x^n ∂gammaCell a = ENNReal.ofReal (rising a n) := by
+theorem gamma_moment_pos_eq (n : ℕ) : ∀ {a : ℝ≥0}, 0 < a → ∫⁻ x, ENNReal.ofReal x^n ∂gammaCell a =
+    ENNReal.ofReal (rising a n) := by
   induction n with
   | zero => intro a _; simp [rising]
   | succ n ih =>
@@ -106,7 +110,7 @@ theorem gamma_moment_pos (n : ℕ) : ∀ {a : ℝ≥0}, 0 < a → ∫⁻ x, ENNR
     have hm : Measurable fun x : ℝ => ENNReal.ofReal x^n := measurable_id.ennreal_ofReal.pow_const n
     have hd : Measurable fun x : ℝ => ENNReal.ofReal (x/a) := (measurable_id.div_const _).ennreal_ofReal
     have h := ih (a := a+1) (by positivity)
-    rw [← gammaCell_sizeBias ha,lintegral_withDensity_eq_lintegral_mul _ hd hm] at h
+    rw [← withDensity_gammaCell_eq_gammaCell ha,lintegral_withDensity_eq_lintegral_mul _ hd hm] at h
     rw [rising_succ,ENNReal.ofReal_mul hp.le]
     push_cast at h
     rw [← h,← lintegral_const_mul _ (hd.mul hm)]
@@ -114,7 +118,8 @@ theorem gamma_moment_pos (n : ℕ) : ∀ {a : ℝ≥0}, 0 < a → ∫⁻ x, ENNR
     rw [Pi.mul_apply,← mul_assoc,← ENNReal.ofReal_mul hp.le,mul_div_cancel₀ _ hp.ne',pow_succ']
 
 /-- The moments of a gamma law. The parameter zero is allowed. -/
-theorem gamma_moment (n : ℕ) (a : ℝ≥0) : ∫⁻ x, ENNReal.ofReal x^n ∂gammaCell a = ENNReal.ofReal (rising a n) := by
+theorem gamma_moment_eq (n : ℕ) (a : ℝ≥0) : ∫⁻ x, ENNReal.ofReal x^n ∂gammaCell a =
+    ENNReal.ofReal (rising a n) := by
   rcases eq_or_ne a 0 with ha | ha
   · subst ha
     have hm : Measurable fun x : ℝ => ENNReal.ofReal x^n := measurable_id.ennreal_ofReal.pow_const n
@@ -122,17 +127,18 @@ theorem gamma_moment (n : ℕ) (a : ℝ≥0) : ∫⁻ x, ENNReal.ofReal x^n ∂g
     cases n with
     | zero => simp [rising]
     | succ n => rw [rising_succ]; simp
-  · exact gamma_moment_pos n (pos_iff_ne_zero.mpr ha)
+  · exact gamma_moment_pos_eq n (pos_iff_ne_zero.mpr ha)
 
 /-- A function of the proportions and a power of the total have a product mean. -/
-theorem gamma_total_moment [Fintype I] (a : I → ℝ≥0) {h : (I → ℝ) → ℝ≥0∞} (hh : Measurable h) (n : ℕ) :
+theorem lintegral_pi_gammaCell_eq [Fintype I] (a : I → ℝ≥0) {h : (I → ℝ) → ℝ≥0∞} (hh : Measurable h)
+    (n : ℕ) :
     ∫⁻ x, h (proportions x)*ENNReal.ofReal (∑ i, x i)^n ∂(Measure.pi fun i => gammaCell (a i)) = (∫⁻ p, h p ∂dirichletLaw a)*ENNReal.ofReal (rising (∑ i, a i : ℝ≥0) n) := by
   have hs : Measurable fun x : I → ℝ => ∑ i, x i := by fun_prop
   have hq : Measurable fun x : ℝ => ENNReal.ofReal x^n := measurable_id.ennreal_ofReal.pow_const n
-  have hi := (proportions_indep_total a).comp hh hq
+  have hi := (indepFun_proportions a).comp hh hq
   have he : ∫⁻ x : I → ℝ, ENNReal.ofReal (∑ i, x i)^n ∂(Measure.pi fun i => gammaCell (a i)) = ENNReal.ofReal (rising (∑ i, a i : ℝ≥0) n) := by
-    rw [← lintegral_map hq hs,gammaCell_sum]
-    exact gamma_moment n _
+    rw [← lintegral_map hq hs,map_sum_eq_gammaCell]
+    exact gamma_moment_eq n _
   rw [dirichletLaw,lintegral_map hh measurable_proportions,← he]
   exact lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun (hh.comp measurable_proportions) (hq.comp hs) hi
 

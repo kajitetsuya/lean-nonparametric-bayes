@@ -43,12 +43,13 @@ theorem strip_parameters (hn : 0 < n) :
       show ((8:ℕ):ℝ)*(1+2*(1/4)) = (↑(12:ℕ):ℝ) by norm_num,rpow_natCast]
   exact rpow_le_one (by positivity) (inv_le_one_of_one_le₀ (one_le_pow₀ hu)) (by norm_num)
 
-theorem strip_density (hn : 0 < n) (i : ℕ) (hi : 1 ≤ i) (hu : i < n^8*n^4) :
+theorem exists_strip_density (hn : 0 < n) (i : ℕ) (hi : 1 ≤ i) (hu : i < n^8*n^4) :
     ∃ y ∈ cuts n, |(i:ℝ)*stripWidth n-y| ≤ period n/2 :=
-  strip_matching (by positivity : 0 < n^4) (by unfold stripWidth;positivity)
+  exists_mem_stripCuts_and_abs_sub_le_two (by positivity : 0 < n^4)
+      (by unfold stripWidth;positivity)
     (strip_parameters hn).2.1 i hi hu
 
-theorem strip_holder (hn : 0 < n) {x x' y y' : ℝ} (hx : |x-x'| ≤ 1)
+theorem abs_ramp_le (hn : 0 < n) {x x' y y' : ℝ} (hx : |x-x'| ≤ 1)
     (hy : |y-y'| ≤ stripWidth n) :
     |ramp n x y-ramp n x' y'| ≤ |x-x'|^(1/4:ℝ)+|y-y'|^(1/4:ℝ) := by
   have hs : 0 ≤ slope n := by unfold slope;positivity
@@ -73,7 +74,8 @@ theorem strip_holder (hn : 0 < n) {x x' y y' : ℝ} (hx : |x-x'| ≤ 1)
 def stripRisk (n : ℕ) (h : ℝ → ℝ → ℝ) :=
   ∫⁻ x in Icc (0:ℝ) 1, ∫⁻ y in Icc (0:ℝ) 1, linearError x (slope n) (h x) y
 
-theorem strip_risk (hn : 0 < n) {h : ℝ → ℝ → ℝ} (hc : ∀ x, respects (cuts n) (h x)) :
+theorem ofReal_sq_div_le_stripRisk (hn : 0 < n) {h : ℝ → ℝ → ℝ} (hc : ∀ x, respects (cuts n) (h x))
+    :
     ENNReal.ofReal ((n:ℝ)^2/512) ≤ stripRisk n h := by
   have hp : 0 < period n := by unfold period;positivity
   have hw : 0 < stripWidth n := by unfold stripWidth;positivity
@@ -84,16 +86,17 @@ theorem strip_risk (hn : 0 < n) {h : ℝ → ℝ → ℝ} (hc : ∀ x, respects 
   rw [← he]
   refine le_trans (b := ∫⁻ _x in Icc (0:ℝ) 1,
     ENNReal.ofReal ((slope n)^2*(period n)^2/512)) ?_ (lintegral_mono fun x =>
-      strip_lower hp hw (strip_parameters hn).2.1 (strip_parameters hn).1 hs x (hc x))
+      le_strip hp hw (strip_parameters hn).2.1 (strip_parameters hn).1 hs x (hc x))
   simp [Real.volume_Icc]
 
-theorem strip_failure (C : ℝ) : ∀ᶠ n in atTop, ∀ h, (∀ x, respects (cuts n) (h x)) →
+theorem eventually_ofReal_lt_stripRisk (C : ℝ) : ∀ᶠ n in atTop, ∀ h,
+    (∀ x, respects (cuts n) (h x)) →
     ENNReal.ofReal C < stripRisk n h := by
   have ht := (tendsto_pow_atTop (α := ℝ) (by decide : 2 ≠ 0)).comp tendsto_natCast_atTop_atTop
   filter_upwards [ht.eventually (eventually_gt_atTop (C*512)),eventually_gt_atTop (0:ℕ)]
     with n he hn
   intro h hh
-  refine lt_of_lt_of_le ?_ (strip_risk hn hh)
+  refine lt_of_lt_of_le ?_ (ofReal_sq_div_le_stripRisk hn hh)
   rw [ENNReal.ofReal_lt_ofReal_iff (by positivity)]
   exact (lt_div_iff₀ (by norm_num)).mpr he
 

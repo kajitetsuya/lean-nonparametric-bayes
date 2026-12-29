@@ -29,7 +29,7 @@ theorem LogWeightBudget.shift {f : X → ℝ≥0∞} {u : ℝ} {v : ℝ≥0∞}
   simp only [sub_sub_sub_cancel_right]
   exact hv
 
-theorem centered_affinity_tail [IsProbabilityMeasure P]
+theorem centered_affinity_tail_le [IsProbabilityMeasure P]
     (hw : Measurable (Function.uncurry w)) (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ z ∂P, (∫⁻ θ, w z θ ∂π) < ∞)
     (hW : MeasurableSet W) {m x y u : ℝ} (hm : 2 ≤ m) (hx : 0 < x) (hy : 0 ≤ y)
@@ -47,7 +47,7 @@ theorem centered_affinity_tail [IsProbabilityMeasure P]
     rw [lintegral_const_mul' _ _ hc.2.ne]
     exact ENNReal.mul_lt_top hc.2 hz
   refine le_trans (measure_mono ?_)
-    (affinity_tail hw' F hf' hW hm hx hy hp (fun θ hθ => (h θ hθ).shift))
+    (affinity_tail_le hw' F hf' hW hm hx hy hp (fun θ hθ => (h θ hθ).shift))
   intro z hz
   change _ ≤ weightedUpdate π (fun θ => c*w z θ) (F z) _
   rw [weightedUpdate_scale _ _ _ hc]

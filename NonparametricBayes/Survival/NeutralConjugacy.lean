@@ -51,7 +51,9 @@ theorem exists_algebra (X : Type*) [m : MeasurableSpace X] [MeasurableSpace.Coun
   exact ⟨generateSetAlgebra b,countable_generateSetAlgebra hb,by rw [generateFrom_generateSetAlgebra_eq,← h],fun s hs t ht _ => isSetAlgebra_generateSetAlgebra.inter_mem hs ht⟩
 
 /-- Independence given an event follows from countably many identities. -/
-theorem indep_of_generators {X Y : Type*} [mX : MeasurableSpace X] [mY : MeasurableSpace Y] {C : Set (Set X)} {C' : Set (Set Y)} (h₁ : mX = MeasurableSpace.generateFrom C) (h₂ : IsPiSystem C) (h₁' : mY = MeasurableSpace.generateFrom C') (h₂' : IsPiSystem C')
+theorem indepFun_cond_of_generators {X Y : Type*} [mX : MeasurableSpace X] [mY : MeasurableSpace Y]
+    {C : Set (Set X)} {C' : Set (Set Y)} (h₁ : mX = MeasurableSpace.generateFrom C)
+      (h₂ : IsPiSystem C) (h₁' : mY = MeasurableSpace.generateFrom C') (h₂' : IsPiSystem C')
     {μ : Measure A} [IsFiniteMeasure μ] {E : Set A} (hE : MeasurableSet E) {f : A → X} {g : A → Y} (hf : Measurable f) (hg : Measurable g) (h : ∀ B ∈ C, ∀ B' ∈ C', μ (E ∩ (f ⁻¹' B ∩ g ⁻¹' B'))*μ E = μ (E ∩ f ⁻¹' B)*μ (E ∩ g ⁻¹' B')) : IndepFun f g (μ[|E]) := by
   rw [IndepFun_iff_Indep]
   refine IndepSets.indep hf.comap_le hg.comap_le (h₂.comap f) (h₂'.comap g) (by rw [h₁,MeasurableSpace.comap_generateFrom]; rfl) (by rw [h₁',MeasurableSpace.comap_generateFrom]; rfl) ?_
@@ -65,7 +67,10 @@ theorem indep_of_generators {X Y : Type*} [mX : MeasurableSpace X] [mY : Measura
 variable [∀ p, IsProbabilityMeasure (P p)] {n : ℕ}
 
 /-- For almost all data the posterior satisfies the independence at all rational times. -/
-theorem rational_independence {π : Measure A} [IsProbabilityMeasure π] (h : Neutral π P) (G : Fin n → Measure EReal) [∀ i, IsProbabilityMeasure (G i)] {Q : Kernel (Fin n → EReal × Bool) A} [IsMarkovKernel Q] (hQ : IsPosterior π (observations hP G) Q) :
+theorem ae_indepFun_pastQ {π : Measure A} [IsProbabilityMeasure π] (h : Neutral π P)
+    (G : Fin n → Measure EReal) [∀ i, IsProbabilityMeasure (G i)]
+      {Q : Kernel (Fin n → EReal × Bool) A} [IsMarkovKernel Q]
+        (hQ : IsPosterior π (observations hP G) Q) :
     ∀ᵐ d ∂(observations hP G ∘ₘ π), ∀ q : ℚ, IndepFun (pastQ P q) (futureQ P q) ((Q d)[|{p | surv P q p ≠ 0}]) := by
   refine ae_all_iff.mpr fun q => ?_
   obtain ⟨C,hC,h₁,h₂⟩ := exists_algebra ({s : ℚ // s ≤ q} → ℝ≥0∞)
@@ -74,9 +79,10 @@ theorem rational_independence {π : Measure A} [IsProbabilityMeasure π] (h : Ne
     refine (ae_ball_iff hC).mpr fun B hB => (ae_ball_iff hC').mpr fun B' hB' => ?_
     have mB : MeasurableSet B := by rw [h₁]; exact MeasurableSpace.measurableSet_generateFrom hB
     have mB' : MeasurableSet B' := by rw [h₁']; exact MeasurableSpace.measurableSet_generateFrom hB'
-    exact split_at hP h G hQ q (pastQ_measurable q mB) (futureQ_measurable q mB')
+    exact ae_measure_setOf_ne_eq hP h G hQ q (pastQ_measurable q mB) (futureQ_measurable q mB')
   filter_upwards [h₃] with d hd
-  exact indep_of_generators h₁ h₂ h₁' h₂' (measurableSet_alive hP q) (measurable_pastQ hP q) (measurable_futureQ hP q) hd
+  exact indepFun_cond_of_generators h₁ h₂ h₁' h₂' (measurableSet_alive hP q) (measurable_pastQ hP q)
+      (measurable_futureQ hP q) hd
 
 omit [MeasurableSpace A] in
 /-- The survival function is right continuous. -/
@@ -100,7 +106,9 @@ theorem integral_split {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ
   linarith
 
 /-- The converse, with bounded continuous functions. -/
-theorem indep_of_integrals {I J : Type*} [Finite I] [Finite J] {μ : Measure A} [IsFiniteMeasure μ] {E : Set A} {f : A → I → ℝ≥0∞} {g : A → J → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g)
+theorem indepFun_cond_of_integrals {I J : Type*} [Finite I] [Finite J] {μ : Measure A}
+    [IsFiniteMeasure μ] {E : Set A} {f : A → I → ℝ≥0∞} {g : A → J → ℝ≥0∞} (hf : Measurable f)
+      (hg : Measurable g)
     (h : ∀ (φ : (I → ℝ≥0∞) →ᵇ ℝ) (ψ : (J → ℝ≥0∞) →ᵇ ℝ), (∫ p in E, φ (f p)*ψ (g p) ∂μ)*μ.real E = (∫ p in E, φ (f p) ∂μ)*∫ p in E, ψ (g p) ∂μ) : IndepFun f g (μ[|E]) := by
   by_cases h₀ : μ E = 0
   · rw [cond_eq_zero_of_meas_eq_zero h₀]
@@ -123,7 +131,8 @@ include hP in
 theorem neutral_of_rational {μ : Measure A} [IsProbabilityMeasure μ] (h : ∀ q : ℚ, IndepFun (pastQ P q) (futureQ P q) (μ[|{p | surv P q p ≠ 0}])) : Neutral μ P := by
   intro t
   refine IndepFun.process_indepFun_process (X := fun (s : Iic t) p => surv P s p) (Y := fun (u : Ioi t) p => surv P u p/surv P t p) (fun s => measurable_surv hP s) (fun u => (measurable_surv hP u).div (measurable_surv hP t)) fun I J => ?_
-  refine indep_of_integrals (Measurable.of_eval fun s => measurable_surv hP _) (Measurable.of_eval fun u => (measurable_surv hP _).div (measurable_surv hP t)) fun φ ψ => ?_
+  refine indepFun_cond_of_integrals (Measurable.of_eval fun s => measurable_surv hP _)
+      (Measurable.of_eval fun u => (measurable_surv hP _).div (measurable_surv hP t)) fun φ ψ => ?_
   obtain ⟨q,hq,hq'⟩ := exists_rationals t
   choose r hr hr' using exists_rationals
   let f (k : ℕ) (p : A) (s : I) : ℝ≥0∞ := surv P (min (r s k) (q k) : ℚ) p
@@ -182,6 +191,7 @@ theorem neutral_of_rational {μ : Measure A} [IsProbabilityMeasure μ] (h : ∀ 
 
 /-- Conjugacy of the neutral to the right priors: for almost all data the posterior is neutral to the right. GV Theorem 13.15, first assertion. -/
 theorem neutral_conjugacy {π : Measure A} [IsProbabilityMeasure π] (h : Neutral π P) (G : Fin n → Measure EReal) [∀ i, IsProbabilityMeasure (G i)] {Q : Kernel (Fin n → EReal × Bool) A} [IsMarkovKernel Q] (hQ : IsPosterior π (observations hP G) Q) :
-    ∀ᵐ d ∂(observations hP G ∘ₘ π), Neutral (Q d) P := (rational_independence hP h G hQ).mono fun _ hd => neutral_of_rational hP hd
+    ∀ᵐ d ∂(observations hP G ∘ₘ π), Neutral (Q d) P :=
+      (ae_indepFun_pastQ hP h G hQ).mono fun _ hd => neutral_of_rational hP hd
 
 end NonparametricBayes.NeutralConjugacy

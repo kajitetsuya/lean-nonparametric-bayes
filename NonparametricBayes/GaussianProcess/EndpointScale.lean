@@ -21,7 +21,7 @@ open scoped Topology
 def slow (n : ℕ) := (log n)^(1/4:ℝ)
 def critical (n : ℕ) := (n:ℝ)^(-(3/8):ℝ)
 
-theorem slow_large : Tendsto slow atTop atTop :=
+theorem tendsto_slow : Tendsto slow atTop atTop :=
   (tendsto_rpow_atTop (by norm_num : (0:ℝ) < 1/4)).comp
     (tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ)))
 
@@ -38,7 +38,7 @@ theorem critical_sq {m : ℕ} (hm : 1 < m) :
     ← rpow_mul_natCast ht.le,show ((4:ℕ):ℝ)*(-(3/8:ℝ))*((2:ℕ):ℝ) = -((3:ℕ):ℝ) by norm_num,
     rpow_neg ht.le,rpow_natCast,div_eq_mul_inv]
 
-theorem below_floor {V : ℝ} (hv : 0 < V) :
+theorem eventually_sq_slow_le_priceFloor {V : ℝ} (hv : 0 < V) :
     ∀ᶠ m : ℕ in atTop, (slow (m^4)*critical (m^4))^2 ≤ priceFloor m V := by
   let a := 3/64*unitCost V
   have ha : 0 < a := mul_pos (by norm_num) (unitCost_pos hv)

@@ -24,11 +24,11 @@ def weight (c : Θ → ℝ) (θ : Θ) := ENNReal.ofReal (exp (-c θ))
 /-- The prior `γ` reweighted by `exp (-c)` and normalized. -/
 def priced (γ : Measure Θ) (c : Θ → ℝ) := weightedUpdate γ (weight c) γ
 
-theorem priced_probability (γ : Measure Θ) [IsProbabilityMeasure γ] (c : Θ → ℝ) :
+theorem isProbabilityMeasure_priced (γ : Measure Θ) [IsProbabilityMeasure γ] (c : Θ → ℝ) :
     IsProbabilityMeasure (priced γ c) := by unfold priced;infer_instance
 
 omit [IsProbabilityMeasure γ] in
-theorem local_price (hw : MeasurableSet W)
+theorem le_local_price (hw : MeasurableSet W)
     {u v : ℝ} (hm : ENNReal.ofReal (exp (-u)) ≤ γ W) (he : ∀ θ ∈ W, c θ ≤ v) :
     ENNReal.ofReal (exp (-(u+v))) ≤ ∫⁻ θ in W, weight c θ ∂γ := by
   rw [neg_add,add_comm,exp_add,ENNReal.ofReal_mul (exp_pos _).le]

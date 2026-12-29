@@ -34,7 +34,7 @@ theorem measurableSet_weightCrossing {w : X → ℝ≥0∞} (hw : Measurable w) 
   exact Finset.measurable_prod _ fun i _ => hw.comp (measurable_pi_apply _)
 
 omit [MeasurableSpace X] in
-theorem weightCrossing_mem {w : X → ℝ≥0∞} {c : ℝ≥0∞} {n : ℕ} {x : ℕ → X} :
+theorem mem_weightCrossing_iff {w : X → ℝ≥0∞} {c : ℝ≥0∞} {n : ℕ} {x : ℕ → X} :
     (fun i : Fin n => x i) ∈ weightCrossing w c n ↔
       c ≤ (∏ i ∈ Finset.range n, w (x i)) ∧
         ∀ j < n, (∏ i ∈ Finset.range j, w (x i)) < c := by
@@ -44,7 +44,7 @@ theorem weightCrossing_mem {w : X → ℝ≥0∞} {c : ℝ≥0∞} {n : ℕ} {x 
   · exact fun h => ⟨h.1,fun j hj => by rw [← he];exact h.2 ⟨j,hj⟩⟩
   exact fun h => ⟨h.1,fun j => (he _).trans_lt (h.2 _ j.isLt)⟩
 
-theorem product_crossing_bound {w : X → ℝ≥0∞} (hw : Measurable w)
+theorem measure_infinitePi_le_one {w : X → ℝ≥0∞} (hw : Measurable w)
     (he : (∫⁻ x, w x ∂P) = 1) (c : ℝ≥0∞) :
     c * Measure.infinitePi (fun _ : ℕ => P) {x | ∃ n, c ≤ ∏ i ∈ Finset.range n, w (x i)} ≤ 1 := by
   let Q := P.withDensity w
@@ -53,9 +53,9 @@ theorem product_crossing_bound {w : X → ℝ≥0∞} (hw : Measurable w)
     rw [withDensity_apply _ MeasurableSet.univ,setLIntegral_univ,he]⟩
   let A := fun n => (fun x : ℕ → X => fun i : Fin n => x i) ⁻¹' weightCrossing w c n
   have ha (n) : MeasurableSet (A n) :=
-    (prefix_preserving P n).measurable (measurableSet_weightCrossing hw _ _)
+    (measurePreserving_prefix P n).measurable (measurableSet_weightCrossing hw _ _)
   have hmem (x) (n) : x ∈ A n ↔ c ≤ (∏ i ∈ Finset.range n, w (x i)) ∧
-      ∀ j < n, (∏ i ∈ Finset.range j, w (x i)) < c := weightCrossing_mem
+      ∀ j < n, (∏ i ∈ Finset.range j, w (x i)) < c := mem_weightCrossing_iff
   have hd : Pairwise (fun i j => Disjoint (A i) (A j)) := by
     intro i j hij
     refine disjoint_left.mpr fun x hx hy => ?_
@@ -80,11 +80,11 @@ theorem product_crossing_bound {w : X → ℝ≥0∞} (hw : Measurable w)
   have hm := measurableSet_weightCrossing hw c n
   unfold A
   beta_reduce
-  rw [(prefix_preserving P n).measure_preimage hm.nullMeasurableSet,
-    (prefix_preserving Q n).measure_preimage hm.nullMeasurableSet]
+  rw [(measurePreserving_prefix P n).measure_preimage hm.nullMeasurableSet,
+    (measurePreserving_prefix Q n).measure_preimage hm.nullMeasurableSet]
   unfold sampleLaw
   rw [
-    ← pi_withDensity (P := fun _ : Fin n => Q) (Q := fun _ => P)
+    ← pi_withDensity_eq_withDensity_prod (P := fun _ : Fin n => Q) (Q := fun _ => P)
       (f := fun _ => w) (fun _ => hw) (fun _ => rfl),withDensity_apply _ hm,← setLIntegral_const]
   exact setLIntegral_mono' hm fun _ h => h.1
 

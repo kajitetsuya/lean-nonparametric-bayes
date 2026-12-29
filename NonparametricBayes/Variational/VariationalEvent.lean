@@ -19,7 +19,8 @@ namespace NonparametricBayes
 
 variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
-theorem variational_entropy_event (Q R : Measure Θ) [IsProbabilityMeasure Q] [IsProbabilityMeasure R]
+theorem ofReal_mul_measure_le_klDiv (Q R : Measure Θ) [IsProbabilityMeasure Q]
+    [IsProbabilityMeasure R]
     {A : Set Θ} (ha : MeasurableSet A) {t : ℝ} (ht : 0 ≤ t) :
     ENNReal.ofReal t * Q A ≤ klDiv Q R + (1 + ENNReal.ofReal (exp t)*R A) := by
   let d := A.indicator (fun _ => ENNReal.ofReal t)
@@ -28,7 +29,7 @@ theorem variational_entropy_event (Q R : Measure Θ) [IsProbabilityMeasure Q] [I
     unfold d
     rw [lintegral_indicator ha,setLIntegral_const]
   rw [← he]
-  refine (entropy_transfer Q R hd).trans (add_le_add le_rfl ?_)
+  refine (lintegral_le_klDiv Q R hd).trans (add_le_add le_rfl ?_)
   let g := A.indicator (fun _ => ENNReal.ofReal (exp t))
   refine le_trans (b := ∫⁻ x, 1+g x ∂R) (lintegral_mono fun x => ?_) ?_
   · by_cases hx : x ∈ A
@@ -52,7 +53,7 @@ variable {P : Measure X} [IsProbabilityMeasure P]
     {R Q S V : Kernel X Θ} [IsMarkovKernel R] [IsMarkovKernel Q]
     [IsMarkovKernel S] [IsMarkovKernel V] {A : Set Θ} {G : Set X}
 
-theorem selected_event_bound (ha : MeasurableSet A) (hg : MeasurableSet G)
+theorem selected_event_le (ha : MeasurableSet A) (hg : MeasurableSet G)
     {t u : ℝ} (ht : 0 < t) (hu : 0 ≤ u)
     (h : ∀ᵐ x ∂P.restrict G, ∃ z : ℝ≥0∞, z ∈ Ioo (0:ℝ≥0∞) ∞ ∧
       variationalValue (Q x) (z • R x) ≤ variationalValue (V x) (z • R x) ∧
@@ -71,8 +72,8 @@ theorem selected_event_bound (ha : MeasurableSet A) (hg : MeasurableSet G)
     refine lintegral_mono_ae ?_
     filter_upwards [h] with x hx
     obtain ⟨z,hz,hv,hs⟩ := hx
-    exact (variational_entropy_event (V x) (R x) ha ht.le).trans
-      (add_le_add (selected_component_kl hz hv hs hu) le_rfl)
+    exact (ofReal_mul_measure_le_klDiv (V x) (R x) ha ht.le).trans
+      (add_le_add (selected_component_kl_le hz hv hs hu) le_rfl)
   refine he.trans ?_
   have hm : Measurable (fun x => 1+ENNReal.ofReal (exp t)*R x A) :=
     measurable_const.add (measurable_const.mul (R.measurable_coe ha))

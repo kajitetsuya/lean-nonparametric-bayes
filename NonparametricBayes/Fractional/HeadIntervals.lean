@@ -17,7 +17,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
-attribute [local instance] scale_probability
+attribute [local instance] isProbabilityMeasure_scaleLaw
 
 /-- The sequence `g` belongs to the hyperrectangle of smoothness `b` and radius `L`. -/
 def Hyper (g : ℕ → ℝ) (b L : ℝ) := ∀ i, |g i| ≤ L*powerScale b (freq i)
@@ -32,7 +32,7 @@ theorem Hyper.weaken {g : ℕ → ℝ} {b β L : ℝ} (hg : Hyper g β L) (hl : 
 
 variable {b α k J L C V p ρ : ℝ}
 
-theorem scaled_interval (hb : 0 < b) (ha : b ≤ α) (hl : 0 ≤ L)
+theorem abs_powerScale_le (hb : 0 < b) (ha : b ≤ α) (hl : 0 ≤ L)
     (hk : 1 ≤ k) (hj : k ≤ J) {g : ℝ} (hg : |g| ≤ L*powerScale b k) :
     |g/powerScale α k| + width α J k ≤ (L+1)*J^(α-b) := by
   have hx := zero_lt_one.trans_le hk
@@ -52,7 +52,7 @@ def massPrice (C p α b L J : ℝ) := C*(1+((L+1)*J^(α-b))^p)
 def headCost (C p α b L J ρ n : ℝ) (i : ℕ) :=
   massPrice C p α b L J + (1/2+α)*log (J/freq i) + price ρ/2*n*(powerScale b J)^2
 
-theorem head_mass {H : Measure ℝ} (hf : LowerDensity H C p)
+theorem headCost_nonneg_and_e_le_comparisonMass {H : Measure ℝ} (hf : LowerDensity H C p)
     (hc : 0 ≤ C) (hb : 0 < b) (ha : b ≤ α) (hl : 0 ≤ L)
     (hr : 0 < ρ) (hu : ρ < 1) (n : ℕ) (i : ℕ)
     (hj : freq i ≤ J) {g : ℝ} (hg : |g| ≤ L*powerScale b (freq i)) :
@@ -69,24 +69,24 @@ theorem head_mass {H : Measure ℝ} (hf : LowerDensity H C p)
   constructor
   · unfold massPrice;positivity
   have hw : 0 < width α J (freq i) := by unfold width;positivity
-  have hm := hf _ _ _ hw (scaled_interval hb ha hl hk hj hg)
+  have hm := hf _ _ _ hw (abs_powerScale_le hb ha hl hk hj hg)
   have he : e (-(massPrice C p α b L J + (1/2+α)*log (J/freq i))) ≤
       H (Icc (g/powerScale α (freq i)) (g/powerScale α (freq i)+width α J (freq i))) := by
     rw [neg_add,e_add]
     unfold massPrice
-    simpa only [width_price hx ht] using! hm
+    simpa only [width_eq_exp hx ht] using! hm
   have hd (z) (h : z ∈ Icc (g/powerScale α (freq i))
       (g/powerScale α (freq i)+width α J (freq i))) :
       (powerScale α (freq i)*z-g)^2 ≤ (powerScale b J)^2 := by
     have h₁ := (div_le_iff₀ hs).mp h.1
     have h₂ := mul_le_mul_of_nonneg_left h.2 hs.le
-    rw [mul_add,mul_div_cancel₀ _ hs.ne',width_scaled hx ht] at h₂
+    rw [mul_add,mul_div_cancel₀ _ hs.ne',powerScale_mul_width_eq_powerScale hx ht] at h₂
     exact pow_le_pow_left₀ (by nlinarith : 0 ≤ powerScale α (freq i)*z-g)
       ((by linarith : powerScale α (freq i)*z-g ≤ powerScale α J).trans
         (power_mono (hk.trans hj) ha)) 2
-  simpa only [sq_sqrt (Nat.cast_nonneg _)] using coordinate_interval (t := √(n:ℝ)) hr hu he hd
+  simpa only [sq_sqrt (Nat.cast_nonneg _)] using coordinate_interval_le (t := √(n:ℝ)) hr hu he hd
 
-theorem high_energy {α b V L : ℝ} (ha : b ≤ α) (hv : 0 ≤ V) (_hl : 0 ≤ L)
+theorem sq_powerScale_le {α b V L : ℝ} (ha : b ≤ α) (hv : 0 ≤ V) (_hl : 0 ≤ L)
     {g : ℝ} (hk : 1 ≤ k) (hg : |g| ≤ L*powerScale b k) :
     (powerScale α k)^2*V+g^2 ≤ (V+L^2)*k^(-(2*b)-1) := by
   have hx := zero_lt_one.trans_le hk

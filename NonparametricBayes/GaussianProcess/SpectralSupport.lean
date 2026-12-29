@@ -18,7 +18,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter Metric
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem unsupported_mixture {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
+theorem eventually_unsupported_mixture_lt {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → E} (hx : Measurable X) {w : E} {d : ℝ} (hd : 0 < d)
     [OpensMeasurableSpace E] (h : ∀ᵐ ω ∂P, d ≤ dist (X ω) w)
@@ -45,7 +45,7 @@ theorem zero_spectrum :
   intro x y
   simp
 
-theorem zero_stationary_field {Ω : Type*} [MeasurableSpace Ω]
+theorem isGaussianProcess_zero_stationary_field {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] :
     IsGaussianProcess (fun _ : ℝ => fun _ : Ω => (0:ℝ)) P := by
   constructor
@@ -58,23 +58,24 @@ theorem zero_stationary_field {Ω : Type*} [MeasurableSpace Ω]
 
 def unitTruth : C(Icc (0:ℝ) 1,ℝ) := ContinuousMap.const _ 1
 
-theorem unitTruth_regular (β : ℝ) (x y : Icc (0:ℝ) 1) :
+theorem abs_unitTruth_le_dist_rpow (β : ℝ) (x y : Icc (0:ℝ) 1) :
     |unitTruth x-unitTruth y| ≤ dist x y ^ β := by
   simp only [unitTruth,ContinuousMap.const_apply,sub_self,abs_zero]
   exact rpow_nonneg dist_nonneg _
 
-theorem holder_scale_failure {w : ℕ → ℝ} {B : ℝ}
+theorem eventually_holder_scale_failure_lt {w : ℕ → ℝ} {B : ℝ}
     (hw : ∀ᶠ n in atTop, 0 ≤ w n ∧ w n ≤ B*powerLogRate (1/4) (1/2) n) :
     ∀ᶠ n in atTop,
       ((expMeasure 1).prod featureLaw).map
         (fun _ => (0 : C(Icc (0:ℝ) 1,ℝ))) (closedBall unitTruth (w n)) <
         ENNReal.ofReal (exp (-(n*(w n)^2))) := by
-  have hz := (powerLogRate_zero (by norm_num : (1:ℝ)/1024 < 1/4) (1/2)).const_mul B
+  have hz := (tendsto_powerLogRate (by norm_num : (1:ℝ)/1024 < 1/4) (1/2)).const_mul B
   rw [mul_zero] at hz
   have ht : Tendsto w atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hz
       (hw.mono fun _ h => h.1) (hw.mono fun _ h => h.2)
-  refine unsupported_mixture measurable_const zero_lt_one (ae_of_all _ fun _ => ?_) ht _
+  refine eventually_unsupported_mixture_lt measurable_const zero_lt_one (ae_of_all _ fun _ => ?_) ht
+      _
   let x : Icc (0:ℝ) 1 := ⟨0,le_rfl,zero_le_one⟩
   refine le_trans ?_ (ContinuousMap.dist_apply_le_dist x)
   simp [unitTruth]

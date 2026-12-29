@@ -18,10 +18,10 @@ namespace NonparametricBayes.WhiteNoise
 open scoped Topology
 variable {c : ℕ → ℝ} {v : ℕ → ℝ≥0} {r d : ℝ} {M n k : ℕ}
 
-theorem visible_block (hk : 2*r ≤ k) (hi : 0 < M) {i : ℕ} (h : i < 2*M) :
+theorem one_div_two_le_gain (hk : 2*r ≤ k) (hi : 0 < M) {i : ℕ} (h : i < 2*M) :
     1/2 ≤ gain (powerPrior r i) (noise ((2*M)^k)) := by
-  rw [gain_precision _ (by positivity)]
-  apply response_lower
+  rw [gain_eq_response _ (by positivity)]
+  apply one_div_two_le_response
   have hx : 0 < (i:ℝ)+1 := by positivity
   have he : (i:ℝ)+1 ≤ 2*M := by exact_mod_cast h
   change 1 ≤ (((2*M)^k:ℕ):ℝ) * ((i:ℝ)+1)^(-2*r)
@@ -31,19 +31,19 @@ theorem visible_block (hk : 2*r ≤ k) (hi : 0 < M) {i : ℕ} (h : i < 2*M) :
   rw [rpow_natCast]
   exact pow_le_pow_left₀ hx.le he _
 
-theorem visible_sum (hc : compatible c v) (hn : 0 < n)
+theorem visible_sum_le (hc : compatible c v) (hn : 0 < n)
     (h : ∀ i ∈ Finset.Ico M (2*M), 1/2 ≤ gain (v i) (noise n)) :
     ∑ i ∈ Finset.Ico M (2*M), (c i)^2 ≤ 2*effective c v n := by
   unfold effective
   rw [postVar_eq]
   have he := (post_summable hc (noise_ne hn)).sum_le_tsum (Finset.Ico M (2*M))
-    (fun i _ => mul_nonneg (sq_nonneg _) (gain_bounds _ _).1)
+    (fun i _ => mul_nonneg (sq_nonneg _) (gain_mem_Icc_zero _ _).1)
   refine le_trans ?_ (mul_le_mul_of_nonneg_left he (by norm_num : (0:ℝ) ≤ 2))
   rw [Finset.mul_sum]
   exact Finset.sum_le_sum fun i hi => by
     nlinarith only [mul_le_mul_of_nonneg_left (h i hi) (sq_nonneg (c i))]
 
-theorem block_lower (hm : 0 < M) {D : ℝ} (hD : 0 < D) (hd : 0 < d)
+theorem le_block (hm : 0 < M) {D : ℝ} (hD : 0 < D) (hd : 0 < d)
     (h : ∀ i ≥ M, ((i:ℝ)+1)^d ≤ D*((i:ℝ)+1)*c i^2) :
     (M:ℝ)^d ≤ 2*D*∑ i ∈ Finset.Ico M (2*M), c i^2 := by
   have he (i) (hi : i ∈ Finset.Ico M (2*M)) : (M:ℝ)^d ≤ D*(2*M)*c i^2 := by

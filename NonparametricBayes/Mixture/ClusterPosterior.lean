@@ -49,7 +49,7 @@ theorem one_le_posterior {π₀ : Measure ℝ} {r : ι → Θ → ℝ≥0∞} {Q
 /-- The prior law with the density p on the positive half-line. -/
 def priorLaw (p : ℝ → ℝ) : Measure ℝ := (volume.restrict (Set.Ioi 0)).withDensity fun α => ENNReal.ofReal (p α)
 
-theorem ascending (n : ℕ) (α : ℝ) : ∏ i ∈ range (n+1), (α+i) = α*n !/decay n α := by
+theorem prod_range_eq_factorial (n : ℕ) (α : ℝ) : ∏ i ∈ range (n+1), (α+i) = α*n !/decay n α := by
   have h₁ : ∏ i ∈ range n, (α+((i+1 : ℕ) : ℝ)) = n !/decay n α := by
     rw [decay,prod_inv_distrib,div_inv_eq_mul,← prod_range_add_one_eq_factorial]
     push_cast
@@ -66,27 +66,31 @@ variable {p : ℝ → ℝ} {β ε δ C : ℝ}
 
 theorem concentration_eq (h : Prior p β ε δ C) (n s : ℕ) : concentration (priorLaw p) (n+1) (s+1) = ENNReal.ofReal ((n ! : ℝ)⁻¹*∫ α in Set.Ioi 0, α^s*decay n α*p α) := by
   have m₁ : Measurable fun α : ℝ => ENNReal.ofReal (α^(s+1)/∏ i ∈ range (n+1), (α+i)) := ((measurable_id.pow_const _).div (Finset.measurable_fun_prod _ fun i _ => measurable_id.add_const _)).ennreal_ofReal
-  rw [concentration,priorLaw,lintegral_withDensity_eq_lintegral_mul _ h.measurable.ennreal_ofReal m₁,← integral_const_mul,ofReal_integral_eq_lintegral_ofReal ((h.integrable_plain s n).const_mul _)]
+  rw [concentration,priorLaw,
+      lintegral_withDensity_eq_lintegral_mul _ h.measurable.ennreal_ofReal m₁,←
+        integral_const_mul,ofReal_integral_eq_lintegral_ofReal
+          ((h.integrableOn_pow_mul_decay_mul s n).const_mul _)]
   · refine setLIntegral_congr_fun measurableSet_Ioi fun α hα => ?_
     have hα' : 0 < α := hα
     have hd := decay_pos n hα'.le
     have hf : (0 : ℝ) < n ! := Nat.cast_pos.mpr (Nat.factorial_pos _)
     change ENNReal.ofReal (p α)*ENNReal.ofReal (α^(s+1)/∏ i ∈ range (n+1), (α+i)) = _
-    rw [← ENNReal.ofReal_mul (h.nonneg α),ascending n α]
+    rw [← ENNReal.ofReal_mul (h.nonneg α),prod_range_eq_factorial n α]
     congr 1
     field_simp
     ring
   · refine (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun α hα => ?_)
     exact mul_nonneg (by positivity) (mul_nonneg (mul_nonneg (pow_nonneg (le_of_lt hα) _) (decay_nonneg n (le_of_lt hα))) (h.nonneg α))
 
-theorem concentration_pos (h : Prior p β ε δ C) {n : ℕ} (hn : 0 < n) (s : ℕ) : concentration (priorLaw p) (n+1) (s+1) ≠ 0 := by
+theorem concentration_ne_zero (h : Prior p β ε δ C) {n : ℕ} (hn : 0 < n) (s : ℕ) :
+    concentration (priorLaw p) (n+1) (s+1) ≠ 0 := by
   rw [concentration_eq h]
   have hf : (0 : ℝ) < n ! := Nat.cast_pos.mpr (Nat.factorial_pos _)
   have hs : 0 < (s : ℝ)+β+1 := by linarith [h.exponent,(Nat.cast_nonneg s : (0 : ℝ) ≤ s)]
   have hH : (0 : ℝ) < ((harmonic n : ℚ) : ℝ) := one_pos.trans_le (one_le_harmonic hn)
   have hδ := h.constant_pos
   have hε := h.range_pos
-  have := h.denominator s hn
+  have := h.le_denominator s hn
   exact (ENNReal.ofReal_pos.mpr (mul_pos (inv_pos.mpr hf) (lt_of_lt_of_le (by positivity) this))).ne'
 
 theorem sum_exp_le {y : ℝ} (hy : 0 ≤ y) (t R : ℕ) : ∑ k ∈ range R, y^(k+1)*((t ! : ℝ)/(t+1+k)!) ≤ y*Real.exp y := by
@@ -106,9 +110,10 @@ theorem sum_exp_le {y : ℝ} (hy : 0 ≤ y) (t R : ℕ) : ∑ k ∈ range R, y^(
     _ ≤ _ := mul_le_mul_of_nonneg_left (Real.sum_le_exp_of_nonneg hy R) hy
 
 /-- The integrals for more than t+1 clusters, where every further cluster has the price C. -/
-theorem concentration_sum (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G ∧ ∀ n : ℕ, 0 < n → ∀ R : ℕ,
+theorem exists_concentration_sum (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G ∧ ∀ n : ℕ, 0 < n → ∀ R :
+    ℕ,
     ∑ k ∈ range R, ENNReal.ofReal (C^(k+1)*(((t+1)! : ℝ)/(t+1+1+k)!))*concentration (priorLaw p) (n+1) (t+1+1+k) ≤ ENNReal.ofReal (G*((harmonic n : ℝ))⁻¹)*concentration (priorLaw p) (n+1) (t+1) := by
-  obtain ⟨G,hG,h₁⟩ := h.ratio t
+  obtain ⟨G,hG,h₁⟩ := h.exists_ratio t
   have hC := h.moment_nonneg
   refine ⟨C*G,mul_nonneg hC hG,fun n hn R => ?_⟩
   have hf : (0 : ℝ) < n ! := Nat.cast_pos.mpr (Nat.factorial_pos _)
@@ -122,12 +127,15 @@ theorem concentration_sum (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G �
   rw [sum_congr rfl fun k _ => e₁ k,← ENNReal.ofReal_sum_of_nonneg fun k _ => mul_nonneg (hc k) (mul_nonneg (by positivity) (hI _)),concentration_eq h,← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   have e₂ : ∑ k ∈ range R, c k*((n ! : ℝ)⁻¹*I (t+1+k)) = (n ! : ℝ)⁻¹*∫ α in Set.Ioi 0, ∑ k ∈ range R, c k*(α^(t+1+k)*decay n α*p α) := by
-    rw [integral_finsetSum _ fun k _ => (h.integrable_plain (t+1+k) n).const_mul _,mul_sum]
+    rw [integral_finsetSum _ fun k _ => (h.integrableOn_pow_mul_decay_mul (t+1+k) n).const_mul _,
+        mul_sum]
     refine sum_congr rfl fun k _ => ?_
     rw [integral_const_mul]
     ring
   have h₂ : ∫ α in Set.Ioi 0, ∑ k ∈ range R, c k*(α^(t+1+k)*decay n α*p α) ≤ ∫ α in Set.Ioi 0, C*(α^(t+1)*Real.exp (C*α)*decay n α*p α) := by
-    refine setIntegral_mono_on (integrable_finsetSum _ fun k _ => (h.integrable_plain (t+1+k) n).const_mul _) ((h.integrable_decay (t+1) n).const_mul _) measurableSet_Ioi fun α hα => ?_
+    refine setIntegral_mono_on
+        (integrable_finsetSum _ fun k _ => (h.integrableOn_pow_mul_decay_mul (t+1+k) n).const_mul _)
+          ((h.integrableOn_pow_mul_exp (t+1) n).const_mul _) measurableSet_Ioi fun α hα => ?_
     have hα' : 0 < α := hα
     have h₃ := sum_exp_le (mul_nonneg hC hα'.le) (t+1) R
     have h₄ := decay_nonneg n hα'.le

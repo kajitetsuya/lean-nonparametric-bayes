@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 module
-public import NonparametricBayes.Semiparametric.NonlinearPrinted
+public import NonparametricBayes.Semiparametric.NonlinearRates
 
 /-! # The variance at general noise levels
 Monard, Nickl, and Paternain, Annals of Statistics, DOI 10.1214/21-AOS2082, equation (4) and Theorem 3.7, journal pp. 3258 and 3268 (PDF pp. 4 and 14). The model (4) allows any noise level, but the limiting variance printed in Theorem 3.7 has no noise level in it. A clipped scalar regression with noise level two satisfies all conditions, and its limiting variance is four times the printed one, with the inner product of the response space held fixed.
@@ -56,7 +56,7 @@ theorem interval_cover {b r : ℝ} (hr : 0 < r) (hb : r ≤ b) : coveringNumber 
     _ = _ := by ring
 
 /-- The entropy of an interval, with scales written as eighth powers. -/
-theorem interval_root {p e : ℝ} (hp : 0 < p) (he : 0 < e) (hb : e ≤ p^8) :
+theorem entropyRoot_le_ofReal_rpow {p e : ℝ} (hp : 0 < p) (he : 0 < e) (hb : e ≤ p^8) :
     entropyRoot (Icc (-p^8) (p^8)) e ≤ ENNReal.ofReal (4*p*e^(-(1/8):ℝ)) := by
   obtain ⟨h₁,h₂⟩ := interval_cover he hb
   rw [entropyRoot,ite_eq_right h₁]
@@ -92,7 +92,7 @@ theorem interval_root {p e : ℝ} (hp : 0 < p) (he : 0 < e) (hb : e ≤ p^8) :
   push_cast
   nlinarith [sq_nonneg u]
 
-theorem interval_entropy {p q : ℝ} (hp : 0 < p) (hq : 0 < q) (h : q ≤ p) :
+theorem entropyIntegral_le_ofReal_pow {p q : ℝ} (hp : 0 < p) (hq : 0 < q) (h : q ≤ p) :
     entropyIntegral (Icc (-p^8) (p^8)) (q^8) ≤ ENNReal.ofReal (8*p*q^7) := by
   have hq₈ : 0 < q^8 := pow_pos hq 8
   have hle : q^8 ≤ p^8 := pow_le_pow_left₀ hq.le h 8
@@ -108,7 +108,8 @@ theorem interval_entropy {p q : ℝ} (hp : 0 < p) (hq : 0 < q) (h : q ≤ p) :
     rw [h₂]
     ring
   calc _ ≤ ∫⁻ e in Ioc 0 (q^8), ENNReal.ofReal (4*p*e^(-(1/8):ℝ)) :=
-        setLIntegral_mono' measurableSet_Ioc fun e he => interval_root hp he.1 (he.2.trans hle)
+        setLIntegral_mono' measurableSet_Ioc fun e he => entropyRoot_le_ofReal_rpow hp he.1
+            (he.2.trans hle)
     _ = ENNReal.ofReal (32/7*p*q^7) := by
         rw [← h₁]
         refine (ofReal_integral_eq_lintegral_ofReal hi ?_).symm
@@ -126,15 +127,15 @@ def clipped (θ : ℝ) (_ : Unit) : ℝ := max (-1) (min 1 θ)
 /-- The derivative of the clipped regression function at zero. -/
 def clippedLinear : ℝ →ₗ[ℝ] Unit → ℝ := LinearMap.pi fun _ => LinearMap.id
 
-theorem clipped_near {θ : ℝ} (h : |θ| ≤ 1) (x : Unit) : clipped θ x = θ := by
+theorem clipped_eq {θ : ℝ} (h : |θ| ≤ 1) (x : Unit) : clipped θ x = θ := by
   rw [clipped,min_eq_right (abs_le.mp h).2,max_eq_right (abs_le.mp h).1]
 
-theorem clipped_zero (x : Unit) : clipped 0 x = 0 := clipped_near (by simp) x
+theorem clipped_zero (x : Unit) : clipped 0 x = 0 := clipped_eq (by simp) x
 
-theorem clipped_bounded (θ : ℝ) (x : Unit) : |clipped θ x| ≤ 1 :=
+theorem abs_clipped_le_one (θ : ℝ) (x : Unit) : |clipped θ x| ≤ 1 :=
   abs_le.mpr ⟨le_max_left _ _,max_le (by norm_num) (min_le_left _ _)⟩
 
-theorem clipped_lipschitz (θ η : ℝ) (x : Unit) : |clipped θ x-clipped η x| ≤ |θ-η| := by
+theorem abs_clipped_le_abs_sub (θ η : ℝ) (x : Unit) : |clipped θ x-clipped η x| ≤ |θ-η| := by
   have h := ((LipschitzWith.id (α := ℝ)).const_min 1).const_max (-1)
   simpa [Real.dist_eq,clipped] using h.dist_le_mul θ η
 
@@ -142,7 +143,7 @@ theorem clipped_measurable : Measurable (Function.uncurry clipped) := by
   change Measurable fun p : ℝ × Unit => max (-1) (min 1 p.1)
   fun_prop
 
-theorem clipped_far {θ b : ℝ} (hb₁ : b ≤ 1) (h : b < |θ|) (x : Unit) : b ≤ |clipped θ x| := by
+theorem le_abs_clipped {θ b : ℝ} (hb₁ : b ≤ 1) (h : b < |θ|) (x : Unit) : b ≤ |clipped θ x| := by
   unfold clipped
   rcases abs_cases θ with ⟨h₁,h₂⟩ | ⟨h₁,h₂⟩
   · exact le_abs.mpr (Or.inl (le_max_of_le_right (le_min hb₁ (h₁ ▸ h.le))))
@@ -153,24 +154,26 @@ def rootScale (i : ℕ) : ℝ := (i:ℝ)^((240:ℕ):ℝ)⁻¹
 
 theorem root_pow (i : ℕ) : rootScale i^240 = i := rpow_inv_natCast_pow (Nat.cast_nonneg i) (by norm_num)
 
-theorem root_atTop : Tendsto rootScale atTop atTop :=
+theorem tendsto_rootScale : Tendsto rootScale atTop atTop :=
   (tendsto_rpow_atTop (by positivity)).comp tendsto_natCast_atTop_atTop
 
-theorem root_inv : Tendsto (fun i => (rootScale i)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero.comp root_atTop
+theorem tendsto_inv_rootScale : Tendsto (fun i => (rootScale i)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp tendsto_rootScale
 
-theorem root_sqrt (i : ℕ) : √(i:ℝ) = rootScale i^120 := by
+theorem sqrt_eq_rootScale_pow (i : ℕ) : √(i:ℝ) = rootScale i^120 := by
   have h : 0 ≤ rootScale i := rpow_nonneg (Nat.cast_nonneg i) _
   have h₁ : (i:ℝ) = (rootScale i^120)^2 := by
     rw [← pow_mul]
     exact (root_pow i).symm
   rw [h₁,sqrt_sq (pow_nonneg h _)]
 
-theorem inv_power {k : ℕ} (hk : k ≠ 0) (a : ℝ) : Tendsto (fun i => a*(rootScale i)⁻¹^k) atTop (𝓝 0) := by
-  have h := (root_inv.pow k).const_mul a
+theorem tendsto_inv_rootScale_pow {k : ℕ} (hk : k ≠ 0) (a : ℝ) :
+    Tendsto (fun i => a*(rootScale i)⁻¹^k) atTop (𝓝 0) := by
+  have h := (tendsto_inv_rootScale.pow k).const_mul a
   rwa [zero_pow hk,mul_zero] at h
 
 /-- The standard normal law gives small intervals mass of the order of their length. -/
-theorem normal_interval {r : ℝ} (hr₁ : r ≤ 1) :
+theorem le_normal_interval {r : ℝ} (hr₁ : r ≤ 1) :
     ENNReal.ofReal (r/3) ≤ gaussianReal 0 1 (Icc (-r) r) := by
   rw [gaussianReal_apply _ one_ne_zero]
   have h₁ : ∀ x ∈ Icc (-r) r, ENNReal.ofReal (1/6) ≤ gaussianPDF 0 1 x := fun x hx => by
@@ -192,29 +195,30 @@ theorem normal_interval {r : ℝ} (hr₁ : r ≤ 1) :
         ring
     _ ≤ _ := setLIntegral_mono' measurableSet_Icc h₁
 
-theorem normal_square : ∫ x, x^2 ∂gaussianReal 0 1 = 1 := by
+theorem normal_square_eq_one : ∫ x, x^2 ∂gaussianReal 0 1 = 1 := by
   have h := variance_id_gaussianReal (μ := 0) (v := 1)
   rw [variance_of_integral_eq_zero aemeasurable_id (by simp)] at h
   simpa using h
 
 /-- The rates of the example hold for every large exponent. -/
-theorem clipped_rates {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped clippedLinear
+theorem gaussianRates_clipped {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped clippedLinear
     (ContinuousLinearMap.id ℝ ℝ) 1 (Measure.dirac ()) 2 0 1 (fun i => i) (fun _ => gaussianReal 0 1)
     (fun i => Icc (-((rootScale i)⁻¹^10)^8) (((rootScale i)⁻¹^10)^8)) (fun i => (rootScale i)⁻¹^96)
     (fun i => ((rootScale i)⁻¹^10)^8) (fun i => ((rootScale i)⁻¹^30)^8) (fun i => 8*rootScale i^10)
     (fun i => 8*(rootScale i)⁻¹^220) (fun _ => 1) 1 1 L := by
-  have hy := root_atTop.eventually_ge_atTop 1
+  have hy := tendsto_rootScale.eventually_ge_atTop 1
   have hu : ∀ᶠ i in atTop, (rootScale i)⁻¹ ≤ 1 := hy.mono fun i hi => inv_le_one_of_one_le₀ hi
-  have hexp : Tendsto (fun i => rootScale i^48) atTop atTop := (tendsto_pow_atTop (by norm_num)).comp root_atTop
+  have hexp : Tendsto (fun i => rootScale i^48) atTop atTop :=
+      (tendsto_pow_atTop (by norm_num)).comp tendsto_rootScale
   refine
     { noise := two_pos
       map_measurable := clipped_measurable
       linear_measurable := fun u => measurable_from_top
       nonneg := zero_le_one
-      bounded := fun θ x => clipped_bounded θ x
+      bounded := fun θ x => abs_clipped_le_one θ x
       lipschitz := fun θ η x => by
         rw [one_mul]
-        exact clipped_lipschitz θ η x
+        exact abs_clipped_le_abs_sub θ η x
       linear_bound := fun u x => by simp [clippedLinear]
       represented := fun u => by simp [pairing,clippedLinear]
       size := tendsto_natCast_atTop_atTop
@@ -225,10 +229,10 @@ theorem clipped_rates {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped cli
       mass := ?_
       direction_nonneg := fun _ => zero_le_one
       direction := fun _ M => ?_
-      direction_small := by simpa using inv_power (k := 96) (by norm_num) 1
+      direction_small := by simpa using tendsto_inv_rootScale_pow (k := 96) (by norm_num) 1
       exponent := by linarith
       measurable := fun _ => measurableSet_Icc
-      radius := by simpa [← pow_mul] using inv_power (k := 80) (by norm_num) 1
+      radius := by simpa [← pow_mul] using tendsto_inv_rootScale_pow (k := 80) (by norm_num) 1
       wide := ?_
       near := .of_forall fun i θ hθ => by
         rw [sub_zero]
@@ -267,7 +271,8 @@ theorem clipped_rates {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped cli
     have h₄ : (rootScale i)⁻¹^96 ≤ 1 := pow_le_one₀ (inv_nonneg.mpr h₂.le) hu
     have h₅ : 0 < (rootScale i)⁻¹^96 := pow_pos (inv_pos.mpr h₂) _
     rw [one_mul,h₃]
-    refine le_trans (ENNReal.ofReal_le_ofReal ?_) ((normal_interval h₄).trans (measure_mono fun θ hθ => ?_))
+    refine le_trans (ENNReal.ofReal_le_ofReal ?_)
+        ((le_normal_interval h₄).trans (measure_mono fun θ hθ => ?_))
     · have h₆ : (rootScale i^48)^2*exp (-rootScale i^48) < 1/3 := h₁
       have h₇ : (rootScale i)⁻¹^96*(rootScale i^48)^2 = 1 := by field_simp
       have h₈ := mul_lt_mul_of_pos_left h₆ h₅
@@ -275,24 +280,26 @@ theorem clipped_rates {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped cli
       linarith
     · have h₆ : |θ| ≤ (rootScale i)⁻¹^96 := abs_le.mpr hθ
       change ∫ x, ‖clipped θ x-clipped 0 x‖^2 ∂Measure.dirac () ≤ _
-      rw [integral_dirac,clipped_zero,clipped_near (h₆.trans h₄),sub_zero,norm_eq_abs]
+      rw [integral_dirac,clipped_zero,clipped_eq (h₆.trans h₄),sub_zero,norm_eq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) h₆ 2
   · have h₁ (θ : ℝ) : M θ = θ*M 1 := by
       have := M.map_smul θ 1
       simpa using this
     have h₂ : (fun θ => M θ^2) = fun θ => θ^2*M 1^2 := funext fun θ => by rw [h₁ θ,mul_pow]
-    rw [h₂,integral_mul_const,normal_square,one_mul,one_mul,sqrt_sq_eq_abs]
-  · refine ((tendsto_pow_atTop (n := 40) (by norm_num)).comp root_atTop).congr' ?_
+    rw [h₂,integral_mul_const,normal_square_eq_one,one_mul,one_mul,sqrt_sq_eq_abs]
+  · refine ((tendsto_pow_atTop (n := 40) (by norm_num)).comp tendsto_rootScale).congr' ?_
     filter_upwards [hy] with i hi
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
     simp only [Function.comp_apply]
-    rw [root_sqrt]
+    rw [sqrt_eq_rootScale_pow]
     field_simp
   · filter_upwards [hy] with i hi
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
     positivity
   · have h₁ : Tendsto (fun i => ((rootScale i)⁻¹^10)^8+|t| * (rootScale i)⁻¹^120) atTop (𝓝 0) := by
-      have h := (inv_power (k := 80) (by norm_num) 1).add (inv_power (k := 120) (by norm_num) |t|)
+      have h :=
+          (tendsto_inv_rootScale_pow (k := 80) (by norm_num) 1).add
+            (tendsto_inv_rootScale_pow (k := 120) (by norm_num) |t|)
       rw [add_zero] at h
       refine h.congr fun i => ?_
       ring
@@ -300,17 +307,20 @@ theorem clipped_rates {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped cli
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hy
     have h₃ : |θ-(t/√(i:ℝ)) • (1:ℝ)| ≤ 1 := by
       refine (abs_sub _ _).trans (le_trans (add_le_add (abs_le.mpr hθ) (le_of_eq ?_)) hi)
-      rw [smul_eq_mul,mul_one,abs_div,root_sqrt,abs_of_pos (pow_pos h₂ _),inv_pow,div_eq_mul_inv]
-    rw [integral_dirac,remainder,clipped_near h₃,clipped_zero]
+      rw [smul_eq_mul,mul_one,abs_div,sqrt_eq_rootScale_pow,abs_of_pos (pow_pos h₂ _),inv_pow,
+          div_eq_mul_inv]
+    rw [integral_dirac,remainder,clipped_eq h₃,clipped_zero]
     simp only [clippedLinear,sub_zero,LinearMap.pi_apply,LinearMap.id_apply,sub_self,norm_zero]
     exact (zero_pow two_ne_zero).trans_le (sq_nonneg _)
   · filter_upwards [hy,hu] with i hi hu
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
     have h₃ : 0 < (rootScale i)⁻¹ := inv_pos.mpr h₂
-    have h₄ := interval_entropy (p := (rootScale i)⁻¹^10) (q := (rootScale i)⁻¹^20) (by positivity) (by positivity)
+    have h₄ :=
+        entropyIntegral_le_ofReal_pow (p := (rootScale i)⁻¹^10) (q := (rootScale i)⁻¹^20)
+          (by positivity) (by positivity)
       (pow_le_pow_of_le_one h₃.le hu (by norm_num))
     have h₅ : 0 < (((rootScale i)⁻¹^10)^8)^2 := by positivity
-    have h₆ := entropy_change (Icc (-((rootScale i)⁻¹^10)^8) (((rootScale i)⁻¹^10)^8)) h₅ 1
+    have h₆ := entropyIntegral_eq (Icc (-((rootScale i)⁻¹^10)^8) (((rootScale i)⁻¹^10)^8)) h₅ 1
     have h₇ : (((rootScale i)⁻¹^10)^8)^2*1 = ((rootScale i)⁻¹^20)^8 := by ring
     rw [h₇] at h₆
     rw [h₆] at h₄
@@ -322,31 +332,34 @@ theorem clipped_rates {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped cli
   · filter_upwards [hy,hu] with i hi hu
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
     have h₃ : 0 < (rootScale i)⁻¹ := inv_pos.mpr h₂
-    refine (interval_entropy (p := (rootScale i)⁻¹^10) (q := (rootScale i)⁻¹^30) (by positivity) (by positivity)
+    refine (entropyIntegral_le_ofReal_pow (p := (rootScale i)⁻¹^10) (q := (rootScale i)⁻¹^30)
+        (by positivity) (by positivity)
       (pow_le_pow_of_le_one h₃.le hu (by norm_num))).trans_eq ?_
     congr 1
     ring
   · have : 0 ≤ rootScale i := rpow_nonneg (Nat.cast_nonneg i) _
     positivity
-  · refine (inv_power (k := 30) (by norm_num) 8).congr' ?_
+  · refine (tendsto_inv_rootScale_pow (k := 30) (by norm_num) 8).congr' ?_
     filter_upwards [hy] with i hi
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
-    rw [root_sqrt]
+    rw [sqrt_eq_rootScale_pow]
     field_simp
-  · have h := (inv_power (k := 240) (by norm_num) 1).add (inv_power (k := 80) (by norm_num) 1)
+  · have h :=
+      (tendsto_inv_rootScale_pow (k := 240) (by norm_num) 1).add
+        (tendsto_inv_rootScale_pow (k := 80) (by norm_num) 1)
     rw [add_zero] at h
     refine h.congr' ?_
     filter_upwards [hy] with i hi
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
     rw [← root_pow i]
     field_simp
-  · refine (inv_power (k := 100) (by norm_num) 8).congr' ?_
+  · refine (tendsto_inv_rootScale_pow (k := 100) (by norm_num) 8).congr' ?_
     filter_upwards [hy] with i hi
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
-    rw [root_sqrt]
+    rw [sqrt_eq_rootScale_pow]
     field_simp
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (inv_power (k := 39) (by norm_num) 1024) ?_ ?_
+      (tendsto_inv_rootScale_pow (k := 39) (by norm_num) 1024) ?_ ?_
     · filter_upwards [hy] with i hi
       have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
       positivity
@@ -367,7 +380,8 @@ theorem clipped_rates {L : ℝ} (hL : 5/4 < L) : GaussianRates atTop clipped cli
       norm_num
 
 /-- Exponential Markov inequality for a sum. -/
-theorem moment_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ℝ} (hZ : Measurable Z) (t a : ℝ) :
+theorem moment_tail_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ℝ}
+    (hZ : Measurable Z) (t a : ℝ) :
     P {ω | a ≤ t*Z ω} ≤ ENNReal.ofReal (exp (-a))*expMoment P Z t := by
   have h₁ := mul_meas_ge_le_lintegral (μ := P) (hZ.const_mul t).exp.ennreal_ofReal (ENNReal.ofReal (exp a))
   have h₂ : {ω | a ≤ t*Z ω} ⊆ {ω | ENNReal.ofReal (exp a) ≤ ENNReal.ofReal (exp (t*Z ω))} := fun ω hω =>
@@ -382,16 +396,18 @@ def scalarSum {k : ℕ} (ω : Fin k → Unit × ℝ) : ℝ := noiseSum (fun _ =>
 
 theorem scalar_measurable {k : ℕ} : Measurable (scalarSum (k := k)) := noiseSum_measurable measurable_const
 
-theorem scalar_tail {k : ℕ} {b : ℝ} (hb : 0 ≤ b) (hb₁ : b ≤ 1) :
+theorem scalar_tail_le {k : ℕ} {b : ℝ} (hb : 0 ≤ b) (hb₁ : b ≤ 1) :
     noiseLaw ℝ (Measure.dirac ()) k {ω | k*b/8 < |scalarSum ω|} ≤ 2*ENNReal.ofReal (exp (-(k*b^2/256))) := by
   rcases hb.eq_or_lt with rfl | hb₀
   · refine prob_le_one.trans ?_
     simp
   have key (t : ℝ) (ht : t^2 = (b/16)^2) : noiseLaw ℝ (Measure.dirac ()) k {ω | k*b^2/128 ≤ t*scalarSum ω} ≤
       ENNReal.ofReal (exp (-(k*b^2/256))) := by
-    have h₁ := noise_small (V := ℝ) (Λ := Measure.dirac ()) (n := k) (r := fun _ => (1:ℝ)) (B := 1) (m := 1) (t := t)
+    have h₁ :=
+        noise_le (V := ℝ) (Λ := Measure.dirac ()) (n := k) (r := fun _ => (1:ℝ)) (B := 1) (m := 1)
+          (t := t)
       measurable_const (by simp) (by rw [ht];nlinarith) (by simp)
-    refine (moment_tail scalar_measurable t _).trans ((mul_le_mul_right h₁ _).trans_eq ?_)
+    refine (moment_tail_le scalar_measurable t _).trans ((mul_le_mul_right h₁ _).trans_eq ?_)
     rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add,ht]
     congr 2
     ring
@@ -412,7 +428,8 @@ theorem scalar_tail {k : ℕ} {b : ℝ} (hb : 0 ≤ b) (hb₁ : b ≤ 1) :
   exact add_le_add (key _ rfl) (key _ (by ring))
 
 /-- Away from the truth the likelihood ratio is uniformly small when the noise sum is moderate. -/
-theorem clipped_weight {k : ℕ} {b θ : ℝ} (hb : 0 ≤ b) (hb₁ : b ≤ 1) (h : b < |θ|) {ω : Fin k → Unit × ℝ}
+theorem regressionWeight_le {k : ℕ} {b θ : ℝ} (hb : 0 ≤ b) (hb₁ : b ≤ 1) (h : b < |θ|)
+    {ω : Fin k → Unit × ℝ}
     (hω : |scalarSum ω| ≤ k*b/8) :
     regressionWeight (whiten 2 clipped) 0 ω θ ≤ ENNReal.ofReal (exp (-(k*b^2/16))) := by
   refine ENNReal.ofReal_le_ofReal (exp_le_exp.mpr ?_)
@@ -428,7 +445,7 @@ theorem clipped_weight {k : ℕ} {b θ : ℝ} (hb : 0 ≤ b) (hb₁ : b ≤ 1) (
   have h₂ : b/2 ≤ |D| := by
     simp only [D]
     rw [abs_mul,abs_of_pos (by norm_num : (0:ℝ) < 2⁻¹)]
-    linarith [clipped_far hb₁ h ()]
+    linarith [le_abs_clipped hb₁ h ()]
   have h₃ : D*scalarSum ω ≤ |D| * (k*b/8) :=
     (le_abs_self _).trans ((abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left hω (abs_nonneg _)))
   rw [h₁,← sq_abs D]
@@ -450,20 +467,22 @@ attribute [instance] outer_nebot
 variable {R : ∀ i : ℕ, Kernel (Fin i → Unit × ℝ) ℝ} [∀ i, IsMarkovKernel (R i)]
 
 /-- The posterior mass outside the shrinking intervals is negligible at the printed exponential scale. -/
-theorem clipped_excluded
+theorem tendsto_clipped_excluded
     (hR : ∀ i, IsPosterior (gaussianReal 0 1) (regressionModel clipped_measurable (Measure.dirac ()) 2 i) (R i)) :
     Tendsto (fun q : Σ i : ℕ, Fin i → Unit × ℝ =>
       R q.1 q.2 (Icc (-((rootScale q.1)⁻¹^10)^8) (((rootScale q.1)⁻¹^10)^8))ᶜ/
         ENNReal.ofReal (exp (-((7+1)*(q.1*((rootScale q.1)⁻¹^96)^2)))))
       (outerLimit atTop fun i => regressionModel clipped_measurable (Measure.dirac ()) 2 i 0) (𝓝 0) := by
-  refine outer_transfer (P := fun i => noiseLaw ℝ (Measure.dirac ()) i) (T := fun _ => regressionData clipped 2 0)
+  refine tendsto_outer_transfer (P := fun i => noiseLaw ℝ (Measure.dirac ()) i)
+      (T := fun _ => regressionData clipped 2 0)
     (.of_forall fun i => (dataEquiv clipped_measurable two_ne_zero 0).measurableEmbedding) ?_
   let P := fun i : ℕ => noiseLaw ℝ (Measure.dirac ()) i
   let b := fun i => ((rootScale i)⁻¹^10)^8
-  have hy := root_atTop.eventually_ge_atTop 1
-  have hr := (clipped_rates (L := 2) (by norm_num)).prior_rates
-  have hf := (clipped_rates (L := 2) (by norm_num)).bounded_gap
-  have h₁ := evidence_limit (V := ℝ) (whiten_measurable clipped_measurable 2) hf hr
+  have hy := tendsto_rootScale.eventually_ge_atTop 1
+  have hr := (gaussianRates_clipped (L := 2) (by norm_num)).prior_rates
+  have hf := (gaussianRates_clipped (L := 2) (by norm_num)).norm_whiten_le
+  have h₁ :=
+      tendsto_measure_noiseLaw_setOf_le (V := ℝ) (whiten_measurable clipped_measurable 2) hf hr
   have hN {i : ℕ} (hi : 1 ≤ rootScale i) : (i:ℝ)*((rootScale i)⁻¹^96)^2 = rootScale i^48 := by
     have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
     rw [← root_pow i]
@@ -481,11 +500,11 @@ theorem clipped_excluded
     have h₃ : Tendsto (fun i => 2*ENNReal.ofReal (exp (-(rootScale i^80/256)))) atTop (𝓝 0) := by
       have h₄ : Tendsto (fun i => exp (-(rootScale i^80/256))) atTop (𝓝 0) :=
         tendsto_exp_neg_atTop_nhds_zero.comp
-          (((tendsto_pow_atTop (by norm_num)).comp root_atTop).atTop_div_const (by norm_num))
+          (((tendsto_pow_atTop (by norm_num)).comp tendsto_rootScale).atTop_div_const (by norm_num))
       simpa using ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal h₄) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₃ (.of_forall fun _ => zero_le) ?_
     filter_upwards [hy] with i hi
-    refine (scalar_tail (hb₁ hi).1 (hb₁ hi).2).trans_eq ?_
+    refine (scalar_tail_le (hb₁ hi).1 (hb₁ hi).2).trans_eq ?_
     rw [hB hi]
   have e₁ : ∀ᶠ q : Σ i : ℕ, Fin i → Unit × ℝ in outerLimit atTop P, |scalarSum q.2| ≤ q.1*b q.1/8 :=
     h₂.congr fun i => congrArg (P i) (by ext ω;simp)
@@ -501,15 +520,18 @@ theorem clipped_excluded
       (∀ F : Measure ℝ, R q.1 (regressionData clipped 2 0 q.2) =
         weightedUpdate (gaussianReal 0 1) (regressionWeight (whiten 2 clipped) 0 q.2) F) ∧
       ∫⁻ θ, regressionWeight (whiten 2 clipped) 0 q.2 θ ∂gaussianReal 0 1 ∈ Ioo 0 ∞)
-      (.of_forall fun i => (regression_update clipped_measurable two_ne_zero 0 (hR i)).and
-        (regression_finite (whiten_measurable clipped_measurable 2) 0 (gaussianReal 0 1)))
+      (.of_forall fun i =>
+        (ae_regressionData_eq_weightedUpdate clipped_measurable two_ne_zero 0 (hR i)).and
+        (ae_lintegral_regressionWeight_mem_Ioo_zero (whiten_measurable clipped_measurable 2) 0
+          (gaussianReal 0 1)))
   let c := fun i => ENNReal.ofReal (exp (10*rootScale i^48-rootScale i^80/16))
   have hc : Tendsto c atTop (𝓝 0) := by
-    have h₃ : Tendsto (fun i => rootScale i^48) atTop atTop := (tendsto_pow_atTop (by norm_num)).comp root_atTop
+    have h₃ : Tendsto (fun i => rootScale i^48) atTop atTop :=
+        (tendsto_pow_atTop (by norm_num)).comp tendsto_rootScale
     have h₄ : Tendsto (fun i => exp (10*rootScale i^48-rootScale i^80/16)) atTop (𝓝 0) := by
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (tendsto_exp_neg_atTop_nhds_zero.comp h₃)
         (.of_forall fun _ => (exp_pos _).le) ?_
-      filter_upwards [root_atTop.eventually_ge_atTop 176] with i hi
+      filter_upwards [tendsto_rootScale.eventually_ge_atTop 176] with i hi
       refine exp_le_exp.mpr ?_
       have h₅ : (176:ℝ) ≤ rootScale i^32 := hi.trans (le_self_pow₀ (by linarith) (by norm_num))
       have h₆ : rootScale i^80 = rootScale i^48*rootScale i^32 := by ring
@@ -531,7 +553,7 @@ theorem clipped_excluded
     calc _ ≤ ∫⁻ _ in Sᵢᶜ, ENNReal.ofReal (exp (-(rootScale i^80/16))) ∂gaussianReal 0 1 := by
           refine setLIntegral_mono' hS fun θ hθ => ?_
           rw [← hB hi]
-          refine clipped_weight (hb₁ hi).1 (hb₁ hi).2 ?_ g₁
+          refine regressionWeight_le (hb₁ hi).1 (hb₁ hi).2 ?_ g₁
           by_contra hn
           exact hθ (abs_le.mp (not_lt.mp hn))
       _ ≤ _ := by
@@ -549,7 +571,7 @@ theorem clipped_excluded
   ring
 
 /-- The example satisfies all conditions, with the printed exponent for unit constants. -/
-theorem clipped_conditions
+theorem gaussianConditions_clipped
     (hR : ∀ i, IsPosterior (gaussianReal 0 1) (regressionModel clipped_measurable (Measure.dirac ()) 2 i) (R i)) :
     GaussianConditions atTop clipped clipped_measurable clippedLinear (ContinuousLinearMap.id ℝ ℝ) 1
       (Measure.dirac ()) 2 0 1 (fun i => i) (fun _ => gaussianReal 0 1) R
@@ -558,11 +580,11 @@ theorem clipped_conditions
       (fun i => 8*(rootScale i)⁻¹^220) (fun _ => 1) 1 1 (2*(2*1^2+1)+1) := by
   have h : (2*(2*1^2+1)+1:ℝ) = 7 := by norm_num
   rw [h]
-  exact ⟨clipped_rates (by norm_num),hR,clipped_excluded hR⟩
+  exact ⟨gaussianRates_clipped (by norm_num),hR,tendsto_clipped_excluded hR⟩
 
 /-- The printed variance is wrong at noise level two: the posterior law in the example does not converge to the
 normal law with the printed variance, for any version of the posterior. -/
-theorem printed_variance_fails
+theorem not_tendsto_law_unscaled_variance
     (hR : ∀ i, IsPosterior (gaussianReal 0 1) (regressionModel clipped_measurable (Measure.dirac ()) 2 i) (R i)) :
     ¬Tendsto (fun q : Σ i : ℕ, Fin i → Unit × ℝ => law (R q.1 q.2)
       (f := fun θ => √(q.1:ℝ)*(inner ℝ (1:ℝ) (ContinuousLinearMap.id ℝ ℝ θ)-
@@ -571,7 +593,7 @@ theorem printed_variance_fails
         (outerLimit atTop fun i => regressionModel clipped_measurable (Measure.dirac ()) 2 i 0)
         (𝓝 (centered (∫ x, ‖clippedLinear 1 x‖^2 ∂Measure.dirac ()).toNNReal)) := by
   intro h
-  have h₁ := gaussian_normal (clipped_conditions hR)
+  have h₁ := tendsto_gaussian_normal (gaussianConditions_clipped hR)
   have h₂ := tendsto_nhds_unique h h₁
   have h₃ : ∫ x, ‖clippedLinear 1 x‖^2 ∂Measure.dirac () = 1 := by simp [clippedLinear]
   rw [h₃] at h₂
@@ -580,11 +602,12 @@ theorem printed_variance_fails
   norm_num at h₄
 
 /-- The example meets the printed rate in Condition 3.4. -/
-theorem clipped_rate_square :
+theorem tendsto_clipped_rate_square :
     Tendsto (fun i : ℕ => (i:ℝ)^2*exp (-(i*((rootScale i)⁻¹^96)^2))) atTop (𝓝 0) := by
-  have hexp : Tendsto (fun i => rootScale i^48) atTop atTop := (tendsto_pow_atTop (by norm_num)).comp root_atTop
+  have hexp : Tendsto (fun i => rootScale i^48) atTop atTop :=
+      (tendsto_pow_atTop (by norm_num)).comp tendsto_rootScale
   refine ((tendsto_pow_mul_exp_neg_atTop_nhds_zero 10).comp hexp).congr' ?_
-  filter_upwards [root_atTop.eventually_ge_atTop 1] with i hi
+  filter_upwards [tendsto_rootScale.eventually_ge_atTop 1] with i hi
   have h₂ : (0:ℝ) < rootScale i := one_pos.trans_le hi
   have h₃ : (i:ℝ)*((rootScale i)⁻¹^96)^2 = rootScale i^48 := by
     rw [← root_pow i]
@@ -594,7 +617,8 @@ theorem clipped_rate_square :
   ring_nf
 
 /-- The printed variance fails for an actual posterior. -/
-theorem printed_variance_refuted : ∃ (R : ∀ i : ℕ, Kernel (Fin i → Unit × ℝ) ℝ) (_ : ∀ i, IsMarkovKernel (R i)),
+theorem exists_isPosterior_not_tendsto_variance :
+    ∃ (R : ∀ i : ℕ, Kernel (Fin i → Unit × ℝ) ℝ) (_ : ∀ i, IsMarkovKernel (R i)),
     (∀ i, IsPosterior (gaussianReal 0 1) (regressionModel clipped_measurable (Measure.dirac ()) 2 i) (R i)) ∧
     ¬Tendsto (fun q : Σ i : ℕ, Fin i → Unit × ℝ => law (R q.1 q.2)
       (f := fun θ => √(q.1:ℝ)*(inner ℝ (1:ℝ) (ContinuousLinearMap.id ℝ ℝ θ)-
@@ -604,7 +628,7 @@ theorem printed_variance_refuted : ∃ (R : ∀ i : ℕ, Kernel (Fin i → Unit 
         (𝓝 (centered (∫ x, ‖clippedLinear 1 x‖^2 ∂Measure.dirac ()).toNNReal)) := by
   choose R h₁ h₂ using fun i : ℕ => posterior_exists (n := i) (Λ := Measure.dirac ()) clipped_measurable
     (two_ne_zero (α := ℝ)) (gaussianReal 0 1)
-  exact ⟨R,h₁,h₂,printed_variance_fails h₂⟩
+  exact ⟨R,h₁,h₂,not_tendsto_law_unscaled_variance h₂⟩
 
 
 end NonparametricBayes.NonlinearInverseProblem

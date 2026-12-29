@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Set Filter
 open scoped Topology ENNReal
 namespace NonparametricBayes
 
-theorem split_affinity {t m : ℝ} (ht : t ∈ Icc (0:ℝ) 1) (hm : m ∈ Icc (0:ℝ) 1) :
+theorem split_affinity_le {t m : ℝ} (ht : t ∈ Icc (0:ℝ) 1) (hm : m ∈ Icc (0:ℝ) 1) :
     (t-m)^2 ≤ 8*(1-Real.sqrt t*Real.sqrt m-Real.sqrt (1-t)*Real.sqrt (1-m)) := by
   have hu := sub_nonneg.mpr ht.2
   have hv := sub_nonneg.mpr hm.2
@@ -39,10 +39,11 @@ theorem baseWeight_nonneg (p q : List Bool → ℝ) (l : List Bool) : 0 ≤ base
 
 variable {p q t m : List Bool → ℝ} {G : Set (List Bool)}
 
-theorem BinaryFlow.base_increment (hp : BinaryFlow p t) (hq : BinaryFlow q m) (l : List Bool) :
+theorem BinaryFlow.base_increment_le (hp : BinaryFlow p t) (hq : BinaryFlow q m) (l : List Bool) :
     baseWeight p q l*(t l-m l)^2 ≤
       8*(baseWeight p q l-(baseWeight p q (false::l)+baseWeight p q (true::l))) := by
-  refine (mul_le_mul_of_nonneg_left (split_affinity (hp.2 l).2.1 (hq.2 l).2.1) (baseWeight_nonneg p q l)).trans_eq ?_
+  refine (mul_le_mul_of_nonneg_left (split_affinity_le (hp.2 l).2.1 (hq.2 l).2.1)
+      (baseWeight_nonneg p q l)).trans_eq ?_
   unfold baseWeight
   rw [(hp.2 l).2.2.1,(hp.2 l).2.2.2,(hq.2 l).2.2.1,(hq.2 l).2.2.2,Real.sqrt_mul (hp.2 l).1,Real.sqrt_mul (hp.2 l).1,
     Real.sqrt_mul (hq.2 l).1,Real.sqrt_mul (hq.2 l).1]
@@ -60,7 +61,7 @@ theorem base_charge_summable (hp : BinaryFlow p t) (hq : BinaryFlow q m)
     unfold a levelCharge
     rw [sum_binaryLevel_succ,← Finset.sum_sub_distrib,Finset.mul_sum]
     refine Finset.sum_le_sum fun l _ => ?_
-    have hs := mul_le_mul_of_nonneg_left (hp.base_increment hq l) hm
+    have hs := mul_le_mul_of_nonneg_left (hp.base_increment_le hq l) hm
     rw [show 8*M = M*8 by ring,mul_assoc]
     apply le_trans _ hs
     rw [← mul_assoc]
@@ -79,18 +80,20 @@ variable {P B : Measure (ℕ → Bool)} [IsProbabilityMeasure P] [IsProbabilityM
 
 def ratioRegion (P B : Measure (ℕ → Bool)) (M : ℕ) := {x | ∀ k, (cellRatio P B k x).toReal ≤ M}
 
-theorem ratioRegion_measurable (M : ℕ) : MeasurableSet (ratioRegion P B M) := by
+theorem measurableSet_ratioRegion (M : ℕ) : MeasurableSet (ratioRegion P B M) := by
   simp only [ratioRegion,ofPred_forall]
   refine MeasurableSet.iInter fun n => ?_
   have hm := (cellRatio_measurable P B n).mono ((pathFiltration Bool).le n) le_rfl
   exact measurableSet_le hm.ennreal_toReal measurable_const
 
-theorem ratioRegion_full (hp : P ≪ B) : Tendsto (fun M => P ((ratioRegion P B M)ᶜ)) atTop (𝓝 0) := by
+theorem tendsto_measure_compl_ratioRegion (hp : P ≪ B) :
+    Tendsto (fun M => P ((ratioRegion P B M)ᶜ)) atTop (𝓝 0) := by
   have hm : Antitone (fun M => (ratioRegion P B M)ᶜ) := by
     intro i j hij
     exact compl_subset_compl.mpr (fun x hx k => (hx k).trans (Nat.cast_le.mpr hij))
   have ht := tendsto_measure_iInter_atTop (μ := P)
-    (fun i => (ratioRegion_measurable (P := P) (B := B) i).compl.nullMeasurableSet) hm ⟨0,measure_ne_top _ _⟩
+    (fun i => (measurableSet_ratioRegion (P := P) (B := B) i).compl.nullMeasurableSet) hm
+      ⟨0,measure_ne_top _ _⟩
   have he : P (⋂ i, (ratioRegion P B i)ᶜ) = 0 := by
     apply measure_eq_zero_iff_ae_notMem.mpr
     filter_upwards [hp.ae_le (cellRatio_tendsto hp),hp.ae_le (Measure.rnDeriv_ne_top P B)] with x hx hq
@@ -101,19 +104,19 @@ theorem ratioRegion_full (hp : P ≪ B) : Tendsto (fun M => P ((ratioRegion P B 
   rwa [he] at ht
 
 /-- Nodes that carry almost all of the truth and have a finite total squared distance to the base splits. -/
-theorem base_nodes (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m) {δ : ℝ≥0∞} (hd : 0 < δ) :
+theorem exists_base_nodes (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m) {δ : ℝ≥0∞} (hd : 0 < δ) :
     ∃ G : Set (List Bool), (∀ b l, b::l ∈ G → l ∈ G) ∧
       Summable (levelCharge G (binaryMass P) (fun l => (binaryTransition P l-m l)^2)) ∧
       ∃ S : Set (ℕ → Bool), P (Sᶜ) < δ ∧ ∀ x ∈ S, ∀ n, pathNode x n ∈ G := by
-  obtain ⟨M,hM⟩ := ((ratioRegion_full hp).eventually (gt_mem_nhds hd)).exists
+  obtain ⟨M,hM⟩ := ((tendsto_measure_compl_ratioRegion hp).eventually (gt_mem_nhds hd)).exists
   let G := {l | ∃ x ∈ ratioRegion P B M, x ∈ binaryCell l}
   refine ⟨G,?_,?_,ratioRegion P B M,hM,?_⟩
   · rintro b l ⟨x,hx,h⟩
     rw [binaryCell_cons] at h
     exact ⟨x,hx,h.1⟩
-  · refine base_charge_summable (binaryMass_flow P) hB (Real.sqrt_nonneg (M:ℝ)) ?_
+  · refine base_charge_summable (binaryFlow_binaryMass P) hB (Real.sqrt_nonneg (M:ℝ)) ?_
     rintro l ⟨x,hx,hl⟩
-    have he := binaryCell_path x l.length
+    have he := binaryCell_eq_pathCell x l.length
     rw [show pathNode x l.length = l from hl] at he
     have hb := hx l.length
     rw [cellRatio,← he,ENNReal.toReal_div] at hb
@@ -127,7 +130,7 @@ theorem base_nodes (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m) {δ : ℝ�
     exact (Real.mul_self_sqrt hn).symm.le.trans (mul_le_mul_of_nonneg_left
       (Real.sqrt_le_sqrt hu) (Real.sqrt_nonneg _))
   · intro x hx n
-    exact ⟨x,hx,by rw [binaryCell_path];exact fun _ _ => rfl⟩
+    exact ⟨x,hx,by rw [binaryCell_eq_pathCell];exact fun _ _ => rfl⟩
 
 theorem base_split_criterion (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m) {ε : ℝ} (he : 0 < ε) :
     ∃ G : Set (List Bool),
@@ -135,7 +138,8 @@ theorem base_split_criterion (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m) {
       ∀ (Q : Measure (ℕ → Bool)) [IsProbabilityMeasure Q],
         ∀ u, BinaryFlow (binaryMass Q) u → ε ≤ tvDist P Q →
         ENNReal.ofReal (ε^2/64) ≤ splitCost G (binaryMass P) (binaryTransition P) u := by
-  obtain ⟨G,hg,hs,S,hS,hg'⟩ := base_nodes hp hB (ENNReal.ofReal_pos.mpr (by positivity : 0 < ε^2/64))
+  obtain ⟨G,hg,hs,S,hS,hg'⟩ :=
+      exists_base_nodes hp hB (ENNReal.ofReal_pos.mpr (by positivity : 0 < ε^2/64))
   refine ⟨G,hs,?_⟩
   intro Q hQ u hu hd
   by_contra! hx
@@ -143,29 +147,32 @@ theorem base_split_criterion (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m) {
     have ht := ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top hS
     rwa [ENNReal.toReal_ofReal (by positivity)] at ht
   have htv : tvDist P Q ≤ ε/2 := by
-    refine tvDist_of_levels fun n => ?_
+    refine tvDist_le_of_levels fun n => ?_
     let a := levelCharge G (binaryMass P) (fun l => binaryGap (binaryTransition P l) (u l))
     have hn (j : ℕ) : 0 ≤ a j := by
       refine Finset.sum_nonneg fun l _ => ?_
       by_cases hl : l ∈ G
       · rw [indicator_of_mem hl]
-        exact mul_nonneg measureReal_nonneg (binaryGap_bounds ((binaryMass_flow P).2 l).2.1 (hu.2 l).2.1).1
+        exact mul_nonneg measureReal_nonneg
+            (binaryGap_bounds ((binaryFlow_binaryMass P).2 l).2.1 (hu.2 l).2.1).1
       rw [indicator_of_notMem hl]
     have h1 : ENNReal.ofReal (∑ j ∈ Finset.range n, a j) < ENNReal.ofReal (ε^2/64) := by
       rw [ENNReal.ofReal_sum_of_nonneg (fun j _ => hn j)]
       exact lt_of_le_of_lt (sum_le_tsum (Finset.range n)) hx
     have h2 := (ENNReal.ofReal_lt_ofReal_iff (by positivity : 0 < ε^2/64)).mp h1
-    have h3 := (level_discarded P hg' n).trans_lt hR
-    have h4 := levelVariation_bound (binaryMass_flow P) hu hg n
+    have h3 := (sum_binaryLevel_le_measureReal_compl P hg' n).trans_lt hR
+    have h4 := sq_levelVariation_le (binaryFlow_binaryMass P) hu hg n
     unfold a at h2
     nlinarith
   linarith
 
-theorem splitGap_base {δ t u m : ℝ} (hd : 0 < δ) (ht : 0 ≤ t) (hu : 0 ≤ u) (hm : δ ≤ m) :
+theorem splitGap_base_le {δ t u m : ℝ} (hd : 0 < δ) (ht : 0 ≤ t) (hu : 0 ≤ u) (hm : δ ≤ m) :
     splitGap t u ≤ 2/δ*(t-m)^2+2/δ*(t-u)^2 := by
   have hc : 0 < 2/δ := by positivity
   by_cases h : t+u < δ/2
-  · have h1 := (splitGap_bounds ht hu).2.trans (show |t-u| ≤ t+u from abs_le.mpr ⟨by linarith,by linarith⟩)
+  · have h1 :=
+      (splitGap_mem_Icc_zero ht hu).2.trans
+        (show |t-u| ≤ t+u from abs_le.mpr ⟨by linarith,by linarith⟩)
     have h2 : (δ/2)^2 ≤ (t-m)^2 := by
       rw [← neg_sub m t,neg_sq]
       exact pow_le_pow_left₀ (by positivity) (by linarith) 2
@@ -182,10 +189,13 @@ theorem splitGap_base {δ t u m : ℝ} (hd : 0 < δ) (ht : 0 ≤ t) (hu : 0 ≤ 
     linarith
   nlinarith [mul_le_mul_of_nonneg_right h1 (sq_nonneg (t-u))]
 
-theorem binaryGap_base {δ t u m : ℝ} (hd : 0 < δ) (ht : t ∈ Icc (0:ℝ) 1) (hu : u ∈ Icc (0:ℝ) 1) (hm : m ∈ Icc δ (1-δ)) :
+theorem binaryGap_le {δ t u m : ℝ} (hd : 0 < δ) (ht : t ∈ Icc (0:ℝ) 1) (hu : u ∈ Icc (0:ℝ) 1)
+    (hm : m ∈ Icc δ (1-δ)) :
     binaryGap t u ≤ 4/δ*(t-m)^2+4/δ*(t-u)^2 := by
-  have h1 := splitGap_base hd ht.1 hu.1 hm.1
-  have h2 := splitGap_base (m := 1-m) hd (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2) (by linarith [hm.2])
+  have h1 := splitGap_base_le hd ht.1 hu.1 hm.1
+  have h2 :=
+      splitGap_base_le (m := 1-m) hd (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2)
+        (by linarith [hm.2])
   have h3 : 4/δ = 2/δ+2/δ := by ring
   unfold binaryGap
   rw [show 1-t-(1-m) = -(t-m) by ring,show 1-t-(1-u) = -(t-u) by ring,neg_sq,neg_sq] at h2
@@ -194,12 +204,13 @@ theorem binaryGap_base {δ t u m : ℝ} (hd : 0 < δ) (ht : t ∈ Icc (0:ℝ) 1)
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
-theorem meanGap_base {ν : Measure Ω} [IsProbabilityMeasure ν] {δ t m : ℝ} {u : Ω → ℝ} (hd : 0 < δ)
+theorem meanGap_base_le {ν : Measure Ω} [IsProbabilityMeasure ν] {δ t m : ℝ} {u : Ω → ℝ}
+    (hd : 0 < δ)
     (ht : t ∈ Icc (0:ℝ) 1) (hm : m ∈ Icc δ (1-δ)) (hu : Measurable u) (hu' : ∀ᵐ x ∂ν, u x ∈ Icc (0:ℝ) 1) :
     meanGap ν t u ≤ 4/δ*(t-m)^2+4/δ*splitRisk ν t u := by
   obtain ⟨h1,h2⟩ := split_integrable ht hu hu'
   have h := integral_mono_ae h1 ((integrable_const (4/δ*(t-m)^2)).add (h2.const_mul (4/δ)))
-    (hu'.mono fun _ hx => binaryGap_base hd ht hx hm)
+    (hu'.mono fun _ hx => binaryGap_le hd ht hx hm)
   simp only [Pi.add_apply] at h
   rw [integral_add (integrable_const _) (h2.const_mul _),integral_const,probReal_univ,one_smul,
     integral_const_mul] at h
@@ -228,7 +239,8 @@ theorem base_cost_tendsto (hp : BinaryFlow p t) {δ : ℝ} (hd : 0 < δ) (hδ : 
     · rw [indicator_of_mem hg]
       rcases (hp.2 l).1.eq_or_lt with h|h
       · simp [← h]
-      have hj := (meanGap_base hd (hp.2 l).2.1 (hδ l) (hm l) ((hu n).mono fun _ hx => hx l)).trans
+      have hj :=
+          (meanGap_base_le hd (hp.2 l).2.1 (hδ l) (hm l) ((hu n).mono fun _ hx => hx l)).trans
         (add_le_add le_rfl (mul_le_mul_of_nonneg_left (hb n l h) hc.le))
       exact (mul_le_mul_of_nonneg_left hj h.le).trans_eq (by ring)
     simp [hg]
@@ -252,7 +264,7 @@ theorem base_cost_tendsto (hp : BinaryFlow p t) {δ : ℝ} (hd : 0 < δ) (hδ : 
     (by rw [lintegral_count];exact hB.tsum_ofReal_lt_top.ne)
     (.of_forall fun k => by simpa using ENNReal.tendsto_ofReal (ht k))
   simp only [lintegral_count,tsum_zero] at hin
-  simpa only [mean_splitCost hp hm (hu _),a] using hin
+  simpa only [lintegral_splitCost_eq hp hm (hu _),a] using hin
 
 /-- Convergence in total variation from nodewise risks around an arbitrary base law. -/
 theorem tv_consistency_base (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m)
@@ -285,7 +297,7 @@ theorem tv_consistency_base (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) m)
     exact mul_nonneg measureReal_nonneg (he l)
   let b := ENNReal.ofReal (ε^2/64)
   have hpos : b ≠ 0 := (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-  have hz := base_cost_tendsto (binaryMass_flow P) hd hδ hm
+  have hz := base_cost_tendsto (binaryFlow_binaryMass P) hd hδ hm
     (fun n => (hu n).mono fun _ hx l => (hx.2 l).2.1) hl hb G hG hsum
   have hlim := ENNReal.Tendsto.mul hz (Or.inr (ENNReal.inv_ne_top.mpr hpos))
     (tendsto_const_nhds (x := b⁻¹)) (Or.inr ENNReal.zero_ne_top)

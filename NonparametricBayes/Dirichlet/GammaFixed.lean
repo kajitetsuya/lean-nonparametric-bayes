@@ -36,7 +36,7 @@ theorem gammaInnovation_pos {m b : ℝ≥0} (hm : 0 < m) (hb : 0 < b) :
     (Measure.quasiMeasurePreserving_snd.ae (Measure.quasiMeasurePreserving_fst.ae hu))
 
 /-- Express the kernel mixture using an innovation independent of the old law. -/
-theorem gammaInnovation_sample (m b : ℝ≥0) :
+theorem map_reinforce_eq_bind_reinforceKernel (m b : ℝ≥0) :
     (D.prod (gammaInnovation H m b)).map
       (fun z => reinforce z.2.2.2 ((z.1,z.2.1), z.2.2.1)) =
       reinforceKernel D m b ∘ₘ H := by
@@ -84,7 +84,7 @@ theorem isAtomicFixed_of_gamma {m b : ℝ≥0} (hm : 0 < m) (hb : 0 < b)
     reinforce z.2.2.2 ((z.1,z.2.1), z.2.2.1)
   have hg : Measurable G := measurable_reinforce.comp (measurable_snd.snd.snd.prodMk
     ((measurable_fst.prodMk measurable_snd.fst).prodMk measurable_snd.snd.fst))
-  have he : (D.prod η).map G = D := (gammaInnovation_sample m b).trans hs
+  have he : (D.prod η).map G = D := (map_reinforce_eq_bind_reinforceKernel m b).trans hs
   have hp := measurable_partitionVector hf
   change ((D.map (partitionVector f)).prod η).map F = _
   have hid : ((D.map (partitionVector f)).prod η) =
@@ -98,7 +98,7 @@ theorem isAtomicFixed_of_gamma {m b : ℝ≥0} (hm : 0 < m) (hb : 0 < b)
     (gammaInnovation_pos (H := H) hm hb)] with z hz
   symm
   change partitionVector f (reinforce z.2.2.2 ((z.1,z.2.1),z.2.2.1)) = _
-  rw [partitionVector_reinforce hf _ _ ⟨hz.1,hz.2.le⟩]
+  rw [partitionVector_eq_reinforceVector hf _ _ ⟨hz.1,hz.2.le⟩]
   funext i
   exact reinforceVector_apply _ _ (partitionVector_sum hf z.1) _ _ _
 

@@ -59,8 +59,9 @@ theorem coin_interior_strong {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
     exact ⟨hn', ht, div_pos (Real.log_pos (by linarith)) hn', hδ.le⟩
   refine strong_iid_of_geometry (P := coin p) (M := Measure.count)
     (π := fun _ => uniformPrior) (K := flips) (R := fun n => posterior (flips n) uniformPrior)
-    (prefix_preserving (coin p)) (fun _ => isPosterior_canonical) coin (fun _ _ => rfl)
-    (ac_count _) (fun _ => ac_count _) (fun θ => ENNReal.ofReal |p-θ|) A (fun _ => Icc 0 1)
+    (measurePreserving_prefix (coin p)) (fun _ => isPosterior_canonical) coin (fun _ _ => rfl)
+    (absolutelyContinuous_count _) (fun _ => absolutelyContinuous_count _)
+      (fun θ => ENNReal.ofReal |p-θ|) A (fun _ => Icc 0 1)
     W (fun n => measurableSet_lt measurable_const (by fun_prop)) (ε := fun n => Real.sqrt (logBudget n))
     (D := 16) (B := 9) ?_ ?_ hc (δ := 1) zero_lt_one le_rfl L (fun n => 4 * L n)
     (fun n => 2 * L n) (fun n => 2 / (n:ℝ)) (fun _ => 0) summable_exp_log_margin

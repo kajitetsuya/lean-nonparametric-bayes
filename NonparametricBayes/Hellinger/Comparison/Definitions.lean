@@ -158,11 +158,12 @@ theorem exists_cmObjective_lt_top (h : conditionalMoment μ ν < ∞) :
   apply top_unique
   exact le_conditionalMoment fun a ha ↦ by simp [cmObjective_of_not_ac h ha]
 
-theorem ac_of_conditionalMoment_lt_top (h : conditionalMoment μ ν < ∞) : μ ≪ ν := by
+theorem absolutelyContinuous_of_conditionalMoment_lt_top (h : conditionalMoment μ ν < ∞) :
+    μ ≪ ν := by
   by_contra hμν
   simp [conditionalMoment_of_not_ac hμν] at h
 
-theorem ac_of_fullRatioMoment_lt_top (h : fullRatioMoment μ ν < ∞) : μ ≪ ν := by
+theorem absolutelyContinuous_of_fullRatioMoment_lt_top (h : fullRatioMoment μ ν < ∞) : μ ≪ ν := by
   by_contra hμν
   simp [fullRatioMoment_of_not_ac hμν] at h
 

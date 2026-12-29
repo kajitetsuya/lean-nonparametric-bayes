@@ -30,9 +30,9 @@ theorem cap_le (G : X → ℝ) (x : Fin n → X) (k : ℕ) :
   ciInf_le ⟨0,forall_mem_range.mpr fun _ => sqrt_nonneg _⟩ k
 
 theorem le_cap (G : X → ℝ) (x : Fin n → X) (i : Fin n) : G (x i) ≤ cap G x :=
-  (le_abs_self _).trans (le_ciInf fun k => empirical_sup x k i)
+  (le_abs_self _).trans (le_ciInf fun k => empirical_sup_le x k i)
 
-theorem cap_limit {G : X → ℝ} {x : ∀ n, Fin n → X} {b : ℕ → ℝ}
+theorem tendsto_cap_div_sqrt {G : X → ℝ} {x : ∀ n, Fin n → X} {b : ℕ → ℝ}
     (he : ∀ k : ℕ, Tendsto (fun n => empirical (excess k ∘ G) (x n)) atTop (𝓝 (b k)))
     (hb : Tendsto b atTop (𝓝 0)) :
     Tendsto (fun n => cap G (x n) / √n) atTop (𝓝 0) := by
@@ -65,12 +65,12 @@ theorem cap_measurable (hz : ∀ i, Measurable (Z i)) (hm : Measurable G) (n : �
   exact (measurable_const.add (measurable_const.mul
     (row_measurable hz (excess_measurable hm k) n))).sqrt
 
-theorem cap_slln {μ : Measure Ω} {P : Measure X}
+theorem ae_tendsto_cap_div_sqrt {μ : Measure Ω} {P : Measure X}
     (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iIndepFun Z μ)
     (hm : Measurable G) (hi : Integrable (fun x => G x ^ 2) P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n => cap G (row Z n ω) / √n) atTop (𝓝 0) := by
-  filter_upwards [ae_all_iff.mpr fun k => empirical_slln hme hind
+  filter_upwards [ae_all_iff.mpr fun k => ae_tendsto_empirical hme hind
     (excess_measurable hm k) (excess_integrable hm hi k)] with ω hω
-  exact cap_limit (x := fun n => row Z n ω) hω (excess_limit hm hi)
+  exact tendsto_cap_div_sqrt (x := fun n => row Z n ω) hω (tendsto_integral_excess hm hi)
 
 end NonparametricBayes.LaplaceTransform

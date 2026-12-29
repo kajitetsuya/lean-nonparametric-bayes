@@ -29,7 +29,7 @@ theorem bin_spec (hr : 0 < r) {x : ℝ} (hx : x ∈ Icc r (2*r)) :
   have : ⌊4*x/r⌋₊ ≤ 8 := by exact_mod_cast hu
   exact Nat.lt_succ_of_le this
 
-theorem bin_distance (hr : 0 < r) {x y : ℝ} (hx : x ∈ Icc r (2*r))
+theorem bin_distance_lt (hr : 0 < r) {x y : ℝ} (hx : x ∈ Icc r (2*r))
     (hy : y ∈ Icc r (2*r)) (he : bin r x = bin r y) : |x-y| < r/2 := by
   obtain ⟨_,h₁,h₂⟩ := bin_spec hr hx
   obtain ⟨_,h₃,h₄⟩ := bin_spec hr hy
@@ -39,7 +39,7 @@ theorem bin_distance (hr : 0 < r) {x y : ℝ} (hx : x ∈ Icc r (2*r))
   rw [abs_lt]
   constructor <;> linarith
 
-theorem internal_bins (hr : 0 < r) (g : X → ℝ) (S : Set X)
+theorem exists_internal_bins (hr : 0 < r) (g : X → ℝ) (S : Set X)
     (h : ∀ x ∈ S, g x ∈ Icc r (2*r)) :
     ∃ F : Finset X, F.card ≤ 9 ∧ (↑F : Set X) ⊆ S ∧
       StrictNet S (fun x y => |g x-g y|) (r/2) F := by
@@ -58,6 +58,6 @@ theorem internal_bins (hr : 0 < r) (g : X → ℝ) (S : Set X)
   let i : ↥B := ⟨bin r (g x),Finset.mem_filter.mpr
     ⟨Finset.mem_range.mpr (bin_spec hr (h x hx)).1,x,hx,rfl⟩⟩
   exact ⟨f i,Finset.mem_image_of_mem f (Finset.mem_univ _),
-    bin_distance hr (h _ (hf i)) (h _ hx) (hb i)⟩
+    bin_distance_lt hr (h _ (hf i)) (h _ hx) (hb i)⟩
 
 end NonparametricBayes.SieveCoverage

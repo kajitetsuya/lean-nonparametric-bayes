@@ -24,7 +24,7 @@ theorem covariance_direction_comm (hc : (∫ x, x ∂μ) = 0) (L M : StrongDual 
     M (covDirection μ L) = L (covDirection μ M) := by
   rw [covDirection_apply hc,covDirection_apply hc,covarianceBilinDual_comm]
 
-theorem kernel_modulus (hμ : (∫ x, x ∂μ) = 0) (hν : (∫ x, x ∂ν) = 0)
+theorem abs_sq_dualSize_le_sq_norm (hμ : (∫ x, x ∂μ) = 0) (hν : (∫ x, x ∂ν) = 0)
     (e : I → StrongDual ℝ E)
     (hn : ∀ x : E, ∀ r : ℝ, 0 ≤ r → (∀ i, |e i x| ≤ r) → ‖x‖ ≤ r)
     {d : ℝ} (hd : 0 ≤ d)
@@ -46,7 +46,7 @@ theorem kernel_modulus (hμ : (∫ x, x ∂μ) = 0) (hν : (∫ x, x ∂ν) = 0)
   exact (L.le_opNorm _).trans
     ((mul_le_mul_of_nonneg_left hl (norm_nonneg _)).trans_eq (by ring))
 
-theorem kernel_modulus_standard (hμ : (∫ x, x ∂μ) = 0) (hν : (∫ x, x ∂ν) = 0)
+theorem kernel_modulus_standard_le (hμ : (∫ x, x ∂μ) = 0) (hν : (∫ x, x ∂ν) = 0)
     (e : I → StrongDual ℝ E)
     (hn : ∀ x : E, ∀ r : ℝ, 0 ≤ r → (∀ i, |e i x| ≤ r) → ‖x‖ ≤ r)
     {d : ℝ} (hd : 0 ≤ d)
@@ -54,13 +54,13 @@ theorem kernel_modulus_standard (hμ : (∫ x, x ∂μ) = 0) (hν : (∫ x, x �
       covarianceBilinDual ν (e i) (e j)| ≤ d)
     (L : StrongDual ℝ E) :
     dualSize μ L ≤ dualSize ν L + √d*‖L‖ := by
-  have hh := (abs_le.mp (kernel_modulus hμ hν e hn hd hk L)).2
+  have hh := (abs_le.mp (abs_sq_dualSize_le_sq_norm hμ hν e hn hd hk L)).2
   have hv := dualSize_nonneg ν L
   apply le_of_sq_le_sq _ (by positivity)
   rw [add_sq,mul_pow,sq_sqrt hd]
   linarith [show 0 ≤ 2*dualSize ν L*(√d*‖L‖) by positivity]
 
-theorem kernel_grid {A J : Type*} [MeasurableSpace A]
+theorem exists_dualSize_le_dualSize {A J : Type*} [MeasurableSpace A]
     (K : Kernel A E) (G : Set A) (ρ : J → Measure E) [∀ i, IsGaussian (ρ i)]
     (hμ : ∀ a ∈ G, IsGaussian (K a) ∧ (∫ x, x ∂K a) = 0)
     (hν : ∀ i, (∫ x, x ∂ρ i) = 0)
@@ -75,7 +75,7 @@ theorem kernel_grid {A J : Type*} [MeasurableSpace A]
   obtain ⟨i,hi⟩ := h a ha
   obtain ⟨hg,hc⟩ := hμ a ha
   refine ⟨i,fun L => ?_⟩
-  have hh := kernel_modulus_standard hc (hν i) e hn (sq_nonneg _) hi L
+  have hh := kernel_modulus_standard_le hc (hν i) e hn (sq_nonneg _) hi L
   rw [sqrt_sq (by positivity)] at hh
   refine (mul_le_mul_of_nonneg_left hh hm.le).trans_eq ?_
   rw [mul_add,← mul_assoc,mul_div_cancel₀ _ hm.ne']

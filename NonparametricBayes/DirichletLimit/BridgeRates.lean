@@ -36,19 +36,19 @@ theorem price_eq (a : ℝ) (n : ℕ) (y : ℝ) :
   unfold price rankPrice baseCost logCost
   ring
 
-theorem single_threshold {n : ℕ} (hn : 2 ≤ n) {a x : ℝ} (ha : 0 ≤ a) (hx : 0 < x) :
+theorem single_threshold_lt {n : ℕ} (hn : 2 ≤ n) {a x : ℝ} (ha : 0 ≤ a) (hx : 0 < x) :
     price a n (singleRate*x)/√n < ((baseCost+logCost)*(log n+a)+x)/√n := by
   have hp : 1 < (n:ℝ) := by exact_mod_cast (show 1 < n from hn)
   apply div_lt_div_of_pos_right _ (by positivity)
   rw [price_eq,singleRate]
   linarith [mul_pos baseCost_pos (log_pos hp),mul_nonneg logCost_pos.le ha]
 
-theorem quarter_identity {n : ℕ} :
+theorem quarter_eq {n : ℕ} :
     √(√(n:ℝ)) = (n:ℝ)^((1:ℝ)/4) := by
   rw [sqrt_eq_rpow,sqrt_eq_rpow,← rpow_mul (by positivity)]
   norm_num
 
-theorem log_quarter {n : ℕ} (hn : 2 ≤ n) :
+theorem log_quarter_le {n : ℕ} (hn : 2 ≤ n) :
     log n / √(n:ℝ) ≤ 2*√(log n)/(n:ℝ)^((1:ℝ)/4) := by
   have hp : 1 < (n:ℝ) := by exact_mod_cast (show 1 < n from hn)
   have hx := log_pos hp
@@ -61,11 +61,11 @@ theorem log_quarter {n : ℕ} (hn : 2 ≤ n) :
     linarith [sqrt_nonneg (n:ℝ)]
   have hj : log n ≤ 2*√(log n)*√(√(n:ℝ)) := by
     nlinarith [mul_le_mul_of_nonneg_left he (sqrt_nonneg (log n)),sq_sqrt hx.le]
-  rw [← quarter_identity (n := n),div_le_div_iff₀ (by positivity) (by positivity)]
+  rw [← quarter_eq (n := n),div_le_div_iff₀ (by positivity) (by positivity)]
   refine (mul_le_mul_of_nonneg_right hj (sqrt_nonneg _)).trans_eq ?_
   rw [mul_assoc,← sq,sq_sqrt (sqrt_nonneg _)]
 
-theorem joint_threshold {n : ℕ} (hn : 2 ≤ n) (a : ℝ) {x : ℝ} (hx : 1 ≤ x) :
+theorem joint_threshold_lt {n : ℕ} (hn : 2 ≤ n) (a : ℝ) {x : ℝ} (hx : 1 ≤ x) :
     price a n (jointRate*x)/√n <
       (baseCost*a+x*log n)/√n + 2*logCost*√(log n)*x^((3:ℝ)/4)/(n:ℝ)^((1:ℝ)/4) := by
   have h₂ : (2:ℝ) ≤ n := by exact_mod_cast hn
@@ -76,7 +76,7 @@ theorem joint_threshold {n : ℕ} (hn : 2 ≤ n) (a : ℝ) {x : ℝ} (hx : 1 ≤
     nlinarith [mul_le_mul_of_nonneg_left ht (show 0 ≤ x by linarith)]
   have hl : logCost*log n/√(n:ℝ) ≤ 2*logCost*√(log n)*x^((3:ℝ)/4)/(n:ℝ)^((1:ℝ)/4) := by
     rw [mul_div_assoc]
-    refine (mul_le_mul_of_nonneg_left (log_quarter hn) logCost_pos.le).trans ?_
+    refine (mul_le_mul_of_nonneg_left (log_quarter_le hn) logCost_pos.le).trans ?_
     rw [← mul_div_assoc,← mul_assoc,mul_comm logCost]
     have hlog := logCost_pos
     exact div_le_div_of_nonneg_right (le_mul_of_one_le_right (by positivity)

@@ -18,11 +18,11 @@ namespace NonparametricBayes
 
 def normalPair := Measure.pi (fun _ : Bool => gaussianReal 0 1)
 
-theorem normalPair_probability : IsProbabilityMeasure normalPair := by
+theorem isProbabilityMeasure_normalPair : IsProbabilityMeasure normalPair := by
   unfold normalPair
   infer_instance
 
-attribute [local instance] normalPair_probability
+attribute [local instance] isProbabilityMeasure_normalPair
 
 /-- Independent pairs of independent standard normal variables, indexed by `ι`. -/
 def normalRows (ι : Type*) := Measure.infinitePi (fun _ : ι => normalPair)
@@ -33,7 +33,7 @@ theorem measurable_pairContrast (v : Bool → ℝ) : Measurable (pairContrast v)
   unfold pairContrast
   fun_prop
 
-theorem pairContrast_charFun (v : Bool → ℝ) (t : ℝ) :
+theorem charFun_map_pairContrast_eq_exp (v : Bool → ℝ) (t : ℝ) :
     charFun (normalPair.map (pairContrast v)) t =
       Complex.exp (-((↑(∑ i, (v i)^2) : ℂ) * t^2 / 2)) := by
   let X : Bool → (Bool → ℝ) → ℝ := fun i z => v i*z i
@@ -56,7 +56,7 @@ theorem pairContrast_charFun (v : Bool → ℝ) (t : ℝ) :
   push_cast
   simp only [Finset.sum_neg_distrib,← Finset.sum_div,← Finset.sum_mul]
 
-theorem normalRows_charFun {ι : Type*} (s : Finset ι) (v : ι → Bool → ℝ) (t : ℝ) :
+theorem normalRows_charFun_eq {ι : Type*} (s : Finset ι) (v : ι → Bool → ℝ) (t : ℝ) :
     charFun ((normalRows ι).map (fun z => ∑ i ∈ s, pairContrast (v i) (z i))) t =
       Complex.exp (-((↑(∑ i ∈ s, ∑ b, (v i b)^2) : ℂ) * t^2 / 2)) := by
   let X : ι → (ι → Bool → ℝ) → ℝ := fun i z => pairContrast (v i) (z i)
@@ -71,7 +71,7 @@ theorem normalRows_charFun {ι : Type*} (s : Finset ι) (v : ι → Bool → ℝ
     change (normalRows ι).map (pairContrast (v i) ∘ Function.eval i) = _
     rw [← Measure.map_map (measurable_pairContrast _) (measurable_pi_apply i),normalRows,
       Measure.infinitePi_map_eval]
-  simp_rw [hc,pairContrast_charFun]
+  simp_rw [hc,charFun_map_pairContrast_eq_exp]
   rw [← Complex.exp_sum]
   push_cast
   simp only [Finset.sum_neg_distrib,← Finset.sum_div,← Finset.sum_mul]

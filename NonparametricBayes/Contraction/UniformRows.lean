@@ -20,7 +20,8 @@ namespace NonparametricBayes
 open Hellinger
 
 /-- Convergence along a product with the largest filter is uniform convergence. -/
-theorem uniform_of_product {ι T : Type*} {l : Filter ι} {f : ι → T → ℝ≥0∞} (h : Tendsto (fun p : ι × T => f p.1 p.2) (l ×ˢ ⊤) (𝓝 0)) :
+theorem tendsto_uniform_of_product {ι T : Type*} {l : Filter ι} {f : ι → T → ℝ≥0∞}
+    (h : Tendsto (fun p : ι × T => f p.1 p.2) (l ×ˢ ⊤) (𝓝 0)) :
     Tendsto (fun i => ⨆ t, f i t) l (𝓝 0) := by
   refine ENNReal.tendsto_nhds_zero.mpr fun ε hε => ?_
   have he := ENNReal.tendsto_nhds_zero.mp h ε hε
@@ -38,11 +39,12 @@ def ContractsUniformly {ι T : Type*} {X Θ : ι → Type*} [∀ i, MeasurableSp
   ∀ M : ι → ℝ, Tendsto M l atTop → ∀ δ : ℝ≥0∞, 0 < δ → δ < ∞ →
     Tendsto (fun i => ⨆ t, P i t {x | δ ≤ R i x {θ | ENNReal.ofReal (M i)*rate i ≤ loss i t θ}}) l (𝓝 0)
 
-theorem Contracts.uniformly {ι T : Type*} {X Θ : ι → Type*} [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSpace (Θ i)] {l : Filter ι}
+theorem Contracts.contractsUniformly_uniformly {ι T : Type*} {X Θ : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSpace (Θ i)] {l : Filter ι}
     {P : ∀ i, T → Measure (X i)} {R : ∀ i, Kernel (X i) (Θ i)} {loss : ∀ i, T → Θ i → ℝ≥0∞} {rate : ι → ℝ≥0∞}
     (h : Contracts (l ×ˢ (⊤ : Filter T)) (fun p => P p.1 p.2) (fun p => R p.1) (fun p => loss p.1 p.2) fun p => rate p.1) :
     ContractsUniformly l P R loss rate :=
-  fun M hM δ hδ hd => uniform_of_product (h (fun p => M p.1) (hM.comp tendsto_fst) δ hδ hd)
+  fun M hM δ hδ hd => tendsto_uniform_of_product (h (fun p => M p.1) (hM.comp tendsto_fst) δ hδ hd)
 
 /-- Contraction at a rate that holds uniformly over the class `T` of truths. -/
 theorem contracts_iid_uniform {ι T : Type*} {l : Filter ι} {m : ι → ℕ} {Θ X : ι → Type*}
@@ -71,7 +73,9 @@ theorem contracts_iid_uniform {ι T : Type*} {l : Filter ι} {m : ι → ℕ} {�
     (hd : ∀ᶠ n in l, ∀ t, ∀ θ ∈ A n t ∩ S n t,
       6 * (C+3+1) * ε n ^ 2 ≤ (hellingerSq (P n t) (q n θ)).toReal) :
     ContractsUniformly l (fun n t => sampleLaw (P n t) (m n)) R loss (fun n => ENNReal.ofReal (ε n)) :=
-  Contracts.uniformly (contracts_iid_rows (ι := ι × T) (m := fun p => m p.1) (Θ := fun p => Θ p.1) (X := fun p => X p.1)
+  Contracts.contractsUniformly_uniformly
+      (contracts_iid_rows (ι := ι × T) (m := fun p => m p.1) (Θ := fun p => Θ p.1)
+        (X := fun p => X p.1)
     (P := fun p => P p.1 p.2) (M := fun p => M p.1) (π := fun p => π p.1) (K := fun p => K p.1) (R := fun p => R p.1)
     (fun p => hR p.1) (fun p => q p.1) (fun p => hK p.1) (fun p => hp p.1 p.2) (fun p => hq p.1) (fun p => loss p.1 p.2)
     (fun p => A p.1 p.2) (fun p => S p.1 p.2) (fun p => W p.1 p.2) (fun p => ha p.1 p.2) (ε := fun p => ε p.1) (w := fun p => w p.1) hc

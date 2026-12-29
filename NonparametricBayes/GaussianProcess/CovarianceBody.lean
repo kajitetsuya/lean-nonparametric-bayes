@@ -25,7 +25,7 @@ theorem dual_covariance_le (μ : Measure E) (L M : StrongDual ℝ E) :
     |covarianceBilinDual μ L M| ≤ dualSize μ L * dualSize μ M := by
   have he := discrim_le_zero (a := dualSize μ M ^ 2)
     (b := 2*covarianceBilinDual μ L M) (c := dualSize μ L ^ 2) (fun x => by
-      linarith [dualSize_affine μ L M x,sq_nonneg (dualSize μ (L+x • M))])
+      linarith [sq_dualSize_eq μ L M x,sq_nonneg (dualSize μ (L+x • M))])
   unfold discrim at he
   apply le_of_sq_le_sq _ (mul_nonneg (dualSize_nonneg _ _) (dualSize_nonneg _ _))
   rw [sq_abs,mul_pow]
@@ -33,12 +33,12 @@ theorem dual_covariance_le (μ : Measure E) (L M : StrongDual ℝ E) :
 
 theorem dualSize_add_le (μ : Measure E) (L M : StrongDual ℝ E) :
     dualSize μ (L+M) ≤ dualSize μ L + dualSize μ M := by
-  have h := dualSize_affine μ L M 1
+  have h := sq_dualSize_eq μ L M 1
   rw [one_smul] at h
   apply le_of_sq_le_sq _ (add_nonneg (dualSize_nonneg _ _) (dualSize_nonneg _ _))
   linarith [(le_abs_self _).trans (dual_covariance_le μ L M)]
 
-theorem shiftBody_zero {b : ℝ} (hb : 0 ≤ b) : (0 : E) ∈ shiftBody μ b := by
+theorem zero_mem_shiftBody {b : ℝ} (hb : 0 ≤ b) : (0 : E) ∈ shiftBody μ b := by
   refine ⟨0,?_,?_⟩
   · simpa [dualSize] using hb
   simp [covDirection]
@@ -65,11 +65,11 @@ theorem shiftBody_dual_le (hc : (∫ x, x ∂μ) = 0) {b : ℝ} {x : E}
       (mul_le_mul_of_nonneg_right hM (dualSize_nonneg _ _))
   exact closure_minimal he (isClosed_le L.continuous.abs continuous_const) hx
 
-theorem shiftBody_attains (hc : (∫ x, x ∂μ) = 0) {b : ℝ} (hb : 0 ≤ b)
+theorem exists_mem_shiftBody_and_eq_dualSize (hc : (∫ x, x ∂μ) = 0) {b : ℝ} (hb : 0 ≤ b)
     (L : StrongDual ℝ E) :
     ∃ y ∈ shiftBody μ b, L y = b*dualSize μ L := by
   by_cases hz : dualSize μ L = 0
-  · exact ⟨0,shiftBody_zero hb,by rw [map_zero,hz,mul_zero]⟩
+  · exact ⟨0,zero_mem_shiftBody hb,by rw [map_zero,hz,mul_zero]⟩
   have hp := (dualSize_nonneg μ L).lt_of_ne (Ne.symm hz)
   refine ⟨covDirection μ ((b/dualSize μ L) • L),⟨_,?_,rfl⟩,?_⟩
   · rw [mem_ofPred_eq,dualSize_smul,abs_of_nonneg (div_nonneg hb hp.le),div_mul_cancel₀ _ hz]

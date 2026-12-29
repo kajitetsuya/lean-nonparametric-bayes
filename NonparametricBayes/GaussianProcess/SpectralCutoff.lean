@@ -31,7 +31,7 @@ theorem cutoff_bounds (hN : 1 ≤ N) (hp : 0 < p) :
   unfold cutoff
   linarith [Nat.ceil_lt_add_one (by linarith : 0 ≤ N^p)]
 
-theorem cutoff_envelope (hN : 1 ≤ N) (hp : 0 < p) (hd : 0 ≤ D)
+theorem cutoff_envelope_le (hN : 1 ≤ N) (hp : 0 < p) (hd : 0 ≤ D)
     (he : ∀ j : ℕ, s j ≤ D*(j+1:ℝ)^(-(1/p):ℝ)) {j : ℕ} (hj : cutoff N p ≤ j) :
     s j ≤ D/N := by
   have hn := zero_lt_one.trans_le hN
@@ -44,7 +44,7 @@ theorem cutoff_envelope (hN : 1 ≤ N) (hp : 0 < p) (hd : 0 ≤ D)
 
 def tail (s : ℕ → ℝ) (k : ℕ) := ∑' i : ℕ, if k ≤ i then ENNReal.ofReal (s i) else 0
 
-theorem cutoff_tail (hN : 1 ≤ N) (hp : p ∈ Ioo (0:ℝ) 1) (hd : 0 ≤ D)
+theorem tail_le_one (hN : 1 ≤ N) (hp : p ∈ Ioo (0:ℝ) 1) (hd : 0 ≤ D)
     (he : ∀ j : ℕ, s j ≤ D*(j+1:ℝ)^(-(1/p):ℝ)) :
     tail s (cutoff N p) ≤ ENNReal.ofReal (D/(1/p-1)*N^(p-1)) := by
   let a := 1/p-1
@@ -52,7 +52,7 @@ theorem cutoff_tail (hN : 1 ≤ N) (hp : p ∈ Ioo (0:ℝ) 1) (hd : 0 ≤ D)
   have hn := zero_lt_one.trans_le hN
   let k := cutoff N p
   let w := fun i : ℕ => if k ≤ i then ENNReal.ofReal (((i:ℝ)+1)^(-a-1)) else 0
-  have hh := power_tail_sum ha k (cutoff_bounds hN hp.1).1 w
+  have hh := tsum_le ha k (cutoff_bounds hN hp.1).1 w
     (fun i hi => by simp [w,not_le.mpr hi]) (fun i hi => by simp [w,hi])
   refine le_trans (b := ENNReal.ofReal D * ∑' i, w i) ?_ ((mul_le_mul' le_rfl hh).trans ?_)
   · rw [← ENNReal.tsum_mul_left]

@@ -32,18 +32,18 @@ def gaussianPosterior (m : ℝ) (w v : ℝ≥0) : Kernel ℝ ℝ :=
   normalKernel (show Measurable (shrinkMean m w v) by unfold shrinkMean;fun_prop)
     (measurable_const (a := shrinkVariance w v))
 
-instance gaussianObservation_markov (v : ℝ≥0) : IsMarkovKernel (gaussianObservation v) := by
+instance isMarkovKernel_gaussianObservation (v : ℝ≥0) : IsMarkovKernel (gaussianObservation v) := by
   unfold gaussianObservation
   infer_instance
 
-instance gaussianPosterior_markov (m : ℝ) (w v : ℝ≥0) :
+instance isMarkovKernel_gaussianPosterior (m : ℝ) (w v : ℝ≥0) :
     IsMarkovKernel (gaussianPosterior m w v) := by
   unfold gaussianPosterior
   infer_instance
 
 variable {v w : ℝ≥0}
 
-theorem normal_square_completion (m x y : ℝ) (hw : w ≠ 0) (hv : v ≠ 0) :
+theorem normal_square_completion_eq (m x y : ℝ) (hw : w ≠ 0) (hv : v ≠ 0) :
     (x-m)^2/(2*w) + (y-x)^2/(2*v) =
       (y-m)^2/(2*((w:ℝ)+v)) + (x-shrinkMean m w v y)^2/(2*(shrinkVariance w v:ℝ)) := by
   have hw' : (w:ℝ) ≠ 0 := by positivity
@@ -54,7 +54,7 @@ theorem normal_square_completion (m x y : ℝ) (hw : w ≠ 0) (hv : v ≠ 0) :
   field_simp
   ring
 
-theorem gaussian_bayes_density (m x y : ℝ) (hw : w ≠ 0) (hv : v ≠ 0) :
+theorem gaussianPDF_mul_gaussianPDF_eq_gaussianPDF (m x y : ℝ) (hw : w ≠ 0) (hv : v ≠ 0) :
     gaussianPDF m w x * gaussianPDF x v y =
       gaussianPDF m (w+v) y * gaussianPDF (shrinkMean m w v y) (shrinkVariance w v) x := by
   have h : shrinkVariance w v ≠ 0 := by unfold shrinkVariance;positivity
@@ -67,16 +67,16 @@ theorem gaussian_bayes_density (m x y : ℝ) (hw : w ≠ 0) (hv : v ≠ 0) :
     (mul_pos (gaussianPDFReal_pos _ _ _ h') (gaussianPDFReal_pos _ _ _ h))
   rw [log_mul (gaussianPDFReal_pos _ _ _ hw).ne' (gaussianPDFReal_pos _ _ _ hv).ne',
     log_mul (gaussianPDFReal_pos _ _ _ h').ne' (gaussianPDFReal_pos _ _ _ h).ne',
-    normal_log_density _ _ hw,normal_log_density _ _ hv,
-    normal_log_density _ _ h',normal_log_density _ _ h]
+    log_gaussianPDFReal_eq_neg _ _ hw,log_gaussianPDFReal_eq_neg _ _ hv,
+    log_gaussianPDFReal_eq_neg _ _ h',log_gaussianPDFReal_eq_neg _ _ h]
   have hs : log (shrinkVariance w v : ℝ) = log w + log v - log ((w+v:ℝ≥0):ℝ) := by
     unfold shrinkVariance
     push_cast
     rw [log_div (by positivity) (by positivity),log_mul (by positivity) (by positivity)]
   rw [hs,NNReal.coe_add]
-  linarith [normal_square_completion m x y hw hv]
+  linarith [normal_square_completion_eq m x y hw hv]
 
-theorem gaussian_bayes_joint (m : ℝ) (w : ℝ≥0) (hv : v ≠ 0) :
+theorem compProd_gaussianReal_add_eq_map_swap (m : ℝ) (w : ℝ≥0) (hv : v ≠ 0) :
     gaussianReal m (w+v) ⊗ₘ gaussianPosterior m w v =
       (gaussianReal m w ⊗ₘ gaussianObservation v).map Prod.swap := by
   apply Measure.ext_prod
@@ -103,7 +103,8 @@ theorem gaussian_bayes_joint (m : ℝ) (w : ℝ≥0) (hv : v ≠ 0) :
   have hm : Measurable (fun z : ℝ × ℝ => gaussianPDF m w z.1 * gaussianPDF z.1 v z.2) :=
     ((measurable_gaussianPDF _ _).comp measurable_fst).mul
       (measurable_uncurry_gaussianPDF.comp (measurable_fst.prodMk (measurable_const.prodMk measurable_snd)))
-  simp_rw [← lintegral_const_mul _ (measurable_gaussianPDF _ _),← gaussian_bayes_density m _ _ hw hv]
+  simp_rw [← lintegral_const_mul _ (measurable_gaussianPDF _ _),
+      ← gaussianPDF_mul_gaussianPDF_eq_gaussianPDF m _ _ hw hv]
   exact (lintegral_lintegral_swap hm.aemeasurable).symm
 
 end NonparametricBayes

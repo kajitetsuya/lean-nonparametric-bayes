@@ -28,7 +28,7 @@ def fraction (i : Rank n) := (i.val:ℝ)/n
 def project (h : n ≤ N) (z : Rank N → ℝ) (i : Rank n) :=
   z (embedded h i)-fraction i*z (endpoint h)
 
-theorem grid_projected (hn : 0 < n) (h : n ≤ N) (i j : Rank n) :
+theorem grid_sub_fraction_eq_grid (hn : 0 < n) (h : n ≤ N) (i j : Rank n) :
     grid N (embedded h i) (embedded h j) - fraction i*grid N (endpoint h) (embedded h j)
       - fraction j*grid N (embedded h i) (endpoint h) +
       fraction i*fraction j*grid N (endpoint h) (endpoint h) = grid n i j := by
@@ -38,7 +38,7 @@ theorem grid_projected (hn : 0 < n) (h : n ≤ N) (i j : Rank n) :
   field_simp
   ring
 
-theorem grid_scaled (hn : 0 < n) (i j : Rank n) :
+theorem kernel_mul_eq_grid (hn : 0 < n) (i j : Rank n) :
     kernel (atRank n i) (atRank n j) * (n:ℝ) = grid n i j := by
   simp only [kernel,atRank,grid,Nat.cast_min]
   rw [min_div_div_right (show (0:ℝ) ≤ n by positivity)]
@@ -49,18 +49,19 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {K : UnitTime × ℝ
 def slice (K : UnitTime × ℝ≥0 → Ω → ℝ) (n : ℕ) (ω : Ω) (k : Rank n) :=
   K (atRank n k,n) ω
 
-theorem projected_field {X : Ω → Rank N → ℝ} (hX : Centered P X (grid N))
+theorem centered_project {X : Ω → Rank N → ℝ} (hX : Centered P X (grid N))
     (hn : 0 < n) (h : n ≤ N) :
     Centered P (fun ω => project h (X ω)) (grid n) :=
-  (hX.subtract (embedded h) (endpoint h) fraction).congr (fun _ _ => rfl) (grid_projected hn h)
+  (hX.subtract (embedded h) (endpoint h) fraction).congr (fun _ _ => rfl)
+      (grid_sub_fraction_eq_grid hn h)
 
-theorem slice_field [IsProbabilityMeasure P] (hk : ContinuousKiefer P K) (hn : 0 < n) :
+theorem centered_slice [IsProbabilityMeasure P] (hk : ContinuousKiefer P K) (hn : 0 < n) :
     Centered P (slice K n) (grid n) := by
   obtain ⟨hm,_,_,_,hg,h₀,hc⟩ := hk
   have h := (centered_of_process hm hg h₀).reindex (fun i : Rank n => (atRank n i,(n:ℝ≥0)))
   refine h.congr (fun _ _ => rfl) ?_
   intro i j
   rw [hc,min_self,NNReal.coe_natCast]
-  exact grid_scaled hn i j
+  exact kernel_mul_eq_grid hn i j
 
 end NonparametricBayes.KieferCoupling

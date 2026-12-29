@@ -27,9 +27,11 @@ def jumpLaw (q : ℝ → ℝ) (y₀ : ℝ) (y : ℕ) : Measure ℝ := proportion
 
 instance (q : ℝ → ℝ) (y₀ : ℝ) (y : ℕ) : IsProbabilityMeasure (jumpLaw q y₀ y) := by unfold jumpLaw; infer_instance
 
-theorem integrable_moment {q : ℝ → ℝ} {q₀ C α κ : ℝ} (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ) (k : ℕ) {y : ℝ} (hy : κ < y) : IntegrableOn (fun s => s^k*(1-s)^(y-1)*q s) (Ioo 0 1) := by
-  have h₀ := integrable_beta (show 0 < (k : ℝ)+1 by positivity) (show 0 < y by linarith)
-  have h₁ := integrable_beta (show 0 < (k : ℝ)+1+α by positivity) (sub_pos.mpr hy)
+theorem integrableOn_pow_mul_one {q : ℝ → ℝ} {q₀ C α κ : ℝ} (h : Near q q₀ C α κ) (hα : 0 < α)
+    (hκ : 0 ≤ κ) (k : ℕ) {y : ℝ} (hy : κ < y) :
+      IntegrableOn (fun s => s^k*(1-s)^(y-1)*q s) (Ioo 0 1) := by
+  have h₀ := integrableOn_rpow_mul_one (show 0 < (k : ℝ)+1 by positivity) (show 0 < y by linarith)
+  have h₁ := integrableOn_rpow_mul_one (show 0 < (k : ℝ)+1+α by positivity) (sub_pos.mpr hy)
   refine Integrable.mono' ((h₁.const_mul C).add (h₀.const_mul |q₀|)) (((measurable_id.pow_const _).mul ((measurable_const.sub measurable_id).pow_const _)).mul h.measurable).aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ fun s hs => ?_))
   have p₁ := sub_pos.mpr hs.2
   have p₂ : 0 ≤ s^k*(1-s)^(y-1) := mul_nonneg (pow_nonneg hs.1.le _) (Real.rpow_nonneg p₁.le _)
@@ -68,7 +70,8 @@ theorem lintegral_weighted (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤
     by_cases hs : s ∈ Ioo (0 : ℝ) 1
     · rw [weighted,indicator_of_mem hs,indicator_of_mem hs,← ENNReal.ofReal_mul (pow_nonneg hs.1.le _),mul_assoc]
     · rw [weighted,indicator_of_notMem hs,indicator_of_notMem hs,mul_zero]
-  rw [h₁,lintegral_indicator measurableSet_Ioo,HazardMoments.moment,ofReal_integral_eq_lintegral_ofReal (integrable_moment h hα hκ k hy)]
+  rw [h₁,lintegral_indicator measurableSet_Ioo,HazardMoments.moment,
+      ofReal_integral_eq_lintegral_ofReal (integrableOn_pow_mul_one h hα hκ k hy)]
   exact (ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ fun s hs => mul_nonneg (mul_nonneg (pow_nonneg hs.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr hs.2.le) _)) (hq s hs))
 
 /-- The posterior law of a jump has the weighted density. -/
@@ -91,7 +94,9 @@ theorem lintegral_jump (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ)
   rw [jumpLaw_eq h hα hκ hq y₀ hy hy' hm,lintegral_smul_measure,lintegral_withDensity_eq_lintegral_mul _ (measurable_weighted h.measurable _) mk,smul_eq_mul,div_eq_inv_mul,ENNReal.ofReal_mul (inv_nonneg.mpr hm.le),ENNReal.ofReal_inv_of_pos hm,← lintegral_weighted h hα hκ hq k hy]
   exact congrArg _ (lintegral_congr fun s => mul_comm _ _)
 
-theorem jump_unit (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (y₀ : ℝ) {y : ℕ} (hy : κ < y) (hy' : 1 ≤ y) (hm : 0 < HazardMoments.moment q 0 y) : ∀ᵐ s ∂jumpLaw q y₀ y, s ∈ Ioo (0 : ℝ) 1 := by
+theorem ae_jump_unit_mem_Ioo (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ)
+    (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (y₀ : ℝ) {y : ℕ} (hy : κ < y) (hy' : 1 ≤ y)
+      (hm : 0 < HazardMoments.moment q 0 y) : ∀ᵐ s ∂jumpLaw q y₀ y, s ∈ Ioo (0 : ℝ) 1 := by
   rw [jumpLaw_eq h hα hκ hq y₀ hy hy' hm]
   refine Measure.ae_smul_measure ?_ _
   refine (ae_withDensity_iff (measurable_weighted h.measurable _)).mpr (ae_of_all _ fun s hs => ?_)
@@ -99,13 +104,20 @@ theorem jump_unit (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ) (hq 
   exact hs (indicator_of_notMem h' _)
 
 theorem jump_integrable (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (y₀ : ℝ) (k : ℕ) {y : ℕ} (hy : κ < y) (hy' : 1 ≤ y) (hm : 0 < HazardMoments.moment q 0 y) : Integrable (fun s => s^k) (jumpLaw q y₀ y) :=
-  Integrable.of_bound (measurable_id.pow_const k).aestronglyMeasurable 1 ((jump_unit h hα hκ hq y₀ hy hy' hm).mono fun s hs => by
+  Integrable.of_bound (measurable_id.pow_const k).aestronglyMeasurable 1
+      ((ae_jump_unit_mem_Ioo h hα hκ hq y₀ hy hy' hm).mono fun s hs => by
     rw [Real.norm_eq_abs,abs_of_nonneg (pow_nonneg hs.1.le _)]
     exact pow_le_one₀ hs.1.le hs.2.le)
 
 /-- The moments of a posterior jump. -/
-theorem jump_moment (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (y₀ : ℝ) (k : ℕ) {y : ℕ} (hy : κ < y) (hy' : 1 ≤ y) (hm : 0 < HazardMoments.moment q 0 y) : ∫ s, s^k ∂jumpLaw q y₀ y = HazardMoments.moment q k y/HazardMoments.moment q 0 y := by
+theorem integral_jumpLaw_eq_moment (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ)
+    (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (y₀ : ℝ) (k : ℕ) {y : ℕ} (hy : κ < y) (hy' : 1 ≤ y)
+      (hm : 0 < HazardMoments.moment q 0 y) : ∫ s, s^k ∂jumpLaw q y₀ y =
+        HazardMoments.moment q k y/HazardMoments.moment q 0 y := by
   have h₁ : 0 ≤ HazardMoments.moment q k y := setIntegral_nonneg measurableSet_Ioo fun s hs => mul_nonneg (mul_nonneg (pow_nonneg hs.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr hs.2.le) _)) (hq s hs)
-  rw [integral_eq_lintegral_of_nonneg_ae ((jump_unit h hα hκ hq y₀ hy hy' hm).mono fun s hs => pow_nonneg hs.1.le _) (measurable_id.pow_const k).aestronglyMeasurable,lintegral_jump h hα hκ hq y₀ k hy hy' hm,ENNReal.toReal_ofReal (div_nonneg h₁ hm.le)]
+  rw [integral_eq_lintegral_of_nonneg_ae
+      ((ae_jump_unit_mem_Ioo h hα hκ hq y₀ hy hy' hm).mono fun s hs => pow_nonneg hs.1.le _)
+        (measurable_id.pow_const k).aestronglyMeasurable,lintegral_jump h hα hκ hq y₀ k hy hy'
+          hm,ENNReal.toReal_ofReal (div_nonneg h₁ hm.le)]
 
 end NonparametricBayes.JumpMoments

@@ -17,7 +17,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem density_power_cancel {x y t : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
+theorem density_power_cancel_eq {x y t : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
     (ht : t ∈ Ioo (0:ℝ) 1) : y * (x/y)^t = x^t * y^(1-t) := by
   rcases hy.eq_or_lt with e|h
   · subst y
@@ -25,7 +25,7 @@ theorem density_power_cancel {x y t : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
   rw [Real.div_rpow hx hy,Real.rpow_sub h,Real.rpow_one]
   ring
 
-theorem power_transform {X : Type*} [MeasurableSpace X]
+theorem lintegral_eq_ofReal_hellingerTransform {X : Type*} [MeasurableSpace X]
     (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {t : ℝ} (ht : t ∈ Ioo (0:ℝ) 1) :
     (∫⁻ x, ENNReal.ofReal ((Q.rnDeriv P x).toReal^t) ∂P) =
@@ -39,12 +39,12 @@ theorem power_transform {X : Type*} [MeasurableSpace X]
     filter_upwards [Measure.rnDeriv_eq_div_rnDeriv_add Q P] with x hx
     simp only [M,hx,ENNReal.toReal_div]
   rw [he,lintegral_ofReal_eq_lintegral_density hp (by fun_prop),
-    transform_reference hq hp]
+    hellingerTransform_eq_integral_transformDensity hq hp]
   rw [ofReal_integral_eq_lintegral_ofReal
     (integrable_transformDensity Q P M (Ioo_subset_Icc_self ht))
     (Eventually.of_forall fun _ => geometricKernel_nonneg _ _ _)]
   refine lintegral_congr fun x => ?_
   simp only [transformDensity,geometricKernel_eq ENNReal.toReal_nonneg ENNReal.toReal_nonneg ht,
-    density_power_cancel ENNReal.toReal_nonneg ENNReal.toReal_nonneg ht]
+    density_power_cancel_eq ENNReal.toReal_nonneg ENNReal.toReal_nonneg ht]
 
 end NonparametricBayes

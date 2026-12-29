@@ -20,7 +20,8 @@ namespace NonparametricBayes
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
-theorem recover_on_set [StandardBorelSpace X] [Nonempty X] [MeasurableSpace.CountablySeparated Y]
+theorem exists_recover_on_set [StandardBorelSpace X] [Nonempty X]
+    [MeasurableSpace.CountablySeparated Y]
     {f : X → Y} (hf : Measurable f) {S : Set X} (hs : MeasurableSet S) (hi : InjOn f S) :
     ∃ g : Y → X, Measurable g ∧ ∀ x ∈ S, g (f x) = x := by
   have : StandardBorelSpace S := hs.standardBorel
@@ -46,7 +47,7 @@ theorem kl_map_injOn [StandardBorelSpace X] [Nonempty X] [MeasurableSpace.Counta
     {f : X → Y} (hf : Measurable f) {S : Set X} (hs : MeasurableSet S) (hi : InjOn f S)
     (hp : ∀ᵐ x ∂P, x ∈ S) (hq : ∀ᵐ x ∂Q, x ∈ S) :
     klDiv (P.map f) (Q.map f) = klDiv P Q := by
-  obtain ⟨g,hg,hg'⟩ := recover_on_set hf hs hi
+  obtain ⟨g,hg,hg'⟩ := exists_recover_on_set hf hs hi
   exact kl_map_recover hf hg (hp.mono hg') (hq.mono hg')
 
 end NonparametricBayes

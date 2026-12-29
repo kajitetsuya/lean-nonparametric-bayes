@@ -82,7 +82,7 @@ theorem power_fits {k : I → ℝ} (hk : ∀ i, 1 ≤ k i) {α β : ℝ}
   simp only [powerScale,abs_of_pos (rpow_pos_of_pos hx _)]
   exact rpow_le_rpow_of_exponent_le hi (by linarith)
 
-theorem over_dyadic (l : ℕ) :
+theorem overScale_eq_two_rpow (l : ℕ) :
     overScale (log 2)⁻¹ ((2:ℝ)^l) = (2:ℝ)^(-((l:ℝ)^2)) := by
   rw [overScale,log_pow,rpow_def_of_pos (by norm_num : (0:ℝ) < 2)]
   have h := log_pos (by norm_num : (1:ℝ) < 2)

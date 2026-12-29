@@ -31,7 +31,8 @@ def BalancedCells (μ : Measure X) (S : I → Set X) (D : ℝ) : Prop :=
     ∀ i, 0 < μ.real (S i) ∧ (μ.real (S i))⁻¹ ≤ D*Fintype.card I ∧
       μ.real (S i) ≤ D/Fintype.card I
 
-theorem BalancedCells.unity (h : BalancedCells μ S D) : UnityBasis μ (cellBasis S) := by
+theorem BalancedCells.unityBasis_cellBasis (h : BalancedCells μ S D) :
+    UnityBasis μ (cellBasis S) := by
   refine ⟨fun i => measurable_const.indicator (h.1 i),?_⟩
   filter_upwards [h.2.1] with x hx
   obtain ⟨i,hi,hu⟩ := hx
@@ -50,7 +51,7 @@ theorem BalancedCells.integral (h : BalancedCells μ S D) (i : I) :
   simp_rw [he]
   exact integral_indicator_one (h.1 i)
 
-theorem BalancedCells.dual (h : BalancedCells μ S D) :
+theorem BalancedCells.dualBasis_cellBasis (h : BalancedCells μ S D) :
     DualBasis μ (cellBasis S) (cellDual μ S) := by
   intro i j
   by_cases hij : i = j
@@ -70,9 +71,9 @@ theorem BalancedCells.dual (h : BalancedCells μ S D) :
     simp [cellDual,cellBasis,hi]
   rw [integral_congr_ae hz,integral_zero]
 
-theorem BalancedCells.localized (h : BalancedCells μ S D) :
+theorem BalancedCells.localizedFamily_cellDual (h : BalancedCells μ S D) :
     LocalizedFamily μ (cellDual μ S) (D*Fintype.card I) 1 := by
-  refine ⟨fun i => measurable_const.mul (h.unity.1 i),?_,?_⟩
+  refine ⟨fun i => measurable_const.mul (h.unityBasis_cellBasis.1 i),?_,?_⟩
   · filter_upwards [h.2.1] with x hx
     obtain ⟨i,hi,hu⟩ := hx
     rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ _)]
@@ -85,10 +86,10 @@ theorem BalancedCells.localized (h : BalancedCells μ S D) :
   simp only [cellDual,abs_mul,abs_of_nonneg (inv_nonneg.mpr (h.2.2 i).1.le)]
   rw [integral_const_mul,h.integral,inv_mul_cancel₀ (h.2.2 i).1.ne']
 
-theorem BalancedCells.fit {ε : ℝ} {f : X → ℝ} (h : BalancedCells μ S D) (he : 0 ≤ ε)
+theorem BalancedCells.localFit_cellBasis {ε : ℝ} {f : X → ℝ} (h : BalancedCells μ S D) (he : 0 ≤ ε)
     (hf : ∀ i, ∀ x ∈ S i, ∀ y ∈ S i, |f y-f x| ≤ ε) :
     LocalFit μ (cellBasis S) (cellDual μ S) f ε := by
-  apply h.unity.localFit_of_oscillation he
+  apply h.unityBasis_cellBasis.localFit_of_oscillation he
   refine ae_of_all _ fun x i hi => ae_of_all _ fun y hy => hf i x ?_ y ?_
   · by_contra hx
     exact hi (indicator_of_notMem hx _)

@@ -21,7 +21,7 @@ def RelativeChange (μ : Measure X) (p q : X → ℝ) (η δ : ℝ) : Prop :=
   ∃ d : X → ℝ, Measurable d ∧ Integrable d μ ∧
     (∀ᵐ x ∂μ, 0 ≤ d x ∧ |q x-p x| ≤ η*p x+d x) ∧ (∫ x, d x ∂μ) ≤ δ
 
-theorem common_change {f : I → X → ℝ} (h : ∀ i, RelativeChange μ p (f i) η δ) :
+theorem exists_common_change {f : I → X → ℝ} (h : ∀ i, RelativeChange μ p (f i) η δ) :
     ∃ d : X → ℝ, Measurable d ∧ Integrable d μ ∧
       (∀ᵐ x ∂μ, 0 ≤ d x ∧ ∀ i, |f i x-p x| ≤ η*p x+d x) ∧
       (∫ x, d x ∂μ) ≤ Fintype.card I*δ := by
@@ -38,7 +38,7 @@ theorem common_change {f : I → X → ℝ} (h : ∀ i, RelativeChange μ p (f i
 
 variable {m : ℕ} {v : Fin (m+1) → ℝ} {L : X → ℝ} {s ε : ℝ}
 
-theorem pilot_output_error (hp : IsUnitDensity μ p)
+theorem exists_pilot_output_error (hp : IsUnitDensity μ p)
     (hi : Integrable (fun x => (L x/p x)^2) (profileLaw μ p))
     {q : Fin (m+1) → X → ℝ} (hq : ∀ i, RelativeChange μ p (q i) η δ)
     (h : ∀ᵐ x ∂μ, 0 < p x → ∃ a : Fin (m+1) → ℝ, a 0 = p x ∧
@@ -50,7 +50,7 @@ theorem pilot_output_error (hp : IsUnitDensity μ p)
       (∀ᵐ x ∂μ, 0 ≤ e x ∧ (0 < p x → (W*U x)^2 ≤ p x*e x) ∧
         (p x = 0 → W*U x ≤ e x)) ∧
       (∫ x, e x ∂μ) ≤ (W*ε)^2*(∫ x, p x*(L x/p x)^2 ∂μ)+W*((m+1:ℝ)*δ) := by
-  obtain ⟨d,_,hd,hd',hcost⟩ := common_change hq
+  obtain ⟨d,_,hd,hd',hcost⟩ := exists_common_change hq
   let U := fun x => if 0 < p x then ε*L x else d x
   let R := fun x => p x*(L x/p x)^2
   have hr : Integrable R μ := hp.relative_integrable hi

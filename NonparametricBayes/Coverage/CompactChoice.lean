@@ -25,7 +25,7 @@ variable {S : Set ℝ} [CompactSpace S] [Nonempty S]
 
 def peaks (f : C(S,ℝ)) := {x : S | ∀ y, f y ≤ f x}
 
-theorem peak_exists (f : C(S,ℝ)) : (peaks f).Nonempty := by
+theorem nonempty_peaks (f : C(S,ℝ)) : (peaks f).Nonempty := by
   obtain ⟨x,_,hx⟩ := isCompact_univ.exists_isMaxOn univ_nonempty f.continuous.continuousOn
   exact ⟨x,fun y => hx (mem_univ y)⟩
 
@@ -35,11 +35,11 @@ theorem peaks_closed (f : C(S,ℝ)) : IsClosed (peaks f) := by
   exact isClosed_iInter fun y => isClosed_le continuous_const f.continuous
 
 theorem first_exists (f : C(S,ℝ)) : ∃ x : S, IsLeast (peaks f) x :=
-  (peaks_closed f).isCompact.exists_isLeast (peak_exists f)
+  (peaks_closed f).isCompact.exists_isLeast (nonempty_peaks f)
 
 def first (f : C(S,ℝ)) := (first_exists f).choose
 
-theorem first_spec (f : C(S,ℝ)) : IsLeast (peaks f) (first f) :=
+theorem isLeast_peaks (f : C(S,ℝ)) : IsLeast (peaks f) (first f) :=
   (first_exists f).choose_spec
 
 theorem first_closed (S : Set ℝ) [CompactSpace S] [Nonempty S] (b : ℝ) :
@@ -53,9 +53,9 @@ theorem first_closed (S : Set ℝ) [CompactSpace S] [Nonempty S] (b : ℝ) :
     ext f
     constructor
     · intro h
-      exact ⟨(f,first f),⟨h,(first_spec f).1⟩,rfl⟩
+      exact ⟨(f,first f),⟨h,(isLeast_peaks f).1⟩,rfl⟩
     rintro ⟨⟨g,x⟩,⟨h₁,h₂⟩,rfl⟩
-    exact le_trans (show (first g:ℝ) ≤ x from (first_spec g).2 h₂) h₁
+    exact le_trans (show (first g:ℝ) ≤ x from (isLeast_peaks g).2 h₂) h₁
   rw [he]
   exact isClosedMap_fst_of_compactSpace _ ht
 

@@ -20,7 +20,7 @@ namespace NonparametricBayes.RegressionTree
 
 open InformationTheory Hellinger
 
-theorem iid_exceptions {X : Type*} [MeasurableSpace X] (Q : ℝ → Measure X)
+theorem countable_setOf_succeeds {X : Type*} [MeasurableSpace X] (Q : ℝ → Measure X)
     [∀ u, IsProbabilityMeasure (Q u)] (hk : ∀ u v, kl (Q u) (Q v) = ENNReal.ofReal ((u-v)^2/2))
     {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)]
     (R : ∀ n, Kernel (Fin n → X) (Θ n)) [∀ n, IsMarkovKernel (R n)]
@@ -30,16 +30,16 @@ theorem iid_exceptions {X : Type*} [MeasurableSpace X] (Q : ℝ → Measure X)
   refine countable_success _ R D hd ht (C := 1/2) (by norm_num) ?_ p
   intro n u v
   change kl (Measure.pi fun _ : Fin n => Q u) (Measure.pi fun _ : Fin n => Q v) ≤ _
-  rw [kl_pi]
+  rw [kl_eq_sum]
   simp only [hk,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
   rw [← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
 def fixed (n : ℕ) (u : ℝ) := Measure.pi (fun _ : Fin n => gaussianReal u 1)
 
-theorem fixed_information (u v : ℝ) : kl (gaussianReal u 1) (gaussianReal v 1) =
+theorem fixed_information_eq (u v : ℝ) : kl (gaussianReal u 1) (gaussianReal v 1) =
     ENNReal.ofReal ((u-v)^2/2) := by
-  obtain ⟨h,he,_⟩ := normal_information u v one_ne_zero one_ne_zero
+  obtain ⟨h,he,_⟩ := exists_toReal_kl_eq_normalKL u v one_ne_zero one_ne_zero
   rw [← ENNReal.ofReal_toReal h.ne,he]
   simp [normalKL]
 
@@ -47,22 +47,23 @@ variable {X : Type*} [MeasurableSpace X] (G : Measure X) [IsProbabilityMeasure G
 
 def randomObs (u : ℝ) := regressionLaw G (measurable_const (a := u)) 1
 
-theorem random_probability (u : ℝ) : IsProbabilityMeasure (randomObs G u) :=
-  regression_probability _ _
+theorem isProbabilityMeasure_randomObs (u : ℝ) : IsProbabilityMeasure (randomObs G u) :=
+  isProbabilityMeasure_regressionLaw _ _
 
-attribute [local instance] random_probability
+attribute [local instance] isProbabilityMeasure_randomObs
 
 def random (n : ℕ) (u : ℝ) := Measure.pi (fun _ : Fin n => randomObs G u)
 
-theorem random_information (u v : ℝ) : kl (randomObs G u) (randomObs G v) =
+theorem random_information_eq (u v : ℝ) : kl (randomObs G u) (randomObs G v) =
     ENNReal.ofReal ((u-v)^2/2) := by
-  obtain ⟨h,he⟩ := regression_kl (G := G) (measurable_const (a := u))
+  obtain ⟨h,he⟩ :=
+      finiteKL_regressionLaw_and_toReal_kl_eq_designError (G := G) (measurable_const (a := u))
     (measurable_const (a := v)) one_ne_zero one_ne_zero (integrable_const _)
   unfold randomObs
   rw [← ENNReal.ofReal_toReal h.ne,he]
   simp [designError]
 
-theorem simultaneous_obstruction {Θ Φ : ℕ → Type*}
+theorem exists_simultaneous_obstruction {Θ Φ : ℕ → Type*}
     [∀ n, MeasurableSpace (Θ n)] [∀ n, MeasurableSpace (Φ n)]
     (R : ∀ n, Kernel (Fin n → ℝ) (Θ n)) [∀ n, IsMarkovKernel (R n)]
     (S : ∀ n, Kernel (Fin n → X × ℝ) (Φ n)) [∀ n, IsMarkovKernel (S n)]
@@ -71,8 +72,8 @@ theorem simultaneous_obstruction {Θ Φ : ℕ → Type*}
     (ht : ∀ n θ u v, |u-v| ≤ D n θ u + D n θ v)
     (hv : ∀ n θ u v, |u-v| ≤ U n θ u + U n θ v) (p : ℝ) :
     ∃ u ∈ Icc (0:ℝ) 1, ¬succeeds fixed R D p u ∧ ¬succeeds (random G) S U p u := by
-  have h₁ := iid_exceptions (fun u => gaussianReal u 1) fixed_information R D hd ht p
-  have h₂ := iid_exceptions (randomObs G) (random_information G) S U hu hv p
+  have h₁ := countable_setOf_succeeds (fun u => gaussianReal u 1) fixed_information_eq R D hd ht p
+  have h₂ := countable_setOf_succeeds (randomObs G) (random_information_eq G) S U hu hv p
   by_contra! h
   have hc : (Icc (0:ℝ) 1).Countable := (h₁.union h₂).mono (by
     intro u hu

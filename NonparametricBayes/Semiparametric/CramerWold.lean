@@ -22,7 +22,7 @@ namespace NonparametricBayes.LaplaceVector
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 omit [FiniteDimensional ℝ E] in
-theorem charFun_projected (R : ProbabilityMeasure E) (v : E) :
+theorem charFun_projected_eq_charFun (R : ProbabilityMeasure E) (v : E) :
     charFun ((projected R v : ProbabilityMeasure ℝ) : Measure ℝ) 1 = charFun (R : Measure E) v := by
   have h₃ : ((projected R v : ProbabilityMeasure ℝ) : Measure ℝ) = (R : Measure E).map fun x => inner ℝ v x := rfl
   rw [h₃,charFun_apply,charFun_apply,integral_map (measurable_inner_left v).aemeasurable (by fun_prop)]
@@ -33,14 +33,17 @@ omit [FiniteDimensional ℝ E] in
 theorem continuous_projected (v : E) : Continuous fun R : ProbabilityMeasure E => projected R v :=
   ProbabilityMeasure.continuous_map (continuous_const.inner continuous_id)
 
-theorem measure_dense {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {D : Set E} (hd : Dense D)
+theorem measure_dense_eq {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {D : Set E} (hd : Dense D)
     (h : ∀ v ∈ D, charFun μ v = charFun ν v) : μ = ν :=
   Measure.ext_of_charFun (Continuous.ext_on hd continuous_charFun continuous_charFun h)
 
-theorem projected_dense {R Q : ProbabilityMeasure E} {D : Set E} (hd : Dense D)
+theorem projected_dense_eq {R Q : ProbabilityMeasure E} {D : Set E} (hd : Dense D)
     (h : ∀ v ∈ D, projected R v = projected Q v) : R = Q :=
-  Subtype.ext (@measure_dense E _ _ _ _ _ R.1 Q.1 R.2 Q.2 D hd fun v hv =>
-    (charFun_projected R v).symm.trans ((congrArg (fun S : ProbabilityMeasure ℝ => charFun (S : Measure ℝ) 1) (h v hv)).trans (charFun_projected Q v)))
+  Subtype.ext (@measure_dense_eq E _ _ _ _ _ R.1 Q.1 R.2 Q.2 D hd fun v hv =>
+    (charFun_projected_eq_charFun R v).symm.trans
+      ((congrArg (fun S : ProbabilityMeasure ℝ => charFun (S : Measure ℝ) 1) (h v hv)).trans
+        (charFun_projected_eq_charFun Q v)))
 
 theorem tight_basis {μ : ℕ → Measure E}
     (h : ∀ j, IsTightMeasureSet (range fun n => (μ n).map fun x => inner ℝ (stdOrthonormalBasis ℝ E j) x)) :
@@ -52,7 +55,8 @@ theorem tight_basis {μ : ℕ → Measure E}
   exact Measure.map_apply (measurable_inner_left _) (measurableSet_lt measurable_const measurable_norm)
 
 /-- Cramér–Wold along any filter. -/
-theorem weak_of_projected {A : Type*} {l : Filter A} {P : A → ProbabilityMeasure E} {Q : ProbabilityMeasure E}
+theorem tendsto_weak_of_projected {A : Type*} {l : Filter A} {P : A → ProbabilityMeasure E}
+    {Q : ProbabilityMeasure E}
     (h : ∀ v, Tendsto (fun i => projected (P i) v) l (𝓝 (projected Q v))) : Tendsto P l (𝓝 Q) := by
   let := metrizableSpaceMetric (ProbabilityMeasure ℝ)
   by_contra hn
@@ -86,7 +90,7 @@ theorem weak_of_projected {A : Type*} {l : Filter A} {P : A → ProbabilityMeasu
   have hl : Tendsto (fun n => P (i n)) atTop (𝓝 Q) := by
     refine hk.tendsto_nhds_of_unique_mapClusterPt (.of_forall fun n => subset_closure ⟨n,rfl⟩) ?_
     intro R _ hR
-    refine projected_dense hd fun v hv => ?_
+    refine projected_dense_eq hd fun v hv => ?_
     have h₁ : NeBot (𝓝 (projected R v) ⊓ map ((fun R => projected R v) ∘ fun n => P (i n)) atTop) :=
       hR.continuousAt_comp (continuous_projected v).continuousAt
     exact eq_of_nhds_neBot (h₁.mono (inf_le_inf_left _ (hp v (Or.inl hv)))) 

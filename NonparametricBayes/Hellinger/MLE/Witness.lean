@@ -84,7 +84,7 @@ abbrev trivialDensity : PUnit.{u + 1} → ℝ≥0 := fun _ ↦ 1
 theorem trivialDensity_isProbDensity : IsProbDensity trivialRef.{u} trivialDensity.{u} :=
   ⟨measurable_const, by simp⟩
 
-theorem law_trivial : law trivialRef.{u} trivialDensity.{u} = trivialRef := by
+theorem law_eq_trivialRef : law trivialRef.{u} trivialDensity.{u} = trivialRef := by
   simp [law, trivialDensity]
 
 theorem annulus_singleton_self (μ : Measure 𝒳) (f : 𝒳 → ℝ≥0) (s : ℝ) :
@@ -138,12 +138,12 @@ theorem nonvacuous :
       simp only [mem_iInter, mem_preimage] at hx
       exact absurd (hx i hi) (by simpa using hni)
   · intro i
-    rw [law_trivial, Measure.map_const]
+    rw [law_eq_trivialRef, Measure.map_const]
     simp
   · intro n p hp
     rw [mem_singleton_iff.mp hp]
     exact trivialDensity_isProbDensity
-  · rw [law_trivial, tailLogMoment_self _ (by norm_num)]
+  · rw [law_eq_trivialRef, tailLogMoment_self _ (by norm_num)]
     exact zero_le
   · intro ε hε
     refine ⟨1, one_pos, 0, fun n _ ↦ ?_⟩

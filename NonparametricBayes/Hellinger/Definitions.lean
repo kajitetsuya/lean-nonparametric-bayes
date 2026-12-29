@@ -112,7 +112,7 @@ theorem finiteKL_iff (μ ν : Measure α) :
   simpa only [FiniteKL, kl, lt_top_iff_ne_top] using
     (InformationTheory.klDiv_ne_top_iff (μ := μ) (ν := ν))
 
-theorem finiteKL_ac {μ ν : Measure α} (hKL : FiniteKL μ ν) : μ ≪ ν :=
+theorem absolutelyContinuous_finiteKL {μ ν : Measure α} (hKL : FiniteKL μ ν) : μ ≪ ν :=
   ((finiteKL_iff μ ν).mp hKL).1
 
 theorem finiteKL_integrable_llr {μ ν : Measure α} (hKL : FiniteKL μ ν) :

@@ -64,10 +64,10 @@ theorem forward_implications (μ : Measure α) [IsProbabilityMeasure μ]
     (WS μ F δ ↔ NC μ F q δ) ∧
     (UniformHellingerBound μ F (fun ν ↦ bernsteinSq μ ν δ) ↔ NC μ F q δ) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact uniform_conditionalMoment_of_uniform_ratio_representative_bound μ F hF κ hκ hμκ r hr
-  · exact uniform_tailPower_of_uniform_conditionalMoment μ F hF hq zero_lt_one le_rfl
-  · exact uniform_tailPower_of_larger_exponent μ F hF hq hδ hδ1
-  · exact uniform_fullRatioMoment_of_uniform_tailPower_one (μ := μ) F hF hq
+  · exact exists_conditionalMoment_le_of_uniform_ratio_representative_bound μ F hF κ hκ hμκ r hr
+  · exact uniformHellingerBound_tailPower_of_uniform_conditionalMoment μ F hF hq zero_lt_one le_rfl
+  · exact uniformHellingerBound_tailPower_of_larger_exponent μ F hF hq hδ hδ1
+  · exact exists_fullRatioMoment_le_of_uniform_tailPower_one (μ := μ) F hF hq
   · rintro ⟨B, hB⟩ ν hν
     exact (hB ν hν).trans_lt ENNReal.coe_lt_top
   · exact uniform_ws_iff_tailPower μ F hF hq hδ hδ1
@@ -116,9 +116,9 @@ theorem uniform_full_moment_without_fractional_nc {q δ : ℝ}
     (∀ ν ∈ Examples.FMSeparation.modelFamily, IsProbabilityMeasure ν) ∧
     UFM Examples.Power.uniformLaw Examples.FMSeparation.modelFamily ∧
       ¬ NC Examples.Power.uniformLaw Examples.FMSeparation.modelFamily q δ :=
-  ⟨Examples.FMSeparation.modelFamily_probability,
+  ⟨Examples.FMSeparation.isProbabilityMeasure_modelFamily,
     Examples.FMSeparation.uniform_fullRatioMoment_le_two,
-    Examples.FMSeparation.not_uniform_tailPower hq hδ⟩
+    Examples.FMSeparation.not_uniformHellingerBound_tailPower hq hδ⟩
 
 theorem fractional_nc_without_finite_moment {q : ℝ} (hq : 1 < q) :
     NC Examples.Power.uniformLaw {Examples.Power.linearLaw} q (1 / 2) ∧
@@ -129,13 +129,13 @@ theorem fractional_nc_without_finite_moment {q : ℝ} (hq : 1 < q) :
 
 /-- A genuine normal pair has finite CM but no bound even almost everywhere
 on its canonical ratio. Thus a singleton already witnesses strictness. -/
-theorem uniform_cm_without_ub {theta : ℝ} (htheta : theta ≠ 0) :
+theorem UCM_normalLaw_and_not_UB_singleton_normalLaw {theta : ℝ} (htheta : theta ≠ 0) :
     UCM (Examples.Normal.normalLaw 0) {Examples.Normal.normalLaw theta} ∧
       ¬ UB {Examples.Normal.normalLaw theta}
         (fun ν ↦ dominatedRatio (Examples.Normal.normalLaw 0) ν volume) := by
-  refine ⟨Examples.NormalMoment.uniform_conditionalMoment_singleton theta, ?_⟩
+  refine ⟨Examples.NormalMoment.exists_conditionalMoment_le theta, ?_⟩
   rintro ⟨B, hB⟩
-  apply Examples.Normal.not_ae_bounded_dominatedRatio htheta
+  apply Examples.Normal.not_exists_ae_dominatedRatio_le htheta
   exact ⟨B, Filter.Eventually.of_forall
     (hB (Examples.Normal.normalLaw theta) (Set.mem_singleton _))⟩
 
@@ -155,7 +155,7 @@ theorem strict_separations {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hδ1 : δ <
       UniformHellingerBound Examples.Power.uniformLaw {Examples.Power.linearLaw}
         (fun ν ↦ bernsteinSq Examples.Power.uniformLaw ν (1 / 2)) ∧
       ¬ FM Examples.Power.uniformLaw {Examples.Power.linearLaw}) :=
-  ⟨uniform_cm_without_ub one_ne_zero, nc_one_without_uniform_cm hq,
+  ⟨UCM_normalLaw_and_not_UB_singleton_normalLaw one_ne_zero, nc_one_without_uniform_cm hq,
     uniform_full_moment_without_fractional_nc hq hδ hδ1,
     fractional_nc_without_finite_moment hq⟩
 

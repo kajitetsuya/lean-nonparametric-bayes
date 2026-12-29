@@ -15,7 +15,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {P Q μ : Measure X}
 
-theorem tilted_mass_swap {f g r : X → ℝ} (hf : Measurable f) (hg : Measurable g)
+theorem tilted_mass_swap_eq {f g r : X → ℝ} (hf : Measurable f) (hg : Measurable g)
     (hr : Measurable r) (hf' : ∀ x, 0 ≤ f x) (hg' : ∀ x, 0 ≤ g x)
     (hP : P = μ.withDensity (fun x => ENNReal.ofReal (f x)))
     (hQ : Q = μ.withDensity (fun x => ENNReal.ofReal (g x))) :

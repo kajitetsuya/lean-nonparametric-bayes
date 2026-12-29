@@ -32,7 +32,8 @@ variable {p : ℝ} {c : Y → Y → ℝ≥0∞} {μ ν : Measure Y}
 theorem transport_le (γ : Measure (Y × Y)) (h₁ : γ.map Prod.fst = μ) (h₂ : γ.map Prod.snd = ν) : transport p c μ ν ≤ (∫⁻ z, c z.1 z.2^p ∂γ)^(1/p) :=
   iInf_le (fun γ : Coupling μ ν => (∫⁻ z, c z.1 z.2^p ∂γ.1)^(1/p)) ⟨γ,h₁,h₂⟩
 
-theorem Coupling.probability [IsProbabilityMeasure μ] (γ : Coupling μ ν) : IsProbabilityMeasure γ.1 := by
+theorem Coupling.isProbabilityMeasure_probability [IsProbabilityMeasure μ] (γ : Coupling μ ν) :
+    IsProbabilityMeasure γ.1 := by
   have h : γ.1.map Prod.fst univ = μ univ := by rw [γ.2.1]
   rw [Measure.map_apply measurable_fst MeasurableSet.univ,preimage_univ] at h
   exact ⟨h.trans measure_univ⟩
@@ -50,7 +51,8 @@ theorem transport_comm (hc : ∀ x y, c x y = c y x) (hm : Measurable (Function.
     exact lintegral_congr fun z => by rw [Prod.fst_swap,Prod.snd_swap,hc]
 
 /-- Two images of one law. -/
-theorem transport_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {S T : Ω → Y} (hS : Measurable S) (hT : Measurable T) (hm : Measurable (Function.uncurry c)) :
+theorem transport_le_lintegral_rpow {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {S T : Ω → Y}
+    (hS : Measurable S) (hT : Measurable T) (hm : Measurable (Function.uncurry c)) :
     transport p c (P.map S) (P.map T) ≤ (∫⁻ ω, c (S ω) (T ω)^p ∂P)^(1/p) := by
   have m : Measurable fun z : Y × Y => c z.1 z.2^p := (ENNReal.continuous_rpow_const (y := p)).measurable.comp hm
   have h : Measurable fun ω => (S ω,T ω) := hS.prodMk hT
@@ -61,11 +63,14 @@ theorem transport_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {S T : 
     rfl
   · rw [lintegral_map m h]
 
-theorem root_const [IsProbabilityMeasure μ] (hp : 0 < p) (r : ℝ≥0∞) : (∫⁻ _, r^p ∂μ)^(1/p) = r := by
+theorem root_const_eq [IsProbabilityMeasure μ] (hp : 0 < p) (r : ℝ≥0∞) : (∫⁻ _, r^p ∂μ)^(1/p) =
+    r := by
   rw [lintegral_const,measure_univ,mul_one,← ENNReal.rpow_mul,mul_one_div_cancel hp.ne',ENNReal.rpow_one]
 
 theorem transport_dirac_le (hm : Measurable (Function.uncurry c)) (y : Y) [IsProbabilityMeasure μ] : transport p c μ (Measure.dirac y) ≤ (∫⁻ x, c x y^p ∂μ)^(1/p) := by
-  have h := transport_map (p := p) (P := μ) (S := id) (T := fun _ => y) measurable_id measurable_const hm
+  have h :=
+      transport_le_lintegral_rpow (p := p) (P := μ) (S := id) (T := fun _ => y) measurable_id
+        measurable_const hm
   rwa [Measure.map_id,Measure.map_const,measure_univ,one_smul] at h
 
 /-- The transport distance to a point mass is an L^p norm. -/
@@ -187,7 +192,9 @@ theorem Grid.glue_snd (G : Grid X κ r) [IsProbabilityMeasure ν] {γ₁ γ₂ :
   · rw [← mul_assoc,ENNReal.inv_mul_cancel h₀ (measure_ne_top _ _),one_mul]
 
 omit [OpensMeasurableSpace X] [SecondCountableTopology X] in
-theorem Grid.glue_label (G : Grid X κ r) (ν : Measure X) (γ₁ γ₂ : Measure (X × X)) [IsFiniteMeasure γ₁] [IsFiniteMeasure γ₂] : ∀ᵐ z ∂G.glue ν γ₁ γ₂, G.label z.1.2 = G.label z.2.1 := by
+theorem Grid.ae_label_eq_label (G : Grid X κ r) (ν : Measure X) (γ₁ γ₂ : Measure (X × X))
+    [IsFiniteMeasure γ₁] [IsFiniteMeasure γ₂] : ∀ᵐ z ∂G.glue ν γ₁ γ₂, G.label z.1.2 =
+      G.label z.2.1 := by
   rw [ae_iff,Grid.glue,sum_apply]
   refine Finset.sum_eq_zero fun j _ => ?_
   rw [smul_apply,smul_eq_mul]
@@ -208,8 +215,8 @@ theorem Grid.triangle (G : Grid X κ r) (hp : 1 ≤ p) (μ ν ρ : Measure X) [I
   refine le_iInf fun γ₁ => ?_
   rw [ENNReal.add_iInf,ENNReal.add_iInf]
   refine le_iInf fun γ₂ => ?_
-  have i₁ := γ₁.probability
-  have i₂ := γ₂.probability
+  have i₁ := γ₁.isProbabilityMeasure_probability
+  have i₂ := γ₂.isProbabilityMeasure_probability
   set Γ := G.glue ν γ₁.1 γ₂.1
   have hf : Γ.map Prod.fst = γ₁.1 := G.glue_fst γ₁.2.2 γ₂.2.1
   have hs : Γ.map Prod.snd = γ₂.1 := G.glue_snd γ₁.2.2 γ₂.2.1
@@ -230,14 +237,17 @@ theorem Grid.triangle (G : Grid X κ r) (hp : 1 ≤ p) (μ ν ρ : Measure X) [I
     rw [← γ₂.2.2,← hs,Measure.map_map measurable_snd measurable_snd]
     rfl
   calc transport p edist μ ρ = transport p edist (Γ.map fun z => z.1.1) (Γ.map fun z => z.2.2) := by rw [← h₀,← h₀']
-    _ ≤ (∫⁻ z, edist z.1.1 z.2.2^p ∂Γ)^(1/p) := transport_map measurable_fst.fst measurable_snd.snd measurable_edist
+    _ ≤ (∫⁻ z, edist z.1.1 z.2.2^p ∂Γ)^(1/p) :=
+      transport_le_lintegral_rpow measurable_fst.fst measurable_snd.snd measurable_edist
     _ ≤ (∫⁻ z, (edist z.1.1 z.1.2+(r+edist z.2.1 z.2.2))^p ∂Γ)^(1/p) := by
-        refine ENNReal.rpow_le_rpow (lintegral_mono_ae ((G.glue_label ν γ₁.1 γ₂.1).mono fun z hz => ?_)) (by positivity)
+        refine ENNReal.rpow_le_rpow
+            (lintegral_mono_ae ((G.ae_label_eq_label ν γ₁.1 γ₂.1).mono fun z hz => ?_))
+              (by positivity)
         refine ENNReal.rpow_le_rpow ?_ hp₀.le
         exact (edist_triangle4 _ z.1.2 z.2.1 _).trans (by rw [add_assoc]; exact add_le_add le_rfl (add_le_add (G.small _ _ hz) le_rfl))
     _ ≤ (∫⁻ z, edist z.1.1 z.1.2^p ∂Γ)^(1/p)+((∫⁻ _, r^p ∂Γ)^(1/p)+(∫⁻ z, edist z.2.1 z.2.2^p ∂Γ)^(1/p)) :=
         (ENNReal.lintegral_Lp_add_le m₁.aemeasurable (measurable_const.add m₂).aemeasurable hp).trans (add_le_add le_rfl (ENNReal.lintegral_Lp_add_le measurable_const.aemeasurable m₂.aemeasurable hp))
-    _ = _ := by rw [e₁,e₂,root_const hp₀]
+    _ = _ := by rw [e₁,e₂,root_const_eq hp₀]
 
 end triangle
 

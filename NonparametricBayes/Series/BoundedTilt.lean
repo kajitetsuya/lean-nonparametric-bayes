@@ -30,14 +30,14 @@ def BoundedTilt (μ P : Measure X) (f : X → ℝ) (M : ℝ) : Prop :=
   Measurable f ∧ (∀ᵐ x ∂μ, |f x| ≤ M) ∧
     ∃ c : ℝ, |c| ≤ M ∧ P = μ.withDensity (fun x => ENNReal.ofReal (exp (f x-c)))
 
-theorem BoundedTilt.ac (h : BoundedTilt μ P f M) : P ≪ μ := by
+theorem BoundedTilt.absolutelyContinuous (h : BoundedTilt μ P f M) : P ≪ μ := by
   obtain ⟨_,_,_,_,he⟩ := h
   rw [he]
   exact withDensity_absolutelyContinuous _ _
 
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem BoundedTilt.kl_le (hp : BoundedTilt μ P f M) (hq : BoundedTilt μ Q g M) :
+theorem BoundedTilt.finiteKL_and_kl_le (hp : BoundedTilt μ P f M) (hq : BoundedTilt μ Q g M) :
     FiniteKL P Q ∧ kl P Q ≤ ENNReal.ofReal (exp (4*M)) * squareEnergy μ (fun x => f x-g x) := by
   obtain ⟨hf,hf',a,ha,he⟩ := hp
   obtain ⟨hg,hg',b,_,hv⟩ := hq
@@ -46,7 +46,7 @@ theorem BoundedTilt.kl_le (hp : BoundedTilt μ P f M) (hq : BoundedTilt μ Q g M
     filter_upwards [hf',hg'] with x hx hy
     rw [show f x-a-(g x-b)-(b-a) = f x-g x by ring,two_mul]
     exact (abs_sub _ _).trans (add_le_add hx hy)
-  have h := log_density_upper (f := fun x => f x-a) (g := fun x => g x-b)
+  have h := finiteKL_and_kl_le_ofReal_exp (f := fun x => f x-a) (g := fun x => g x-b)
     (by fun_prop) (by fun_prop) he hv hu ht
   simp_rw [show 2*M+2*M = 4*M by ring,show ∀ x, f x-a-(g x-b)-(b-a) = f x-g x by intro x;ring] at h
   exact h
@@ -60,7 +60,7 @@ theorem BoundedTilt.energy_le (hp : BoundedTilt μ P f M) (hq : BoundedTilt μ Q
     filter_upwards [hf',hg'] with x hx hy
     constructor <;> linarith [abs_le.mp hx,abs_le.mp hy,abs_le.mp ha,abs_le.mp hb]
   refine ⟨a-b,?_⟩
-  have h := log_density_lower (f := fun x => f x-a) (g := fun x => g x-b)
+  have h := le_log_density (f := fun x => f x-a) (g := fun x => g x-b)
     (by fun_prop) (by fun_prop) he hv hu
   simp_rw [show ∀ x, f x-a-(g x-b) = f x-g x-(a-b) by intro x;ring] at h
   exact h

@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Set Filter
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem cell_scalar (n : ℕ) (r : ℝ≥0∞) :
+theorem cell_scalar_le (n : ℕ) (r : ℝ≥0∞) :
     n * r ≤ r^2 + ENNReal.ofReal (Real.exp n) := by
   by_cases h : r = ∞
   · simp [h]
@@ -38,7 +38,7 @@ variable {A : Type*} [MeasurableSpace A] [MeasurableSingletonClass A] [Countable
 def cellEnergy (P μ : Measure (ℕ → A)) (c : ℕ → ℝ≥0∞) (k : ℕ) :=
   ∫⁻ x, (c k * P (pathCell x k))^2 ∂μ
 
-theorem path_ac_of_energy {c : ℕ → ℝ≥0∞} (hc : ∀ k, c k ≠ ∞)
+theorem absolutelyContinuous_path_of_energy {c : ℕ → ℝ≥0∞} (hc : ∀ k, c k ≠ ∞)
     (hcell : ∀ k x, c k * μ (pathCell x k) = 1)
     (he : atTop.liminf (cellEnergy P μ c) < ∞) : P ≪ μ := by
   let B := atTop.liminf (cellEnergy P μ c) + 1
@@ -48,7 +48,8 @@ theorem path_ac_of_energy {c : ℕ → ℝ≥0∞} (hc : ∀ k, c k ≠ ∞)
   have hr : IsSetRing (measurableCylinders (fun _ : ℕ => A)) :=
     ⟨empty_mem_measurableCylinders _,fun _ _ => union_mem_measurableCylinders,
       fun _ _ => sdiff_mem_measurableCylinders⟩
-  refine ac_of_event_budget hr (univ_mem_measurableCylinders _) generateFrom_measurableCylinders.symm ht ?_
+  refine absolutelyContinuous_of_event_budget hr (univ_mem_measurableCylinders _)
+      generateFrom_measurableCylinders.symm ht ?_
   intro S hS n
   have hs := MeasurableSet.of_mem_measurableCylinders hS
   obtain ⟨I,s,_,hI⟩ := (mem_measurableCylinders S).mp hS
@@ -62,15 +63,16 @@ theorem path_ac_of_energy {c : ℕ → ℝ≥0∞} (hc : ∀ k, c k ≠ ∞)
     change I.restrict y ∈ s ↔ I.restrict x ∈ s
     rw [hi]
   let d := fun x => c k * P (pathCell x k)
-  rw [← pathCell_projection k _ (hc k) (hcell k) hs hu,← lintegral_const_mul' _ _ (by finiteness)]
-  apply (lintegral_mono (fun x => cell_scalar n (d x))).trans
+  rw [← pathCell_projection_eq k _ (hc k) (hcell k) hs hu,
+      ← lintegral_const_mul' _ _ (by finiteness)]
+  apply (lintegral_mono (fun x => cell_scalar_le n (d x))).trans
   rw [lintegral_add_right _ measurable_const,setLIntegral_const]
   exact add_le_add ((setLIntegral_le_lintegral _ _).trans hk.le) le_add_self
 
 variable {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν]
 
 omit [IsProbabilityMeasure ν] in
-theorem path_ac_ae_liminf (K : Kernel Ω (ℕ → A)) [IsMarkovKernel K]
+theorem ae_absolutelyContinuous_path_liminf (K : Kernel Ω (ℕ → A)) [IsMarkovKernel K]
     {c : ℕ → ℝ≥0∞} (hc : ∀ k, c k ≠ ∞)
     (hcell : ∀ k x, c k * μ (pathCell x k) = 1)
     (h : atTop.liminf (fun k => ∫⁻ u, cellEnergy (K u) μ c k ∂ν) < ∞) :
@@ -81,9 +83,9 @@ theorem path_ac_ae_liminf (K : Kernel Ω (ℕ → A)) [IsMarkovKernel K]
   have hf (k) : Measurable (f k) := (hm k).lintegral_prod_right'
   have hl := (lintegral_liminf_le (μ := ν) hf).trans_lt h
   have ha := ae_lt_top (Measurable.liminf hf) hl.ne
-  filter_upwards [ha] with u hu using path_ac_of_energy hc hcell hu
+  filter_upwards [ha] with u hu using absolutelyContinuous_path_of_energy hc hcell hu
 
-theorem path_ac_ae (K : Kernel Ω (ℕ → A)) [IsMarkovKernel K]
+theorem ae_absolutelyContinuous_path (K : Kernel Ω (ℕ → A)) [IsMarkovKernel K]
     {c : ℕ → ℝ≥0∞} (hc : ∀ k, c k ≠ ∞)
     (hcell : ∀ k x, c k * μ (pathCell x k) = 1)
     {B : ℝ≥0∞} (hb : B ≠ ∞)
@@ -96,7 +98,7 @@ theorem path_ac_ae (K : Kernel Ω (ℕ → A)) [IsMarkovKernel K]
     unfold f cellEnergy
     rw [lintegral_lintegral_swap (hm k).aemeasurable]
     exact (lintegral_mono (g := fun _ => B) (h k)).trans (by simp)
-  exact path_ac_ae_liminf K hc hcell
+  exact ae_absolutelyContinuous_path_liminf K hc hcell
     ((liminf_le_of_frequently_le' (Frequently.of_forall he)).trans_lt (lt_top_iff_ne_top.mpr hb))
 
 end NonparametricBayes

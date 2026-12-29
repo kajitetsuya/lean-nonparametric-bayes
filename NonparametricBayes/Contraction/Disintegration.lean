@@ -23,7 +23,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
 /-- Reweighting the predictive law by a posterior event is equivalent to restricting
 the prior before sampling. This holds for any chosen reverse disintegration. -/
-theorem IsPosterior.restrict_prior (h : IsPosterior π K R) (hA : MeasurableSet A) :
+theorem IsPosterior.restrict_prior_eq (h : IsPosterior π K R) (hA : MeasurableSet A) :
     (K ∘ₘ π).withDensity (fun x => R x A) = K ∘ₘ π.restrict A := by
   ext s hs
   rw [withDensity_apply _ hs, Measure.bind_apply hs K.aemeasurable,
@@ -32,14 +32,14 @@ theorem IsPosterior.restrict_prior (h : IsPosterior π K R) (hA : MeasurableSet 
   rw [h, Measure.map_apply measurable_swap (hs.prod hA), preimage_swap_prod]
 
 /-- Transfer a posterior-weighted loss to the experiment itself. -/
-theorem IsPosterior.integrate (h : IsPosterior π K R) (hA : MeasurableSet A)
+theorem IsPosterior.integrate_eq (h : IsPosterior π K R) (hA : MeasurableSet A)
     {b : X → ℝ≥0∞} (hb : Measurable b) :
     (∫⁻ x, R x A * b x ∂(K ∘ₘ π)) = ∫⁻ θ in A, ∫⁻ x, b x ∂K θ ∂π := by
   calc
     _ = ∫⁻ x, b x ∂(K ∘ₘ π).withDensity (fun x => R x A) :=
       (lintegral_withDensity_eq_lintegral_mul _ (R.measurable_coe hA) hb).symm
     _ = _ := by
-      rw [h.restrict_prior hA, Measure.lintegral_bind K.aemeasurable hb.aemeasurable]
+      rw [h.restrict_prior_eq hA, Measure.lintegral_bind K.aemeasurable hb.aemeasurable]
 
 /-- Any measurable predictive lower density gives a testing inequality, for
 arbitrary observation spaces, including non-dominated statistical models. -/
@@ -64,7 +64,7 @@ theorem IsPosterior.risk_le (h : IsPosterior π K R) (hA : MeasurableSet A)
         exact hq.trans (le_add_self.trans le_self_add)
       have hzx : z ≤ Z x := le_of_not_gt hx
       rw [indicator_of_notMem hx, add_zero]
-      apply (split_risk hq (hs x) le_rfl).trans
+      apply (split_risk_le hq (hs x) le_rfl).trans
       apply add_le_add le_rfl
       calc
         _ = z⁻¹ * (z * (R x A * b x)) := by
@@ -72,7 +72,7 @@ theorem IsPosterior.risk_le (h : IsPosterior π K R) (hA : MeasurableSet A)
         _ ≤ _ := mul_le_mul' le_rfl (mul_le_mul' hzx le_rfl)
     _ ≤ _ := by
       rw [lintegral_add_left hg, lintegral_add_left ha, lintegral_indicator_one hE,
-        lintegral_const_mul _ hn, ← h.integrate hA hb]
+        lintegral_const_mul _ hn, ← h.integrate_eq hA hb]
       apply add_le_add le_rfl
       apply mul_le_mul' le_rfl
       exact (lintegral_withDensity_eq_lintegral_mul P hZ hm).symm.le.trans
@@ -80,7 +80,7 @@ theorem IsPosterior.risk_le (h : IsPosterior π K R) (hA : MeasurableSet A)
 
 /-- The integrated absolutely continuous parts form a predictive lower density,
 even when their mixture misses a diffuse component of the predictive law. -/
-theorem predictive_lower [MeasurableSpace.CountableOrCountablyGenerated Θ X]
+theorem withDensity_lintegral_ratio_le_bind [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     (P : Measure X) [IsProbabilityMeasure P] (K : Kernel Θ X) [IsMarkovKernel K]
     (π : Measure Θ) [IsFiniteMeasure π] :
     P.withDensity (fun x => ∫⁻ θ, ratio P K x θ ∂π) ≤ K ∘ₘ π := by

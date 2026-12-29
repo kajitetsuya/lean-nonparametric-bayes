@@ -24,7 +24,7 @@ def populationCost (a b M : ℝ) := scaleCost a b + M^2/a^4
 variable {X : Type*} [MeasurableSpace X] {G : Measure X} [IsProbabilityMeasure G]
     {s t a b M u : ℝ} {f g : X → ℝ}
 
-theorem population_variation (hf : Measurable f) (hg : Measurable g)
+theorem population_variation_le (hf : Measurable f) (hg : Measurable g)
     (hm : ∀ᵐ x ∂G, |f x-g x| ≤ M) (ha : 0 < a) (ht : a ≤ t) :
     (∫⁻ x, ENNReal.ofReal ((((f x-g x)^2-designError G f g)/(2*t^2))^2) ∂G) ≤
       ENNReal.ofReal (M^2/a^4*designError G f g) := by
@@ -58,7 +58,7 @@ theorem population_variation (hf : Measurable f) (hg : Measurable g)
   nlinarith [mul_le_mul_of_nonneg_right hh' (sq_nonneg (f x-g x)),
     mul_le_mul_of_nonneg_right he hd,mul_nonneg (sq_nonneg (f x-g x)) hd]
 
-theorem population_witness (hf : Measurable f) (hg : Measurable g)
+theorem inKLRegion_population_witness (hf : Measurable f) (hg : Measurable g)
     (hm : ∀ᵐ x ∂G, |f x-g x| ≤ M) (ha : 0 < a) (hs : s ∈ Icc a b) (ht : t ∈ Icc a b)
     (hu : 0 < u) (h : populationCost a b M * (designError G f g+(s-t)^2) < u) :
     InKLRegion (regressionLaw G hf (fixedNoiseVariance s))
@@ -66,7 +66,7 @@ theorem population_witness (hf : Measurable f) (hg : Measurable g)
   have hi := bounded_integrable hf hg hm
   have hv := designVariance_ne (ha.trans_le hs.1)
   have hw := designVariance_ne (ha.trans_le ht.1)
-  obtain ⟨hk,he⟩ := regression_kl hf hg hv hw hi
+  obtain ⟨hk,he⟩ := finiteKL_regressionLaw_and_toReal_kl_eq_designError hf hg hv hw hi
   let d := designError G f g
   have hd : 0 ≤ d := integral_nonneg fun _ => sq_nonneg _
   have hh := normalScale_information (√d) 0 ha hs ht
@@ -83,8 +83,8 @@ theorem population_witness (hf : Measurable f) (hg : Measurable g)
     have hp := hh.1
     rw [normalKL,sub_zero,sq_sqrt hd] at hp
     exact hp.trans_lt ((le_add_of_nonneg_right (by positivity)).trans_lt hx)
-  rw [regression_variance hf hg hv hw hi hk,h₀]
-  refine lt_of_le_of_lt (add_le_add le_rfl (population_variation hf hg hm ha ht.1)) ?_
+  rw [regression_variance_eq hf hg hv hw hi hk,h₀]
+  refine lt_of_le_of_lt (add_le_add le_rfl (population_variation_le hf hg hm ha ht.1)) ?_
   rw [← ENNReal.ofReal_add hk' (by positivity),ENNReal.ofReal_lt_ofReal_iff hu]
   have hp := hh.2
   rw [normalVariance,sub_zero,sq_sqrt hd] at hp

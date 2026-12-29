@@ -26,7 +26,7 @@ def IsUnitDensity (μ : Measure X) (p : X → ℝ) : Prop :=
 /-- The measure with density `p` relative to `μ`. -/
 def profileLaw (μ : Measure X) (p : X → ℝ) := μ.withDensity (fun x => ENNReal.ofReal (p x))
 
-theorem IsUnitDensity.probability (h : IsUnitDensity μ p) :
+theorem IsUnitDensity.isProbabilityMeasure_profileLaw (h : IsUnitDensity μ p) :
     IsProbabilityMeasure (profileLaw μ p) := by
   constructor
   rw [profileLaw,withDensity_apply _ MeasurableSet.univ,Measure.restrict_univ,
@@ -39,12 +39,12 @@ theorem IsUnitDensity.root_integrable (hp : IsUnitDensity μ p) (hq : IsUnitDens
   rw [Real.norm_eq_abs,abs_of_nonneg (sq_nonneg _)]
   exact sqrt_sub_sq_le_add hx hy
 
-theorem IsUnitDensity.hellinger [SigmaFinite μ] (hp : IsUnitDensity μ p)
+theorem IsUnitDensity.hellingerSq_eq [SigmaFinite μ] (hp : IsUnitDensity μ p)
     (hq : IsUnitDensity μ q) :
     hellingerSq (profileLaw μ p) (profileLaw μ q) =
       ENNReal.ofReal (∫ x, (√(p x)-√(q x))^2 ∂μ) := by
-  have hi := hp.probability
-  have hj := hq.probability
+  have hi := hp.isProbabilityMeasure_profileLaw
+  have hj := hq.isProbabilityMeasure_profileLaw
   have ha : profileLaw μ p ≪ μ := withDensity_absolutelyContinuous _ _
   have hb : profileLaw μ q ≪ μ := withDensity_absolutelyContinuous _ _
   rw [hellingerSq_reference ha hb,ofReal_integral_eq_lintegral_ofReal
@@ -66,17 +66,17 @@ theorem IsUnitDensity.scaled_identity (hp : IsUnitDensity μ p)
   have he : (fun x => (√(p x)-s*√(q x))^2) =ᵐ[μ]
       fun x => (1-s)*p x+s*(s-1)*q x+s*(√(p x)-√(q x))^2 := by
     filter_upwards [hp.2.1,hq.2.1] with x hx hy
-    exact scaled_root_identity hx hy s
+    exact scaled_root_eq_one hx hy s
   refine ⟨((hi.add hj).add hk).congr he.symm,?_⟩
   rw [integral_congr_ae he,integral_add (show Integrable (fun x => (1-s)*p x+s*(s-1)*q x) μ from hi.add hj) hk,integral_add hi hj,
     integral_const_mul,integral_const_mul,integral_const_mul,hp.2.2.2,hq.2.2.2]
   ring
 
-theorem IsUnitDensity.normalize_bound (hp : IsUnitDensity μ p) (hq : IsUnitDensity μ q)
+theorem IsUnitDensity.normalize_le (hp : IsUnitDensity μ p) (hq : IsUnitDensity μ q)
     (s : ℝ) :
     (∫ x, (√(p x)-√(q x))^2 ∂μ) ≤ 2*(∫ x, (√(p x)-s*√(q x))^2 ∂μ) := by
   rw [(hp.scaled_identity hq s).2]
-  refine normalization_factor_two (integral_nonneg fun _ => sq_nonneg _) ?_ _
+  refine normalization_factor_two_le (integral_nonneg fun _ => sq_nonneg _) ?_ _
   refine (integral_mono_ae (hp.root_integrable hq) (hp.2.2.1.add hq.2.2.1) ?_).trans ?_
   · filter_upwards [hp.2.1,hq.2.1] with x hx hy
     exact sqrt_sub_sq_le_add hx hy

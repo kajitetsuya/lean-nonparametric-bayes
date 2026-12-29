@@ -29,7 +29,7 @@ noncomputable def density (θ x : ℝ) : ℝ≥0∞ := ENNReal.ofReal (height θ
 
 noncomputable def law (θ : ℝ) : Measure ℝ := uniformLaw.withDensity (density θ)
 
-theorem height_third_eq_source {θ : ℝ} (hθ : θ ≠ 0) :
+theorem height_third_eq_boundSlope {θ : ℝ} (hθ : θ ≠ 0) :
     2 * (1 - θ ^ 2) = (1 - θ ^ 3 - (1 - θ) * (1 - θ - θ ^ 2)) / θ := by
   field_simp [hθ]
   ring
@@ -63,14 +63,14 @@ theorem height_nonneg {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) (x : ℝ) :
   unfold height
   split_ifs <;> linarith [hg.2.2.2.2]
 
-theorem uniformLaw_Ioo_subinterval {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) :
+theorem measure_uniformLaw_Ioo_eq_ofReal_sub {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) :
     uniformLaw (Ioo a b) = ENNReal.ofReal (b - a) := by
   have hsub : Ioo a b ⊆ Ioo (0 : ℝ) 1 := fun x hx ↦
     ⟨ha.trans_lt hx.1, hx.2.trans_le hb⟩
   rw [uniformLaw, Measure.restrict_apply measurableSet_Ioo,
     Set.inter_eq_left.mpr hsub, Real.volume_Ioo]
 
-theorem uniformLaw_Iio {s : ℝ} (_h0 : 0 ≤ s) (h1 : s ≤ 1) :
+theorem measure_uniformLaw_Iio_eq {s : ℝ} (_h0 : 0 ≤ s) (h1 : s ≤ 1) :
     uniformLaw (Iio s) = ENNReal.ofReal s := by
   have heq : Iio s ∩ Ioo (0 : ℝ) 1 = Ioo 0 s := by
     ext x
@@ -83,7 +83,7 @@ theorem uniformLaw_Iio {s : ℝ} (_h0 : 0 ≤ s) (h1 : s ≤ 1) :
   rw [uniformLaw, Measure.restrict_apply measurableSet_Iio, heq, Real.volume_Ioo]
   simp
 
-theorem uniformLaw_Ici {s : ℝ} (h0 : 0 ≤ s) (_h1 : s ≤ 1) :
+theorem measure_uniformLaw_Ici_eq {s : ℝ} (h0 : 0 ≤ s) (_h1 : s ≤ 1) :
     uniformLaw (Ici s) = ENNReal.ofReal (1 - s) := by
   let : NullSingletonClass uniformLaw := by unfold uniformLaw; infer_instance
   have heq : Ioi s ∩ Ioo (0 : ℝ) 1 = Ioo s 1 := by
@@ -128,10 +128,10 @@ theorem lintegral_step {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) (a b c : ℝ
     lintegral_indicator_const measurableSet_Iio,
     lintegral_indicator_const measurableSet_Ico,
     lintegral_indicator_const measurableSet_Ici]
-  rw [uniformLaw_Iio hg.1 (hg.2.1.trans hg.2.2.1),
+  rw [measure_uniformLaw_Iio_eq hg.1 (hg.2.1.trans hg.2.2.1),
     measure_congr (Ioo_ae_eq_Ico (μ := uniformLaw) (a := θ ^ 2) (b := 1 - θ)).symm,
-    uniformLaw_Ioo_subinterval hg.1 hg.2.2.1,
-    uniformLaw_Ici (by linarith : 0 ≤ 1 - θ) hg.2.2.1]
+    measure_uniformLaw_Ioo_eq_ofReal_sub hg.1 hg.2.2.1,
+    measure_uniformLaw_Ici_eq (by linarith : 0 ≤ 1 - θ) hg.2.2.1]
   congr 3
   ring
 
@@ -176,22 +176,22 @@ theorem law_absolutelyContinuous_uniformLaw (θ : ℝ) : law θ ≪ uniformLaw :
 theorem rnDeriv_law_ae (θ : ℝ) : (law θ).rnDeriv uniformLaw =ᵐ[uniformLaw] density θ :=
   Measure.rnDeriv_withDensity uniformLaw (measurable_density θ)
 
-noncomputable def sourceSlope : ℝ := 3 - 2 * Real.sqrt 2
+noncomputable def boundSlope : ℝ := 3 - 2 * Real.sqrt 2
 
 noncomputable def hellingerExpr (θ : ℝ) : ℝ :=
   θ ^ 2 * (Real.sqrt θ - 1) ^ 2 +
     (1 - θ - θ ^ 2) * (Real.sqrt (1 - θ) - 1) ^ 2 +
     θ * (Real.sqrt (2 * (1 - θ ^ 2)) - 1) ^ 2
 
-theorem sourceSlope_pos : 0 < sourceSlope := by
+theorem boundSlope_pos : 0 < boundSlope := by
   have hs : Real.sqrt 2 < (3 / 2 : ℝ) :=
     (Real.sqrt_lt (by norm_num) (by norm_num)).mpr (by norm_num)
-  unfold sourceSlope
+  unfold boundSlope
   linarith
 
 /-- A global inequality, rather than an inference from the asymptotic slope. -/
-theorem hellingerExpr_lower {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) :
-    sourceSlope * θ ≤ hellingerExpr θ := by
+theorem boundSlope_mul_le_hellingerExpr {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) :
+    boundSlope * θ ≤ hellingerExpr θ := by
   have hg := parameter_geometry h0 h4
   let u := Real.sqrt 2
   let v := Real.sqrt (2 * (1 - θ ^ 2))
@@ -204,7 +204,7 @@ theorem hellingerExpr_lower {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) :
   have hp : 0 ≤ (u - v) * (4 - u - v) :=
     mul_nonneg (sub_nonneg.mpr hvu) (by linarith)
   have hgap : θ ^ 2 ≤ 2 * (u - v) := by nlinarith
-  have hthird : sourceSlope - θ ^ 2 ≤ (v - 1) ^ 2 := by
+  have hthird : boundSlope - θ ^ 2 ≤ (v - 1) ^ 2 := by
     change 3 - 2 * u - θ ^ 2 ≤ (v - 1) ^ 2
     nlinarith
   have hsθ : Real.sqrt θ ≤ (1 / 2 : ℝ) :=
@@ -219,7 +219,7 @@ theorem hellingerExpr_lower {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) :
     mul_nonneg hg.2.2.2.1.le (sq_nonneg _)
   have hc : 0 ≤ θ ^ 2 * (1 / 4 - θ) :=
     mul_nonneg (sq_nonneg _) (sub_nonneg.mpr h4.le)
-  change sourceSlope * θ ≤ θ ^ 2 * (Real.sqrt θ - 1) ^ 2 +
+  change boundSlope * θ ≤ θ ^ 2 * (Real.sqrt θ - 1) ^ 2 +
     (1 - θ - θ ^ 2) * (Real.sqrt (1 - θ) - 1) ^ 2 + θ * (v - 1) ^ 2
   nlinarith
 
@@ -349,14 +349,14 @@ theorem tailPower_four_eq {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) :
   · exact tailPower_four_eq_of_pos hpos h4
 
 /-- The printed constant works throughout the whole source parameter interval. -/
-theorem tailPower_four_le_sourceCoeff {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) :
+theorem tailPower_four_le_boundCoeff {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) :
     tailPower uniformLaw (law θ) 4 1 ≤
-      ENNReal.ofReal sourceSlope⁻¹ * hellingerSq uniformLaw (law θ) := by
+      ENNReal.ofReal boundSlope⁻¹ * hellingerSq uniformLaw (law θ) := by
   rw [tailPower_four_eq h0 h4, hellingerSq_eq_expr h0 h4,
-    ← ENNReal.ofReal_mul (inv_nonneg.mpr sourceSlope_pos.le)]
+    ← ENNReal.ofReal_mul (inv_nonneg.mpr boundSlope_pos.le)]
   apply ENNReal.ofReal_le_ofReal
-  have h : θ ≤ hellingerExpr θ / sourceSlope := (le_div_iff₀ sourceSlope_pos).mpr
-    (by simpa only [mul_comm] using hellingerExpr_lower h0 h4)
+  have h : θ ≤ hellingerExpr θ / boundSlope := (le_div_iff₀ boundSlope_pos).mpr
+    (by simpa only [mul_comm] using boundSlope_mul_le_hellingerExpr h0 h4)
   simpa only [div_eq_mul_inv, mul_comm] using h
 
 /-- Exact integration on a closed native-range ratio event; equality includes the middle cell. -/
@@ -394,7 +394,7 @@ theorem lintegral_closed_ratio_kernel {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 
   rw [lintegral_congr_ae hkernel, lintegral_step h0.le h4]
   simp only [zero_mul, add_zero]
 
-theorem closed_ratio_event_mass {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
+theorem measure_uniformLaw_dominatedClosedTailEvent_eq {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
     (ht : 1 < t) (htop : t ≤ 9 / 4) :
     uniformLaw (dominatedClosedTailEvent uniformLaw (law θ) uniformLaw t) =
       if t ≤ (1 - θ)⁻¹ then ENNReal.ofReal (1 - θ) else ENNReal.ofReal (θ ^ 2) := by
@@ -417,7 +417,7 @@ theorem closed_ratio_event_mass {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
         ring
       · simp only [h, ite_false, one_mul, zero_mul, add_zero]
 
-theorem closed_ratio_moment {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
+theorem lintegral_restrict_uniformLaw_eq {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
     (ht : 1 < t) (htop : t ≤ 9 / 4) :
     (∫⁻ x in dominatedClosedTailEvent uniformLaw (law θ) uniformLaw t,
       dominatedRatio uniformLaw (law θ) uniformLaw x ∂uniformLaw) =
@@ -447,7 +447,7 @@ noncomputable def combinedMean (θ : ℝ) : ℝ :=
   (θ + (1 - θ - θ ^ 2) / (1 - θ)) / (1 - θ)
 
 /-- The closed-event formula includes the threshold equality in the two-cell branch. -/
-theorem conditionalRatioMean_formula {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
+theorem conditionalRatioMean_eq {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
     (ht : 1 < t) (htop : t ≤ 9 / 4) :
     conditionalRatioMean uniformLaw (law θ) t =
       if t ≤ (1 - θ)⁻¹ then ENNReal.ofReal (combinedMean θ) else ENNReal.ofReal θ⁻¹ := by
@@ -457,7 +457,8 @@ theorem conditionalRatioMean_formula {θ t : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4
   rw [conditionalRatioMean_eq_dominatedConditionalRatioMean (κ := uniformLaw)
     Measure.AbsolutelyContinuous.rfl (zero_lt_one.trans ht)]
   unfold dominatedConditionalRatioMean
-  rw [closed_ratio_event_mass h0 h4 ht htop, closed_ratio_moment h0 h4 ht htop]
+  rw [measure_uniformLaw_dominatedClosedTailEvent_eq h0 h4 ht htop,
+      lintegral_restrict_uniformLaw_eq h0 h4 ht htop]
   by_cases h : t ≤ (1 - θ)⁻¹
   · simp only [h, ite_true]
     rw [ite_eq_right (ENNReal.ofReal_pos.mpr hm).ne', ← ENNReal.ofReal_div_of_pos hm]
@@ -475,7 +476,7 @@ theorem cmCutoff_ge_one_add_div {a : ℝ} (ha : 1 ≤ a) :
   unfold cmCutoff
   nlinarith [sq_nonneg (1 / (2 * a))]
 
-theorem optimizer_parameter_lower {θ a : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
+theorem le_optimizer_parameter {θ a : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4)
     (ha : 1 ≤ a) (hinclude : cmCutoff a ≤ (1 - θ)⁻¹) :
     (1 - θ) / θ ≤ a := by
   have hm : 0 < 1 - θ := by linarith
@@ -503,12 +504,12 @@ theorem combinedMean_ge_inverse {θ : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4) :
   unfold combinedMean
   simpa only [one_div] using div_le_div_of_nonneg_right hnum hm.le
 
-theorem cmObjective_lower {θ a : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4) (ha : 1 ≤ a) :
+theorem ofReal_inv_le_cmObjective {θ a : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4) (ha : 1 ≤ a) :
     ENNReal.ofReal θ⁻¹ ≤ cmObjective uniformLaw (law θ) a := by
   classical
   have ha0 : 0 ≤ a := by linarith
   have hm : 0 < 1 - θ := by linarith
-  rw [cmObjective, conditionalRatioMean_formula h0 h4 (one_lt_cmCutoff ha)
+  rw [cmObjective, conditionalRatioMean_eq h0 h4 (one_lt_cmCutoff ha)
     (cmCutoff_le_nine_fourths ha)]
   by_cases h : cmCutoff a ≤ (1 - θ)⁻¹
   · simp only [h, ite_true]
@@ -517,7 +518,7 @@ theorem cmObjective_lower {θ a : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4) (ha : 1 �
     calc
       θ⁻¹ = ((1 - θ) / θ) * (1 - θ)⁻¹ := by field_simp [h0.ne', hm.ne']
       _ ≤ a * combinedMean θ :=
-        mul_le_mul (optimizer_parameter_lower h0 h4 ha h)
+        mul_le_mul (le_optimizer_parameter h0 h4 ha h)
           (combinedMean_ge_inverse h0 h4) (inv_nonneg.mpr hm.le) ha0
   · simp only [h, ite_false]
     rw [← ENNReal.ofReal_mul ha0]
@@ -530,7 +531,7 @@ theorem cmObjective_one_eq {θ : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4) :
   have hnot : ¬ (9 / 4 : ℝ) ≤ (1 - θ)⁻¹ := by
     linarith [(ratio_height_order h0 h4).2.1]
   rw [cmObjective, ENNReal.ofReal_one, one_mul,
-    conditionalRatioMean_formula h0 h4 (one_lt_cmCutoff (by norm_num : (1 : ℝ) ≤ 1))
+    conditionalRatioMean_eq h0 h4 (one_lt_cmCutoff (by norm_num : (1 : ℝ) ≤ 1))
       (cmCutoff_le_nine_fourths (by norm_num : (1 : ℝ) ≤ 1)),
     cmCutoff_one, ite_eq_right hnot]
 
@@ -539,7 +540,7 @@ theorem conditionalMoment_eq_inverse {θ : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 4) 
     conditionalMoment uniformLaw (law θ) = ENNReal.ofReal θ⁻¹ := by
   apply le_antisymm
   · exact (conditionalMoment_le 1 (by norm_num)).trans_eq (cmObjective_one_eq h0 h4)
-  · exact le_conditionalMoment fun a ha ↦ cmObjective_lower h0 h4 ha
+  · exact le_conditionalMoment fun a ha ↦ ofReal_inv_le_cmObjective h0 h4 ha
 
 theorem conditionalMoment_zero : conditionalMoment uniformLaw (law 0) = 0 := by
   rw [law_zero]
@@ -563,25 +564,25 @@ def family : Set (Measure ℝ) :=
 theorem law_mem_family {θ : ℝ} (h0 : 0 ≤ θ) (h4 : θ < 1 / 4) : law θ ∈ family :=
   ⟨θ, h0, h4, rfl⟩
 
-theorem family_probability {ν : Measure ℝ} (hν : ν ∈ family) : IsProbabilityMeasure ν := by
+theorem isProbabilityMeasure_family {ν : Measure ℝ} (hν : ν ∈ family) : IsProbabilityMeasure ν := by
   obtain ⟨θ, h0, h4, rfl⟩ := hν
   exact law_isProbabilityMeasure h0 h4
 
-theorem uniform_tailPower_four :
+theorem uniformHellingerBound_tailPower_four :
     UniformHellingerBound uniformLaw family (fun ν ↦ tailPower uniformLaw ν 4 1) := by
-  refine ⟨Real.toNNReal sourceSlope⁻¹, ?_⟩
+  refine ⟨Real.toNNReal boundSlope⁻¹, ?_⟩
   intro ν hν
   obtain ⟨θ, h0, h4, rfl⟩ := hν
-  simpa only [ENNReal.ofReal] using tailPower_four_le_sourceCoeff h0 h4
+  simpa only [ENNReal.ofReal] using tailPower_four_le_boundCoeff h0 h4
 
-theorem uniform_tailPower {q : ℝ} (hq : 1 < q) :
+theorem uniformHellingerBound_tailPower {q : ℝ} (hq : 1 < q) :
     UniformHellingerBound uniformLaw family (fun ν ↦ tailPower uniformLaw ν q 1) := by
-  apply uniform_tailPower_four.tailPower_cutoff (fun ν hν ↦ ?_) hq
+  apply uniformHellingerBound_tailPower_four.tailPower_cutoff (fun ν hν ↦ ?_) hq
     (by norm_num : (1 : ℝ) < 4) zero_lt_one
-  let := family_probability hν
+  let := isProbabilityMeasure_family hν
   infer_instance
 
-theorem no_uniform_conditionalMoment :
+theorem not_exists_conditionalMoment_le :
     ¬ ∃ M : ℝ≥0, ∀ ν ∈ family, conditionalMoment uniformLaw ν ≤ (M : ℝ≥0∞) := by
   rintro ⟨M, hM⟩
   have hM0 : (0 : ℝ) ≤ (M : ℝ) := NNReal.coe_nonneg M
@@ -601,7 +602,7 @@ theorem no_uniform_conditionalMoment :
 theorem cm_family_separation {q : ℝ} (hq : 1 < q) :
     UniformHellingerBound uniformLaw family (fun ν ↦ tailPower uniformLaw ν q 1) ∧
       ¬ (∃ M : ℝ≥0, ∀ ν ∈ family, conditionalMoment uniformLaw ν ≤ (M : ℝ≥0∞)) :=
-  ⟨uniform_tailPower hq, no_uniform_conditionalMoment⟩
+  ⟨uniformHellingerBound_tailPower hq, not_exists_conditionalMoment_le⟩
 
 /-- Rationalization gives a continuous expression for the normalized Hellinger distance. -/
 noncomputable def normalizedHellingerExpr (θ : ℝ) : ℝ :=
@@ -620,15 +621,15 @@ theorem hellingerExpr_div_eq_normalized {θ : ℝ} (h0 : 0 < θ) (h4 : θ < 1 / 
   rw [hs]
   field_simp [h0.ne', hd.ne']
 
-theorem normalizedHellingerExpr_zero : normalizedHellingerExpr 0 = sourceSlope := by
-  unfold normalizedHellingerExpr sourceSlope
+theorem normalizedHellingerExpr_zero : normalizedHellingerExpr 0 = boundSlope := by
+  unfold normalizedHellingerExpr boundSlope
   norm_num
   nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
 /-- The printed right-hand slope is proved separately from the global coefficient. -/
 theorem hellingerSq_div_parameter_tendsto :
     Tendsto (fun θ : ℝ ↦ (hellingerSq uniformLaw (law θ)).toReal / θ)
-      (𝓝[>] 0) (𝓝 sourceSlope) := by
+      (𝓝[>] 0) (𝓝 boundSlope) := by
   have hc : Continuous normalizedHellingerExpr := by
     have hfirst : Continuous (fun θ : ℝ ↦ θ * (Real.sqrt θ - 1) ^ 2) := by fun_prop
     have hnum : Continuous (fun θ : ℝ ↦ (1 - θ - θ ^ 2) * θ) := by fun_prop
@@ -636,7 +637,7 @@ theorem hellingerSq_div_parameter_tendsto :
     have hnz : ∀ θ : ℝ, (Real.sqrt (1 - θ) + 1) ^ 2 ≠ 0 := by intro θ; positivity
     have hthird : Continuous (fun θ : ℝ ↦ (Real.sqrt (2 * (1 - θ ^ 2)) - 1) ^ 2) := by fun_prop
     exact (hfirst.add (hnum.div₀ hden hnz)).add hthird
-  have hlim : Tendsto normalizedHellingerExpr (𝓝[>] (0 : ℝ)) (𝓝 sourceSlope) := by
+  have hlim : Tendsto normalizedHellingerExpr (𝓝[>] (0 : ℝ)) (𝓝 boundSlope) := by
     rw [← normalizedHellingerExpr_zero]
     exact (hc.tendsto 0).mono_left nhdsWithin_le_nhds
   refine hlim.congr' ?_
@@ -646,7 +647,7 @@ theorem hellingerSq_div_parameter_tendsto :
   filter_upwards [self_mem_nhdsWithin, hsmall] with θ h0 h4
   change 0 < θ at h0
   have hnn : 0 ≤ hellingerExpr θ :=
-    (mul_nonneg sourceSlope_pos.le h0.le).trans (hellingerExpr_lower h0.le h4)
+    (mul_nonneg boundSlope_pos.le h0.le).trans (boundSlope_mul_le_hellingerExpr h0.le h4)
   rw [hellingerSq_eq_expr h0.le h4, ENNReal.toReal_ofReal hnn,
     hellingerExpr_div_eq_normalized h0 h4]
 

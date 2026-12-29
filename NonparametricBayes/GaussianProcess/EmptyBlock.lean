@@ -16,9 +16,9 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.UnseenBasis
 
 open EmpiricalGram
-attribute [local instance] sample_probability
+attribute [local instance] isProbabilityMeasure_sample
 
-theorem no_hit_lower {B p : ℝ} (hb : 0 < B) (hp : p ≤ 1/(B+1)) (n : ℕ) :
+theorem le_no_hit {B p : ℝ} (hb : 0 < B) (hp : p ≤ 1/(B+1)) (n : ℕ) :
     exp (-(n/B)) ≤ (1-p)^n := by
   have h : 1/(B+1) < 1 := by rw [div_lt_iff₀ (by positivity)];linarith
   have hu : 0 < 1-p := by linarith
@@ -36,19 +36,19 @@ theorem no_hit_lower {B p : ℝ} (hb : 0 < B) (hp : p ≤ 1/(B+1)) (n : ℕ) :
 variable {I X : Type*} [Fintype I] [MeasurableSpace X] {P : Measure X}
     [IsProbabilityMeasure P] {A : I → Set X} {B : ℝ}
 
-theorem empty_block (ha : ∀ i, MeasurableSet (A i))
+theorem measureReal_sample_le_exp (ha : ∀ i, MeasurableSet (A i))
     (hd : ∀ i j, i ≠ j → Disjoint (A i) (A j))
     (hb : 0 < B) (hp : ∀ i, P.real (A i) ≤ 1/(B+1))
     (hi : 0 < Fintype.card I) (n : ℕ) :
     (sample P n).real (⋃ i, avoid n (A i))ᶜ ≤ exp (n/B) / Fintype.card I := by
   have h : Fintype.card I * exp (-(n/B)) ≤ ∑ i, (sample P n).real (avoid n (A i)) := by
     have hh (i) : exp (-(n/B)) ≤ (sample P n).real (avoid n (A i)) := by
-      rw [avoid_apply P (ha i)]
-      exact no_hit_lower hb (hp i) n
+      rw [measureReal_sample_eq P (ha i)]
+      exact le_no_hit hb (hp i) n
     simpa using Finset.sum_le_sum (s := Finset.univ) (fun i _ => hh i)
   have hu : 0 < (Fintype.card I:ℝ) * exp (-(n/B)) := by positivity
-  refine (no_flag (fun i => avoid_measurable (n := n) (ha i))
-    (fun i j h => avoid_pair P (ha i) (ha j) (hd i j h) n) (hu.trans_le h)).trans ?_
+  refine (no_flag_le (fun i => measurableSet_avoid (n := n) (ha i))
+    (fun i j h => measureReal_sample_le P (ha i) (ha j) (hd i j h) n) (hu.trans_le h)).trans ?_
   apply (one_div_le_one_div_of_le hu h).trans_eq
   rw [exp_neg]
   field_simp

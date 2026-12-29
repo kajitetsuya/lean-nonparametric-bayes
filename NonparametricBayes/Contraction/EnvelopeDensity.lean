@@ -18,7 +18,7 @@ open Hellinger
 variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P Q μ : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [SigmaFinite μ]
 
-theorem envelope_of_density_le {m : X → ℝ≥0∞} (hm : Measurable m)
+theorem absolutelyContinuous_and_ae_rnDeriv_le_of_density_le {m : X → ℝ≥0∞} (hm : Measurable m)
     (hp : P ≪ μ) (hq : Q ≪ μ)
     (h : ∀ᵐ x ∂μ, P.rnDeriv μ x ≤ Q.rnDeriv μ x * m x) :
     P ≪ Q ∧ ∀ᵐ x ∂P, P.rnDeriv Q x ≤ m x := by
@@ -37,7 +37,7 @@ theorem envelope_of_density_le {m : X → ℝ≥0∞} (hm : Measurable m)
 /-- In particular the penalty can be the positive part of
 log(√(P m)/h). The stronger bound with no penalty implies this
 version even for envelopes without a finite mean. -/
-theorem evidence_envelope_density {n : ℕ}
+theorem evidence_envelope_density_le {n : ℕ}
     [MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {π : Measure Θ} [IsProbabilityMeasure π]
     {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K]
@@ -51,12 +51,12 @@ theorem evidence_envelope_density {n : ℕ}
     sampleLaw P n {x | (∫⁻ θ, ratio (sampleLaw P n) K x θ ∂π) ≤
       ENNReal.ofReal (Real.exp (-(2*n*ε^2)))} ≤
       ENNReal.ofReal (Real.exp (-(n*ε^2))) := by
-  have he θ := envelope_of_density_le hm hp (hq θ) (henv θ)
+  have he θ := absolutelyContinuous_and_ae_rnDeriv_le_of_density_le hm hp (hq θ) (henv θ)
   have h (θ) (_ : θ ∈ (univ : Set Θ)) : 16 * (1 + envelopeLevel P m (hellingerSq P (q θ))) *
       hellingerSq P (q θ) ≤ ENNReal.ofReal (ε^2) := by
     refine le_trans (mul_le_mul' (mul_le_mul' (by norm_num : (16:ℝ≥0∞) ≤ 18)
       (add_le_add le_self_add le_rfl)) le_rfl) (hh θ)
-  have h' := evidence_envelope (prior := π) (P := P) q MeasurableSet.univ (by simp)
+  have h' := evidence_envelope_le (prior := π) (P := P) q MeasurableSet.univ (by simp)
     (fun θ _ => hK θ) (fun _ => m) (fun θ _ => (he θ).1) (fun θ _ => (he θ).2) h
   simpa only [measure_univ,mul_one] using h'
 

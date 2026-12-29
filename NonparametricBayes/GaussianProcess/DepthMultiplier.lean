@@ -18,7 +18,7 @@ namespace NonparametricBayes.DeepGaussianProcess
 
 def multiplier (K x : ℝ) := (log x)^(1+log (max 1 K))
 
-theorem depth_multiplier {n K : ℝ} {m : ℕ} (hn : 1 ≤ log n) (hm : m ≤ log (2*log n)) :
+theorem depth_multiplier_le {n K : ℝ} {m : ℕ} (hn : 1 ≤ log n) (hm : m ≤ log (2*log n)) :
     m * (max 1 K)^m ≤ 2^(1+log (max 1 K))*multiplier K n := by
   have hk : 1 ≤ max 1 K := le_max_left _ _
   have hp := zero_lt_one.trans_le hn
@@ -32,11 +32,11 @@ theorem depth_multiplier {n K : ℝ} {m : ℕ} (hn : 1 ≤ log n) (hm : m ≤ lo
   rw [multiplier,← mul_rpow (by norm_num : (0:ℝ) ≤ 2) hp.le,
     rpow_add (by positivity : 0 < 2*log n),rpow_one]
 
-theorem depth_budget {K x u A ε : ℝ} {m : ℕ} (hm : 1 ≤ (m:ℝ))
+theorem depth_budget_le {K x u A ε : ℝ} {m : ℕ} (hm : 1 ≤ (m:ℝ))
     (hx : 1 ≤ log x) (hd : m ≤ log (2*log x))
     (hu : u ≤ (A*ε)^2) :
     m*u ≤ (A * (2^(1+log (max 1 K))) * multiplier K x * ε)^2 := by
-  have h₀ := depth_multiplier (K := K) hx hd
+  have h₀ := depth_multiplier_le (K := K) hx hd
   let b := 2^(1+log (max 1 K))*multiplier K x
   have hb : (m:ℝ) ≤ b := le_trans (le_mul_of_one_le_right (by positivity)
     (one_le_pow₀ (le_max_left (1:ℝ) K))) h₀

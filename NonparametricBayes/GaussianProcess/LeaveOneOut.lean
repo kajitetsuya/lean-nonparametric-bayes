@@ -26,7 +26,7 @@ def forecast (M : Matrix I I ℝ) (g : I → ℝ) (V : ℝ) (i : I)
     (ξ : I → Ω → ℝ) (x : Ω) :=
   gaussianReal (∑ j, deletedWeight M i j * (g j+ξ j x)) (deletedVariance M V i).toNNReal
 
-theorem forecast_risk (hm : M.PosSemidef) (hv : 0 ≤ V) (g : I → ℝ)
+theorem lintegral_forecast_eq_ofReal_deletedRisk (hm : M.PosSemidef) (hv : 0 ≤ V) (g : I → ℝ)
     (hi : ∀ j, Integrable (ξ j) P) (h : ∀ j, (∫ x, ξ j x ∂P) = 0)
     (hj : ∀ j k, Integrable (fun x => ξ j x*ξ k x) P)
     (hc : ∀ j k, (∫ x, ξ j x*ξ k x ∂P) = if j = k then v j else 0) (i : I) :
@@ -38,7 +38,7 @@ theorem forecast_risk (hm : M.PosSemidef) (hv : 0 ≤ V) (g : I → ℝ)
   have h₁ := score_first hi h (deletedWeight M i)
   have h₂ := score_second hj hc (deletedWeight M i)
   simp_rw [forecast,he]
-  rw [averaged_square h₁.1 h₂.1 h₁.2,h₂.2,Real.coe_toNNReal _ (deletedVariance_nonneg hm hv i)]
+  rw [averaged_square_eq h₁.1 h₂.1 h₁.2,h₂.2,Real.coe_toNNReal _ (deletedVariance_nonneg hm hv i)]
   rfl
 
 theorem deletedRisk_nonneg (hm : M.PosSemidef) (hv : 0 ≤ V) (g : I → ℝ)
@@ -46,7 +46,7 @@ theorem deletedRisk_nonneg (hm : M.PosSemidef) (hv : 0 ≤ V) (g : I → ℝ)
   add_nonneg (add_nonneg (sq_nonneg _) (Finset.sum_nonneg fun j _ =>
     mul_nonneg (sq_nonneg _) (hw j))) (deletedVariance_nonneg hm hv i)
 
-theorem forecast_oracle {A : Matrix I I ℝ} {b B C : ℝ}
+theorem forecast_oracle_le {A : Matrix I I ℝ} {b B C : ℝ}
     (hm : M.PosSemidef) (hv : 0 ≤ V) (hc : 0 ≤ C) (hC : ∀ i, 1+M i i ≤ C)
     {J : Type*} [Fintype J] (u : J → I → ℝ)
     (ha : A.PosSemidef) (he : M = (∑ j, outerRow (u j)) + A)
@@ -58,8 +58,8 @@ theorem forecast_oracle {A : Matrix I I ℝ} {b B C : ℝ}
     (hcov : ∀ j k, (∫ x, ξ j x*ξ k x ∂P) = if j = k then v j else 0) :
     (∑ i, ∫⁻ x, ∫⁻ z, ENNReal.ofReal ((z-g i)^2) ∂forecast M g V i ξ x ∂P) ≤
       ENNReal.ofReal (oracle C V B ((g-h) ⬝ᵥ (g-h)+b) (Fintype.card J) (trace A) (∑ i, d i)) := by
-  simp_rw [forecast_risk hm hv g hi hmn hj hcov]
+  simp_rw [lintegral_forecast_eq_ofReal_deletedRisk hm hv g hi hmn hj hcov]
   rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => deletedRisk_nonneg hm hv g hw i)]
-  exact ENNReal.ofReal_le_ofReal (deleted_oracle hm hv hc hC u ha he g hb hh hw hd hB hl)
+  exact ENNReal.ofReal_le_ofReal (sum_le_oracle hm hv hc hC u ha he g hb hh hw hd hB hl)
 
 end NonparametricBayes.RidgeRegression

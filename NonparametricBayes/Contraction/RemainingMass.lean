@@ -37,7 +37,8 @@ theorem rejects_of_kl_ratio (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     Rejects l P R A := by
   let z := fun i => ENNReal.ofReal (Real.exp (-(D i*t i))) * π i (W i)
   refine rejects_of_relative_mass hR (Z := fun i x => ∫⁻ θ, ratio (P i) (K i) x θ ∂π i)
-    (fun i => (measurable_ratio _ _).lintegral_prod_right) (fun i => predictive_lower _ _ _)
+    (fun i => (measurable_ratio _ _).lintegral_prod_right)
+      (fun i => withDensity_lintegral_ratio_le_bind _ _ _)
     (z := z) hδ ?_ ?_
   · filter_upwards [h] with i hi
     exact ⟨⟨ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hi.2.2.1.ne',
@@ -50,7 +51,8 @@ theorem rejects_of_kl_ratio (hR : ∀ i, IsPosterior (π i) (K i) (R i))
   have hf : 0 < L+D i*t i := by nlinarith
   unfold z
   rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, ← neg_add]
-  apply (evidence_full_kl (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ) hf hm).trans
+  apply (measure_lintegral_lt_le_of_kl (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ) hf
+      hm).trans
   rw [← ENNReal.ofReal_div_of_pos hf]
   apply ENNReal.ofReal_le_ofReal
   rw [div_le_div_iff₀ hf hp]
@@ -67,7 +69,8 @@ theorem rejects_of_moment_ratio (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     Rejects l P R A := by
   let z := fun i => ENNReal.ofReal (Real.exp (-(2*t i))) * π i (W i)
   refine rejects_of_relative_mass hR (Z := fun i x => ∫⁻ θ, ratio (P i) (K i) x θ ∂π i)
-    (fun i => (measurable_ratio _ _).lintegral_prod_right) (fun i => predictive_lower _ _ _)
+    (fun i => (measurable_ratio _ _).lintegral_prod_right)
+      (fun i => withDensity_lintegral_ratio_le_bind _ _ _)
     (z := z) hδ ?_ ?_
   · filter_upwards [h] with i hi
     exact ⟨⟨ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hi.2.2.2.1.ne',
@@ -81,7 +84,8 @@ theorem rejects_of_moment_ratio (hR : ∀ i, IsPosterior (π i) (K i) (R i))
   unfold z
   rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
     show -(L^2) + -(2*t i) = -(t i+(t i+L^2)) by ring]
-  apply (evidence_full_moment (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ) hf hk hm).trans
+  apply (measure_lintegral_lt_le_of_moment (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ) hf
+      hk hm).trans
   rw [← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hf _),
     ← Real.div_rpow (Real.sqrt_nonneg _) hf.le]
   apply ENNReal.ofReal_le_ofReal

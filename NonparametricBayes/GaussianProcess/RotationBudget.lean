@@ -17,7 +17,7 @@ noncomputable section
 open Real Finset
 namespace NonparametricBayes
 
-theorem exp_sum_lower (m : ℕ) (u : ℕ → ℝ) (a : ℝ)
+theorem le_exp_sum (m : ℕ) (u : ℕ → ℝ) (a : ℝ)
     (hu : m*a ≤ ∑ i ∈ range m, u i) :
     m*exp a ≤ ∑ i ∈ range m, exp (u i) := by
   have h : (m:ℝ) ≤ ∑ i ∈ range m, (u i-a+1) := by
@@ -30,13 +30,13 @@ theorem exp_sum_lower (m : ℕ) (u : ℕ → ℝ) (a : ℝ)
   exact (mul_le_mul_of_nonneg_right (add_one_le_exp _) (exp_pos a).le).trans
     (by rw [← exp_add,sub_add_cancel])
 
-theorem rotation_telescope (c : ℝ) (g : ℕ → ℝ) (m : ℕ) :
+theorem rotation_telescope_eq (c : ℝ) (g : ℕ → ℝ) (m : ℕ) :
     ∑ i ∈ range m, c^i*(c*g (i+1)-g i) = c^m*g m - g 0 := by
   induction m with
   | zero => simp
   | succ m ih => rw [sum_range_succ,ih,pow_succ]; ring
 
-theorem rotation_loss {h : ℝ} (hc : 0 ≤ cos h) (m : ℕ) :
+theorem one_le_cos_pow {h : ℝ} (hc : 0 ≤ cos h) (m : ℕ) :
     1 - m*(h^2/2) ≤ cos h ^ m := by
   induction m with
   | zero => simp
@@ -49,7 +49,7 @@ theorem rotation_loss {h : ℝ} (hc : 0 ≤ cos h) (m : ℕ) :
 
 /-- The exponent exceeds one fifth the squared separation,
 uniformly over an arbitrary finite upper threshold. -/
-theorem rotation_budget {M T : ℝ} (hm : 0 < M) (ht : 0 ≤ T) :
+theorem exists_rotation_budget {M T : ℝ} (hm : 0 < M) (ht : 0 ≤ T) :
     ∃ (m : ℕ) (h : ℝ), 0 < m ∧ 0 ≤ h ∧ h ≤ π/2 ∧ m*h = π/2 ∧
       M^2/5 + (2*M/5)^2*π^2/8 ≤ (2*M/5)*((cos h)^m*(M+T)-T) := by
   have hp : π^2 < 10 := by nlinarith [pi_lt_d2,pi_pos]
@@ -65,7 +65,7 @@ theorem rotation_budget {M T : ℝ} (hm : 0 < M) (ht : 0 ≤ T) :
   have hz : 0 ≤ h := by unfold h; positivity
   have hu : h ≤ π/2 := div_le_self (by positivity) h₃.le
   refine ⟨m,h,by exact_mod_cast hm',hz,hu,mul_div_cancel₀ _ hm'.ne',?_⟩
-  have hw := rotation_loss (cos_nonneg_of_mem_Icc (show h ∈ Set.Icc (-(π/2)) (π/2)
+  have hw := one_le_cos_pow (cos_nonneg_of_mem_Icc (show h ∈ Set.Icc (-(π/2)) (π/2)
     from ⟨by linarith [pi_pos],hu⟩)) m
   have h₄ := (div_lt_iff₀ (sub_pos.mpr ha)).mp h₂
   have h₅ : b/m < (2*M/5)*M-a := (div_lt_iff₀ hm').mpr (by rw [mul_comm]; exact h₄)

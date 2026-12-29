@@ -37,7 +37,7 @@ variable [OpensMeasurableSpace E] {π : Measure E} [IsProbabilityMeasure π]
     {q : E → Measure X} [∀ θ, IsProbabilityMeasure (q θ)]
     {loss : E → ℝ} {S : Set E} {r v t : ℝ}
 
-theorem LocalGeometry.iid {n : ℕ} {K : E → Measure (Fin n → X)}
+theorem LocalGeometry.exists_iid_geometry {n : ℕ} {K : E → Measure (Fin n → X)}
     (h : LocalGeometry P q π S loss r v t)
     (hs : MeasurableSet S) (hπ : π Sᶜ = 0) (hr : 0 < r) (ht : n*t ≤ v)
     (hK : ∀ θ ∈ S, K θ = sampleLaw (q θ) n)
@@ -60,21 +60,22 @@ theorem LocalGeometry.iid {n : ℕ} {K : E → Measure (Fin n → X)}
     rw [hK θ hθ.1]
     refine ⟨finiteKL_pi (fun _ => hf),?_⟩
     unfold sampleLaw
-    rw [kl_pi,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
+    rw [kl_eq_sum,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
       ENNReal.toReal_mul,ENNReal.toReal_natCast]
     exact (mul_le_mul_of_nonneg_left hkl (Nat.cast_nonneg n)).trans ht
   · intro j hj
     obtain ⟨h1,h2⟩ := hb j hj
     have hj' : 0 < (j:ℝ) := by exact_mod_cast hj
     have hjr := mul_pos hj' hr
-    refine iid_band_tests q (fun θ hθ => hK θ (by exact hθ.1)) hp (fun θ hθ => hq θ (by exact hθ.1))
+    refine hasTestCover_iid_band q (fun θ hθ => hK θ (by exact hθ.1)) hp
+        (fun θ hθ => hq θ (by exact hθ.1))
       (s := (j*r)^2/12) (by positivity) (by linarith)
-      (hg.cells hu hz hc hl (mul_pos hj' hw) hv (fun _ hθ => by exact hθ.1) h1 h2) ?_
+      (hg.hasCells_cells hu hz hc hl (mul_pos hj' hw) hv (fun _ hθ => by exact hθ.1) h1 h2) ?_
     intro θ hθ
     rw [show 12*(((j:ℝ)*r)^2 / 12) = ((j:ℝ)*r)^2 by ring]
     exact (pow_le_pow_left₀ hjr.le hθ.2.1.le 2).trans (he θ hθ.1)
   intro j hj
   rw [heq]
-  exact hg.shell_mass hz hc hl hw hv hd (by exact_mod_cast hj) (hb j hj).1
+  exact hg.shell_mass_le hz hc hl hw hv hd (by exact_mod_cast hj) (hb j hj).1
 
 end NonparametricBayes

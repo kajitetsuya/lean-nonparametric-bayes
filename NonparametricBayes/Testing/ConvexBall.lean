@@ -18,7 +18,7 @@ open Hellinger
 variable {X : Type*} [MeasurableSpace X] {μ P : Measure X}
     [SigmaFinite μ] [IsProbabilityMeasure P]
 
-theorem convex_ball_test (n : ℕ) (hp : P ≪ μ)
+theorem testable_convex_ball_test (n : ℕ) (hp : P ≪ μ)
     {F : Set (Measure X)} (hf : ∀ R ∈ F, IsProbabilityMeasure R) (hq : ∀ R ∈ F, R ≪ μ)
     (d : Measure X → Measure X → ℝ) (Q : Measure X) {ε c : ℝ}
     (he : 0 < ε) (hc : 0 < c) (hsep : ε ≤ d P Q)
@@ -35,7 +35,7 @@ theorem convex_ball_test (n : ℕ) (hp : P ≪ μ)
       linarith [htri R hR,hdom R hR]
     exact (Real.le_sqrt (half_pos he).le ENNReal.toReal_nonneg).mp h
   rw [show -(n*ε^2)/8 = -((n:ℝ)*(ε/2)^2)/2 by ring]
-  exact convex_repeated_test n hp hconv (fun R hR => hf R hR.1)
+  exact testable_convex_repeated_test n hp hconv (fun R hR => hf R hR.1)
     (fun R hR => hq R hR.1) hd
     (fun R hR => ⟨fun _ => R,fun _ => hR,rfl⟩) hc
 

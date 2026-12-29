@@ -45,7 +45,7 @@ theorem shell_exists {S : Set Θ} {d : Θ → ℝ} {ε : ℝ} (he : 0 < ε)
 
 /-- One randomized test with distance-dependent miss probability.
 The constants for size and power may be chosen independently. -/
-theorem shell_test {P : Measure X} {Q : Θ → Measure X} {S : Set Θ} {d : Θ → ℝ}
+theorem exists_shell_test {P : Measure X} {Q : Θ → Measure X} {S : Set Θ} {d : Θ → ℝ}
     {ε : ℝ} (he : 0 < ε) {a b ρ : ℝ≥0∞} (hr : ρ ≤ 1)
     (h : ∀ k, Testable P Q (shell S d ε k)
       (a * ρ^((k+1)^2)) (b * ρ^((k+1)^2))) :
@@ -53,7 +53,7 @@ theorem shell_test {P : Measure X} {Q : Θ → Measure X} {S : Set Θ} {d : Θ �
       (∫⁻ x, φ x ∂P) ≤ a * (ρ * (1-ρ)⁻¹) ∧
       ∀ j : ℕ, 1 ≤ j → ∀ θ ∈ S, j*ε < d θ →
         (∫⁻ x, 1 - φ x ∂Q θ) ≤ b * ρ^(j^2) := by
-  obtain ⟨φ,hm,hb,ha,ht⟩ := simultaneous_tests h
+  obtain ⟨φ,hm,hb,ha,ht⟩ := exists_simultaneous_tests h
   refine ⟨φ,hm,hb,ha.trans ?_,?_⟩
   · rw [← ENNReal.tsum_geometric_add_one, ← ENNReal.tsum_mul_left]
     apply tsum_le_tsum

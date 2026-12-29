@@ -24,7 +24,9 @@ def shiftRatio {Θ : Type*} [MeasurableSpace Θ] {n : ℕ} (Pi : Measure Θ) (A 
 
 variable {Θ : Type*} [MeasurableSpace Θ] {n : ℕ} {Pi : Measure Θ} {A : Set Θ} {ν : Measure ℝ} {d : Fin n → ℝ × Bool} {lam : Θ → ℝ → ℝ} {l₀ ψ h m : ℝ → ℝ} {B δ η ε S : ℝ}
 
-theorem coefficient_error (hn : 0 < n) {l : ℝ → ℝ} (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hψ : Measurable ψ) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hm : Measurable m) (hm₁ : ∀ x, |m x| ≤ 1)
+theorem abs_coefficient_le_exponentError (hn : 0 < n) {l : ℝ → ℝ} (hl : Integrable l ν)
+    (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hψ : Measurable ψ)
+      (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hm : Measurable m) (hm₁ : ∀ x, |m x| ≤ 1)
     (hd : ∀ x, √(n : ℝ)*|atRisk d x-m x| ≤ δ) (hη : ∀ x, |ψ x-h x*m x| ≤ η) (h₁ : ∫ x, |l x-l₀ x| ∂ν ≤ ε) (h₂ : ∫ x, l x ∂ν ≤ S) (t : ℝ) :
     |t*coefficient ν d l₀ ψ h l+logLik ν d l-logLik ν d (tilt l h (t/√(n : ℝ)))-t^2/2*∫ x, l₀ x*h x^2*m x ∂ν| ≤ exponentError n t B δ η ε S (∫ x, l₀ x ∂ν) := by
   have hr : 0 ≤ √(n : ℝ) := Real.sqrt_nonneg _
@@ -53,7 +55,7 @@ theorem coefficient_error (hn : 0 < n) {l : ℝ → ℝ} (hl : Integrable l ν) 
     rw [abs_mul,abs_mul,abs_of_nonneg hr]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left b hr) (abs_nonneg t)
   have hS₀ : 0 ≤ ∫ x, l₀ x ∂ν := integral_nonneg hp₀
-  have f := functional_error hn hl hp hl₀ hp₀ hh hB hm hm₁ hd t
+  have f := functional_error_le hn hl hp hl₀ hp₀ hh hB hm hm₁ hd t
   have g : abs t*(δ*(B*∫ x, |l x-l₀ x| ∂ν))+abs t^3*B^3*Real.exp (abs t*B/√(n : ℝ))/√(n : ℝ)*∫ x, l x ∂ν+t^2/2*(B^2*∫ x, |l x-l₀ x| ∂ν+B^2*(δ/√(n : ℝ))*∫ x, l₀ x ∂ν) ≤
       abs t*(δ*(B*ε))+abs t^3*B^3*Real.exp (abs t*B/√(n : ℝ))/√(n : ℝ)*S+t^2/2*(B^2*ε+B^2*(δ/√(n : ℝ))*∫ x, l₀ x ∂ν) := by
     gcongr
@@ -73,7 +75,10 @@ theorem transform_bounds (hn : 0 < n) (hA : MeasurableSet A) (hl : ∀ θ ∈ A,
     ENNReal.ofReal (Real.exp (t^2/2*∫ x, l₀ x*h x^2*m x ∂ν-exponentError n t B δ η ε S (∫ x, l₀ x ∂ν)))*shiftRatio Pi A ν d lam h t ≤ ∫⁻ θ, ENNReal.ofReal (Real.exp (t*coefficient ν d l₀ ψ h (lam θ))) ∂localLaw Pi A ν d lam ∧
     ∫⁻ θ, ENNReal.ofReal (Real.exp (t*coefficient ν d l₀ ψ h (lam θ))) ∂localLaw Pi A ν d lam ≤ ENNReal.ofReal (Real.exp (t^2/2*∫ x, l₀ x*h x^2*m x ∂ν+exponentError n t B δ η ε S (∫ x, l₀ x ∂ν)))*shiftRatio Pi A ν d lam h t := by
   have mg : Measurable fun θ => ENNReal.ofReal (Real.exp (t*coefficient ν d l₀ ψ h (lam θ))) := (Real.measurable_exp.comp (hX.const_mul t)).ennreal_ofReal
-  have b (θ : Θ) (hθ : θ ∈ A) := abs_le.mp (coefficient_error hn (hl θ hθ) (hp θ hθ) hl₀ hp₀ hψ hh hB hm hm₁ hd hη (h₁ θ hθ) (h₂ θ hθ) t)
+  have b (θ : Θ) (hθ : θ ∈ A) :=
+      abs_le.mp
+        (abs_coefficient_le_exponentError hn (hl θ hθ) (hp θ hθ) hl₀ hp₀ hψ hh hB hm hm₁ hd hη
+          (h₁ θ hθ) (h₂ θ hθ) t)
   rw [lintegral_localLaw hL mg,shiftRatio]
   constructor
   · have k := le_laplace (Pi := Pi) hA (f := fun θ => t*coefficient ν d l₀ ψ h (lam θ)) (g := fun θ => logLik ν d (lam θ)) (g' := fun θ => logLik ν d (tilt (lam θ) h (t/√(n : ℝ)))) (c := t^2/2*∫ x, l₀ x*h x^2*m x ∂ν-exponentError n t B δ η ε S (∫ x, l₀ x ∂ν)) fun θ hθ => by linarith [(b θ hθ).1]
@@ -84,7 +89,9 @@ theorem transform_bounds (hn : 0 < n) (hA : MeasurableSet A) (hl : ∀ θ ∈ A,
     exact mul_le_mul' le_rfl k
 
 /-- The error tends to zero along a sequence. -/
-theorem error_limit {N : ℕ → ℕ} (hN : Tendsto N atTop atTop) {η ε : ℕ → ℝ} (t B δ S S₀ : ℝ) (hε : Tendsto ε atTop (𝓝 0)) (hη : Tendsto (fun j => √(N j : ℝ)*(η j*ε j)) atTop (𝓝 0)) :
+theorem tendsto_exponentError {N : ℕ → ℕ} (hN : Tendsto N atTop atTop) {η ε : ℕ → ℝ}
+    (t B δ S S₀ : ℝ) (hε : Tendsto ε atTop (𝓝 0))
+      (hη : Tendsto (fun j => √(N j : ℝ)*(η j*ε j)) atTop (𝓝 0)) :
     Tendsto (fun j => exponentError (N j) t B δ (η j) (ε j) S S₀) atTop (𝓝 0) := by
   have hr : Tendsto (fun j => √(N j : ℝ)) atTop atTop := Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp hN)
   have h₀ (c : ℝ) : Tendsto (fun j => c/√(N j : ℝ)) atTop (𝓝 0) := hr.const_div_atTop c
@@ -102,13 +109,16 @@ theorem error_limit {N : ℕ → ℕ} (hN : Tendsto N atTop atTop) {η ε : ℕ 
   ring
 
 /-- The limit of the Laplace transform of a centered coefficient. -/
-theorem transform_limit {N : ℕ → ℕ} (hN : Tendsto N atTop atTop) {Θ : ℕ → Type*} [∀ j, MeasurableSpace (Θ j)] {Pi : ∀ j, Measure (Θ j)} {A : ∀ j, Set (Θ j)} {d : ∀ j, Fin (N j) → ℝ × Bool} {lam : ∀ j, Θ j → ℝ → ℝ} {ψ : ℝ → ℝ} {h : ℕ → ℝ → ℝ} {η ε : ℕ → ℝ} {V : ℝ}
+theorem tendsto_lintegral_localLaw {N : ℕ → ℕ} (hN : Tendsto N atTop atTop) {Θ : ℕ → Type*}
+    [∀ j, MeasurableSpace (Θ j)] {Pi : ∀ j, Measure (Θ j)} {A : ∀ j, Set (Θ j)}
+      {d : ∀ j, Fin (N j) → ℝ × Bool} {lam : ∀ j, Θ j → ℝ → ℝ} {ψ : ℝ → ℝ} {h : ℕ → ℝ → ℝ}
+        {η ε : ℕ → ℝ} {V : ℝ}
     (hA : ∀ j, MeasurableSet (A j)) (hl : ∀ j, ∀ θ ∈ A j, Integrable (lam j θ) ν) (hp : ∀ j, ∀ θ ∈ A j, ∀ x, 0 < lam j θ x) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hψ : Measurable ψ) (hh : ∀ j, Measurable (h j)) (hB : ∀ j x, |h j x| ≤ B) (hm : Measurable m) (hm₁ : ∀ x, |m x| ≤ 1)
     (hd : ∀ j x, √(N j : ℝ)*|atRisk (d j) x-m x| ≤ δ) (hη : ∀ j x, |ψ x-h j x*m x| ≤ η j) (h₁ : ∀ j, ∀ θ ∈ A j, ∫ x, |lam j θ x-l₀ x| ∂ν ≤ ε j) (h₂ : ∀ j, ∀ θ ∈ A j, ∫ x, lam j θ x ∂ν ≤ S)
     (hL : ∀ j, Measurable fun θ => logLik ν (d j) (lam j θ)) (hX : ∀ j, Measurable fun θ => coefficient ν (d j) l₀ ψ (h j) (lam j θ))
     (hε : Tendsto ε atTop (𝓝 0)) (hb : Tendsto (fun j => √(N j : ℝ)*(η j*ε j)) atTop (𝓝 0)) (hV : Tendsto (fun j => ∫ x, l₀ x*h j x^2*m x ∂ν) atTop (𝓝 V)) (t : ℝ) (hQ : Tendsto (fun j => shiftRatio (Pi j) (A j) ν (d j) (lam j) (h j) t) atTop (𝓝 1)) :
     Tendsto (fun j => ∫⁻ θ, ENNReal.ofReal (Real.exp (t*coefficient ν (d j) l₀ ψ (h j) (lam j θ))) ∂localLaw (Pi j) (A j) ν (d j) (lam j)) atTop (𝓝 (ENNReal.ofReal (Real.exp (t^2/2*V)))) := by
-  have a := error_limit hN t B δ S (∫ x, l₀ x ∂ν) hε hb
+  have a := tendsto_exponentError hN t B δ S (∫ x, l₀ x ∂ν) hε hb
   have lim {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 (t^2/2*V))) : Tendsto (fun j => ENNReal.ofReal (Real.exp (s j))*shiftRatio (Pi j) (A j) ν (d j) (lam j) (h j) t) atTop (𝓝 (ENNReal.ofReal (Real.exp (t^2/2*V)))) := by
     have h₃ : Tendsto (fun j => ENNReal.ofReal (Real.exp (s j))) atTop (𝓝 (ENNReal.ofReal (Real.exp (t^2/2*V)))) := (ENNReal.continuous_ofReal.tendsto _).comp ((Real.continuous_exp.tendsto _).comp hs)
     have h₄ := ENNReal.Tendsto.mul h₃ (Or.inr ENNReal.one_ne_top) hQ (Or.inl one_ne_zero)

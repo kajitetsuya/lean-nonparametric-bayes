@@ -57,7 +57,7 @@ theorem contracts_iid_kl_local_rows {ι : Type*} {l : Filter ι} {m : ι → ℕ
     rw [he]
     refine ⟨finiteKL_pi (fun _ => hf),?_⟩
     unfold sampleLaw
-    rw [kl_pi,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
+    rw [kl_eq_sum,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
       ENNReal.toReal_mul, ENNReal.toReal_natCast]
     exact mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg (m n))
   · intro j hj

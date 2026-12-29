@@ -19,7 +19,7 @@ namespace NonparametricBayes.RandomPartition
 def restrictPartition (n : ℕ) (s : Setoid ℕ) : Setoid (Fin n) := Setoid.comap Fin.val s
 
 theorem measurable_restrictPartition (n : ℕ) : Measurable (restrictPartition n) :=
-  measurable_partition fun a b => measurable_related a.val b.val
+  measurable_partition fun a b => measurableSet_setOf_rel a.val b.val
 
 /-- The smallest number in the block of a number. -/
 def firstMember (s : Setoid ℕ) (i : ℕ) : ℕ := Nat.find (⟨i,s.refl i⟩ : ∃ k, s k i)
@@ -36,7 +36,7 @@ theorem firstMember_eq_iff (s : Setoid ℕ) (i j : ℕ) : firstMember s i = firs
     · exact s.trans (firstMember_related s i) h
 
 theorem measurable_firstMember (i : ℕ) : Measurable fun s : Setoid ℕ => firstMember s i :=
-  measurable_find _ fun k => measurable_related k i
+  measurable_find _ fun k => measurableSet_setOf_rel k i
 
 variable {S : Type*} [MeasurableSpace S]
 
@@ -57,7 +57,7 @@ variable (G : Measure S) [IsProbabilityMeasure G]
 theorem measurable_blocks {ι : Type*} (r : Setoid ι) : Measurable fun (z : Quotient r → S) (i : ι) => z (Quotient.mk r i) :=
   Measurable.of_eval fun i => measurable_pi_apply (Quotient.mk r i)
 
-theorem blockLabels_permute {ι : Type*} [Fintype ι] (r : Setoid ι) (σ : Equiv.Perm ι) :
+theorem map_comp_eq_blockLabels {ι : Type*} [Fintype ι] (r : Setoid ι) (σ : Equiv.Perm ι) :
     (blockLabels G r).map (fun x => x ∘ σ) = blockLabels G (Setoid.comap σ r) := by
   have hs : Measurable fun x : ι → S => x ∘ σ := Measurable.of_eval fun j => measurable_pi_apply (σ j)
   let e : Quotient (Setoid.comap σ r) ≃ Quotient r := Quotient.congr σ fun _ _ => Iff.rfl
@@ -68,7 +68,7 @@ theorem blockLabels_permute {ι : Type*} [Fintype ι] (r : Setoid ι) (σ : Equi
   exact Equiv.piCongrLeft_apply_apply (fun _ : Quotient r => S) e z (Quotient.mk (Setoid.comap σ r) i)
 
 /-- Independent labels at the smallest numbers of the blocks are independent labels on the blocks. -/
-theorem labels_restrict (s : Setoid ℕ) (n : ℕ) :
+theorem map_prefixSample_eq_blockLabels (s : Setoid ℕ) (n : ℕ) :
     (Measure.infinitePi fun _ : ℕ => G).map (fun y => prefixSample n (labelBlocks (s,y))) = blockLabels G (restrictPartition n s) := by
   let c : Quotient (restrictPartition n s) → ℕ := Quotient.lift (fun i : Fin n => firstMember s i) fun i j h => (firstMember_eq_iff s i j).mpr h
   have hc : Function.Injective c := by
@@ -96,18 +96,20 @@ theorem labels_exchangeable {ρ : Measure (Setoid ℕ)} [IsProbabilityMeasure ρ
     rw [Measure.map_map hp hl,Measure.map_apply (hp.comp hl) hA,Measure.prod_apply ((hp.comp hl) hA),lintegral_map .of_discrete hr]
     refine lintegral_congr fun s => ?_
     have h₂ : Measurable fun y : ℕ → S => prefixSample n (labelBlocks (s,y)) := (hp.comp hl).comp measurable_prodMk_left
-    rw [← labels_restrict G s n,Measure.map_apply h₂ hA]
+    rw [← map_prefixSample_eq_blockLabels G s n,Measure.map_apply h₂ hA]
     rfl
   refine Measure.ext fun A hA => ?_
   rw [Measure.map_apply hs hA,h₁ (hs hA),h₁ hA]
   have h₂ : Measurable (Setoid.comap σ : Setoid (Fin n) → Setoid (Fin n)) := .of_discrete
   conv_rhs => rw [← hρ n σ,lintegral_map .of_discrete h₂]
   refine lintegral_congr fun r => ?_
-  rw [← blockLabels_permute,Measure.map_apply hs hA]
+  rw [← map_comp_eq_blockLabels,Measure.map_apply hs hA]
 
 /-- If the law of the labels has no atoms, then the ties between the labels are the blocks of the partition. -/
-theorem labels_ties [StandardBorelSpace S] [NullSingletonClass G] : ∀ᵐ y ∂Measure.infinitePi (fun _ : ℕ => G), ∀ (s : Setoid ℕ) (i j : ℕ), labelBlocks (s,y) i = labelBlocks (s,y) j ↔ s i j := by
-  filter_upwards [Exchangeable.repeated_atoms G] with y hy s i j
+theorem ae_labelBlocks_eq_iff_rel [StandardBorelSpace S] [NullSingletonClass G] :
+    ∀ᵐ y ∂Measure.infinitePi (fun _ : ℕ => G), ∀ (s : Setoid ℕ) (i j : ℕ), labelBlocks (s,y) i =
+      labelBlocks (s,y) j ↔ s i j := by
+  filter_upwards [Exchangeable.ae_measure_singleton_ne_zero G] with y hy s i j
   rw [← firstMember_eq_iff]
   constructor
   · intro h

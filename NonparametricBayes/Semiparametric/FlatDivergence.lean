@@ -35,7 +35,8 @@ theorem weighted_eq (hρ : ContDiff ℝ 1 ρ) (h₀ : ∀ x, 0 < ρ x) (hu : Con
   rw [divergence_smul (hρ.differentiable one_ne_zero x) (hu.differentiable one_ne_zero x),weighted,mul_add,mul_inv_cancel_left₀ (h₀ x).ne',add_comm]
 
 omit [FiniteDimensional ℝ E] in
-theorem weighted_log (h₀ : ∀ x, 0 < ρ x) (hρ : ContDiff ℝ 1 ρ) (x : E) : weighted ρ u x = divergence u x+fderiv ℝ (fun y => Real.log (ρ y)) x (u x) := by
+theorem weighted_eq_divergence (h₀ : ∀ x, 0 < ρ x) (hρ : ContDiff ℝ 1 ρ) (x : E) : weighted ρ u x =
+    divergence u x+fderiv ℝ (fun y => Real.log (ρ y)) x (u x) := by
   rw [weighted,((hρ.differentiable one_ne_zero x).hasFDerivAt.log (h₀ x).ne').fderiv]
   rfl
 

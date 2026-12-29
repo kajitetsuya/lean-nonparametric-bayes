@@ -26,8 +26,11 @@ theorem measurable_missing (h : Smooth M C m L) (hb : Measurable b) : Measurable
 /-- The difference of the scores is the score of the difference. -/
 theorem gap_eq (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (d : Fin n → ℝ × Bool × V) :
     coxScore unit θ₀ l₀ d a (projection J M a b)-coxScore unit θ₀ l₀ d a (least M a b) = coxScore unit θ₀ l₀ d 0 (missing J M a b) := by
-  have hm (x : ℝ) : |missing J M a b x| ≤ size C m B a+size C m B a := (abs_sub _ _).trans (add_le_add (projection_size h hb hB x) (least_size h hB x))
-  have k := coxScore_add (θ₀ := θ₀) (d := d) hl₀ (measurable_missing (J := J) (a := a) h hb) hm (measurable_least (a := a) h hb) (least_size h hB) 0 a
+  have hm (x : ℝ) : |missing J M a b x| ≤ size C m B a+size C m B a :=
+      (abs_sub _ _).trans (add_le_add (abs_projection_le_size h hb hB x) (abs_least_le_size h hB x))
+  have k :=
+      coxScore_add (θ₀ := θ₀) (d := d) hl₀ (measurable_missing (J := J) (a := a) h hb) hm
+        (measurable_least (a := a) h hb) (abs_least_le_size h hB) 0 a
   have e : (fun x => missing J M a b x+least M a b x) = projection J M a b := funext fun x => sub_add_cancel _ _
   rw [e,zero_add] at k
   rw [k,add_sub_cancel_right]
@@ -58,18 +61,28 @@ variable [MeasurableSpace V] [BorelSpace V] {P : Measure (ℝ × Bool × V)} [Is
 
 theorem measurable_gap (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) :
     Measurable fun d : Fin n → ℝ × Bool × V => coxScore unit θ₀ l₀ d a (projection J M a b)-coxScore unit θ₀ l₀ d a (least M a b) := by
-  have m₁ := measurable_normalized (n := n) (measurable_term (θ₀ := θ₀) (a := a) hl₀ hp₀ (measurable_projection (J := J) (M := M) (a := a) (b := b)) (projection_size h hb hB))
-  have m₂ := measurable_normalized (n := n) (measurable_term (θ₀ := θ₀) (a := a) hl₀ hp₀ (measurable_least (a := a) h hb) (least_size h hB))
+  have m₁ :=
+      measurable_normalized (n := n)
+        (measurable_term (θ₀ := θ₀) (a := a) hl₀ hp₀
+          (measurable_projection (J := J) (M := M) (a := a) (b := b))
+            (abs_projection_le_size h hb hB))
+  have m₂ :=
+      measurable_normalized (n := n)
+        (measurable_term (θ₀ := θ₀) (a := a) hl₀ hp₀ (measurable_least (a := a) h hb)
+          (abs_least_le_size h hB))
   exact m₁.sub m₂
 
 /-- The second moment of the score of the projection error. -/
-theorem gap_square (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c)
+theorem gap_square_le (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀)
+    (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B)
+      (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c)
     (hr : 0 ≤ r) (hd : ∀ x ∈ Ioc (0 : ℝ) 1, |projection J M a b x-slope M a b x| ≤ r) :
     ∫⁻ d, ENNReal.ofReal ((coxScore unit θ₀ l₀ d a (projection J M a b)-coxScore unit θ₀ l₀ d a (least M a b))^2) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (r^2*gapConstant θ₀ l₀ c) := by
   have hm := missing_le hr hd
   have mm := measurable_missing (J := J) (a := a) h hb
   simp only [gap_eq h hl₀ hb hB]
-  exact ((centered_term (θ₀ := θ₀) (a := 0) hP hl₀ hp₀ mm hm hc hz).second_moment n).trans (ENNReal.ofReal_le_ofReal (variance_le hl₀ hp₀ mm hm))
+  exact ((centered_term (θ₀ := θ₀) (a := 0) hP hl₀ hp₀ mm hm hc hz).second_moment_le n).trans
+      (ENNReal.ofReal_le_ofReal (variance_le hl₀ hp₀ mm hm))
 
 end NonparametricBayes.CoxGap
 end

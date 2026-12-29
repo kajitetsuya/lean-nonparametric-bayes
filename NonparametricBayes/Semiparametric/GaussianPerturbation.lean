@@ -22,7 +22,7 @@ variable {W Z : Type*}
 /-- The logit `w` perturbed by a multiple of the direction `d`. -/
 def perturbedLogit (w : W → Z → ℝ) (d : Z → ℝ) (θ : W × ℝ) (z : Z) : ℝ := w θ.1 z+θ.2*d z
 
-theorem shiftedLogit_perturbed (w : W → Z → ℝ) (d : Z → ℝ) (n : ℕ) (t : ℝ) (θ : W × ℝ) :
+theorem shiftedLogit_eq_perturbedLogit (w : W → Z → ℝ) (d : Z → ℝ) (n : ℕ) (t : ℝ) (θ : W × ℝ) :
     shiftedLogit d n t (perturbedLogit w d θ) = perturbedLogit w d (θ.1,θ.2-t/√n) := by
   funext z
   simp only [shiftedLogit,perturbedLogit]
@@ -36,7 +36,8 @@ theorem measurable_perturbedLogit [MeasurableSpace Z] {w : W → Z → ℝ} (hw 
     ((measurable_snd.comp measurable_fst).mul (hd.comp measurable_snd))
 
 /-- The change of the Gaussian density under a shift, on a bounded set. -/
-theorem logChange_bound {v : ℝ≥0} (hv : v ≠ 0) {s c x : ℝ} (hx : |x+s| ≤ c) : |logChange (-s) v v x| ≤ (2*c*|s|+s^2)/(2*v) := by
+theorem abs_logChange_le {v : ℝ≥0} (hv : v ≠ 0) {s c x : ℝ} (hx : |x+s| ≤ c) :
+    |logChange (-s) v v x| ≤ (2*c*|s|+s^2)/(2*v) := by
   have hv₀ : (0:ℝ) < v := by positivity
   have h : logChange (-s) v v x = (-2*(x+s)*s+s^2)/(2*v) := by
     have h₁ : (√(2*π*v))⁻¹ ≠ 0 := by positivity
@@ -50,7 +51,8 @@ theorem logChange_bound {v : ℝ≥0} (hv : v ≠ 0) {s c x : ℝ} (hx : |x+s| �
   gcongr
 
 /-- A shift of the Gaussian coordinate moves the set and adds the density ratio. -/
-theorem perturbed_integral (ρ : Measure W) [SFinite ρ] {v : ℝ≥0} (hv : v ≠ 0) (s : ℝ) {S : Set (W × ℝ)} (hS : MeasurableSet S) {g : W × ℝ → ℝ≥0∞}
+theorem perturbed_integral_eq (ρ : Measure W) [SFinite ρ] {v : ℝ≥0} (hv : v ≠ 0) (s : ℝ)
+    {S : Set (W × ℝ)} (hS : MeasurableSet S) {g : W × ℝ → ℝ≥0∞}
     (hg : Measurable g) : ∫⁻ θ in S, g (θ.1,θ.2-s) ∂ρ.prod (gaussianReal 0 v) =
       ∫⁻ θ in {θ | (θ.1,θ.2+s) ∈ S}, ENNReal.ofReal (exp (logChange (-s) v v θ.2))*g θ ∂ρ.prod (gaussianReal 0 v) := by
   let T := {θ : W × ℝ | (θ.1,θ.2+s) ∈ S}
@@ -59,7 +61,7 @@ theorem perturbed_integral (ρ : Measure W) [SFinite ρ] {v : ℝ≥0} (hv : v �
     unfold logChange
     fun_prop
   have h₁ : (gaussianReal 0 v).map (·-s) = (gaussianReal 0 v).withDensity fun x => ENNReal.ofReal (exp (logChange (-s) v v x)) := by
-    rw [gaussianReal_map_sub_const,zero_sub,normalized_change _ hv hv]
+    rw [gaussianReal_map_sub_const,zero_sub,normalized_change_eq _ hv hv]
   have hG : Measurable (T.indicator g) := hg.indicator hT
   have h₂ (θ : W × ℝ) : S.indicator (fun θ => g (θ.1,θ.2-s)) θ = T.indicator g (θ.1,θ.2-s) := by
     have h : (θ.1,θ.2-s) ∈ T ↔ θ ∈ S := by
@@ -88,7 +90,8 @@ theorem perturbed_integral (ρ : Measure W) [SFinite ρ] {v : ℝ≥0} (hv : v �
 variable [MeasurableSpace Z]
 
 /-- On a set where `λ` is bounded by `c`, the invariance ratio and the posterior probability of the shifted set agree up to a factor `exp ε`. The ratio divides by the integral over the whole parameter space, not over the set as in (3.6). -/
-theorem perturbed_ratio {ρ : Measure W} [IsProbabilityMeasure ρ] {v : ℝ≥0} (hv : v ≠ 0) {ξ w : W → Z → ℝ} (hξ : Measurable (Function.uncurry ξ))
+theorem ratioMass_le_and_measure_logitPosterior_le {ρ : Measure W} [IsProbabilityMeasure ρ]
+    {v : ℝ≥0} (hv : v ≠ 0) {ξ w : W → Z → ℝ} (hξ : Measurable (Function.uncurry ξ))
     (hw : Measurable (Function.uncurry w)) {d : Z → ℝ} (hd : Measurable d) {n : ℕ} (x : Fin n → Z × Response) {S : Set (W × ℝ)}
     (hS : MeasurableSet S) {c : ℝ} (hc : ∀ θ ∈ S, |θ.2| ≤ c) (t : ℝ) {ε : ℝ} (hε : (2*c*|t/√n|+(t/√n)^2)/(2*v) ≤ ε) :
     ratioMass (ρ.prod (gaussianReal 0 v)) S (fun θ => likelihood x (ξ θ.1) (shiftedLogit d n t (perturbedLogit w d θ)))
@@ -100,15 +103,17 @@ theorem perturbed_ratio {ρ : Measure W} [IsProbabilityMeasure ρ] {v : ℝ≥0}
   have hξ₁ : Measurable (Function.uncurry fun θ : W × ℝ => ξ θ.1) := hξ.comp (by fun_prop : Measurable fun p : (W × ℝ) × Z => (p.1.1,p.2))
   have hη := measurable_perturbedLogit hw hd
   have hm : Measurable fun θ : W × ℝ => likelihood x (ξ θ.1) (perturbedLogit w d θ) := by
-    simp only [likelihood_factor]
+    simp only [likelihood_eq_recordLikelihood]
     exact measurable_causalWeight (measurable_recordLikelihood hξ₁ x) hη x
   have hT : MeasurableSet {θ : W × ℝ | (θ.1,θ.2+t/√n) ∈ S} := (by fun_prop : Measurable fun θ : W × ℝ => (θ.1,θ.2+t/√n)) hS
-  have h₁ := perturbed_integral ρ hv (t/√n) hS hm
-  have hb (θ : W × ℝ) (hθ : (θ.1,θ.2+t/√n) ∈ S) := abs_le.mp ((logChange_bound hv (hc _ hθ)).trans hε)
+  have h₁ := perturbed_integral_eq ρ hv (t/√n) hS hm
+  have hb (θ : W × ℝ) (hθ : (θ.1,θ.2+t/√n) ∈ S) :=
+      abs_le.mp ((abs_logChange_le hv (hc _ hθ)).trans hε)
   rw [logitPosterior,weightedUpdate_apply (evidence_mem hξ₁ hη x) hT]
-  simp only [ratioMass,shiftedLogit_perturbed,← mul_div_assoc]
+  simp only [ratioMass,shiftedLogit_eq_perturbedLogit,← mul_div_assoc]
   rw [h₁]
-  refine ⟨ENNReal.div_le_div_right (setLIntegral_factor hT fun θ hθ => ?_) _,ENNReal.div_le_div_right (setLIntegral_factor hT fun θ hθ => ?_) _⟩
+  refine ⟨ENNReal.div_le_div_right (setLIntegral_factor_le hT fun θ hθ => ?_) _,
+      ENNReal.div_le_div_right (setLIntegral_factor_le hT fun θ hθ => ?_) _⟩
   · exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (hb θ hθ).2)) _
   · rw [← mul_assoc,← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
     refine le_mul_of_one_le_left zero_le ?_
@@ -117,7 +122,8 @@ theorem perturbed_ratio {ρ : Measure W} [IsProbabilityMeasure ρ] {v : ℝ≥0}
 
 omit [MeasurableSpace W] [MeasurableSpace Z] in
 /-- Sets that contain the intersection of two sets with probabilities near one have probabilities near one. -/
-theorem mass_inter {I : Type*} {l : Filter I} {X : I → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)]
+theorem tendsto_mass_inter {I : Type*} {l : Filter I} {X : I → Type*} [∀ i, MeasurableSpace (X i)]
+    {μ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)]
     {S T U : ∀ i, Set (X i)} (hT : ∀ i, MeasurableSet (T i)) (h₁ : Tendsto (fun i => μ i (S i)) l (𝓝 1)) (h₂ : Tendsto (fun i => μ i (T i)) l (𝓝 1))
     (h : ∀ᶠ i in l, S i ∩ T i ⊆ U i) : Tendsto (fun i => μ i (U i)) l (𝓝 1) := by
   have h₃ : Tendsto (fun i => μ i (S i)+μ i (T i)-1) l (𝓝 1) := by

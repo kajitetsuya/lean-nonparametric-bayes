@@ -73,7 +73,10 @@ theorem coefficient_le (hn : 0 < n) {l : ℝ → ℝ} (hl : Integrable l ν) (hp
   linarith
 
 /-- The Laplace transform of a centered coefficient under the posterior on A. The last hypothesis is the condition on the shift of the prior. -/
-theorem laplace_coefficient (hn : 0 < n) (hA : MeasurableSet A) (hl : ∀ θ ∈ A, Integrable (lam θ) ν) (hp : ∀ θ ∈ A, ∀ x, 0 < lam θ x) (hl₀ : Integrable l₀ ν) (hψ : Measurable ψ) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hm : Measurable m) (hm₁ : ∀ x, |m x| ≤ 1)
+theorem lintegral_localLaw_le (hn : 0 < n) (hA : MeasurableSet A)
+    (hl : ∀ θ ∈ A, Integrable (lam θ) ν) (hp : ∀ θ ∈ A, ∀ x, 0 < lam θ x) (hl₀ : Integrable l₀ ν)
+      (hψ : Measurable ψ) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hm : Measurable m)
+        (hm₁ : ∀ x, |m x| ≤ 1)
     (hd : ∀ x, √(n : ℝ)*|atRisk d x-m x| ≤ δ) (hη : ∀ x, |ψ x-h x*m x| ≤ η) (h₁ : ∀ θ ∈ A, ∫ x, |lam θ x-l₀ x| ∂ν ≤ ε) (h₂ : ∀ θ ∈ A, ∫ x, abs (lam θ x-l₀ x)*abs (h x) ∂ν ≤ D) (h₃ : ∀ θ ∈ A, ∫ x, lam θ x*h x^2 ∂ν ≤ V)
     (hL : Measurable fun θ => logLik ν d (lam θ)) (hX : Measurable fun θ => coefficient ν d l₀ ψ h (lam θ)) (t : ℝ)
     (hT : ∫⁻ θ in A, ENNReal.ofReal (Real.exp (logLik ν d (tilt (lam θ) h (t/√(n : ℝ))))) ∂Pi ≤ ENNReal.ofReal (Real.exp T)*∫⁻ θ in A, ENNReal.ofReal (Real.exp (logLik ν d (lam θ))) ∂Pi) :

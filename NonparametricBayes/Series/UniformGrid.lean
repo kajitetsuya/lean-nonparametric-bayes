@@ -18,7 +18,7 @@ namespace NonparametricBayes
 /-- The uniform law on `[0, 1)`. -/
 def unitBase : Measure ℝ := volume.restrict (Ico (0:ℝ) 1)
 
-theorem unitBase_probability : IsProbabilityMeasure unitBase :=
+theorem isProbabilityMeasure_unitBase : IsProbabilityMeasure unitBase :=
   ⟨by simp [unitBase,Real.volume_Ico]⟩
 
 /-- The cell `[i / J, (i + 1) / J)` of the uniform grid. -/
@@ -31,14 +31,14 @@ theorem gridBin_subset {J : ℕ} (i : Fin J) : gridBin i ⊆ Ico (0:ℝ) 1 := by
   rw [div_le_iff₀ hj,one_mul]
   exact_mod_cast (show i.val+1 ≤ J from i.isLt)
 
-theorem gridBin_mass {J : ℕ} (i : Fin J) : unitBase.real (gridBin i) = 1/J := by
+theorem measureReal_unitBase_eq_one_div {J : ℕ} (i : Fin J) : unitBase.real (gridBin i) = 1/J := by
   rw [unitBase,measureReal_restrict_apply (show MeasurableSet (gridBin i) from measurableSet_Ico),
     inter_eq_self_of_subset_left (gridBin_subset i)]
   unfold gridBin
   rw [Real.volume_real_Ico_of_le (div_le_div_of_nonneg_right
     (le_add_of_nonneg_right zero_le_one) (Nat.cast_nonneg J)),← sub_div,add_sub_cancel_left]
 
-theorem gridBin_balanced (J : ℕ) [NeZero J] :
+theorem balancedCells_unitBase (J : ℕ) [NeZero J] :
     BalancedCells unitBase (fun i : Fin J => gridBin i) 1 := by
   have hj : 0 < (J:ℝ) := by exact_mod_cast (NeZero.pos J)
   refine ⟨fun _ => measurableSet_Ico,?_,?_⟩
@@ -51,10 +51,10 @@ theorem gridBin_balanced (J : ℕ) [NeZero J] :
       rw [gridBin,mem_Ico,div_le_iff₀ hj,lt_div_iff₀ hj,Nat.floor_eq_iff hx']
     exact ⟨⟨_,hi⟩,(he _).mpr rfl,fun i h => Fin.ext ((he i).mp h).symm⟩
   intro i
-  rw [gridBin_mass,Fintype.card_fin,one_mul,one_div,inv_inv]
+  rw [measureReal_unitBase_eq_one_div,Fintype.card_fin,one_mul,one_div,inv_inv]
   exact ⟨by positivity,le_rfl,le_rfl⟩
 
-theorem gridBin_oscillation {J : ℕ} {α A : ℝ} {f : ℝ → ℝ} (ha : 0 ≤ α) (hA : 0 ≤ A)
+theorem gridBin_oscillation_le {J : ℕ} {α A : ℝ} {f : ℝ → ℝ} (ha : 0 ≤ α) (hA : 0 ≤ A)
     (hf : ∀ x ∈ Ico (0:ℝ) 1, ∀ y ∈ Ico (0:ℝ) 1, |f y-f x| ≤ A*|y-x|^α)
     (i : Fin J) (x : ℝ) (hx : x ∈ gridBin i) (y : ℝ) (hy : y ∈ gridBin i) :
     |f y-f x| ≤ A*(J:ℝ)^(-α) := by

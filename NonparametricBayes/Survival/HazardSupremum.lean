@@ -23,25 +23,29 @@ theorem weighted_nonneg (z : List Bool → ℝ) (K : ℕ) : 0 ≤ weighted z K :
 variable {g l l₀ m : ℝ → ℝ} {K : ℕ}
 
 /-- Every point of the unit interval is in a cell of every level. -/
-theorem exists_word {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (k : ℕ) : ∃ w : List Bool, w.length = k ∧ x ∈ wordCell w := by
+theorem exists_length_eq_and_mem_wordCell {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (k : ℕ) : ∃ w :
+    List Bool, w.length = k ∧ x ∈ wordCell w := by
   by_contra hn
   push Not at hn
   have h := sum_wordCell k x
-  rw [indicator_of_mem (s := Ioc (0 : ℝ) 1) hx,Finset.sum_eq_zero fun w hw => indicator_of_notMem (hn w (mem_binaryLevel.mp hw)) _] at h
+  rw [indicator_of_mem (s := Ioc (0 : ℝ) 1) hx,
+      Finset.sum_eq_zero fun w hw => indicator_of_notMem
+        (hn w (mem_binaryLevel_iff_length_eq.mp hw)) _] at h
   exact zero_ne_one h
 
 /-- The difference of the means over two consecutive levels is a Haar term. -/
-theorem cellMean_step (hg : IntegrableOn g (Ioc 0 1)) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (k : ℕ) :
+theorem exists_length_eq_and_cellMean_eq_cellMean (hg : IntegrableOn g (Ioc 0 1)) {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (k : ℕ) :
     ∃ w : List Bool, w.length = k ∧ cellMean (k+1) g x = cellMean k g x+(∫ y in Ioc (0 : ℝ) 1, g y*haar w y)*haar w x := by
-  obtain ⟨w,rfl,hw⟩ := exists_word hx k
+  obtain ⟨w,rfl,hw⟩ := exists_length_eq_and_mem_wordCell hx k
   refine ⟨w,rfl,?_⟩
   have h₀ : cellMean w.length g x = 2^w.length*(cellMass g (false::w)+cellMass g (true::w)) := by
-    rw [cellMass_split hg,cellMean,← wordCell_eq hw,cellMass]
+    rw [cellMass_add_cellMass_eq_cellMass hg,cellMean,← wordCell_eq hw,cellMass]
   have h₁ (b : Bool) (hb : x ∈ wordCell (b::w)) : cellMean (w.length+1) g x = 2^(w.length+1)*cellMass g (b::w) := by
     have e : cell (w.length+1) x = wordCell (b::w) := (wordCell_eq hb).symm
     rw [cellMean,e,cellMass]
   have h₂ : (√2 : ℝ)^w.length*(√2)^w.length = 2^w.length := by rw [← mul_pow,Real.mul_self_sqrt zero_le_two]
-  have hs := wordCell_split w x
+  have hs := wordCell_split_eq w x
   rw [indicator_of_mem (s := wordCell w) hw,Pi.one_apply] at hs
   rw [← haarMass_eq hg,haarMass,h₀,haar]
   by_cases b₀ : x ∈ wordCell (false::w)
@@ -67,11 +71,11 @@ theorem cellMean_le (hg : IntegrableOn g (Ioc 0 1)) {x : ℝ} (hx : x ∈ Ioc (0
     have e : cell 0 x = Ioc 0 1 := (wordCell_eq hw).symm.trans wordCell_nil
     rw [cellMean,e,weighted,Finset.range_zero,Finset.sum_empty,pow_zero,one_mul,add_zero]
   | succ k ih =>
-    obtain ⟨w,hw,h⟩ := cellMean_step hg hx k
+    obtain ⟨w,hw,h⟩ := exists_length_eq_and_cellMean_eq_cellMean hg hx k
     rw [h,weighted,Finset.sum_range_succ,← add_assoc]
     refine (abs_add_le _ _).trans (add_le_add ih ?_)
     rw [abs_mul,mul_comm]
-    have h₁ := haar_bound w x
+    have h₁ := abs_haar_le_sqrt w x
     rw [hw] at h₁
     exact mul_le_mul h₁ (le_levelMax (fun w => ∫ y in Ioc (0 : ℝ) 1, g y*haar w y) hw) (abs_nonneg _) (by positivity)
 
@@ -79,14 +83,14 @@ theorem cellMean_le (hg : IntegrableOn g (Ioc 0 1)) {x : ℝ} (hx : x ∈ Ioc (0
 def scoreLevels {n : ℕ} (K : ℕ) (l₀ m : ℝ → ℝ) (d : Fin n → ℝ × Bool) (w : List Bool) : ℝ := if w.length < K then scoreAt unit l₀ d (direction K m (haar w)) else 0
 
 theorem levelMax_le {z : List Bool → ℝ} {k : ℕ} {a : ℝ} (h : ∀ w : List Bool, w.length = k → |z w| ≤ a) : levelMax z k ≤ a := by
-  obtain ⟨w,hw⟩ := levelMax_attained z k
-  exact hw.trans (h w (mem_binaryLevel.mp w.2))
+  obtain ⟨w,hw⟩ := exists_levelMax_le_abs z k
+  exact hw.trans (h w (mem_binaryLevel_iff_length_eq.mp w.2))
 
 /-- The bound for the supremum distance. -/
 theorem supremum_le {n : ℕ} (hn : 0 < n) (d : Fin n → ℝ × Bool) (hs : IsStep K l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) {b ε : ℝ} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hb : ∀ y ∈ cell K x, |l₀ y-l₀ x| ≤ b) (hε : ∫ x, |l x-l₀ x| ∂unit ≤ ε) :
     |l x-l₀ x| ≤ b+ε+(weighted (projected K l₀ m d l) K+weighted (scoreLevels K l₀ m d) K)/√(n : ℝ) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
-  have hc := cell_unit (J := K) hx
+  have hc := cell_unit_le (J := K) hx
   have hg : IntegrableOn (fun y => l y-l₀ y) (Ioc 0 1) := hl.sub hl₀
   have e₁ : cellMean K (fun y => l y-l₀ y) x = l x-cellMean K l₀ x := by
     have i₁ : IntegrableOn l (cell K x) := IntegrableOn.mono_set hl hc
@@ -120,7 +124,9 @@ theorem supremum_le {n : ℕ} (hn : 0 < n) (d : Fin n → ℝ × Bool) (hs : IsS
   linarith
 
 /-- The mean of a weighted sum from the means of the levels. -/
-theorem weighted_mean {Θ : Type*} [MeasurableSpace Θ] {μ : Measure Θ} {X : Θ → List Bool → ℝ} (hX : ∀ w, Measurable fun θ => X θ w) {Q β : ℝ} (hQ : 0 ≤ Q) (hβ : 0 ≤ β)
+theorem lintegral_ofReal_weighted_le {Θ : Type*} [MeasurableSpace Θ] {μ : Measure Θ}
+    {X : Θ → List Bool → ℝ} (hX : ∀ w, Measurable fun θ => X θ w) {Q β : ℝ} (hQ : 0 ≤ Q)
+      (hβ : 0 ≤ β)
     (h : ∀ k < K, ∫⁻ θ, ENNReal.ofReal (levelMax (X θ) k) ∂μ ≤ ENNReal.ofReal (Q*√(k+1 : ℝ)+β*(√2)^k)) :
     ∫⁻ θ, ENNReal.ofReal (weighted (X θ) K) ∂μ ≤ ENNReal.ofReal (3*Q*√((K : ℝ)*2^K)+β*2^K) := by
   have mX (k : ℕ) : Measurable fun θ => levelMax (X θ) k := measurable_levelMax (X := fun w θ => X θ w) hX k
@@ -162,19 +168,23 @@ theorem weighted_mean {Θ : Type*} [MeasurableSpace Θ] {μ : Measure Θ} {X : �
   linarith
 
 /-- The mean of the weighted sum of the centered coefficients under the restricted posterior law. -/
-theorem projected_mean {Θ : Type*} [MeasurableSpace Θ] {n : ℕ} {Pi : Measure Θ} {A : Set Θ} {d : Fin n → ℝ × Bool} {lam : Θ → ℝ → ℝ} {c C M ε ζ δ S R : ℝ} (h : Near K Pi A d lam l₀ m c C M ε ζ δ S R) :
+theorem lintegral_localLaw_le {Θ : Type*} [MeasurableSpace Θ] {n : ℕ} {Pi : Measure Θ} {A : Set Θ}
+    {d : Fin n → ℝ × Bool} {lam : Θ → ℝ → ℝ} {c C M ε ζ δ S R : ℝ}
+      (h : Near K Pi A d lam l₀ m c C M ε ζ δ S R) :
     ∫⁻ θ, ENNReal.ofReal (weighted (projected K l₀ m d (lam θ)) K) ∂localLaw Pi A unit d lam ≤ ENNReal.ofReal (3*(boundConstant c M ζ δ S R+2)*√((K : ℝ)*2^K)+biasRate n K c C ε*2^K) := by
   have hr := h.rate_bound_nonneg
   have hc := h.constant_nonneg
   have a (t : ℝ) (ht : 0 ≤ t) : |-t| = t := by rw [abs_neg,abs_of_nonneg ht]
-  refine weighted_mean h.measurable_projected (by linarith) hr fun k hk => ?_
-  exact levelMax_mean (μ := localLaw Pi A unit d lam) localLaw_le (X := fun w θ => projected K l₀ m d (lam θ) w) h.measurable_projected (k := k) hc (b := biasRate n K c C ε*(√2)^k) (by positivity)
+  refine lintegral_ofReal_weighted_le h.measurable_projected (by linarith) hr fun k hk => ?_
+  exact lintegral_ofReal_levelMax_le (μ := localLaw Pi A unit d lam) localLaw_le
+      (X := fun w θ => projected K l₀ m d (lam θ) w) h.measurable_projected (k := k) hc
+        (b := biasRate n K c C ε*(√2)^k) (by positivity)
     (fun l hl => by
       subst hl
-      exact h.projected_laplace hk (abs_of_nonneg (Real.sqrt_nonneg _)))
+      exact h.projected_laplace_le hk (abs_of_nonneg (Real.sqrt_nonneg _)))
     (fun l hl => by
       subst hl
-      have := h.projected_laplace hk (a _ (Real.sqrt_nonneg (l.length+1 : ℝ)))
+      have := h.projected_laplace_le hk (a _ (Real.sqrt_nonneg (l.length+1 : ℝ)))
       simpa only [neg_mul] using this)
 
 end NonparametricBayes.HazardSupremum

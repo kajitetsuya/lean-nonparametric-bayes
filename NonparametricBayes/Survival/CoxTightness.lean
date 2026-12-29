@@ -18,12 +18,14 @@ namespace NonparametricBayes.CoxTightness
 open DyadicMean HaarDensity HazardExpansion HazardPath HazardFunctional HazardSequence TentTail PathModulus CoxSequence CoxExpansion CoxPairing CoxDirection CoxMarginal CoxFamily CoxHaar CoxLevels CoxEfficient
 
 /-- The mean absolute value is bounded if the Laplace transforms converge. -/
-theorem mean_bounded {Θ : ℕ → Type*} [∀ j, MeasurableSpace (Θ j)] {Pi : ∀ j, Measure (Θ j)} {G : ∀ j, Θ j → ℝ} {A : ∀ j, Set (Θ j)} {X : ∀ j, Θ j → ℝ} {G' : ℚ → ∀ j, Θ j → ℝ} {v : ℝ} (E : TiltPosterior.Expansion Pi G A X G' v) :
+theorem exists_eventually_mean_le {Θ : ℕ → Type*} [∀ j, MeasurableSpace (Θ j)]
+    {Pi : ∀ j, Measure (Θ j)} {G : ∀ j, Θ j → ℝ} {A : ∀ j, Set (Θ j)} {X : ∀ j, Θ j → ℝ}
+      {G' : ℚ → ∀ j, Θ j → ℝ} {v : ℝ} (E : TiltPosterior.Expansion Pi G A X G' v) :
     ∃ M₀ : ℝ, ∀ᶠ j in atTop, ∫⁻ θ, ENNReal.ofReal |X j θ| ∂TiltPosterior.restricted (Pi j) (G j) (A j) ≤ ENNReal.ofReal M₀ := by
   let S : ℝ := Real.exp (v/2)+1
   have hS : 0 < S := by positivity
   have b (q : ℚ) (hq : (q : ℝ)^2 = 1) : ∀ᶠ j in atTop, ∫⁻ θ, ENNReal.ofReal (Real.exp (q*X j θ)) ∂TiltPosterior.restricted (Pi j) (G j) (A j) ≤ ENNReal.ofReal S := by
-    have h₁ := E.transform q
+    have h₁ := E.tendsto_lintegral_restricted q
     rw [show (q : ℝ)^2/2*v = v/2 by rw [hq]; ring] at h₁
     exact h₁.eventually (ge_mem_nhds ((ENNReal.ofReal_lt_ofReal_iff hS).mpr (lt_add_one _)))
   refine ⟨S+S,?_⟩
@@ -70,25 +72,35 @@ section fixed
 variable {n J : ℕ} {θ₀ : V} {M : Moments V} {e : Fin n → ℝ × Bool × V} {l l₀ : ℝ → ℝ}
 
 /-- The path is a tent path. -/
-theorem path_tent (hn : 0 < n) (hs : IsStep J l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) : CoxCenter.path J θ₀ l₀ M e l = tentPath (CoxCenter.coefficientAt θ₀ l₀ M e base l) (cut J fun w => CoxCenter.coefficientAt θ₀ l₀ M e (haar w) l) J := by
+theorem path_eq_tentPath (hn : 0 < n) (hs : IsStep J l) (hl : Integrable l unit)
+    (hl₀ : Integrable l₀ unit) : CoxCenter.path J θ₀ l₀ M e l =
+      tentPath (CoxCenter.coefficientAt θ₀ l₀ M e base l)
+        (cut J fun w => CoxCenter.coefficientAt θ₀ l₀ M e (haar w) l) J := by
   funext x
   rw [CoxCenter.path_eq hn hs hl hl₀,tentPath]
   refine congrArg (_+·) (Finset.sum_congr rfl fun k hk => ?_)
   unfold tentLevel
   refine Finset.sum_congr rfl fun w hw => ?_
-  have : w.length < J := (mem_binaryLevel.mp hw).trans_lt (Finset.mem_range.mp hk)
+  have : w.length < J := (mem_binaryLevel_iff_length_eq.mp hw).trans_lt (Finset.mem_range.mp hk)
   rw [cut,ite_eq_left this]
 
 theorem process_apply (hn : 0 < n) (hs : IsStep J l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) (x : I) : process J θ₀ l₀ M e l x = CoxCenter.path J θ₀ l₀ M e l x := by
   refine toLInf_apply (f := CoxCenter.path J θ₀ l₀ M e l) ?_ x
-  rw [path_tent hn hs hl hl₀]
+  rw [path_eq_tentPath hn hs hl hl₀]
   exact (isCompact_range (continuous_tentPath _ _ _).norm).bddAbove
 
 /-- The coefficients are the coefficients with the projected direction plus the scores of the projection errors. -/
-theorem coefficient_split (θ : V) (l : ℝ → ℝ) : (fun w => CoxCenter.coefficientAt θ₀ l₀ M e (haar w) l) = fun w => projectedValue θ₀ l₀ M J e (haar w) (haarVector l₀ M w) θ l+haarGap θ₀ l₀ J M e (haarVector l₀ M) w := by
+theorem coefficientAt_eq_projectedValue (θ : V) (l : ℝ → ℝ) :
+    (fun w => CoxCenter.coefficientAt θ₀ l₀ M e (haar w) l) =
+      fun w => projectedValue θ₀ l₀ M J e (haar w) (haarVector l₀ M w) θ l+haarGap θ₀ l₀ J M e
+        (haarVector l₀ M) w := by
   funext w
-  have e₁ := scaled_split (θ₀ := θ₀) (l₀ := l₀) (J := J) (M := M) (d := e) (a := haarVector l₀ M) w θ l
-  have e₂ : scaled θ₀ l₀ M e 0 (haar w) (haarVector l₀ M w) θ l = CoxCenter.coefficientAt θ₀ l₀ M e (haar w) l := CoxCenter.scaled_vector (b := haar w) θ
+  have e₁ :=
+      scaled_eq_projectedValue (θ₀ := θ₀) (l₀ := l₀) (J := J) (M := M) (d := e)
+        (a := haarVector l₀ M) w θ l
+  have e₂ : scaled θ₀ l₀ M e 0 (haar w) (haarVector l₀ M w) θ l =
+      CoxCenter.coefficientAt θ₀ l₀ M e (haar w) l :=
+        CoxCenter.scaled_eq_coefficientAt (b := haar w) θ
   exact e₂.symm.trans e₁
 end fixed
 
@@ -102,7 +114,7 @@ omit [FiniteDimensional ℝ V] in
 /-- The reciprocal of the posterior mass of the set A is at most two. -/
 theorem inv_mass_le : ∀ᶠ j in atTop, (TiltPosterior.posterior (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j))) (A (N j)))⁻¹ ≤ 2 := by
   filter_upwards [hd.close_mass.eventually (ge_mem_nhds (ENNReal.inv_pos.mpr ENNReal.ofNat_ne_top : (0 : ℝ≥0∞) < 2⁻¹))] with j hj
-  have hp := posterior_isProbability h hd j
+  have hp := isProbabilityMeasure_posterior h hd j
   have hA := h.measurable_close (N j)
   rw [ENNReal.inv_le_iff_inv_le,← compl_compl (A (N j)),prob_compl_eq_one_sub hA.compl]
   refine le_trans (le_of_eq ?_) (tsub_le_tsub_left hj 1)
@@ -122,9 +134,14 @@ theorem eventually_near : ∀ᶠ j in atTop, Near (K (N j)) (Pi (N j)) (A (N j))
       integrable_true := h.integrable_true
       nonneg_true := h.nonneg_true
       bound := hf.bound
-      vector := fun w => leastVector_bound h.smooth h.integrable_true h.information_pos h.information h.nonneg_true hf.bound (haar_isStep w).measurable (haar_bound w) (HazardBounds.integral_haar_abs w)
+      vector :=
+        fun w => norm_leastVector_le_inv_div h.smooth h.integrable_true h.information_pos
+          h.information h.nonneg_true hf.bound (haar_isStep w).measurable (abs_haar_le_sqrt w)
+            (HazardBounds.integral_haar_abs_le w)
       equation := fun w u => by
-        rw [haarVector,leastVector_spec h.smooth h.integrable_true h.information_pos h.information (haar_isStep w).measurable (haar_bound w),inner_zero_left,zero_sub]
+        rw [haarVector,
+            efficient_eq_inner h.smooth h.integrable_true h.information_pos h.information
+              (haar_isStep w).measurable (abs_haar_le_sqrt w),inner_zero_left,zero_sub]
       covariate_nonneg := h.covariate_nonneg
       covariate := hd.covariate j
       error_nonneg := hd.error_nonneg
@@ -156,7 +173,9 @@ theorem eventually_near : ∀ᶠ j in atTop, Near (K (N j)) (Pi (N j)) (A (N j))
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] h hs in
 /-- The linear rate is small, also after multiplication with the number of the levels. -/
-theorem rate_level (H : ℝ) : Tendsto (fun j => linearRate θ₀ C m L F H c δ (N j) (K (N j)) (ε (N j))*K (N j)) atTop (𝓝 0) := by
+theorem tendsto_linearRate_mul (H : ℝ) :
+    Tendsto (fun j => linearRate θ₀ C m L F H c δ (N j) (K (N j)) (ε (N j))*K (N j)) atTop
+      (𝓝 0) := by
   have t₁ := (hf.cutoff_level.comp hd.size).mul_const (((1+C*H)*(L/m^2)+L*H*m⁻¹)*C*(1+F))
   have t₂ := (hf.rate_level.comp hd.size).mul_const (δ*directionConstant C m H c*(1+F))
   have t₃ := (hf.square_level.comp hd.size).mul_const (CoxFunctional.linkBound θ₀ c*directionConstant C m H c*(c+c^2*F))
@@ -175,11 +194,23 @@ theorem measurable_coefficients (j : ℕ) (w : List Bool) : Measurable fun θ =>
   · exact measurable_const
 
 /-- The means of the first levels are bounded. -/
-theorem level_bounded (k : ℕ) : ∃ M₁ : ℝ, ∀ᶠ j in atTop, ∫⁻ θ, ENNReal.ofReal (levelMax (cut (K (N j)) fun w => CoxCenter.coefficientAt θ₀ l₀ M (d j) (haar w) (lam (N j) θ)) k) ∂TiltPosterior.restricted (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j))) (A (N j)) ≤ ENNReal.ofReal M₁ := by
+theorem exists_eventually_level_le (k : ℕ) : ∃ M₁ : ℝ, ∀ᶠ j in atTop, ∫⁻ θ,
+    ENNReal.ofReal
+      (levelMax
+        (cut (K (N j)) fun w => CoxCenter.coefficientAt θ₀ l₀ M (d j) (haar w) (lam (N j) θ)) k)
+          ∂TiltPosterior.restricted (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j)))
+            (A (N j)) ≤ ENNReal.ofReal M₁ := by
   refine ⟨(quadraticConstant θ₀ C m F (F*C*m⁻¹/κ) c S+2*(R+1)+2)*√(k+1 : ℝ)+1*(√2)^k+2*(√2)^k*1,?_⟩
-  filter_upwards [eventually_near h hf hd hs,(hf.depth.comp hd.size).eventually_gt_atTop k,(rate_level hf hd (θ₀ := θ₀) (C := C) (m := m) (L := L) (F*C*m⁻¹/κ)).eventually (ge_mem_nhds one_pos),hs.error.eventually (ge_mem_nhds one_pos)] with j h₁ h₂ h₃ h₄
-  have k₁ := level_mean h₁.moderate (e := haarGap θ₀ l₀ (K (N j)) M (d j) (haarVector l₀ M)) h₂
-  have e (θ : Θ (N j)) := coefficient_split (θ₀ := θ₀) (l₀ := l₀) (J := K (N j)) (M := M) (e := d j) (th (N j) θ) (lam (N j) θ)
+  filter_upwards
+      [eventually_near h hf hd hs,(hf.depth.comp hd.size).eventually_gt_atTop k,
+        (tendsto_linearRate_mul hf hd (θ₀ := θ₀) (C := C) (m := m) (L := L) (F*C*m⁻¹/κ)).eventually
+          (ge_mem_nhds one_pos),hs.error.eventually (ge_mem_nhds one_pos)] with j h₁ h₂ h₃ h₄
+  have k₁ :=
+      lintegral_ofReal_levelMax_le h₁.moderate
+        (e := haarGap θ₀ l₀ (K (N j)) M (d j) (haarVector l₀ M)) h₂
+  have e (θ : Θ (N j)) :=
+      coefficientAt_eq_projectedValue (θ₀ := θ₀) (l₀ := l₀) (J := K (N j)) (M := M) (e := d j)
+        (th (N j) θ) (lam (N j) θ)
   simp only [e]
   refine k₁.trans (ENNReal.ofReal_le_ofReal ?_)
   have h₅ : linearRate θ₀ C m L F (F*C*m⁻¹/κ) c δ (N j) (K (N j)) (ε (N j)) ≤ 1 := by
@@ -189,30 +220,52 @@ theorem level_bounded (k : ℕ) : ∃ M₁ : ℝ, ∀ᶠ j in atTop, ∫⁻ θ, 
   exact add_le_add (add_le_add le_rfl (mul_le_mul_of_nonneg_right h₅ (by positivity))) (mul_le_mul_of_nonneg_left h₄ (by positivity))
 
 /-- The means of the bounds for the high levels are small. -/
-theorem tail_small {η : ℝ} (hη : 0 < η) : ∃ J, ∀ᶠ j in atTop, ∫⁻ θ, ENNReal.ofReal (tailBound (cut (K (N j)) fun w => CoxCenter.coefficientAt θ₀ l₀ M (d j) (haar w) (lam (N j) θ)) J (K (N j))) ∂TiltPosterior.restricted (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j))) (A (N j)) ≤ ENNReal.ofReal η := by
+theorem exists_eventually_tail_le {η : ℝ} (hη : 0 < η) : ∃ J, ∀ᶠ j in atTop, ∫⁻ θ,
+    ENNReal.ofReal
+      (tailBound
+        (cut (K (N j)) fun w => CoxCenter.coefficientAt θ₀ l₀ M (d j) (haar w) (lam (N j) θ)) J
+          (K (N j))) ∂TiltPosterior.restricted (Pi (N j))
+            (logLikelihood (d j) (th (N j)) (lam (N j))) (A (N j)) ≤ ENNReal.ofReal η := by
   have hη₃ : 0 < η/3 := by positivity
-  obtain ⟨J,hJ⟩ := summable_small (quadraticConstant θ₀ C m F (F*C*m⁻¹/κ) c S+2*(R+1)+2) hη₃
+  obtain ⟨J,hJ⟩ := exists_summable_le (quadraticConstant θ₀ C m F (F*C*m⁻¹/κ) c S+2*(R+1)+2) hη₃
   refine ⟨J,?_⟩
-  filter_upwards [eventually_near h hf hd hs,(rate_level hf hd (θ₀ := θ₀) (C := C) (m := m) (L := L) (F*C*m⁻¹/κ)).eventually (ge_mem_nhds hη₃),hs.error.eventually (ge_mem_nhds hη₃)] with j h₁ h₂ h₃
-  have k₁ := levels_tail_mean h₁.moderate (e := haarGap θ₀ l₀ (K (N j)) M (d j) (haarVector l₀ M)) J
-  have e (θ : Θ (N j)) := coefficient_split (θ₀ := θ₀) (l₀ := l₀) (J := K (N j)) (M := M) (e := d j) (th (N j) θ) (lam (N j) θ)
+  filter_upwards
+      [eventually_near h hf hd hs,
+        (tendsto_linearRate_mul hf hd (θ₀ := θ₀) (C := C) (m := m) (L := L) (F*C*m⁻¹/κ)).eventually
+          (ge_mem_nhds hη₃),hs.error.eventually (ge_mem_nhds hη₃)] with j h₁ h₂ h₃
+  have k₁ :=
+      lintegral_ofReal_tailBound_le h₁.moderate
+        (e := haarGap θ₀ l₀ (K (N j)) M (d j) (haarVector l₀ M)) J
+  have e (θ : Θ (N j)) :=
+      coefficientAt_eq_projectedValue (θ₀ := θ₀) (l₀ := l₀) (J := K (N j)) (M := M) (e := d j)
+        (th (N j) θ) (lam (N j) θ)
   simp only [e]
   refine k₁.trans (ENNReal.ofReal_le_ofReal ?_)
   refine (add_le_add (add_le_add (hJ (K (N j))) h₂) h₃).trans (le_of_eq ?_)
   ring
 
 /-- Equicontinuity under the restricted posterior laws. -/
-theorem local_equicontinuous {G' : ℚ → ∀ j, Θ (N j) → ℝ} {v : ℝ} (E : TiltPosterior.Expansion (fun j => Pi (N j)) (fun j => logLikelihood (d j) (th (N j)) (lam (N j))) (fun j => A (N j)) (fun j θ => CoxCenter.coefficientAt θ₀ l₀ M (d j) base (lam (N j) θ)) G' v) :
+theorem asymptoticallyEquicontinuous_restricted {G' : ℚ → ∀ j, Θ (N j) → ℝ} {v : ℝ}
+    (E : TiltPosterior.Expansion (fun j => Pi (N j))
+      (fun j => logLikelihood (d j) (th (N j)) (lam (N j))) (fun j => A (N j))
+        (fun j θ => CoxCenter.coefficientAt θ₀ l₀ M (d j) base (lam (N j) θ)) G' v) :
     AsymptoticallyEquicontinuous (fun j => TiltPosterior.restricted (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j))) (A (N j))) (fun j θ => process (K (N j)) θ₀ l₀ M (d j) (lam (N j) θ)) atTop := by
   have hX (j : ℕ) (θ : Θ (N j)) (x : I) : process (K (N j)) θ₀ l₀ M (d j) (lam (N j) θ) x = tentPath (CoxCenter.coefficientAt θ₀ l₀ M (d j) base (lam (N j) θ)) (cut (K (N j)) fun w => CoxCenter.coefficientAt θ₀ l₀ M (d j) (haar w) (lam (N j) θ)) (K (N j)) x := by
-    rw [process_apply (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true,path_tent (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true]
+    rw [process_apply (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true,
+        path_eq_tentPath (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true]
   have hz (j k : ℕ) := measurable_levelMax (measurable_coefficients (N := N) (d := d) (θ₀ := θ₀) (M := M) h j) k
-  exact equicontinuous (K := fun j => K (N j)) hX E.measurable hz (mean_bounded E) (level_bounded h hf hd hs) fun η hη => tail_small h hf hd hs hη
+  exact asymptoticallyEquicontinuous_equicontinuous (K := fun j => K (N j)) hX E.measurable hz
+      (exists_eventually_mean_le E) (exists_eventually_level_le h hf hd hs) fun η hη =>
+        exists_eventually_tail_le h hf hd hs hη
 
 /-- Equicontinuity under the posterior laws. -/
-theorem posterior_equicontinuous {G' : ℚ → ∀ j, Θ (N j) → ℝ} {v : ℝ} (E : TiltPosterior.Expansion (fun j => Pi (N j)) (fun j => logLikelihood (d j) (th (N j)) (lam (N j))) (fun j => A (N j)) (fun j θ => CoxCenter.coefficientAt θ₀ l₀ M (d j) base (lam (N j) θ)) G' v) :
+theorem asymptoticallyEquicontinuous_posterior {G' : ℚ → ∀ j, Θ (N j) → ℝ} {v : ℝ}
+    (E : TiltPosterior.Expansion (fun j => Pi (N j))
+      (fun j => logLikelihood (d j) (th (N j)) (lam (N j))) (fun j => A (N j))
+        (fun j θ => CoxCenter.coefficientAt θ₀ l₀ M (d j) base (lam (N j) θ)) G' v) :
     AsymptoticallyEquicontinuous (fun j => TiltPosterior.posterior (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j)))) (fun j θ => process (K (N j)) θ₀ l₀ M (d j) (lam (N j) θ)) atTop := by
-  refine equicontinuous_transfer hd.close_mass (fun j U => ?_) (local_equicontinuous h hf hd hs E)
+  refine asymptoticallyEquicontinuous_transfer hd.close_mass (fun j U => ?_)
+      (asymptoticallyEquicontinuous_restricted h hf hd hs E)
   let ν := TiltPosterior.restricted (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j))) (A (N j))
   refine (measure_mono (subset_toMeasurable ν U)).trans ((TiltPosterior.posterior_le (h.measurable_close _) (measurableSet_toMeasurable ν U)).trans ?_)
   change ν (toMeasurable ν U)+_ ≤ ν U+_

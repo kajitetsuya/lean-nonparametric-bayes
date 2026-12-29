@@ -25,7 +25,8 @@ def average (P : Measure X) (V : X → Matrix ι ι ℝ) :=
   Matrix.of fun i j => ∫ x, V x i j ∂P
 
 omit [IsProbabilityMeasure P] [DecidableEq ι] in
-theorem trace_average (h : ∀ i j, Integrable (fun x => V x i j) P)
+theorem integrable_trace_and_integral_trace_eq_trace_average
+    (h : ∀ i j, Integrable (fun x => V x i j) P)
     (A : Matrix ι ι ℝ) :
     Integrable (fun x => trace (V x * A)) P ∧
       (∫ x, trace (V x * A) ∂P) = trace (average P V * A) := by
@@ -38,18 +39,18 @@ theorem trace_average (h : ∀ i j, Integrable (fun x => V x i j) P)
   rw [integral_finsetSum _ (fun j _ => (h i j).mul_const (A j i))]
   simp_rw [integral_mul_const]
 
-theorem work_mean (h : ∀ i j, Integrable (fun x => V x i j) P)
+theorem integral_work_eq_work (h : ∀ i j, Integrable (fun x => V x i j) P)
     (U Y : Matrix ι ι ℝ) (k : ℕ) :
     (∫ x, work U (V x) Y k ∂P) = work U (average P V) Y k := by
   unfold work
   simp only [Matrix.sub_mul,trace_sub]
-  obtain ⟨hi,he⟩ := trace_average h (Y^(2*k+1))
+  obtain ⟨hi,he⟩ := integrable_trace_and_integral_trace_eq_trace_average h (Y^(2*k+1))
   rw [integral_sub (integrable_const _) hi,integral_const,probReal_univ,one_smul,he]
 
-theorem charge_mean (h : ∀ i j, Integrable (fun x => V x i j) P)
+theorem integral_charge_eq_charge (h : ∀ i j, Integrable (fun x => V x i j) P)
     (U Y : Matrix ι ι ℝ) (k : ℕ) :
     (∫ x, charge U (V x) Y k ∂P) = charge U (average P V) Y k := by
-  obtain ⟨hi,he⟩ := trace_average h (Y^(2*k))
+  obtain ⟨hi,he⟩ := integrable_trace_and_integral_trace_eq_trace_average h (Y^(2*k))
   unfold charge
   rw [integral_add (integrable_const _) hi,integral_const,probReal_univ,one_smul,he]
 

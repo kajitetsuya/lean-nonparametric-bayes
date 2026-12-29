@@ -21,23 +21,23 @@ variable {N : ℕ} {p n : ℝ}
 def center (p n : ℝ) (x : Row N) : Signal :=
   (∫ f, f.1 ∂posterior p n x, fun j => ∫ f, f.2 j ∂posterior p n x)
 
-theorem center_first (hp : 0 ≤ p) (hu : p ≤ 1) (n : ℝ) (x : Row N) :
+theorem fst_center_eq_binaryWeight (hp : 0 ≤ p) (hu : p ≤ 1) (n : ℝ) (x : Row N) :
     (center p n x).1 = binaryWeight p (average N n x) :=
-  posterior_contrast hp hu n x (g := Prod.fst) rfl (fun _ => rfl)
+  integral_posterior_eq_binaryWeight hp hu n x (g := Prod.fst) rfl (fun _ => rfl)
 
-theorem center_coord (hp : 0 ≤ p) (hu : p ≤ 1) (n : ℝ) (x : Row N) (j : ℕ) :
+theorem snd_center_eq (hp : 0 ≤ p) (hu : p ≤ 1) (n : ℝ) (x : Row N) (j : ℕ) :
     (center p n x).2 j =
       (p*((∑ i : Fin N, (live N i).2 j * like n x (live N i))/N))/(1-p+p*average N n x) := by
   have he : (center p n x).2 j =
       (∫ f, f.2 j * like n x f ∂prior N p)/(∫ f, like n x f ∂prior N p) :=
-    atomTilt_formula _ (allocation_nonneg _ hp hu) (like_nonneg _ _) (fun f => f.2 j)
-  rw [he,evidence hp hu,prior_integral N hp hu]
+    integral_atomTilt_eq _ (allocation_nonneg _ hp hu) (like_nonneg _ _) (fun f => f.2 j)
+  rw [he,evidence_eq hp hu,prior_integral N hp hu]
   simp
 
 theorem center_support (hp : 0 ≤ p) (hu : p ≤ 1) (n : ℝ) (x : Row N) (j : ℕ)
     (hj : 2*N ≤ j) : (center p n x).2 j = 0 := by
   have hz (i : Fin N) : (live N i).2 j = 0 := ite_eq_right (by omega : j ≠ N+i.val)
-  rw [center_coord hp hu]
+  rw [snd_center_eq hp hu]
   simp [hz]
 
 theorem center_measurable (N : ℕ) (n : ℝ) (hp : 0 ≤ p) (hu : p ≤ 1) :
@@ -48,20 +48,20 @@ theorem center_measurable (N : ℕ) (n : ℝ) (hp : 0 ≤ p) (hu : p ≤ 1) :
     unfold average shiftLikelihoodSum shiftScore
     fun_prop
   have h₁ : Measurable (fun x : Row N => (center p n x).1) := by
-    simp_rw [center_first hp hu,binaryWeight]
+    simp_rw [fst_center_eq_binaryWeight hp hu,binaryWeight]
     fun_prop
   have h₂ : Measurable (fun x : Row N => (center p n x).2) := by
     apply Measurable.of_eval
     intro j
-    simp_rw [center_coord hp hu]
+    simp_rw [snd_center_eq hp hu]
     fun_prop
   exact h₁.prodMk h₂
 
-theorem center_range (hN : 0 < N) (hp : 1/2 ≤ p) (hu : p ≤ 1)
+theorem snd_center_mem_Icc_zero (hN : 0 < N) (hp : 1/2 ≤ p) (hu : p ≤ 1)
     (n : ℝ) (x : Row N) (j : ℕ) : (center p n x).2 j ∈ Icc (0:ℝ) 1 := by
   have hp' : 0 < p := by linarith
   have he : 0 < 1-p+p*average N n x := by linarith [mul_pos hp' (average_pos (n := n) hN x)]
-  rw [center_coord hp'.le hu]
+  rw [snd_center_eq hp'.le hu]
   have aux (i : Fin N) : (live N i).2 j * like n x (live N i) ∈ Icc 0 (like n x (live N i)) := by
     have hh := like_nonneg n x (live N i)
     by_cases h : j = N+i.val <;> simp [live,spike,h] at hh ⊢ <;> exact hh
@@ -84,10 +84,10 @@ theorem center_bounds (hN : 0 < N) (hp : 1/2 ≤ p) (hu : p ≤ 1)
     have hr : (∑ _i : Fin N, (1:ℝ)) = N := by simp
     refine le_trans (Finset.sum_le_sum ?_) hr.le
     intro i _
-    have h := center_range hN hp hu n x (N+i.val)
+    have h := snd_center_mem_Icc_zero hN hp hu n x (N+i.val)
     change ((center p n x).2 (N+i.val))^2 ≤ 1
     nlinarith [h.1,h.2]
-  rw [loss,map_zero,sub_zero,Prod.fst_zero,sub_zero,center_first (by linarith) hu,
+  rw [loss,map_zero,sub_zero,Prod.fst_zero,sub_zero,fst_center_eq_binaryWeight (by linarith) hu,
     abs_of_nonneg hb.1]
   constructor
   · exact pow_le_pow_left₀ hb.1 (le_add_of_nonneg_right (norm_nonneg _)) _

@@ -25,7 +25,7 @@ def envelopeLevel (P : Measure X) (m : X → ℝ≥0∞) (r : ℝ≥0∞) :=
   ⨆ u : ℝ, ⨆ (_ : 0 < u), ⨆ (_ : ENNReal.ofReal u * r ≤
     ∫⁻ x in {y | ENNReal.ofReal u ≤ m y}, m x ∂P), ENNReal.ofReal u
 
-theorem above_envelope_level {m : X → ℝ≥0∞} {r : ℝ≥0∞} {u : ℝ}
+theorem above_envelope_level_lt {m : X → ℝ≥0∞} {r : ℝ≥0∞} {u : ℝ}
     (hu : 0 < u) (h : envelopeLevel P m r < ENNReal.ofReal u) :
     (∫⁻ x in {y | ENNReal.ofReal u ≤ m y}, m x ∂P) < ENNReal.ofReal u * r := by
   by_contra! he
@@ -40,7 +40,7 @@ theorem envelope_level_le_mean {m : X → ℝ≥0∞} {r : ℝ≥0∞} (hr : r �
 variable [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
 /-- Domination is required only almost everywhere under the truth. -/
-theorem power_tail_of_envelope (ha : P ≪ Q) {m : X → ℝ≥0∞}
+theorem tailPower_le_ofReal_mul_of_envelope (ha : P ≪ Q) {m : X → ℝ≥0∞}
     (hm : ∀ᵐ x ∂P, P.rnDeriv Q x ≤ m x)
     {r : ℝ≥0∞} {u : ℝ} (hu : 0 < u) (h : envelopeLevel P m r < ENNReal.ofReal u) :
     tailPower P Q (4+u) 1 ≤ ENNReal.ofReal u * r := by
@@ -59,9 +59,9 @@ theorem power_tail_of_envelope (ha : P ≪ Q) {m : X → ℝ≥0∞}
   simp only [one_mul]
   exact (lintegral_mono_ae (ae_restrict_of_ae he)).trans
     ((lintegral_mono' (Measure.restrict_mono_ae hs) le_rfl).trans
-      (above_envelope_level hu h).le)
+      (above_envelope_level_lt hu h).le)
 
-theorem envelope_scalar {u : ℝ} (hu : 0 ≤ u) :
+theorem klUpperCoeff_add_two_le_add {u : ℝ} (hu : 0 ≤ u) :
     klUpperCoeff (4+u) + 2*u + bernsteinUpperCoeff (4+u) 1 / 2 ≤ 12 + 4*u := by
   have hs := Real.sq_sqrt (show 0 ≤ 4+u by positivity)
   have h : √(4+u) ≤ 2 + u/4 :=

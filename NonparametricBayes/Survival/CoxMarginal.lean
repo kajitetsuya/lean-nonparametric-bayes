@@ -53,25 +53,29 @@ theorem size_nonneg (hC : 0 ≤ C) (hm : 0 < m) (hB : 0 ≤ B) : 0 ≤ size C m 
   unfold size
   positivity
 
-theorem slope_size (h : Smooth M C m L) (hB : ∀ x, |b x| ≤ B) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |slope M a b x| ≤ size C m B a := by
-  refine (h.slope_bound hx).trans ?_
+theorem abs_slope_le_size (h : Smooth M C m L) (hB : ∀ x, |b x| ≤ B) {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) : |slope M a b x| ≤ size C m B a := by
+  refine (h.slope_le hx).trans ?_
   have h₁ := hB x
   have h₂ := h.lower_pos
   unfold size
   gcongr
 
-theorem least_size (h : Smooth M C m L) (hB : ∀ x, |b x| ≤ B) (x : ℝ) : |least M a b x| ≤ size C m B a := by
+theorem abs_least_le_size (h : Smooth M C m L) (hB : ∀ x, |b x| ≤ B) (x : ℝ) : |least M a b x| ≤
+    size C m B a := by
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
   · rw [least_apply hx]
-    exact slope_size h hB hx
+    exact abs_slope_le_size h hB hx
   · rw [least,indicator_of_notMem hx,abs_zero]
     exact size_nonneg h.bound_nonneg h.lower_pos ((abs_nonneg _).trans (hB 0))
 
-theorem projection_size (h : Smooth M C m L) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (x : ℝ) : |projection J M a b x| ≤ size C m B a := by
+theorem abs_projection_le_size (h : Smooth M C m L) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B)
+    (x : ℝ) : |projection J M a b x| ≤ size C m B a := by
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
   · rw [projection_apply hx]
-    have k (y : ℝ) (hy : y ∈ cell J x) : |slope M a b y| ≤ size C m B a := slope_size h hB (cell_unit hx hy)
-    refine cellMean_bound ?_ k
+    have k (y : ℝ) (hy : y ∈ cell J x) : |slope M a b y| ≤ size C m B a :=
+        abs_slope_le_size h hB (cell_unit_le hx hy)
+    refine abs_cellMean_le ?_ k
     exact Measure.integrableOn_of_bounded (M := size C m B a) (volume_cell_ne_top J x) (h.measurable_slope hb a).aestronglyMeasurable ((ae_restrict_iff' (measurableSet_cell J x)).mpr (ae_of_all _ k))
   · have : projection J M a b x = 0 := direction_zero hx
     rw [this,abs_zero]
@@ -88,11 +92,14 @@ theorem missing_le (hr : 0 ≤ r) (h : ∀ x ∈ Ioc (0 : ℝ) 1, |projection J 
 /-- The functional is the LAN inner product with the least favorable direction. -/
 theorem functional_eq (h : Smooth M C m L) {θ₀ θ : V} {l : ℝ → ℝ} (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (ha : ∀ u, efficient l₀ M u a = inner ℝ w u-mixed l₀ M b u) :
     functional θ₀ l₀ w b θ l = pairing unit l₀ M (θ-θ₀) (fun x => l x-l₀ x) a (slope M a b) := by
-  rw [h.pairing_slope hl₀ hb hB,ha,functional]
+  rw [h.pairing_eq hl₀ hb hB,ha,functional]
   ring
 
 /-- The information of two directions that are uniformly close. -/
-theorem information_close (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) {g g' : ℝ → ℝ} (hg : Measurable g) (hg' : Measurable g') {G E : ℝ} (hG : ∀ x ∈ Ioc (0 : ℝ) 1, |g x| ≤ G) (hG' : ∀ x ∈ Ioc (0 : ℝ) 1, |g' x| ≤ G) (hE : ∀ x ∈ Ioc (0 : ℝ) 1, |g x-g' x| ≤ E) :
+theorem abs_information_le (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x)
+    {g g' : ℝ → ℝ} (hg : Measurable g) (hg' : Measurable g') {G E : ℝ}
+      (hG : ∀ x ∈ Ioc (0 : ℝ) 1, |g x| ≤ G) (hG' : ∀ x ∈ Ioc (0 : ℝ) 1, |g' x| ≤ G)
+        (hE : ∀ x ∈ Ioc (0 : ℝ) 1, |g x-g' x| ≤ E) :
     |information unit l₀ M a g-information unit l₀ M a g'| ≤ E*(2*(C*‖a‖)+2*G*C)*∫ x, l₀ x ∂unit := by
   have hC := h.bound_nonneg
   have hG₀ : 0 ≤ G := (abs_nonneg _).trans (hG 1 ⟨one_pos,le_rfl⟩)
@@ -132,7 +139,8 @@ theorem information_close (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (h
     linarith [hG x hx,hG' x hx]
 
 /-- The information of the least favorable direction is the information of the slope. -/
-theorem information_least : information unit l₀ M a (least M a b) = information unit l₀ M a (slope M a b) := by
+theorem information_least_eq : information unit l₀ M a (least M a b) =
+    information unit l₀ M a (slope M a b) := by
   rw [information,information,pairing,pairing]
   congr 1
   · exact integral_congr_ae (ae_unit fun x hx => by
@@ -143,9 +151,10 @@ theorem information_least : information unit l₀ M a (least M a b) = informatio
       rw [least_apply hx])
 
 /-- The variance of the limit. -/
-theorem information_value (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (ha : ∀ u, efficient l₀ M u a = inner ℝ w u-mixed l₀ M b u) :
+theorem information_eq_inner (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hb : Measurable b)
+    (hB : ∀ x, |b x| ≤ B) (ha : ∀ u, efficient l₀ M u a = inner ℝ w u-mixed l₀ M b u) :
     information unit l₀ M a (least M a b) = inner ℝ w a+∫ x, l₀ x*(slope M a b x*b x) ∂unit := by
-  rw [information_least,information,h.pairing_slope hl₀ hb hB,ha,sub_add_cancel,add_comm]
+  rw [information_least_eq,information,h.pairing_eq hl₀ hb hB,ha,sub_add_cancel,add_comm]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   change l₀ x*slope M a b x*b x = l₀ x*(slope M a b x*b x)
@@ -157,12 +166,14 @@ theorem information_eq (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hb :
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have i₁ : Integrable (fun x => l₀ x*(b x*(M.one a x/M.zero x))) unit := integrable_unit hl₀ (hb.mul (h.measurable_quotient a)) (C := B*(C*‖a‖*m⁻¹)) fun x hx => by
     rw [abs_mul]
-    exact mul_le_mul (hB x) (h.one_quotient a hx) (abs_nonneg _) hB₀
+    exact mul_le_mul (hB x) (h.one_quotient_le a hx) (abs_nonneg _) hB₀
   have i₂ : Integrable (fun x => l₀ x*(slope M a b x*b x)) unit := integrable_unit hl₀ ((h.measurable_slope hb a).mul hb) (C := size C m B a*B) fun x hx => by
     rw [abs_mul]
-    exact mul_le_mul (slope_size h hB hx) (hB x) (abs_nonneg _) (size_nonneg h.bound_nonneg h.lower_pos hB₀)
+    exact mul_le_mul (abs_slope_le_size h hB hx) (hB x) (abs_nonneg _)
+        (size_nonneg h.bound_nonneg h.lower_pos hB₀)
   have e₁ := ha a
-  rw [information_value h hl₀ hb hB ha,show inner ℝ w a = efficient l₀ M a a+mixed l₀ M b a by linarith,add_assoc]
+  rw [information_eq_inner h hl₀ hb hB ha,
+      show inner ℝ w a = efficient l₀ M a a+mixed l₀ M b a by linarith,add_assoc]
   congr 1
   rw [mixed,← integral_add i₁ i₂]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
@@ -257,7 +268,8 @@ variable [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V] {Θ : �
 
 omit [BorelSpace V] [SecondCountableTopology V] in
 /-- The limits of the error terms. -/
-theorem errors_limit (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hN : Tendsto N atTop atTop) (a : V) (B G I₀ t : ℝ) :
+theorem tendsto_abs_mul_linearError (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε)
+    (hN : Tendsto N atTop atTop) (a : V) (B G I₀ t : ℝ) :
     Tendsto (fun j => abs t*linearError (N j) θ₀ c δ (ε (N j)) (G*ε (N j)) (G*I₀)+quadraticError (N j) θ₀ a c B δ (ε (N j)) I₀ t) atTop (𝓝 0) := by
   have e := h.rate.comp hN
   have s := h.rate_square.comp hN
@@ -296,7 +308,7 @@ theorem expansion (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hd : Ty
   have hG₀ : 0 ≤ size C m B a := size_nonneg hC hsm.lower_pos hB₀
   let g (j : ℕ) : ℝ → ℝ := projection (K (N j)) M a b
   have mg (j : ℕ) : Measurable (g j) := measurable_projection
-  have bg (j : ℕ) (x : ℝ) : |g j x| ≤ size C m B a := projection_size hsm hf.measurable hB x
+  have bg (j : ℕ) (x : ℝ) : |g j x| ≤ size C m B a := abs_projection_le_size hsm hf.measurable hB x
   have rN := hr₂.comp hd.size
   -- the error of the projection tends to zero
   have r₀ : Tendsto (fun j => r (N j)) atTop (𝓝 0) := by
@@ -319,7 +331,7 @@ theorem expansion (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hd : Ty
     have he : Tendsto e atTop (𝓝 0) := by
       have h₁ : Tendsto (fun j => abs (q : ℝ)*abs (s j)) atTop (𝓝 0) := by simpa using (hg.abs).const_mul (abs (q : ℝ))
       have h₂ : Tendsto (fun j => abs (q : ℝ)*(C*(1+I₀)*(√(N j : ℝ)*ε (N j)*r (N j)))) atTop (𝓝 0) := by simpa using (rN.const_mul (C*(1+I₀))).const_mul (abs (q : ℝ))
-      have h₃ := errors_limit (δ := δ) h hd.size a (size C m B a) D I₀ q
+      have h₃ := tendsto_abs_mul_linearError (δ := δ) h hd.size a (size C m B a) D I₀ q
       have h₄ : Tendsto (fun j => (q : ℝ)^2/2*(r (N j)*(2*(C*‖a‖)+2*size C m B a*C)*I₀)) atTop (𝓝 0) := by simpa using ((r₀.mul_const (2*(C*‖a‖)+2*size C m B a*C)).mul_const I₀).const_mul ((q : ℝ)^2/2)
       simpa using ((h₁.add h₂).add h₃).add h₄
     refine ⟨e,he,?_⟩
@@ -334,9 +346,13 @@ theorem expansion (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hd : Ty
     have hc := h.covariate_nonneg
     have hκ : |functional θ₀ l₀ w b (th (N j) θ) (lam (N j) θ)-pairing unit l₀ M (th (N j) θ-θ₀) (fun x => lam (N j) θ x-l₀ x) a (g j)| ≤ r (N j)*C*(ε (N j)+ε (N j)*I₀) := by
       rw [functional_eq hsm hl₀ hf.measurable hB hf.equation]
-      refine (hsm.pairing_close_function hk hl₀ hp₀ (hsm.measurable_slope hf.measurable a) (mg j) (G := size C m B a) (fun x hx => slope_size hsm hB hx) (fun x _ => bg j x) fun x hx => (abs_sub_comm _ _).trans_le (hr₁ _ x hx)).trans ?_
+      refine (hsm.abs_pairing_le hk hl₀ hp₀ (hsm.measurable_slope hf.measurable a) (mg j)
+          (G := size C m B a) (fun x hx => abs_slope_le_size hsm hB hx) (fun x _ => bg j x) fun x hx
+            => (abs_sub_comm _ _).trans_le (hr₁ _ x hx)).trans ?_
       exact mul_le_mul_of_nonneg_left (add_le_add h₁ (mul_le_mul_of_nonneg_right hv hI₀)) (mul_nonneg (hr₀ _) hC)
-    have k := cox_error hn hc (hd.covariate j) hsm.toBounded (hd.risk j) hd.error_nonneg hl (h.pos _ θ) hl₀ hp₀ (mg j) (bg j) hv hε h₁ hκ q
+    have k :=
+        abs_centered_le hn hc (hd.covariate j) hsm.toBounded (hd.risk j) hd.error_nonneg hl
+          (h.pos _ θ) hl₀ hp₀ (mg j) (bg j) hv hε h₁ hκ q
     have ha₀ : 0 ≤ ‖a‖*(1+c) := by positivity
     have m₁ : mass unit (‖a‖*(1+c)) (g j) (fun x => |lam (N j) θ x-l₀ x|) ≤ D*ε (N j) := (mass_le hk.abs (fun _ => abs_nonneg _) (mg j) (bg j) _).trans (mul_le_mul_of_nonneg_left h₁ (add_nonneg ha₀ hG₀))
     have m₀ : mass unit (‖a‖*(1+c)) (g j) l₀ ≤ D*I₀ := mass_le hl₀ hp₀ (mg j) (bg j) _
@@ -344,7 +360,9 @@ theorem expansion (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hd : Ty
       have := hd.error_nonneg
       unfold linearError
       gcongr
-    have k₂ := information_close (a := a) hsm hl₀ hp₀ (mg j) (measurable_least hsm hf.measurable) (fun x _ => bg j x) (fun x _ => least_size hsm hB x) (E := r (N j)) fun x hx => by
+    have k₂ :=
+        abs_information_le (a := a) hsm hl₀ hp₀ (mg j) (measurable_least hsm hf.measurable)
+          (fun x _ => bg j x) (fun x _ => abs_least_le_size hsm hB x) (E := r (N j)) fun x hx => by
       rw [least_apply hx]
       exact hr₁ _ x hx
     have e₁ : (q : ℝ)*scaled θ₀ l₀ M (d j) w b a (th (N j) θ) (lam (N j) θ)+logLikelihood (d j) (th (N j)) (lam (N j)) θ-movedLikelihood (d j) (th (N j)) (lam (N j)) a (g j) q θ-(q : ℝ)^2/2*information unit l₀ M a (least M a b) =

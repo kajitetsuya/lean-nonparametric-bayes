@@ -60,7 +60,8 @@ theorem Truth.series (h : Truth Q K w a) : Series Q (fun k : Fin (K+1) => w k) f
 variable {ρ : Measure E} [ρ.IsAddHaarMeasure] {f : E → ℝ} {Θ : Set E} {l u L : E → ℝ}
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [ρ.IsAddHaarMeasure] in
-theorem noise_probability (h : Envelope ρ f Θ l u L) (hi : Integrable f ρ) : IsProbabilityMeasure (DensityRatio.law ρ f) := ⟨by
+theorem isProbabilityMeasure_law (h : Envelope ρ f Θ l u L) (hi : Integrable f ρ) :
+    IsProbabilityMeasure (DensityRatio.law ρ f) := ⟨by
   unfold DensityRatio.law
   rw [withDensity_apply _ MeasurableSet.univ,Measure.restrict_univ,← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ h.nonneg),h.mass,ENNReal.ofReal_one]⟩
 
@@ -70,7 +71,7 @@ theorem exists_neighborhood (h : Envelope ρ f Θ l u L) {μ : Measure E} [IsPro
     ∃ B : ℝ, 0 < B ∧ ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, 0 < n → ∃ W : Set (ℕ → ℝ × E), MeasurableSet W ∧ ENNReal.ofReal (c*(n : ℝ)^(-(((K : ℝ)+m+(K+1)*D)/2))) ≤ sticks m G W ∧
       ∀ z ∈ W, (Measure.pi fun _ : Fin n => Q ∗ μ) ≪ model μ n z ∧ ∫⁻ x, (Measure.pi fun _ : Fin n => Q ∗ μ).rnDeriv (model μ n z) x ∂(Measure.pi fun _ : Fin n => Q ∗ μ) ≤ ENNReal.ofReal B := by
   obtain ⟨v,hv,hv₁,hw⟩ := exists_breaks K w hQ.pos hQ.total
-  obtain ⟨c,hc,s₀,hs₀,h₁⟩ := near_mass hm hv hG
+  obtain ⟨c,hc,s₀,hs₀,h₁⟩ := exists_near_mass hm hv hG
   set H := ((K+1 : ℕ)+1 : ℝ)^2*∫ x, (u x+L x)^2/l x ∂ρ with hH
   have hH₀ : 0 ≤ H := mul_nonneg (sq_nonneg _) (integral_nonneg fun x => div_nonneg (sq_nonneg _) (h.pos x).le)
   set C := ((K+1)*s₀)^2*H with hC
@@ -97,7 +98,7 @@ theorem exists_neighborhood (h : Envelope ρ f Θ l u L) {μ : Measure E} [IsPro
     have hK : s ≤ (K+1)*s := le_mul_of_one_le_left hs₁.le (by linarith [(Nat.cast_nonneg K : (0 : ℝ) ≤ K)])
     have h₅ := ratio_bound h hz₁.series hQ.series hz₁.location (fun k => ha k (Nat.lt_succ_iff.mp k.2)) (s := (K+1)*s) (by positivity) (fun k => (h₃ k (Nat.lt_succ_iff.mp k.2)).trans hK) (fun k => h₂ k (Nat.lt_succ_iff.mp k.2))
       (by rw [← Finset.sum_range (f := weight z),sum_weight,sub_sub_cancel]; exact h₄.trans hK)
-    have := hQ.series.probability
+    have := hQ.series.isProbabilityMeasure_probability
     rw [← hμ] at h₅
     have h₆ : ((K+1)*s)^2 = ((K+1)*s₀)^2/n := by
       have h₇ : ((n : ℝ)^(-(1/2) : ℝ))^2 = (n : ℝ)⁻¹ := by
@@ -105,23 +106,29 @@ theorem exists_neighborhood (h : Envelope ρ f Θ l u L) {μ : Measure E} [IsPro
         norm_num [Real.rpow_neg_one]
       rw [hs,← mul_assoc,mul_pow,h₇,div_eq_mul_inv]
     rw [model_apply]
-    refine ⟨ac_pi fun _ => h₅.1,InverseEvidence.inverse_pi_le h₅.1 hn hC₀ (h₅.2.trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_)))⟩
+    refine ⟨absolutelyContinuous_pi fun _ => h₅.1,
+        InverseEvidence.inverse_pi_le h₅.1 hn hC₀
+          (h₅.2.trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_)))⟩
     rw [← hH,h₆,hC]
     ring
 
 /-- **Theorem 1.** For every positive `δ` there is a positive `c` such that, for every positive `n`, the evidence is less than `c*n^(-(K+m+(K+1)D)/2)` with probability at most `δ`. The number of atoms is `K+1`. The evidence is the prior mean of the density `ratio` of the model with respect to the true law. -/
-theorem theorem_one (h : Envelope ρ f Θ l u L) {μ : Measure E} [IsProbabilityMeasure μ] (hμ : μ = DensityRatio.law ρ f) (hQ : Truth Q K w a) (ha : ∀ k ≤ K, a k ∈ Θ) {m : ℝ≥0} (hm : 0 < m) {G : Measure E} [IsProbabilityMeasure G] (hΘ : ∀ᵐ x ∂G, x ∈ Θ)
+theorem exists_evidence_lt_rpow (h : Envelope ρ f Θ l u L) {μ : Measure E} [IsProbabilityMeasure μ]
+    (hμ : μ = DensityRatio.law ρ f) (hQ : Truth Q K w a) (ha : ∀ k ≤ K, a k ∈ Θ) {m : ℝ≥0}
+      (hm : 0 < m) {G : Measure E} [IsProbabilityMeasure G] (hΘ : ∀ᵐ x ∂G, x ∈ Θ)
     {D : ℕ} (hG : ∀ k ≤ K, ∃ c > 0, ∃ s₀ > 0, ∀ s ∈ Ioc 0 s₀, ENNReal.ofReal (c*s^D) ≤ G (Metric.closedBall (a k) s)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, 0 < n →
       (Measure.pi fun _ : Fin n => Q ∗ μ) {x | ∫⁻ z, ratio (Measure.pi fun _ : Fin n => Q ∗ μ) (model μ n) x z ∂sticks m G < ENNReal.ofReal (c*(n : ℝ)^(-(((K : ℝ)+m+(K+1)*D)/2)))} ≤ ENNReal.ofReal δ := by
   obtain ⟨B,hB,c,hc,h₁⟩ := exists_neighborhood h hμ hQ ha hm hΘ hG
-  have := hQ.series.probability
-  have := sticks_probability G hm
+  have := hQ.series.isProbabilityMeasure_probability
+  have := isProbabilityMeasure_sticks G hm
   refine ⟨δ/(2*B)*(c/2),by positivity,fun n hn => ?_⟩
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   obtain ⟨W,hW,h₂,h₃⟩ := h₁ n hn
   have h₄ : sticks m G W ≠ 0 := ((ENNReal.ofReal_pos.mpr (by positivity)).trans_le h₂).ne'
-  have h₅ := InverseEvidence.evidence_half (c := ENNReal.ofReal (δ/(2*B))) hW h₄ ENNReal.ofReal_ne_top h₃
+  have h₅ :=
+      InverseEvidence.evidence_half_le (c := ENNReal.ofReal (δ/(2*B))) hW h₄ ENNReal.ofReal_ne_top
+        h₃
   refine (measure_mono fun x hx => ?_).trans (h₅.trans (le_of_eq ?_))
   · change ∫⁻ z, _ ∂_ < _ at hx
     refine hx.trans_le ?_

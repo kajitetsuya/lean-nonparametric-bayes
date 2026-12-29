@@ -18,14 +18,14 @@ variable {X : Type*} [MeasurableSpace X] {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D]
 
 /-- The second-moment identity on any two cells, including the diagonal. -/
-theorem IsDirichletProcess.cross_cell (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.cross_cell_eq (h : IsDirichletProcess α D)
     {I : Type} [Fintype I] [MeasurableSpace I] [MeasurableSingletonClass I] [DecidableEq I]
     {f : X → I} (hf : Measurable f) (i j : I) :
     (∫⁻ p, (p : Measure X) (f ⁻¹' {i}) * (p : Measure X) (f ⁻¹' {j}) ∂D) *
         α univ * (α univ + 1) =
       (α (f ⁻¹' {i}) + if i = j then 1 else 0) * α (f ⁻¹' {j}) := by
-  have hm := dirichlet_cross_mul (partitionShape f α) i j
-  rw [partitionShape_total hf, ← h.2 I f hf,
+  have hm := lintegral_dirichletLaw_eq_update (partitionShape f α) i j
+  rw [partitionShape_total_eq hf, ← h.2 I f hf,
     lintegral_map (show Measurable
       (fun p : I → ℝ => ENNReal.ofReal (p i) * ENNReal.ofReal (p j)) by fun_prop)
       (measurable_partitionVector hf)] at hm
@@ -35,7 +35,7 @@ theorem IsDirichletProcess.cross_cell (h : IsDirichletProcess α D)
   simpa [hij, Function.update_of_ne hij, partitionVector, partitionShape, measure_ne_top] using hm
 
 /-- Joint second moment in a form that avoids dividing by a cell mass. -/
-theorem IsDirichletProcess.cross_mul (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.cross_mul_eq (h : IsDirichletProcess α D)
     {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t) :
     (∫⁻ p, (p : Measure X) s * (p : Measure X) t ∂D) * α univ * (α univ + 1) =
       α s * α t + α (s ∩ t) := by
@@ -79,7 +79,7 @@ theorem IsDirichletProcess.cross_mul (h : IsDirichletProcess α D)
       (p : Measure X) (u c) * (p : Measure X) (u b)) from (hm c).mul (hm b))]
   have he (i j) : (∫⁻ p, (p : Measure X) (u i) * (p : Measure X) (u j) ∂D) *
       α univ * (α univ + 1) = (α (u i) + if i = j then 1 else 0) * α (u j) :=
-    h.cross_cell hf i j
+    h.cross_cell_eq hf i j
   simp only [add_mul, he, ite_eq_right (by decide : a ≠ b), ite_eq_right (by decide : a ≠ c),
     ite_eq_right (by decide : c ≠ b), ite_true, add_zero, one_mul]
   ring

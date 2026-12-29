@@ -17,7 +17,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.DeepGaussianProcess
 
 open RegressionTree Hellinger
-attribute [local instance] priced_probability
+attribute [local instance] isProbabilityMeasure_priced
 
 variable {Λ F X : Type*} [MeasurableSpace Λ] [MeasurableSpace F] [MeasurableSpace X]
     {B : Set Λ} {γ : Measure Λ} [IsProbabilityMeasure γ]
@@ -58,8 +58,8 @@ theorem graph_regression_risk_le
     let P := sampleLaw (regressionLaw G hf (fixedNoiseVariance 1)) n
     (∫⁻ y, R y (kept n e D r)ᶜ ∂P) ≤ quadraticError (n*(C*ε^2)) ∧
     (∫⁻ y, R y A ∂P) ≤ quadraticError (n*(C*ε^2)) := by
-  obtain ⟨hm,hc'⟩ := graph_block hw hb hγ hκ hW he hd ha hc
-  obtain ⟨N,hN,g,hg,hz'⟩ := expected_cells hδ hw' h
+  obtain ⟨hm,hc'⟩ := ofReal_le_measure_compProd_and_add_le_sq hw hb hγ hκ hW he hd ha hc
+  obtain ⟨N,hN,g,hg,hz'⟩ := exists_expected_cells hδ hw' h
   refine structured_risk hR hw hm hc' (he'.comp measurable_fst) (hd'.comp measurable_fst)
     hu hr hv hp hn hf q hq hk hM hz hi g ?_ ?_ hz' hwider ha' hA
   · simpa using hN

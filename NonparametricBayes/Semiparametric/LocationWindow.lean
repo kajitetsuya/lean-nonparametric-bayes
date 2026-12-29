@@ -20,16 +20,16 @@ open scoped Topology
 local scale. -/
 def window (s : ℝ) := {x : ℝ | (s*x)^2 ≤ s}
 
-theorem window_measurable (s : ℝ) : MeasurableSet (window s) :=
+theorem measurableSet_window (s : ℝ) : MeasurableSet (window s) :=
   measurableSet_le (by fun_prop) measurable_const
 
-theorem window_zero {s : ℝ} (hs : 0 < s) : 0 ∈ window s := by
+theorem zero_mem_window {s : ℝ} (hs : 0 < s) : 0 ∈ window s := by
   simp [window,hs.le]
 
-theorem scaled_window {s x : ℝ} (hs : 0 < s) : x/s ∈ window s ↔ x^2 ≤ s := by
+theorem mem_window_iff_sq_le {s x : ℝ} (hs : 0 < s) : x/s ∈ window s ↔ x^2 ≤ s := by
   simp only [window,mem_ofPred_eq,mul_div_cancel₀ _ hs.ne']
 
-theorem window_shrinks {δ : ℝ} (hd : 0 < δ) :
+theorem eventually_window_shrinks_lt {δ : ℝ} (hd : 0 < δ) :
     ∀ᶠ s : ℝ in atTop, ∀ x ∈ window s, |x| < δ := by
   filter_upwards [eventually_gt_atTop (δ^2)⁻¹] with s hs
   have hp := lt_trans (by positivity) hs
@@ -42,7 +42,7 @@ theorem window_shrinks {δ : ℝ} (hd : 0 < δ) :
     rw [sq_abs] at this
     nlinarith
 
-theorem location_risk (s : ℝ) :
+theorem coordinateRisk_le (s : ℝ) :
     coordinateRisk 0 0 1 (var s 1) ≤ 2*(var s 1:ℝ) := by
   let v := var s 1
   have h₁ : (shrinkVariance 1 v:ℝ) ≤ v := by
@@ -55,11 +55,12 @@ theorem location_risk (s : ℝ) :
   simp only [coordinateRisk,sub_self,mul_zero,zero_pow (by decide : 2 ≠ 0),zero_add]
   nlinarith [mul_le_mul_of_nonneg_right (pow_le_pow_left₀ h₀ h₂ 2) v.coe_nonneg]
 
-theorem window_mass {s : ℝ} (hs : 0 < s) :
-    (∫⁻ y, actual s y (window s)ᶜ ∂truth s) ≤ ENNReal.ofReal (2/s) := by
+theorem window_mass_le {s : ℝ} (hs : 0 < s) :
+    (∫⁻ y, exactPosterior s y (window s)ᶜ ∂nullLaw s) ≤ ENNReal.ofReal (2/s) := by
   let f := fun x : ℝ => ENNReal.ofReal ((x-0)^2)
   have hm : Measurable f := by unfold f;fun_prop
-  have h (y) : actual s y (window s)ᶜ ≤ ENNReal.ofReal s * ∫⁻ x, f x ∂actual s y := by
+  have h (y) : exactPosterior s y (window s)ᶜ ≤ ENNReal.ofReal s * ∫⁻ x,
+      f x ∂exactPosterior s y := by
     have ht : (window s)ᶜ ⊆ {x | ENNReal.ofReal s⁻¹ ≤ f x} := by
       intro x hx
       change ¬ (s*x)^2 ≤ s at hx
@@ -71,23 +72,25 @@ theorem window_mass {s : ℝ} (hs : 0 < s) :
       rw [mul_pow] at hx
       linarith
     refine (measure_mono ht).trans ?_
-    have hu := mul_meas_ge_le_lintegral (μ := actual s y) hm (ENNReal.ofReal s⁻¹)
+    have hu := mul_meas_ge_le_lintegral (μ := exactPosterior s y) hm (ENNReal.ofReal s⁻¹)
     refine le_trans ?_ (mul_le_mul_right hu (ENNReal.ofReal s))
     rw [← mul_assoc,← ENNReal.ofReal_mul hs.le,mul_inv_cancel₀ hs.ne',ENNReal.ofReal_one,one_mul]
   refine (lintegral_mono h).trans ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  have he : (∫⁻ y, ∫⁻ x, f x ∂actual s y ∂truth s) =
-      ENNReal.ofReal (coordinateRisk 0 0 1 (var s 1)) := gaussianPosterior_risk _ _ _ _
+  have he : (∫⁻ y, ∫⁻ x, f x ∂exactPosterior s y ∂nullLaw s) =
+      ENNReal.ofReal (coordinateRisk 0 0 1 (var s 1)) :=
+        lintegral_gaussianReal_eq_ofReal_coordinateRisk _ _ _ _
   rw [he,← ENNReal.ofReal_mul hs.le]
-  refine ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_left (location_risk s) hs.le).trans_eq ?_)
+  refine ENNReal.ofReal_le_ofReal
+      ((mul_le_mul_of_nonneg_left (coordinateRisk_le s) hs.le).trans_eq ?_)
   rw [variance_eq one_pos,mul_one]
   field_simp
 
-theorem window_mass_limit :
-    Tendsto (fun s : ℝ => ∫⁻ y, actual s y (window s)ᶜ ∂truth s) atTop (𝓝 0) := by
+theorem tendsto_window_mass :
+    Tendsto (fun s : ℝ => ∫⁻ y, exactPosterior s y (window s)ᶜ ∂nullLaw s) atTop (𝓝 0) := by
   have h := ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := (2:ℝ))).div_atTop tendsto_id)
   rw [ENNReal.ofReal_zero] at h
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
-    (.of_forall fun _ => bot_le) ((eventually_gt_atTop 0).mono fun _ hs => window_mass hs)
+    (.of_forall fun _ => bot_le) ((eventually_gt_atTop 0).mono fun _ hs => window_mass_le hs)
 
 end NonparametricBayes.LocalAsymptoticNormality

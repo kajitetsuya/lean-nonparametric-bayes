@@ -29,7 +29,7 @@ theorem mix_integral (ρ : ℕ → Measure X) (w : ℕ → ℝ≥0∞) (f : X �
   rw [mix,lintegral_sum_measure]
   exact tsum_congr fun i => by rw [price,lintegral_smul_measure,smul_eq_mul]
 
-theorem anchor (ρ : ℕ → Measure X) (w : ℕ → ℝ≥0∞) (f : X → ℝ≥0∞) (j : ℕ) :
+theorem lintegral_le_lintegral_mix (ρ : ℕ → Measure X) (w : ℕ → ℝ≥0∞) (f : X → ℝ≥0∞) (j : ℕ) :
     w j * (∫⁻ x, f x ∂ρ j) ≤ ∫⁻ x, f x ∂mix w ρ := by
   rw [mix_integral]
   exact le_tsum (f := price ρ w f) j
@@ -41,7 +41,7 @@ theorem modelWeights_sum (h : (∫⁻ x, f x ∂mix w ρ) ∈ Ioo (0:ℝ≥0∞)
   rw [ENNReal.tsum_mul_right,← mix_integral,ENNReal.mul_inv_cancel h.1.ne' h.2.ne]
 
 omit [∀ i, IsProbabilityMeasure (ρ i)] in
-theorem mix_update
+theorem weightedUpdate_eq_mix
     (h : (∫⁻ x, f x ∂mix w ρ) ∈ Ioo (0:ℝ≥0∞) ∞)
     (he : ∀ i, (∫⁻ x, f x ∂ρ i) < ∞) (F : Measure X) :
     weightedUpdate (mix w ρ) f F = mix (modelWeights ρ w f) (fun i => weightedUpdate (ρ i) f (ρ i)) := by
@@ -55,7 +55,7 @@ theorem mix_update
   rw [Measure.sum_apply _ hA]
   refine tsum_congr fun i => ?_
   simp only [smul_apply,smul_eq_mul,modelWeights,price,div_eq_mul_inv,mix]
-  rw [← evidence_mul_update (F := ρ i) hA (he i)]
+  rw [← evidence_mul_update_eq (F := ρ i) hA (he i)]
   ac_rfl
 
 end NonparametricBayes.SieveCoverage

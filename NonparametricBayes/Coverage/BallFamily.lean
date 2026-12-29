@@ -47,23 +47,23 @@ def family (k : Seq) (n : ℝ) {f : Seq → ℝ} (hf : Measurable f) : Kernel Se
     normalKernel ((measurable_pi_apply i).comp (estimate_measurable k n hf))
       ((measurable_pi_apply i).comp ((variance_measurable k n).comp hf))
 
-theorem family_markov (k : Seq) (n : ℝ) {f : Seq → ℝ} (hf : Measurable f) :
+theorem isMarkovKernel_family (k : Seq) (n : ℝ) {f : Seq → ℝ} (hf : Measurable f) :
     IsMarkovKernel (family k n hf) := by unfold family;infer_instance
-attribute [instance] family_markov
+attribute [instance] isMarkovKernel_family
 
-theorem family_law (k : Seq) (n : ℝ) {f : Seq → ℝ} (hf : Measurable f) (y : Seq) :
+theorem family_eq_sequenceLaw (k : Seq) (n : ℝ) {f : Seq → ℝ} (hf : Measurable f) (y : Seq) :
     family k n hf y = sequenceLaw (estimate k n (f y) y) (variance k n (f y)) := rfl
 
 theorem family_apply (k : Seq) (n : ℝ) {f : Seq → ℝ} (hf : Measurable f) (y : Seq) :
     family k n hf y = posterior k 0 (prior (f y)) (noise n) y := by
-  rw [family_law]
+  rw [family_eq_sequenceLaw]
   have he : estimate k n (f y) y = fun i =>
       shrinkMean 0 (prior (f y) i) (transformed k (noise n) i) (y i/k i) := by
     funext i;simp [estimate,multiplier,shrinkMean]
   rw [he]
   rfl
 
-theorem family_fixed {k : Seq} (hk : ∀ i, k i ≠ 0) {n : ℝ} (hn : 0 < n) (a : ℝ) :
+theorem isPosterior_sequenceLaw {k : Seq} (hk : ∀ i, k i ≠ 0) {n : ℝ} (hn : 0 < n) (a : ℝ) :
     IsPosterior (sequenceLaw (fun _ => 0) (prior a)) (experiment k (noise n))
       (family k n (measurable_const (a := a))) := by
   have he : family k n (measurable_const (a := a)) = posterior k 0 (prior a) (noise n) :=

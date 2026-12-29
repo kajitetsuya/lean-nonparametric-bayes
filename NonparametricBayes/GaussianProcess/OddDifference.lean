@@ -18,22 +18,22 @@ open Real Set Filter
 open scoped Classical
 namespace NonparametricBayes.EmpiricalGram
 
-theorem abs_even (x : ℝ) (k : ℕ) : |x|^(2*k) = x^(2*k) := by
+theorem abs_even_eq (x : ℝ) (k : ℕ) : |x|^(2*k) = x^(2*k) := by
   rw [pow_mul,pow_mul,sq_abs]
 
 theorem even_nonneg (x : ℝ) (k : ℕ) : 0 ≤ x^(2*k) := by
-  rw [← abs_even];positivity
+  rw [← abs_even_eq];positivity
 
-theorem odd_factor (x y : ℝ) (k : ℕ) :
+theorem odd_factor_le (x y : ℝ) (k : ℕ) :
     (∑ i ∈ Finset.range (2*k+1), x^i * y^(2*k+1-1-i)) ≤
       (↑(2*k+1:ℕ):ℝ)*(x^(2*k)+y^(2*k)) := by
   let m := max |x| |y|
   have hu : m^(2*k) ≤ x^(2*k)+y^(2*k) := by
     unfold m
     rcases le_total |x| |y| with h|h
-    · rw [max_eq_right h,abs_even]
+    · rw [max_eq_right h,abs_even_eq]
       exact le_add_of_nonneg_left (even_nonneg x k)
-    rw [max_eq_left h,abs_even]
+    rw [max_eq_left h,abs_even_eq]
     exact le_add_of_nonneg_right (even_nonneg y k)
   calc
     _ ≤ ∑ _i ∈ Finset.range (2*k+1), (x^(2*k)+y^(2*k)) := by
@@ -48,10 +48,10 @@ theorem odd_factor (x y : ℝ) (k : ℕ) :
       exact hu
     _ = _ := by rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul]
 
-theorem odd_difference (x y z : ℝ) (k : ℕ) :
+theorem odd_difference_le (x y z : ℝ) (k : ℕ) :
     ((x-y)*z) * ((x^(2*k+1)-y^(2*k+1))*z) ≤
       (↑(2*k+1:ℕ):ℝ) * (((x-y)*z)^2 * (x^(2*k)+y^(2*k))) := by
   rw [← geom_sum₂_mul]
-  linarith [mul_le_mul_of_nonneg_right (odd_factor x y k) (sq_nonneg ((x-y)*z))]
+  linarith [mul_le_mul_of_nonneg_right (odd_factor_le x y k) (sq_nonneg ((x-y)*z))]
 
 end NonparametricBayes.EmpiricalGram

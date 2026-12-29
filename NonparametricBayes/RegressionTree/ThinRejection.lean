@@ -25,18 +25,19 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {n : ℕ} {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K]
     {R : Kernel (Fin n → X) Θ} [IsMarkovKernel R]
 
-theorem iid_rare (hR : IsPosterior prior K R) {W A : Set Θ} (hw : MeasurableSet W)
+theorem lintegral_sampleLaw_le_quadraticError (hR : IsPosterior prior K R) {W A : Set Θ}
+    (hw : MeasurableSet W)
     (hm : prior W = 1) {C : ℝ} (hc : 0 < C) (hn : 0 < n)
     (hi : ∀ θ ∈ W, ∃ Q : Measure X, ∃ _ : IsProbabilityMeasure Q, K θ = sampleLaw Q n ∧
       InKLRegion P Q (ENNReal.ofReal C) (ENNReal.ofReal C))
     (ha : MeasurableSet A) (hp : prior A ≤ ENNReal.ofReal (exp (-(4*(n*C))))) :
     (∫⁻ y, R y A ∂sampleLaw P n) ≤ quadraticError (n*C) := by
   have ht : 0 < (n:ℝ)*C := by positivity
-  refine hR.individual_quadratic (S := Aᶜ) ha hw ht ?_ ?_ (by rwa [compl_compl]) prob_le_one ?_
+  refine hR.individual_quadratic_le (S := Aᶜ) ha hw ht ?_ ?_ (by rwa [compl_compl]) prob_le_one ?_
   · rw [hm];exact ENNReal.ofReal_le_one.mpr (exp_le_one_iff.mpr (neg_nonpos.mpr ht.le))
   · intro θ hθ
     obtain ⟨Q,hQ,hk,hh⟩ := hi θ hθ
-    have he := iid_information hc.le n hh
+    have he := exists_iid_information hc.le n hh
     unfold centeredLogMoment at he ⊢
     rwa [hk]
   exact ⟨0,measurable_const,fun _ => bot_le,by simp,fun _ h => (h.2 h.1).elim⟩
@@ -44,7 +45,7 @@ theorem iid_rare (hR : IsPosterior prior K R) {W A : Set Θ} (hw : MeasurableSet
 variable {G : Measure X} [IsProbabilityMeasure G]
     {a b M : ℝ} {m : X → ℝ}
 
-theorem compact_witness (hf : Measurable m) {f : X → ℝ} (hg : Measurable f)
+theorem inKLRegion_compact_witness (hf : Measurable m) {f : X → ℝ} (hg : Measurable f)
     (ha : 0 < a) (hs : (1:ℝ) ∈ Icc a b) {t : ℝ} (ht : t ∈ Icc a b)
     (hM : ∀ᵐ x ∂G, |m x - f x| ≤ M) :
     let C := 1 + populationCost a b M*(M^2 + (1+b)^2)
@@ -53,7 +54,7 @@ theorem compact_witness (hf : Measurable m) {f : X → ℝ} (hg : Measurable f)
   intro C
   have hp : 0 ≤ populationCost a b M := add_nonneg (scaleCost_nonneg _ _) (by positivity)
   have hu : 0 < C := by unfold C;positivity
-  refine population_witness hf hg hM ha hs ht hu ?_
+  refine inKLRegion_population_witness hf hg hM ha hs ht hu ?_
   have hd : designError G m f ≤ M^2 := by
     have h := integral_mono_ae (bounded_integrable hf hg hM) (integrable_const (M^2))
       (hM.mono fun x hx => by simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hx 2)
@@ -87,14 +88,17 @@ theorem posterior_true_variance_tendsto_zero {Θ : ℕ → Type*} [∀ n, Measur
     filter_upwards [eventually_gt_atTop (1:ℕ)] with n hn
     have hh := log_pos (by exact_mod_cast hn : 1 < (n:ℝ))
     unfold oneRate;positivity
-  refine quadratic_limit ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const hc) ?_
-  filter_upwards [hR,hw,hm,thin_price (hl.trans hu) hc hr (oneRate_small B),
+  refine tendsto_quadratic ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const hc) ?_
+  filter_upwards
+      [hR,hw,hm,
+        eventually_measure_variancePrior_nearOne_le (hl.trans hu) hc hr (tendsto_oneRate_pow B),
     eventually_gt_atTop (0:ℕ)] with n h hs' hm' hh hn
   have hv' : Measurable fun θ => (v n θ)^2 := (hv n).pow_const 2
-  rw [← hm',Measure.map_apply hv' (nearOne_measurable _)] at hh
-  refine iid_rare h hs'.1 hs'.2.1 hc hn ?_ (hv' (nearOne_measurable _)) hh
+  rw [← hm',Measure.map_apply hv' (measurableSet_nearOne _)] at hh
+  refine lintegral_sampleLaw_le_quadraticError h hs'.1 hs'.2.1 hc hn ?_
+      (hv' (measurableSet_nearOne _)) hh
   intro θ hθ
   obtain ⟨ht,hM,hk⟩ := hs'.2.2 θ hθ
-  exact ⟨_,inferInstance,hk,compact_witness hf (hq n θ) ha hs ht hM⟩
+  exact ⟨_,inferInstance,hk,inKLRegion_compact_witness hf (hq n θ) ha hs ht hM⟩
 
 end NonparametricBayes.RegressionTree

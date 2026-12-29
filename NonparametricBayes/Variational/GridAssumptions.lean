@@ -17,32 +17,34 @@ open MeasureTheory ProbabilityTheory InformationTheory Real Set Filter
 open scoped ENNReal NNReal Topology
 namespace NonparametricBayes.SpikeSlabGrid
 
-attribute [local instance] proposal_probability cells_nonempty pathComponent_probability
-  comparator_probability hierarchy_probability componentPrior_probability
-  gridPosterior_markov truth_probability
+attribute [local instance] isProbabilityMeasure_proposal cells_nonempty
+    isProbabilityMeasure_pathComponent
+  isProbabilityMeasure_comparator isProbabilityMeasure_hierarchy isProbabilityMeasure_componentPrior
+  isMarkovKernel_gridPosterior isProbabilityMeasure_nullSampling
 
-theorem label_log_price {m : ℕ} (S : Label m) :
+theorem label_log_price_eq {m : ℕ} (S : Label m) :
     -log ((uniformOn univ).real {S}) = log (Fintype.card (Label m)) := by
-  rw [measureReal_def,uniform_label_weight,ENNReal.toReal_inv,ENNReal.toReal_natCast,
+  rw [measureReal_def,measure_uniformOn_eq_inv_card,ENNReal.toReal_inv,ENNReal.toReal_natCast,
     log_inv,neg_neg]
 
-theorem active_cutoff :
+theorem eventually_active_cutoff_eq_zero :
     ∀ᶠ n : ℕ in atTop, ∀ S : Label (stage n), ∀ z : Coeff (stage n), ∀ x : Point,
       ∑ i, (if (n/(log n)^2)^((1:ℝ)/9) < (index i:ℝ) then z i * basis S i x else 0) = 0 := by
-  filter_upwards [rank_below_cutoff] with n hn
-  exact fun S z x => cutoff_tail n S z x hn
+  filter_upwards [eventually_rank_below_cutoff_le] with n hn
+  exact fun S z x => cutoff_tail_eq_zero n S z x hn
 
 def priorMass {m : ℕ} (S : Label m) (r : ℝ) :=
   (pathComponent S (fun _ => 1)).real {f | √(energy f) ≤ r}
 
-theorem uniform_doubling {ξ : ℝ} (hξ : ξ ∈ Ioo (0:ℝ) 1) :
+theorem exists_neg_log_priorMass_le_neg {ξ : ℝ} (hξ : ξ ∈ Ioo (0:ℝ) 1) :
     ∃ c : ℝ, ∀ m, ∀ S : Label m, ∀ r : ℝ, 0 < r → r ≤ 1 →
       -log (priorMass S (ξ*r)) ≤ c*(-log (priorMass S r)) := by
   refine ⟨1+(-log ξ)/normalUnitCost,fun m S r hr hu => ?_⟩
-  rw [priorMass,priorMass,pathComponent_mass,pathComponent_mass]
-  exact euclideanMass_doubling _ hξ hr hu
+  rw [priorMass,priorMass,measureReal_pathComponent_eq_euclideanMass,
+      measureReal_pathComponent_eq_euclideanMass]
+  exact neg_log_euclideanMass_le _ hξ hr hu
 
-theorem grid_oracle {K : ℝ} (hk : 1 ≤ K) :
+theorem exists_grid_oracle {K : ℝ} (hk : 1 ≤ K) :
     ∃ ε : ℕ → ℝ,
       (∀ᶠ n in atTop, 0 < ε n ∧ ∀ S : Label (stage n),
         priorMass S (K*ε n) = exp (-(n*(ε n)^2))) ∧
@@ -52,19 +54,19 @@ theorem grid_oracle {K : ℝ} (hk : 1 ≤ K) :
       Tendsto (fun n : ℕ => log (Fintype.card (Label (stage n))) / information n)
         atTop (𝓝 0) ∧
       Tendsto (approximationRatio componentPrior) atTop (𝓝 0) := by
-  obtain ⟨ε,hε⟩ := common_radius hk
+  obtain ⟨ε,hε⟩ := exists_common_radius hk
   have h := (eventually_ge_atTop 1).mono hε
   obtain ⟨ha,hb,_,hd⟩ := common_radius_limits hk h
-  refine ⟨ε,?_,ha,hb,hd,grid_log_ratio,comparator_condition.1⟩
+  refine ⟨ε,?_,ha,hb,hd,tendsto_log_card_label,comparator_condition.1⟩
   filter_upwards [h] with n hn
-  exact ⟨hn.1,fun S => (pathComponent_mass S _).trans hn.2⟩
+  exact ⟨hn.1,fun S => (measureReal_pathComponent_eq_euclideanMass S _).trans hn.2⟩
 
 theorem selectedGrid_contraction_counterexample {L : Selector} (h : Maximizes L) (M : ℝ) :
     Tendsto (fun n => ∫⁻ d, proposal n (L n d)
-      {f | M*threshold n ≤ √(energy f)} ∂truth n) atTop (𝓝 1) := by
-  have hz := threshold_zero.const_mul M
+      {f | M*threshold n ≤ √(energy f)} ∂nullSampling n) atTop (𝓝 1) := by
+  have hz := tendsto_threshold.const_mul M
   rw [mul_zero] at hz
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le (h.outside_limit hz)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le (h.tendsto_outside hz)
     tendsto_const_nhds ?_ ?_
   · intro n
     refine lintegral_mono fun d => measure_mono ?_

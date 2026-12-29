@@ -27,12 +27,12 @@ theorem energy_nonneg (a : ℝ≥0) (z : ℝ × ℝ) : 0 ≤ energy a z := by
 theorem energy_measurable (a : ℝ≥0) : Measurable (energy a) := by
   unfold energy splitSign radius;fun_prop
 
-theorem share_exp {a : ℝ≥0} (ha : 0 < a) :
+theorem lintegral_betaMeasure_le {a : ℝ≥0} (ha : 0 < a) :
     (∫⁻ x, ENNReal.ofReal (exp ((2*a:ℝ)*splitSign x^2/4)) ∂betaMeasure a a) ≤
       ENNReal.ofReal (exp 1) := by
   have ha' : 0 < (a:ℝ) := ha
   have hh : 0 < (half:ℝ) := half_pos
-  have ht := beta_bound hh ha' (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)
+  have ht := integral_betaMeasure_le_exp_cumulant hh ha' (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)
   have he : (half:ℝ)*cumulant (1/2) ≤ 1 := by
     rw [cumulant,show (1:ℝ)-1/2 = 2⁻¹ by norm_num,log_inv,neg_neg]
     change (1:ℝ)/2*log 2 ≤ 1
@@ -40,12 +40,13 @@ theorem share_exp {a : ℝ≥0} (ha : 0 < a) :
   have hx := ENNReal.ofReal_le_ofReal (ht.trans (exp_le_exp.mpr he))
   rw [ofReal_integral_eq_lintegral_ofReal (beta_integrable hh ha' (1/2*a))
     (ae_of_all _ fun _ => (exp_pos _).le),
-    ← splitSign_square ha,lintegral_map (by fun_prop) (by unfold splitSign;fun_prop)] at hx
+    ← map_sq_splitSign_eq_betaMeasure_half ha,lintegral_map (by fun_prop)
+      (by unfold splitSign;fun_prop)] at hx
   refine le_trans (le_of_eq (lintegral_congr fun x => ?_)) hx
   congr 2
   ring
 
-theorem energy_exp {a : ℝ≥0} (ha : 0 < a) :
+theorem lintegral_splitLaw_le_ofReal_exp {a : ℝ≥0} (ha : 0 < a) :
     (∫⁻ z, ENNReal.ofReal (exp (energy a z/4)) ∂splitLaw a) ≤
       ENNReal.ofReal (exp 4) := by
   let f := fun x => ENNReal.ofReal (exp ((2*a:ℝ)*splitSign x^2/4))
@@ -55,8 +56,8 @@ theorem energy_exp {a : ℝ≥0} (ha : 0 < a) :
   have hf : Measurable f := by unfold f splitSign;fun_prop
   have hg : Measurable g := by unfold g radius;fun_prop
   have hh : (∫⁻ x, g x ∂gammaCell (half+a)) ≤ 3 :=
-    square_moment (X := fun x => radius x-radius (half+a : ℝ≥0))
-      (by unfold radius;fun_prop) (fun _ ht => radius_tail (by positivity) ht)
+    square_moment_le (X := fun x => radius x-radius (half+a : ℝ≥0))
+      (by unfold radius;fun_prop) (fun _ ht => measureReal_gammaCell_le (by positivity) ht)
   have he (z : ℝ × ℝ) : ENNReal.ofReal (exp (energy a z/4)) =
       ENNReal.ofReal (exp (1/4))*(f z.1*g z.2) := by
     unfold energy f g
@@ -68,7 +69,7 @@ theorem energy_exp {a : ℝ≥0} (ha : 0 < a) :
     (hf.comp measurable_fst).mul (hg.comp measurable_snd)
   rw [lintegral_const_mul _ hfg,
     lintegral_prod_mul hf.aemeasurable hg.aemeasurable]
-  refine (mul_le_mul_right (mul_le_mul (share_exp ha) hh bot_le bot_le) _).trans ?_
+  refine (mul_le_mul_right (mul_le_mul (lintegral_betaMeasure_le ha) hh bot_le bot_le) _).trans ?_
   rw [show (3:ℝ≥0∞) = ENNReal.ofReal 3 by norm_num,← ENNReal.ofReal_mul (exp_pos _).le,
     ← ENNReal.ofReal_mul (exp_pos _).le]
   refine ENNReal.ofReal_le_ofReal ?_

@@ -28,7 +28,9 @@ instance (Pi : Measure Θ) [SFinite Pi] (τ : J → ℝ) (B : J → Measure Y) [
 theorem measurable_total (τ : J → ℝ) : Measurable fun q : Θ × (J → Y) × Measure (ℝ × Y) => (q.1,jumps τ q.2.1+q.2.2) :=
   measurable_fst.prodMk (((measurable_jumps τ).comp measurable_snd.fst).add measurable_snd.snd)
 
-theorem prior_probability (Pi : Measure Θ) [IsProbabilityMeasure Pi] (τ : J → ℝ) (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (ν : Measure (ℝ × Y)) [SFinite ν] : IsProbabilityMeasure (prior Pi τ B ν) :=
+theorem isProbabilityMeasure_prior (Pi : Measure Θ) [IsProbabilityMeasure Pi] (τ : J → ℝ)
+    (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (ν : Measure (ℝ × Y)) [SFinite ν] :
+      IsProbabilityMeasure (prior Pi τ B ν) :=
   (Measure.isProbabilityMeasure_map_iff (measurable_total τ).aemeasurable).mpr inferInstance
 
 theorem measurable_subst {T U V W : Type*} [MeasurableSpace T] [MeasurableSpace U] [MeasurableSpace V] [MeasurableSpace W] {f : T → U → V} (hf : Measurable fun q : T × U => f q.1 q.2) {g : W → T} (hg : Measurable g) {h : W → U} (hh : Measurable h) : Measurable fun w => f (g w) (h w) := hf.comp (hg.prodMk hh)
@@ -38,7 +40,9 @@ def LocallyFinite (τ : J → ℝ) : Prop := ∀ t : ℝ, {j | τ j ≤ t}.Finit
 
 omit [Countable J] in
 /-- Fixed times after all recorded times do not change the fresh failures. -/
-theorem fresh_pick {τ : J → ℝ} {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j) {d : Fin n → ℝ × Bool} (hd : ∀ i, (d i).1 ≤ c) (i : Fin n) : Fresh (fun k => τ (pick K k)) d i ↔ Fresh τ d i := by
+theorem fresh_iff_fresh {τ : J → ℝ} {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j)
+    {d : Fin n → ℝ × Bool} (hd : ∀ i, (d i).1 ≤ c) (i : Fin n) : Fresh (fun k => τ (pick K k)) d i ↔
+      Fresh τ d i := by
   refine and_congr_right fun _ => and_congr_left fun _ => ⟨fun h j => ?_,fun h k => h (pick K k)⟩
   by_cases hj : j ∈ K
   · have h₁ := h (K.equivFin ⟨j,hj⟩)
@@ -46,7 +50,9 @@ theorem fresh_pick {τ : J → ℝ} {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, 
   · exact fun h₁ => ((hK j hj).trans_eq h₁).not_ge (hd i)
 
 omit [Countable J] in
-theorem added_pick {τ : J → ℝ} {K : Finset J} {d : Fin n → ℝ × Bool} (h : ∀ i, Fresh (fun k => τ (pick K k)) d i ↔ Fresh τ d i) (s : Fin n → Y) : added (fun k => τ (pick K k)) d s = added τ d s := by
+theorem added_pick_eq {τ : J → ℝ} {K : Finset J} {d : Fin n → ℝ × Bool}
+    (h : ∀ i, Fresh (fun k => τ (pick K k)) d i ↔ Fresh τ d i) (s : Fin n → Y) :
+      added (fun k => τ (pick K k)) d s = added τ d s := by
   classical
   unfold added
   simp only [h]
@@ -68,7 +74,7 @@ theorem measurable_freshMean (y₀ : Y) (τ : J → ℝ) {F : (Fin n → ℝ × 
 theorem integrand_eq (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j) {F : (Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y) → ℝ≥0∞} (hF : Measurable F) (θ : Θ) (s : J → Y) {d : Fin n → ℝ × Bool} (hd : ∀ i, (d i).1 ≤ c) :
     SurvivalDraw.evidence (fun k => τ (pick K k)) ρ y₀ ν a (fun _ k => s (pick K k)) (d,θ)*∫⁻ q, F (d,q.1,tail τ K s+q.2) ∂SurvivalDraw.draw (fun k => τ (pick K k)) ρ y₀ ν (measurable_const : Measurable fun (_ : Θ) k => s (pick K k)) ha (d,θ) =
       (∏ j ∈ K, markWeight a ((d,θ),(τ j,s j)))*(freshEvidence τ ρ y₀ ν a (d,θ)*freshMean ha y₀ τ ν ρ F (d,θ) s) := by
-  have h₁ := fresh_pick hK hd
+  have h₁ := fresh_iff_fresh hK hd
   have h₂ : SurvivalDraw.evidence (fun k => τ (pick K k)) ρ y₀ ν a (fun _ k => s (pick K k)) (d,θ) = (∏ j ∈ K, markWeight a ((d,θ),(τ j,s j)))*freshEvidence τ ρ y₀ ν a (d,θ) := by
     unfold SurvivalDraw.evidence freshEvidence
     rw [← prod_pick K fun j => markWeight a ((d,θ),(τ j,s j)),Finset.prod_congr rfl fun i _ => markMass_congr (a := a) (fun k => τ (pick K k)) ρ y₀ (p := (d,θ)) h₁ i]
@@ -85,7 +91,7 @@ theorem integrand_eq (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < 
   congr 2
   refine lintegral_congr fun u => lintegral_congr fun N => ?_
   have h₄ : tail τ K s+(points (fixedPoints (fun k => τ (pick K k)) (fun (_ : Θ) k => s (pick K k)) θ)+added (fun k => τ (pick K k)) d u+N) = jumps τ s+added τ d u+N := by
-    rw [added_pick h₁,jumps_eq τ K s,← add_assoc,← add_assoc]
+    rw [added_pick_eq h₁,jumps_eq τ K s,← add_assoc,← add_assoc]
     rfl
   exact congrArg (fun M => F (d,θ,M)) h₄
 
@@ -111,7 +117,8 @@ instance (α : Measure ℝ) [SFinite α] (τ : J → ℝ) (C : Fin n → ℝ) (K
 
 omit [Countable J] [NullSingletonClass α] in
 /-- All recorded times are at most the censoring times. -/
-theorem ae_base (K : Finset J) {c : ℝ} (hc : ∀ i, C i ≤ c) : ∀ᵐ d ∂base α τ C K, ∀ i, (d i).1 ≤ c := by
+theorem ae_base_le (K : Finset J) {c : ℝ} (hc : ∀ i, C i ≤ c) : ∀ᵐ d ∂base α τ C K, ∀ i, (d i).1 ≤
+    c := by
   have h₁ := ae_regular (α := α) (A := ∅) MeasurableSet.empty measure_empty C fun k => τ (pick K k)
   filter_upwards [ae_restrict_of_ae h₁,ae_restrict_mem (measurableSet_legal C)] with d hd hl i
   cases h : (d i).2 with
@@ -120,7 +127,8 @@ theorem ae_base (K : Finset J) {c : ℝ} (hc : ∀ i, C i ≤ c) : ∀ᵐ d ∂b
 
 include hτ in
 /-- The joint law of the data and the random measure for a fixed parameter and fixed marks. -/
-theorem given_marks (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j) (hc : ∀ i, C i ≤ c) {θ : Θ} (s : J → Y)
+theorem lintegral_law_eq_lintegral_base (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j)
+    (hc : ∀ i, C i ≤ c) {θ : Θ} (s : J → Y)
     (hf : ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
     (hP : ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∀ i, HasSurvival (fun z => a i (θ,z)) (jumps τ s+Measure.sum ω) (P i (θ,jumps τ s+Measure.sum ω)) (C i))
     {F : (Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y) → ℝ≥0∞} (hF : Measurable F) :
@@ -132,9 +140,15 @@ theorem given_marks (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < �
     rw [jumps_eq τ K s,add_assoc]
     rfl
   have hτ' : Function.Injective fun k => τ (pick K k) := hτ.comp (pick_injective K)
-  have h₁ := SurvivalPosterior.conditional_law (a := a) (α := α) (ρ := ρ) hτ' hx ha (fun i => (P i).comap (fun p => (p.1,tail τ K s+p.2)) hm) C y₀ (θ := θ) hf (hP.mono fun ω hω i => by
+  have h₁ :=
+      SurvivalPosterior.conditional_law_eq (a := a) (α := α) (ρ := ρ) hτ' hx ha
+        (fun i => (P i).comap (fun p => (p.1,tail τ K s+p.2)) hm) C y₀ (θ := θ) hf
+          (hP.mono fun ω hω i => by
     have hb : Measurable fun z => a i (θ,z) := (ha i).comp measurable_prodMk_left
-    have h₂ (t : ℝ) (ht : t ≤ C i) := through_tail τ hK s hb (ht.trans (hc i)) (points (fixedPoints (fun k => τ (pick K k)) (fun (_ : Θ) k => s (pick K k)) θ)+Measure.sum ω)
+    have h₂ (t : ℝ) (ht : t ≤ C i) :=
+        through_tail_eq τ hK s hb (ht.trans (hc i))
+          (points (fixedPoints (fun k => τ (pick K k)) (fun (_ : Θ) k => s (pick K k))
+            θ)+Measure.sum ω)
     simp only [e] at h₂
     refine ⟨?_,fun q hq => ?_⟩
     · rw [Kernel.comap_apply,← h₂ (C i) le_rfl]
@@ -147,25 +161,36 @@ theorem given_marks (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < �
     rw [experiment_apply,experiment_apply]
     simp only [Kernel.comap_apply,e]
   simp only [h₃,e] at h₁
-  exact h₁.trans (lintegral_congr_ae ((ae_base C K hc).mono fun d hd => integrand_eq ha (α ⊗ₘ ρ) y₀ hK hF θ s hd))
+  exact h₁.trans
+      (lintegral_congr_ae
+        ((ae_base_le C K hc).mono fun d hd => integrand_eq ha (α ⊗ₘ ρ) y₀ hK hF θ s hd))
 
 variable (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)]
 
 omit [∀ x, SigmaFinite (ρ x)] in
 /-- The independent marks at the fixed times are integrated out. -/
-theorem tilt_marks (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j) (θ : Θ) {d : Fin n → ℝ × Bool} (hd : ∀ i, (d i).1 ≤ c) (ν : Measure (ℝ × Y)) [SFinite ν] {F : (Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y) → ℝ≥0∞} (hF : Measurable F) :
+theorem lintegral_infinitePi_eq_evidence (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j)
+    (θ : Θ) {d : Fin n → ℝ × Bool} (hd : ∀ i, (d i).1 ≤ c) (ν : Measure (ℝ × Y)) [SFinite ν]
+      {F : (Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ s, (∏ j ∈ K, markWeight a ((d,θ),(τ j,s j)))*(freshEvidence τ ρ y₀ ν a (d,θ)*freshMean ha y₀ τ ν ρ F (d,θ) s) ∂Measure.infinitePi B = KnownJumps.evidence τ B ρ y₀ ν a (d,θ)*∫⁻ q, F (d,q) ∂draw τ B ρ y₀ ν ha (d,θ) := by
   have m₁ : Measurable fun s : J → Y => freshMean ha y₀ τ ν ρ F (d,θ) s := measurable_subst (measurable_freshMean ha ν y₀ τ hF) measurable_const measurable_id
   have m₂ (j : J) : Measurable fun y => markWeight a ((d,θ),(τ j,y)) := measurable_subst (f := fun (p : Input Θ n) y => markWeight a (p,(τ j,y))) (measurable_knownWeight τ ha j) measurable_const measurable_id
-  have h₁ := CoordinateTilt.tilt (B := B) (B' := fun j => knownMark τ B y₀ ha j (d,θ)) (w := fun j y => markWeight a ((d,θ),(τ j,y))) (c := fun j => knownMass τ B a j (d,θ)) (K := K) m₂
-    (fun j _ => ne_top_of_le_ne_top ENNReal.one_ne_top (knownMass_le τ B j (d,θ))) (fun j _ f hf => lintegral_known τ B y₀ ha j (d,θ) hf) (fun j hj => (known_after τ B y₀ ha hd θ (hK j hj)).2) (m₁.const_mul (freshEvidence τ ρ y₀ ν a (d,θ)))
+  have h₁ :=
+      CoordinateTilt.lintegral_infinitePi_eq (B := B) (B' := fun j => knownMark τ B y₀ ha j (d,θ))
+        (w := fun j y => markWeight a ((d,θ),(τ j,y))) (c := fun j => knownMass τ B a j (d,θ))
+          (K := K) m₂
+    (fun j _ => ne_top_of_le_ne_top ENNReal.one_ne_top (knownMass_le τ B j (d,θ)))
+      (fun j _ f hf => lintegral_known τ B y₀ ha j (d,θ) hf)
+        (fun j hj => (knownMass_eq_one_and_knownMark_eq τ B y₀ ha hd θ (hK j hj)).2)
+          (m₁.const_mul (freshEvidence τ ρ y₀ ν a (d,θ)))
   have m₃ : Measurable fun q : Θ × Measure (ℝ × Y) => F (d,q) := hF.comp measurable_prodMk_left
   rw [h₁,lintegral_const_mul _ m₁,lintegral_draw τ B ρ y₀ ν ha (d,θ) m₃,KnownJumps.evidence,knownFactor_eq τ B hd θ hK,mul_assoc]
   rfl
 
 include hτ in
 /-- The joint law of the data and the random measure for a fixed parameter. -/
-theorem conditional_law (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j) (hc : ∀ i, C i ≤ c) {θ : Θ}
+theorem lintegral_infinitePi_eq_lintegral_base (y₀ : Y) {K : Finset J} {c : ℝ}
+    (hK : ∀ j ∉ K, c < τ j) (hc : ∀ i, C i ≤ c) {θ : Θ}
     (hf : ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
     (hP : ∀ᵐ s ∂Measure.infinitePi B, ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∀ i, HasSurvival (fun z => a i (θ,z)) (jumps τ s+Measure.sum ω) (P i (θ,jumps τ s+Measure.sum ω)) (C i))
     {F : (Fin n → ℝ × Bool) × Θ × Measure (ℝ × Y) → ℝ≥0∞} (hF : Measurable F) :
@@ -173,8 +198,12 @@ theorem conditional_law (y₀ : Y) {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c
       ∫⁻ d, KnownJumps.evidence τ B ρ y₀ (α ⊗ₘ ρ) a (d,θ)*∫⁻ q, F (d,q) ∂draw τ B ρ y₀ (α ⊗ₘ ρ) ha (d,θ) ∂base α τ C K := by
   have m := measurable_integrand (τ := τ) (ρ := ρ) ha (α ⊗ₘ ρ) y₀ K θ hF
   have h₁ := lintegral_lintegral_swap (μ := Measure.infinitePi B) (ν := base α τ C K) (f := fun s d => (∏ j ∈ K, markWeight a ((d,θ),(τ j,s j)))*(freshEvidence τ ρ y₀ (α ⊗ₘ ρ) a (d,θ)*freshMean ha y₀ τ (α ⊗ₘ ρ) ρ F (d,θ) s)) m.aemeasurable
-  refine (lintegral_congr_ae (hP.mono fun s hs => given_marks hτ ha P C y₀ hK hc s hf hs hF)).trans (h₁.trans ?_)
-  exact lintegral_congr_ae ((ae_base C K hc).mono fun d hd => tilt_marks ha B y₀ hK θ hd (α ⊗ₘ ρ) hF)
+  refine (lintegral_congr_ae
+      (hP.mono fun s hs => lintegral_law_eq_lintegral_base hτ ha P C y₀ hK hc s hf hs hF)).trans
+        (h₁.trans ?_)
+  exact lintegral_congr_ae
+      ((ae_base_le C K hc).mono fun d hd => lintegral_infinitePi_eq_evidence ha B y₀ hK θ hd
+        (α ⊗ₘ ρ) hF)
 
 end Main
 
@@ -215,15 +244,17 @@ theorem isPosterior (hl : LocallyFinite τ) (Pi : Measure Θ) [IsProbabilityMeas
     (hf : ∀ᵐ θ ∂Pi, ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i ((θ,v),z)) z ∂(α ⊗ₘ ρ) ≠ ⊤)
     (hP : IsModel (fun i q => a i ((q.1,v),q.2)) (prior Pi τ B (α ⊗ₘ ρ)) P C) :
     IsPosterior (prior Pi τ B (α ⊗ₘ ρ)) (experiment P C) ((posterior Pi θ₀ y₀ τ B (α ⊗ₘ ρ) ρ ha).comap (fun d => (v,d)) measurable_prodMk_left) := by
-  have := prior_probability Pi τ B (α ⊗ₘ ρ)
+  have := isProbabilityMeasure_prior Pi τ B (α ⊗ₘ ρ)
   obtain ⟨c,hc⟩ : ∃ c, ∀ i, C i ≤ c := (Set.finite_range C).bddAbove.imp fun c hc i => hc (mem_range_self i)
   have hK : ∀ j ∉ (hl c).toFinset, c < τ j := fun j hj => not_le.mp fun h => hj ((hl c).mem_toFinset.mpr h)
   have m₀ : Measurable fun p : (Fin n → ℝ × Bool) × Θ => ((p.1,p.2,v) : Input (Θ × V) n) := measurable_fst.prodMk (measurable_snd.prodMk measurable_const)
   have hE : Measurable fun p : (Fin n → ℝ × Bool) × Θ => KnownJumps.evidence τ B ρ y₀ (α ⊗ₘ ρ) a (p.1,p.2,v) := (measurable_evidence τ B ρ y₀ (α ⊗ₘ ρ) ha).comp m₀
-  refine posterior_congr (mixture_comap Pi _ θ₀ _ measurable_prodMk_left hE) ?_
+  refine posterior_congr (comap_mixture_eq_mixture Pi _ θ₀ _ measurable_prodMk_left hE) ?_
   refine posterior_of_joint (M := base α τ C (hl c).toFinset) _ θ₀ _ fun F hF => ?_
   have hP₁ : ∀ᵐ θ ∂Pi, ∀ᵐ s ∂Measure.infinitePi B, ∀ᵐ ω ∂PoissonProcess.parts (α ⊗ₘ ρ), ∀ i, HasSurvival (fun z => a i ((θ,v),z)) (jumps τ s+Measure.sum ω) (P i (θ,jumps τ s+Measure.sum ω)) (C i) := by
-    have h₁ : ∀ᵐ q ∂Pi.prod ((Measure.infinitePi B).prod (PoissonProcess.law (α ⊗ₘ ρ))), ∀ i, HasSurvival (fun z => a i ((q.1,v),z)) (jumps τ q.2.1+q.2.2) (P i (q.1,jumps τ q.2.1+q.2.2)) (C i) := ae_of_ae_map (measurable_total τ).aemeasurable hP.ae_all
+    have h₁ : ∀ᵐ q ∂Pi.prod ((Measure.infinitePi B).prod (PoissonProcess.law (α ⊗ₘ ρ))), ∀ i,
+        HasSurvival (fun z => a i ((q.1,v),z)) (jumps τ q.2.1+q.2.2) (P i (q.1,jumps τ q.2.1+q.2.2))
+          (C i) := ae_of_ae_map (measurable_total τ).aemeasurable hP.ae_hasSurvival_snd
     exact (Measure.ae_ae_of_ae_prod h₁).mono fun θ hθ => (Measure.ae_ae_of_ae_prod hθ).mono fun s hs => ae_of_ae_map PoissonProcess.measurable_sum.aemeasurable hs
   have hF₁ : Measurable fun q : (Fin n → ℝ × Bool) × (Θ × V) × Measure (ℝ × Y) => F (q.1,q.2.1.1,q.2.2) := hF.comp (measurable_fst.prodMk (measurable_forget.comp measurable_snd))
   have hL (d : Fin n → ℝ × Bool) (θ : Θ) : ∫⁻ q, F (d,q) ∂covariateDraw y₀ τ B (α ⊗ₘ ρ) ρ ha ((v,d),θ) = ∫⁻ q, F (d,q.1.1,q.2) ∂draw τ B ρ y₀ (α ⊗ₘ ρ) ha (d,θ,v) := by
@@ -240,7 +271,10 @@ theorem isPosterior (hl : LocallyFinite τ) (Pi : Measure Θ) [IsProbabilityMeas
   refine Eq.trans (lintegral_congr_ae ?_) h₃.symm
   filter_upwards [hf,hP₁] with θ h₁ h₂
   have m₄ : Measurable fun q : (J → Y) × Measure (ℝ × Y) => ∫⁻ d, F (d,θ,jumps τ q.1+q.2) ∂experiment P C (θ,jumps τ q.1+q.2) := m₂.comp measurable_prodMk_left
-  have h₄ := conditional_law hτ ha (fun i => (P i).comap (fun q : (Θ × V) × Measure (ℝ × Y) => (q.1.1,q.2)) measurable_forget) C B y₀ hK hc (θ := (θ,v)) h₁ h₂ hF₁
+  have h₄ :=
+      lintegral_infinitePi_eq_lintegral_base hτ ha
+        (fun i => (P i).comap (fun q : (Θ × V) × Measure (ℝ × Y) => (q.1.1,q.2)) measurable_forget)
+          C B y₀ hK hc (θ := (θ,v)) h₁ h₂ hF₁
   have h₅ (N : Measure (ℝ × Y)) : experiment (fun i => (P i).comap (fun q : (Θ × V) × Measure (ℝ × Y) => (q.1.1,q.2)) measurable_forget) C ((θ,v),N) = experiment P C (θ,N) := by
     rw [experiment_apply,experiment_apply]
     rfl

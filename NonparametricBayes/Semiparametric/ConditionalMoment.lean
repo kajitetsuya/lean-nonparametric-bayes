@@ -16,7 +16,7 @@ namespace NonparametricBayes.FractionalPosterior
 
 open scoped Topology
 
-theorem between_exp {x y : ℝ≥0∞} {c d : ℝ} (hd : 0 ≤ d)
+theorem exists_between_exp {x y : ℝ≥0∞} {c d : ℝ} (hd : 0 ≤ d)
     (h : ENNReal.ofReal (exp (c-d))*y ≤ x ∧ x ≤ ENNReal.ofReal (exp (c+d))*y) :
     ∃ e : ℝ, |e| ≤ d ∧ x = ENNReal.ofReal (exp (c+e))*y := by
   by_cases hy : y = ⊤
@@ -32,7 +32,7 @@ theorem between_exp {x y : ℝ≥0∞} {c d : ℝ} (hd : 0 ≤ d)
     (show x ∈ Icc (F (-d)) (F d) by simpa only [F,mem_Icc,← sub_eq_add_neg] using h)
   exact ⟨e,abs_le.mpr he,he'.symm⟩
 
-theorem cond_exp_identity {x y p : ℝ≥0∞} {c e : ℝ}
+theorem cond_exp_eq {x y p : ℝ≥0∞} {c e : ℝ}
     (hp : p ∈ Ioo (0:ℝ≥0∞) ∞) (he : x = ENNReal.ofReal (exp (c+e))*y) :
     x/p = ENNReal.ofReal (exp (c+(e-log p.toReal)))*y := by
   have hu := ENNReal.toReal_pos hp.1.ne' hp.2.ne
@@ -42,7 +42,7 @@ theorem cond_exp_identity {x y p : ℝ≥0∞} {c e : ℝ}
 
 variable {I : Type*} {l : Filter I} {p x y : I → ℝ≥0∞} {d : I → ℝ} {c : ℝ}
 
-theorem local_expansion (hp : Tendsto p l (𝓝 1)) (hd : Tendsto d l (𝓝 0))
+theorem exists_local (hp : Tendsto p l (𝓝 1)) (hd : Tendsto d l (𝓝 0))
     (h : ∀ᶠ i in l, 0 ≤ d i ∧ ENNReal.ofReal (exp (c-d i))*y i ≤ x i ∧
       x i ≤ ENNReal.ofReal (exp (c+d i))*y i) :
     ∃ e : I → ℝ, Tendsto e l (𝓝 0) ∧
@@ -52,7 +52,7 @@ theorem local_expansion (hp : Tendsto p l (𝓝 1)) (hd : Tendsto d l (𝓝 0))
       x i = ENNReal.ofReal (exp (c+e))*y i) := by
     by_cases hh : 0 ≤ d i ∧ ENNReal.ofReal (exp (c-d i))*y i ≤ x i ∧
         x i ≤ ENNReal.ofReal (exp (c+d i))*y i
-    · obtain ⟨e,he,he'⟩ := between_exp hh.1 hh.2
+    · obtain ⟨e,he,he'⟩ := exists_between_exp hh.1 hh.2
       exact ⟨e,he.trans (le_abs_self _),fun _ => he'⟩
     exact ⟨0,by simp,fun h₀ => (hh h₀).elim⟩
   choose e he he' using hu
@@ -63,6 +63,6 @@ theorem local_expansion (hp : Tendsto p l (𝓝 1)) (hd : Tendsto d l (𝓝 0))
   rw [ENNReal.toReal_one] at hh
   refine ⟨fun i => e i-log (p i).toReal,by simpa using ht.sub (hh.log one_ne_zero),?_⟩
   filter_upwards [h,hp.eventually (Ioo_mem_nhds zero_lt_one ENNReal.one_lt_top)]
-    with i hi hi' using cond_exp_identity hi' (he' i hi)
+    with i hi hi' using cond_exp_eq hi' (he' i hi)
 
 end NonparametricBayes.FractionalPosterior

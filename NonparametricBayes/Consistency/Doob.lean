@@ -25,7 +25,7 @@ variable {Ω Θ : Type*} [m : MeasurableSpace Ω] [MeasurableSpace Θ]
 /-- Almost sure convergence of the posterior mean of a recoverable functional.
 Only that functional must be measurable in the completion of the limiting
 information. Equality of sigma algebras specifies what each observation reveals. -/
-theorem posterior_mean_ae {T : Ω → Θ} (hT : Measurable T)
+theorem ae_tendsto_posterior_mean {T : Ω → Θ} (hT : Measurable T)
     {Y : ∀ n, Ω → X n} (hy : ∀ n, Measurable (Y n)) (F : Filtration ℕ m)
     (hF : ∀ n, (mx n).comap (Y n) = F n)
     {f : Θ → ℝ} (hf : Measurable f) (hi : Integrable (fun ω => f (T ω)) μ)
@@ -48,7 +48,7 @@ theorem posterior_mean_ae {T : Ω → Θ} (hT : Measurable T)
 
 /-- Frequentist form of Doob's mean assertion. The data live on an arbitrary
 full-sample space Z given the parameter, and the prior is fixed. -/
-theorem doob_mean {Z : Type*} [MeasurableSpace Z] (π : Measure Θ) [IsFiniteMeasure π]
+theorem ae_tendsto_doob_mean {Z : Type*} [MeasurableSpace Z] (π : Measure Θ) [IsFiniteMeasure π]
     (K : Kernel Θ Z) [IsMarkovKernel K]
     {Y : ∀ n, Z → X n} (hy : ∀ n, Measurable (Y n))
     (F : Filtration ℕ (inferInstance : MeasurableSpace (Θ × Z)))
@@ -62,13 +62,13 @@ theorem doob_mean {Z : Type*} [MeasurableSpace Z] (π : Measure Θ) [IsFiniteMea
     change Integrable f (π ⊗ₘ K).fst
     rw [Measure.fst_compProd]
     exact hi
-  exact Measure.ae_ae_of_ae_compProd (posterior_mean_ae measurable_fst
+  exact Measure.ae_ae_of_ae_compProd (ae_tendsto_posterior_mean measurable_fst
     (fun n => (hy n).comp measurable_snd) F hF hf
     (hi'.comp_measurable measurable_fst) hrec)
 
 /-- On a countable measurable determining class, all posterior probabilities
 converge on one common event. GV p. 129 uses this countable intersection. -/
-theorem doob_events {Z I : Type*} [MeasurableSpace Z] [Countable I]
+theorem ae_tendsto_doob_events {Z I : Type*} [MeasurableSpace Z] [Countable I]
     (π : Measure Θ) [IsFiniteMeasure π] (K : Kernel Θ Z) [IsMarkovKernel K]
     {Y : ∀ n, Z → X n} (hy : ∀ n, Measurable (Y n))
     (F : Filtration ℕ (inferInstance : MeasurableSpace (Θ × Z)))
@@ -79,7 +79,7 @@ theorem doob_events {Z I : Type*} [MeasurableSpace Z] [Countable I]
     ∀ᵐ θ ∂π, ∀ᵐ z ∂K θ, ∀ i,
       Tendsto (fun n => (condDistrib Prod.fst (fun p : Θ × Z => Y n p.2)
         (π ⊗ₘ K) (Y n z)).real (U i)) atTop (𝓝 ((U i).indicator (1 : Θ → ℝ) θ)) := by
-  have hall := fun i => doob_mean π K hy F hF (f := (U i).indicator (1 : Θ → ℝ))
+  have hall := fun i => ae_tendsto_doob_mean π K hy F hF (f := (U i).indicator (1 : Θ → ℝ))
     (measurable_const.indicator (hu i)) ((integrable_const (1:ℝ)).indicator (hu i)) (hrec i)
   filter_upwards [ae_all_iff.mpr hall] with θ hθ
   filter_upwards [ae_all_iff.mpr hθ] with z hz

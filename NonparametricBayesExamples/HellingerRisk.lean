@@ -46,7 +46,7 @@ theorem risk_of_hellinger_net (hR : IsPosterior π K R)
   have hd' : d < ∞ := lt_of_le_of_lt le_self_add hw
   have hr' : r < ∞ := lt_of_le_of_lt le_add_self hw
   rw [← Real.rpow_two]
-  refine hR.risk_of_test hA hW hd.ne' hd'.ne hr.ne' hr'.ne hm hD
+  refine hR.risk_le_of_test hA hW hd.ne' hd'.ne hr.ne' hr'.ne hm hD
     (by norm_num : (0 : ℝ) < 2) ?_ htst
   intro θ hθ
   obtain ⟨hk, hf, hvar⟩ := inKLRegion_of_tail hc (hh θ hθ) (ht θ hθ) hu hv

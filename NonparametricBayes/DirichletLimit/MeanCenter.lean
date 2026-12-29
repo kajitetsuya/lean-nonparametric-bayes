@@ -19,7 +19,7 @@ variable {X : Type*} [MeasurableSpace X] {F : Set (X → ℝ)}
 
 /-- Translating a measurable process by a fixed vector moves its
 bounded Lipschitz law by at most the norm of that vector. -/
-theorem dBL_translate {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+theorem dBL_map_sub_le_norm {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
     {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
     {T : Ω → E} (hT : Measurable T) (w : E) :
     dBL (P.map (fun z => T z - w)) (P.map T) ≤ ‖w‖ := by
@@ -51,7 +51,7 @@ theorem posterior_center_exists {n : ℕ} (h : IsDirichletProcess α D)
   let d := fun f : F => (∫ q : ProbabilityMeasure X, ∫ t, (f : X → ℝ) t ∂(q : Measure X) ∂Q) -
     (n : ℝ)⁻¹ * ∑ j, (f : X → ℝ) (x j)
   have hd (f : F) : |d f| ≤ 2*B * (α.real univ / (α.real univ + n)) := by
-    simpa only [Fintype.card_fin, d] using h.center_bound x i hq (hf _ f.2) (hB _ f.2)
+    simpa only [Fintype.card_fin, d] using h.center_le x i hq (hf _ f.2) (hB _ f.2)
   have hn : 0 < n := Nat.zero_lt_of_lt i.isLt
   have hr : 0 < Real.sqrt n := by positivity
   let C := Real.sqrt n * (2*B) * (α.real univ / (α.real univ + n))
@@ -63,7 +63,7 @@ theorem posterior_center_exists {n : ℕ} (h : IsDirichletProcess α D)
     ⟨C, by rintro _ ⟨f,rfl⟩; exact hw f⟩⟩
   have hsm : Measurable (fun p => T p - w) :=
     (show Continuous (fun z : LInf F => z - w) from continuous_id.sub continuous_const).measurable.comp hm
-  refine ⟨_,hsm,?_, (dBL_translate Q hm w).trans ?_⟩
+  refine ⟨_,hsm,?_, (dBL_map_sub_le_norm Q hm w).trans ?_⟩
   · intro p f
     change (Real.sqrt n)⁻¹ * (T p f - Real.sqrt n * d f) = _
     rw [mul_sub, ht, inv_mul_cancel_left₀ hr.ne']
@@ -78,7 +78,7 @@ theorem posterior_center_exists {n : ℕ} (h : IsDirichletProcess α D)
 /-- For any almost-sure conditional limit at the empirical centering,
 construct measurable statistics at the posterior-mean centering with
 the same conditional limit. The data law and arrays are arbitrary. -/
-theorem posterior_mean_limit_of_empirical
+theorem exists_posterior_mean_of_empirical
     (h : IsDirichletProcess α D)
     (R : ∀ n, Kernel (Fin n → X) (ProbabilityMeasure X)) [∀ n, IsMarkovKernel (R n)]
     (hR : ∀ n (x : Fin n → X), IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) (R n x))

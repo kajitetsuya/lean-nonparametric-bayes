@@ -23,7 +23,8 @@ def prefixSample (n : ℕ) (ω : ℕ → X) : Fin n → X := fun i => ω i
 
 /-- The normalized log-likelihood converges to KL for a single alternative.
 A simultaneous exceptional set over an uncountable model is not asserted. -/
-theorem llr_strong_law {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem ae_tendsto_llr_sampleLaw_div {P Q : Measure X} [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q]
     (hk : FiniteKL P Q) :
     ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P),
       Tendsto (fun n : ℕ => llr (sampleLaw P n) (sampleLaw Q n) (prefixSample n ω) / n)
@@ -51,8 +52,10 @@ theorem llr_strong_law {P Q : Measure X} [IsProbabilityMeasure P] [IsProbability
   have hll : ∀ᵐ ω ∂μ, ∀ n, llr (sampleLaw P n) (sampleLaw Q n) (prefixSample n ω) =
       ∑ i ∈ Finset.range n, f i ω := by
     refine ae_all_iff.mpr fun n => ?_
-    have h := llr_pi (P := fun _ : Fin n => P) (Q := fun _ => Q) (fun _ => finiteKL_ac hk)
-    filter_upwards [(prefix_preserving P n).quasiMeasurePreserving.ae h] with ω hω
+    have h :=
+        llr_pi_ae_eq_sum (P := fun _ : Fin n => P) (Q := fun _ => Q)
+          (fun _ => absolutelyContinuous_finiteKL hk)
+    filter_upwards [(measurePreserving_prefix P n).quasiMeasurePreserving.ae h] with ω hω
     rw [Finset.sum_range]
     exact hω
   rw [kl_toReal_eq_integral_llr P Q hk, ← (hf 0).integral_eq]
@@ -61,7 +64,7 @@ theorem llr_strong_law {P Q : Measure X} [IsProbabilityMeasure P] [IsProbability
 
 /-- An eventual pointwise lower bound for the measurable kernel derivative.
 The sampling laws can vary outside the fixed parameter. -/
-theorem ratio_eventually_lower [MeasurableSpace Θ]
+theorem ae_eventually_ofReal_exp_neg_le_ratio [MeasurableSpace Θ]
     [∀ n : ℕ, MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {K : ∀ n : ℕ, Kernel Θ (Fin n → X)} [∀ n, IsMarkovKernel (K n)]
@@ -74,15 +77,16 @@ theorem ratio_eventually_lower [MeasurableSpace Θ]
         (ratio (sampleLaw P n) (K n) (prefixSample n ω) θ).toReal := by
     refine ae_all_iff.mpr fun n => ?_
     have ha : sampleLaw P n ≪ sampleLaw Q n :=
-      ac_pi (P := fun _ : Fin n => P) (Q := fun _ => Q) (fun _ => finiteKL_ac hk)
-    apply (prefix_preserving P n).quasiMeasurePreserving.ae
+      absolutelyContinuous_pi (P := fun _ : Fin n => P) (Q := fun _ => Q)
+        (fun _ => absolutelyContinuous_finiteKL hk)
+    apply (measurePreserving_prefix P n).quasiMeasurePreserving.ae
       (p := fun x => Real.exp (-llr (sampleLaw P n) (sampleLaw Q n) x) =
         (ratio (sampleLaw P n) (K n) x θ).toReal)
     filter_upwards [exp_neg_llr ha, ratio_ae (sampleLaw P n) (K n) θ] with x hx he
     rw [hK n] at he
     rw [he]
     exact hx
-  filter_upwards [hr, llr_strong_law hk] with ω hω hl
+  filter_upwards [hr, ae_tendsto_llr_sampleLaw_div hk] with ω hω hl
   filter_upwards [hl.eventually (gt_mem_nhds hu), eventually_gt_atTop 0] with n hn hpos
   have hn' := (div_lt_iff₀ (by exact_mod_cast hpos : (0:ℝ) < n)).mp hn
   apply ENNReal.ofReal_le_of_le_toReal

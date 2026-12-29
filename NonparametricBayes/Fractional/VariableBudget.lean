@@ -33,7 +33,7 @@ def IndexCondition (b : ℝ) (σ p : ℕ → ℝ) (i : ℕ) :=
 
 def baseline (σ p : ℕ → ℝ) (i : ℕ) := log 4 + (1/p i)*log 8 + log (σ i)
 
-theorem condition_budget (hb : 0 < b) (hs : ∀ i, 0 < σ i)
+theorem exists_baseline_le_add_z (hb : 0 < b) (hs : ∀ i, 0 < σ i)
     (hp : ∀ i, 0 < p i) (he : ∀ᶠ i in atTop, IndexCondition b σ p i) :
     ∃ B : ℝ, 3 ≤ B ∧ ∀ i, baseline σ p i ≤ B + z b σ p i := by
   obtain ⟨N,hN⟩ := eventually_atTop.mp he
@@ -84,11 +84,11 @@ theorem low_price (hb : 0 < b) (hl : 1 ≤ L) (hr : 0 < ρ) (hu : ρ < 1)
     exact Nat.floor_le (by positivity)
   have hw : 1/√(n:ℝ) ≤ powerScale b (freq i) := by
     rw [powerScale,rpow_neg hk.le,one_div,inv_le_inv₀ (by positivity) (by positivity)]
-    have hh := effective_sqrt hb (le_refl 0) hx
+    have hh := effective_rpow_eq_sqrt hb (le_refl 0) hx
     rw [add_zero] at hh
     rw [← hh]
     exact rpow_le_rpow hk.le he (by positivity)
-  have hmi := variable_interval (hp i) (hq i) (hs i) hk hx hl (hg i) hw
+  have hmi := e_le (hp i) (hq i) (hs i) hk hx hl (hg i) hw
   have hd (u) (hh : u ∈ Icc (g i/σ i) (g i/σ i+1/(√(n:ℝ)*σ i))) :
       (σ i*u-g i)^2 ≤ (1/√(n:ℝ))^2 := by
     have hi' := hs i
@@ -97,7 +97,7 @@ theorem low_price (hb : 0 < b) (hl : 1 ≤ L) (hr : 0 < ρ) (hu : ρ < 1)
     rw [mul_add,mul_div_cancel₀ _ hi'.ne',show σ i*(1/(√(n:ℝ)*σ i)) =
         1/√(n:ℝ) by field_simp] at h₂
     exact pow_le_pow_left₀ (by nlinarith) (by linarith) _
-  refine le_trans (e_mono (neg_le_neg ?_)) (coordinate_interval hr hu hmi hd)
+  refine le_trans (e_mono (neg_le_neg ?_)) (coordinate_interval_le hr hu hmi hd)
   rw [show price ρ/2*√(n:ℝ)^2*(1/√(n:ℝ))^2 = price ρ/2 by field_simp]
   have hh := hB i
   unfold baseline z at hh

@@ -41,7 +41,7 @@ theorem prependEquiv_symm {n : ℕ} (x : Fin (n+1) → X) :
   simp [prependEquiv]
   rfl
 
-theorem finiteExperiment_prepend {n : ℕ} (K : Fin (n+1) → Kernel Θ X)
+theorem finiteExperiment_eq_map_prependEquiv {n : ℕ} (K : Fin (n+1) → Kernel Θ X)
     [∀ i, IsMarkovKernel (K i)] (θ : Θ) :
     finiteExperiment K θ =
       ((finiteExperiment (fun i : Fin n => K i.succ) ×ₖ K 0) θ).map (prependEquiv X n) := by

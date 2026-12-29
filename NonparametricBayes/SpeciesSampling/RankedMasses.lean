@@ -69,7 +69,8 @@ theorem ranked_antitone (h₀ : ∀ i, 0 ≤ w i) (hC : ∀ i, w i ≤ C) : Anti
   exact lt_irrefl _ ((lt_ranked_iff h₀ hC (ranked_nonneg h₀ j)).mpr ⟨G,hc,fun i hi => h' i (hG hi)⟩)
 
 /-- A uniform bound on the change of the masses bounds the change of the ranked masses. -/
-theorem ranked_stable {v : ι → ℝ} (hw₀ : ∀ i, 0 ≤ w i) (hw : ∀ i, w i ≤ C) (hv₀ : ∀ i, 0 ≤ v i) (hv : ∀ i, v i ≤ C) {ε : ℝ} (hε : 0 ≤ ε)
+theorem abs_ranked_le {v : ι → ℝ} (hw₀ : ∀ i, 0 ≤ w i) (hw : ∀ i, w i ≤ C) (hv₀ : ∀ i, 0 ≤ v i)
+    (hv : ∀ i, v i ≤ C) {ε : ℝ} (hε : 0 ≤ ε)
     (h : ∀ i, abs (w i-v i) ≤ ε) (j : ℕ) : abs (ranked w j-ranked v j) ≤ ε := by
   have key {a b : ι → ℝ} (ha₀ : ∀ i, 0 ≤ a i) (ha : ∀ i, a i ≤ C) (hb₀ : ∀ i, 0 ≤ b i) (hb : ∀ i, b i ≤ C) (h : ∀ i, a i-b i ≤ ε) :
       ranked a j-ranked b j ≤ ε := by
@@ -84,7 +85,8 @@ theorem ranked_stable {v : ι → ℝ} (hw₀ : ∀ i, 0 ≤ w i) (hw : ∀ i, w
     key hv₀ hv hw₀ hw fun i => (le_abs_self _).trans ((abs_sub_comm _ _).trans_le (h i))⟩
 
 /-- Points without mass do not change the ranked masses. -/
-theorem ranked_embedding {v : κ → ℝ} {e : ι → κ} (he : Function.Injective e) (hv₀ : ∀ k, 0 ≤ v k) (hv : ∀ k, v k ≤ C) (h₀ : ∀ k, k ∉ range e → v k = 0) (j : ℕ) :
+theorem ranked_embedding_eq {v : κ → ℝ} {e : ι → κ} (he : Function.Injective e) (hv₀ : ∀ k, 0 ≤ v k)
+    (hv : ∀ k, v k ≤ C) (h₀ : ∀ k, k ∉ range e → v k = 0) (j : ℕ) :
     ranked (v ∘ e) j = ranked v j := by
   refine eq_of_thresholds (ranked_nonneg (fun i => hv₀ (e i)) j) (ranked_nonneg hv₀ j) fun t ht => ?_
   rw [lt_ranked_iff (w := v ∘ e) (fun i => hv₀ (e i)) (fun i => hv (e i)) ht,lt_ranked_iff hv₀ hv ht]
@@ -113,6 +115,6 @@ theorem ranked_tendsto {β : Type*} {l : Filter β} {a : β → ι → ℝ} (ha�
     (h : ∀ ε, 0 < ε → ∀ᶠ n in l, ∀ i, abs (a n i-w i) ≤ ε) (j : ℕ) : Tendsto (fun n => ranked (a n) j) l (𝓝 (ranked w j)) := by
   refine Metric.tendsto_nhds.mpr fun ε hε => ?_
   filter_upwards [h (ε/2) (half_pos hε)] with n hn
-  exact (ranked_stable (ha₀ n) (ha n) hw₀ hw (half_pos hε).le hn j).trans_lt (half_lt_self hε)
+  exact (abs_ranked_le (ha₀ n) (ha n) hw₀ hw (half_pos hε).le hn j).trans_lt (half_lt_self hε)
 
 end NonparametricBayes.RankedMasses

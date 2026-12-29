@@ -17,8 +17,10 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability observe_markov reverse_markov productPrior_prob
-  product_markov data_markov direct_markov direct_update_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isMarkovKernel_observe
+    isMarkovKernel_reverseLaw isProbabilityMeasure_productPrior
+  isMarkovKernel_productUpdate isMarkovKernel_dataLaw isMarkovKernel_directData
+      isMarkovKernel_directUpdate
 
 variable {β d A : ℝ} {H : Measure ℝ} [IsProbabilityMeasure H]
     {s : ℕ → ℕ → ℝ} {g : ℕ → ℝ}
@@ -34,7 +36,7 @@ theorem weak_support (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s β d) 
       ite_eq_right (mt Finset.mem_range.mpr hi))]
     exact ENNReal.sum_ne_top.mpr fun _ _ => by split <;> finiteness
   have hδ := slack_pos hb
-  have hp := ((weak_freq_sum (by positivity : 0 < 2*slack β)).mul_left A).tsum_ofReal_ne_top
+  have hp := ((summable_weakPrice (by positivity : 0 < 2*slack β)).mul_left A).tsum_ofReal_ne_top
   have he : ∀ᵐ f ∂Measure.infinitePi (productPrior H (s n)),
       ∀ᶠ i : ℕ in atTop, f i ∉ exceed (V i) := by
     apply ae_eventually_notMem (s := fun i => Function.eval i ⁻¹' exceed (V i))
@@ -53,18 +55,18 @@ theorem weak_support (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s β d) 
     have hA := zero_le_one.trans hh.1
     have hm : MeasurePreserving (Function.eval i) (Measure.infinitePi (productPrior H (s n)))
         (scaleLaw H (s n i)) := measurePreserving_eval_infinitePi (productPrior H (s n)) i
-    refine (hm.measure_preimage (exceed_measurable _).nullMeasurableSet).trans_le
-      ((hh.scale _ hv).trans (le_trans ?_ le_add_self))
+    refine (hm.measure_preimage (measurableSet_exceed _).nullMeasurableSet).trans_le
+      ((hh.measure_scaleLaw_exceed_le _ hv).trans (le_trans ?_ le_add_self))
     apply ENNReal.ofReal_le_ofReal
     rw [div_le_iff₀ hv]
     exact (mul_le_mul_of_nonneg_left hl hA).trans_eq (by unfold weakPrice V;ring)
   filter_upwards [he] with f hf
   obtain ⟨j,hj⟩ := eventually_atTop.mp hf
-  have ht := scale_energy (show 0 < j+1 by omega) hb (w := f)
+  have ht := scale_energy_ne_top (show 0 < j+1 by omega) hb (w := f)
     (fun i hi => le_of_not_gt (hj i (by omega)))
   exact ht
 
-theorem weak_versions (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s β d)
+theorem eventually_weak_versions_ae_eq (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s β d)
     (hg : seriesPower 2 g ≠ ∞)
     (R : ℕ → Kernel (ℕ → ℝ) (ℕ → ℝ)) [∀ n, IsMarkovKernel (R n)]
     (hr : ∀ᶠ n in atTop, IsPosterior (Measure.infinitePi (productPrior H (s n))) (directData n) (R n)) :
@@ -72,7 +74,7 @@ theorem weak_versions (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s β d)
   filter_upwards [weak_support hb hh hs,hr] with n hn he
   have hu (i : ℕ) : |(fun _ : ℕ => √(n:ℝ)) i| ≤ √(n:ℝ) :=
     (abs_of_nonneg (sqrt_nonneg _)).le
-  exact product_versions _ _ he (hn.mono fun _ h => energy_finite (by norm_num) le_rfl h hu)
-    (energy_finite (by norm_num) le_rfl hg hu)
+  exact product_versions_ae_eq _ _ he (hn.mono fun _ h => energy_ne_top (by norm_num) le_rfl h hu)
+    (energy_ne_top (by norm_num) le_rfl hg hu)
 
 end NonparametricBayes.HeavyTailedSeries

@@ -31,14 +31,14 @@ theorem abs_mix_le {α : I → ℝ≥0} {p u : I → ℝ} {d : ℝ} (hp : OnFace
       exact mul_le_mul_of_nonneg_right (hu i) (hp.2 i).1
     _ = d := by rw [← Finset.mul_sum, hp.1, mul_one]
 
-theorem cell {x : ℝ} (a : ℝ≥0) (hx : x < 1) :
+theorem integral_gammaCell_eq_exp_cumulant {x : ℝ} (a : ℝ≥0) (hx : x < 1) :
     (∫ y, exp (x*y) ∂gammaCell a) = exp (a*cumulant x) := by
   change mgf id (gammaCell a) x = _
-  rw [mgf_gammaCell _ hx,rpow_def_of_pos (sub_pos.mpr hx),← exp_neg,cumulant]
+  rw [mgf_gammaCell_eq _ hx,rpow_def_of_pos (sub_pos.mpr hx),← exp_neg,cumulant]
   congr 1
   ring
 
-theorem radial_transform {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I → ℝ}
+theorem integral_dirichletLaw_eq_exp_energy {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I → ℝ}
     {d : ℝ} (hu : ∀ i, |u i| ≤ d) (hd : d < 1) :
     (∫ p, exp ((↑(∑ i, α i) : ℝ) * cumulant (mix u p)) ∂dirichletLaw α) =
       exp (energy α u) := by
@@ -48,8 +48,9 @@ theorem radial_transform {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I → 
     unfold F mix energy
     simp_rw [exp_sum]
     rw [integral_fintype_prod_eq_prod (f := fun i (y : ℝ) => exp (u i*y))]
-    exact Finset.prod_congr rfl fun i _ => cell _ ((le_abs_self _).trans_lt ((hu i).trans_lt hd))
-  rw [← dirichlet_restoreMass,integral_map measurable_restoreMass.aemeasurable
+    exact Finset.prod_congr rfl fun i _ => integral_gammaCell_eq_exp_cumulant _
+        ((le_abs_self _).trans_lt ((hu i).trans_lt hd))
+  rw [← map_restoreMass_eq_pi_gammaCell,integral_map measurable_restoreMass.aemeasurable
     hm.aestronglyMeasurable] at he
   have hi : Integrable (fun z => F (restoreMass z))
       ((dirichletLaw α).prod (gammaCell (∑ i, α i))) := by
@@ -58,7 +59,8 @@ theorem radial_transform {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I → 
   rw [integral_prod _ hi] at he
   refine Eq.trans (integral_congr_ae ?_) he
   filter_upwards [dirichletLaw_onFace ha] with p hp
-  rw [← cell _ ((le_abs_self _).trans_lt ((abs_mix_le hp hu).trans_lt hd))]
+  rw [← integral_gammaCell_eq_exp_cumulant _
+      ((le_abs_self _).trans_lt ((abs_mix_le hp hu).trans_lt hd))]
   simp only [F, mix,restoreMass,Finset.sum_mul,mul_assoc]
 
 end NonparametricBayes.LaplaceTransform

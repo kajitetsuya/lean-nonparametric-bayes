@@ -27,7 +27,8 @@ theorem strip_finite (N m : ℕ) (c w : ℝ) : (stripCuts N m c w).Finite := by
     exact ⟨(k,j),⟨hk,hj⟩,rfl⟩
   exact (((finite_Iio N).prod (finite_Iic m)).image _).subset he
 
-theorem strip_matching {N m : ℕ} {c w : ℝ} (hm : 0 < m) (hw : 0 < w) (he : m*w = c)
+theorem exists_mem_stripCuts_and_abs_sub_le_two {N m : ℕ} {c w : ℝ} (hm : 0 < m) (hw : 0 < w)
+    (he : m*w = c)
     (i : ℕ) (hi : 1 ≤ i) (hu : i < N*m) :
     ∃ y ∈ stripCuts N m c w, |(i:ℝ)*w-y| ≤ c/2 := by
   let k := (i-1)/m
@@ -63,11 +64,11 @@ theorem strip_blank {N m : ℕ} {c w : ℝ} (hc : 0 < c) (hw : 0 < w) (he : m*w 
   have hh : (i:ℝ)+1 ≤ k := by exact_mod_cast show i+1 ≤ k from h
   exact (mul_le_mul_of_nonneg_right hh hc.le).trans (le_add_of_nonneg_right (by positivity))
 
-theorem strip_lower {N m : ℕ} {c w s : ℝ} (hc : 0 < c) (hw : 0 < w) (he : m*w = c)
+theorem le_strip {N m : ℕ} {c w s : ℝ} (hc : 0 < c) (hw : 0 < w) (he : m*w = c)
     (hN : N*c = 1) (hs : 0 ≤ s) (x : ℝ) {h : ℝ → ℝ}
     (hh : respects (stripCuts N m c w) h) :
     ENNReal.ofReal (s^2*c^2/512) ≤ ∫⁻ y in Icc (0:ℝ) 1, linearError x s h y := by
-  refine gap_error hc hs hN _ _ ?_
+  refine le_gap_error hc hs hN _ _ ?_
   intro i _
   let z := (i:ℝ)*c+3*c/4
   refine ⟨h z,fun y hy => hh y z ?_⟩

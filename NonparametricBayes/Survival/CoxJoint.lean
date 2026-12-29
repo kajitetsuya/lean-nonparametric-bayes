@@ -28,7 +28,10 @@ theorem measurable_conditional (hq : Measurable (Function.uncurry q)) (hf : ∀ 
   have := FiniteDimensional.proper_real E
   have := sigmaFinite_sizeKernel hq
   have := sigmaFinite_intensity α hq
-  have h₁ (β : E) := draw_formula (rate (E := E) (n := n)) noTimes noLaws (sizeKernel q) 0 (α ⊗ₘ sizeKernel q) measurable_rate (fun e => e.elim) (sizeKernel_unit hq) (intensity_unit α hq) (fun t => by rw [chance_eq α hq]; exact hf t) d (β,Z)
+  have h₁ (β : E) :=
+      draw_eq_prod_dirac (rate (E := E) (n := n)) noTimes noLaws (sizeKernel q) 0
+        (α ⊗ₘ sizeKernel q) measurable_rate (fun e => e.elim) (ae_sizeKernel_unit_mem_Icc hq)
+          (ae_intensity_unit_mem_Icc α hq) (fun t => by rw [chance_eq α hq]; exact hf t) d (β,Z)
   have m₁ : Measurable fun β : E => ((d,(β,Z)) : SurvivalDraw.Input (E × (Fin n → E)) n) := measurable_const.prodMk (measurable_id.prodMk measurable_const)
   let κ : Kernel E (Measure (ℝ × ℝ)) := ((draw noTimes noLaws (sizeKernel q) 0 (α ⊗ₘ sizeKernel q) (measurable_scaledJump rate (measurable_rate (E := E) (n := n)))).comap _ m₁).map Prod.snd
   have h₂ : conditional α q d Z = κ := by
@@ -70,23 +73,33 @@ theorem measurable_guarded (a b : ℝ) (d : Fin n → ℝ × Bool) (Z : Fin n �
     funext N
     by_cases h : cumulative N b < ⊤
     · rw [guarded_eq h,ite_eq_left h]
-      exact toLInf_apply (f := fun t : Icc a b => √(n : ℝ)*((cumulative N t).toReal-breslow d Z β t)) (centered_bounded d Z β h.ne) t
+      exact toLInf_apply
+          (f := fun t : Icc a b => √(n : ℝ)*((cumulative N t).toReal-breslow d Z β t))
+            (bddAbove_range_norm_sqrt d Z β h.ne) t
     · rw [guarded,ite_eq_right h,ite_eq_right h]
       rfl
   rw [h₂]
   exact Measurable.ite h₁ ((((measurable_cumulative (t : ℝ)).ennreal_toReal).sub_const _).const_mul _) measurable_const
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem guarded_right {a b : ℝ} (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) {N : Measure (ℝ × ℝ)} (h : cumulative N b < ⊤) (t : Icc a b) : ContinuousWithinAt (guarded a b d Z β N) (Ici t) t := by
+theorem continuousWithinAt_guarded {a b : ℝ} (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E)
+    {N : Measure (ℝ × ℝ)} (h : cumulative N b < ⊤) (t : Icc a b) :
+      ContinuousWithinAt (guarded a b d Z β N) (Ici t) t := by
   have h₁ : (guarded a b d Z β N : Icc a b → ℝ) = fun t : Icc a b => √(n : ℝ)*((cumulative N t).toReal-breslow d Z β t) := by
     rw [guarded_eq h]
-    exact funext fun t => toLInf_apply (f := fun t : Icc a b => √(n : ℝ)*((cumulative N t).toReal-breslow d Z β t)) (centered_bounded d Z β h.ne) t
+    exact funext fun t => toLInf_apply
+        (f := fun t : Icc a b => √(n : ℝ)*((cumulative N t).toReal-breslow d Z β t))
+          (bddAbove_range_norm_sqrt d Z β h.ne) t
   let g : Icc a b → Iic b := fun t => ⟨t,t.2.2⟩
   have hg : Continuous g := continuous_subtypeVal.subtype_mk _
   have h₂ : ContinuousWithinAt (fun s : Icc a b => (cumulative N s).toReal) (Ici t) t :=
-    ContinuousWithinAt.comp (g := fun s : Iic b => (cumulative N s).toReal) (f := g) (t := Ici (g t)) (cumulative_right h.ne (g t)) hg.continuousWithinAt fun s hs => hs
+    ContinuousWithinAt.comp (g := fun s : Iic b => (cumulative N s).toReal) (f := g)
+      (t := Ici (g t)) (continuousWithinAt_toReal_cumulative h.ne (g t)) hg.continuousWithinAt fun s
+        hs => hs
   have h₃ : ContinuousWithinAt (fun s : Icc a b => breslow d Z β s) (Ici t) t :=
-    ContinuousWithinAt.comp (g := breslow d Z β) (f := fun s : Icc a b => (s : ℝ)) (t := Ici (t : ℝ)) (breslow_right d Z β t) continuous_subtypeVal.continuousWithinAt fun s hs => hs
+    ContinuousWithinAt.comp (g := breslow d Z β) (f := fun s : Icc a b => (s : ℝ))
+      (t := Ici (t : ℝ)) (continuousWithinAt_breslow d Z β t)
+        continuous_subtypeVal.continuousWithinAt fun s hs => hs
   rw [h₁]
   exact (h₂.sub h₃).const_mul _
 
@@ -111,9 +124,13 @@ theorem process_paths (h : Regular d Z β₀ m J a b r K) (hI : Intensity α q q
   have := hL.probability
   have c₁ (v : E) : Continuous fun z : LInf (Icc a b) => z-drift a b e v := continuous_id.sub continuous_const
   have (v : E) : IsProbabilityMeasure (L.map fun z => z-drift a b e v) := (Measure.isProbabilityMeasure_map_iff (c₁ v).measurable.aemeasurable).mpr inferInstance
-  refine ⟨fun n t => measurable_guarded a b (d n) (Z n) (m n) t,fun n => ⟨{N | cumulative N b < ⊤},measurable_cumulative b measurableSet_Iio,fun β => ae_iff.mp (finite_paths hI (d n) (Z n) β),fun N hN t => guarded_right (d n) (Z n) (m n) hN t⟩,fun v => ?_,fun v => ?_⟩
-  · refine weakConv_congr (conditional_limit h hI hS hab hγ hL v) fun n => ?_
-    exact (finite_paths hI (d n) (Z n) (coefficient m v n)).mono fun N hN => (guarded_eq hN).symm
+  refine ⟨fun n t => measurable_guarded a b (d n) (Z n) (m n) t,
+      fun n => ⟨{N | cumulative N b < ⊤},measurable_cumulative b measurableSet_Iio,
+        fun β => ae_iff.mp (ae_cumulative_lt_top hI (d n) (Z n) β),fun N hN t =>
+          continuousWithinAt_guarded (d n) (Z n) (m n) hN t⟩,fun v => ?_,fun v => ?_⟩
+  · refine weakConv_congr (weakConv_conditional h hI hS hab hγ hL v) fun n => ?_
+    exact (ae_cumulative_lt_top hI (d n) (Z n) (coefficient m v n)).mono fun N hN =>
+        (guarded_eq hN).symm
   · have h₁ : UniformContinuous fun t : Icc a b => (inner ℝ v (e t) : ℝ) := CompactSpace.uniformContinuous_of_continuous (continuous_const.inner hS.continuous_drift.domRestrict)
     have hs : MeasurableSet {z : LInf (Icc a b) | Continuous z} := by
       refine IsClosed.measurableSet (isClosed_of_closure_subset fun z hz => ?_)
@@ -140,7 +157,9 @@ theorem process_paths (h : Regular d Z β₀ m J a b r K) (hI : Intensity α q q
 
 omit [SigmaFinite α] [NullSingletonClass α] [FiniteDimensional ℝ E] in
 /-- The posterior averages of the coefficient. -/
-theorem coefficient_average (hn : ∀ x, ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q x s) (hq : Measurable (Function.uncurry q)) [SFinite α] (Pi : Measure E) (n : ℕ) (h₀ : ∫ β, likelihoodRatio α q b d Z m n β ∂Pi ≠ 0) (φ : E → ℝ) :
+theorem integral_coefficientLaw_eq (hn : ∀ x, ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q x s)
+    (hq : Measurable (Function.uncurry q)) [SFinite α] (Pi : Measure E) (n : ℕ)
+      (h₀ : ∫ β, likelihoodRatio α q b d Z m n β ∂Pi ≠ 0) (φ : E → ℝ) :
     ∫ β, φ β ∂coefficientLaw α q b Pi (d n) (Z n) = (∫ β, φ β*likelihoodRatio α q b d Z m n β ∂Pi)/∫ β, likelihoodRatio α q b d Z m n β ∂Pi := by
   let D : E → ℝ := density α q b (d n) (Z n)
   have hD : Measurable D := measurable_density α hq b (d n) (Z n)
@@ -167,25 +186,30 @@ theorem coefficient_average (hn : ∀ x, ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q x s)
 
 omit [NullSingletonClass α] in
 /-- The posterior averages of the coefficient converge to averages under a Gaussian law. -/
-theorem coefficient_limit {Pi : Measure E} [IsFiniteMeasure Pi] {p : E → ℝ≥0} {ε₀ M c C' : ℝ} {δ : ℕ → ℝ} (hI : Intensity α q q₀ a b l A B C γ κ) {I : E →L[ℝ] E} {T : E ≃L[ℝ] E} (hT : Root I T)
+theorem averages_coefficientLaw {Pi : Measure E} [IsFiniteMeasure Pi] {p : E → ℝ≥0} {ε₀ M c C' : ℝ}
+    {δ : ℕ → ℝ} (hI : Intensity α q q₀ a b l A B C γ κ) {I : E →L[ℝ] E} {T : E ≃L[ℝ] E}
+      (hT : Root I T)
     (S : Shape Pi β₀ p ε₀ M c C' (fun n => √(n : ℝ)) δ m (likelihoodRatio α q b d Z m) fun v => Real.exp (-(inner ℝ v (I v)/2))) :
     Averages (fun n => coefficientLaw α q b Pi (d n) (Z n)) m (fun n => √(n : ℝ)) ((stdGaussian E).map T) := by
   have hpos : 0 < ∫ v, Real.exp (-(inner ℝ v (I v)/2)) := by
-    have h₁ := hT.average fun _ => 1
+    have h₁ := hT.average_root_eq fun _ => 1
     have : IsProbabilityMeasure ((stdGaussian E).map T) := (Measure.isProbabilityMeasure_map_iff T.continuous.measurable.aemeasurable).mpr inferInstance
     rw [integral_const,probReal_univ,one_smul] at h₁
     refine (integral_nonneg fun v => (Real.exp_pos _).le).lt_of_ne fun h₂ => ?_
     rw [← h₂,div_zero] at h₁
     exact zero_ne_one h₁
   intro φ φ₀ hm hb hφ
-  have h₁ := S.posterior_mean hpos hm hb hφ
-  rw [hT.average] at h₁
+  have h₁ := S.tendsto_posterior_mean hpos hm hb hφ
+  rw [hT.average_root_eq] at h₁
   refine h₁.congr' ?_
-  have h₂ := S.posterior_mean hpos (φ := fun _ _ => 1) (φ₀ := fun _ => 1) (fun _ => measurable_const) (fun _ _ => abs_one.le) fun _ => tendsto_const_nhds
+  have h₂ :=
+      S.tendsto_posterior_mean hpos (φ := fun _ _ => 1) (φ₀ := fun _ => 1)
+        (fun _ => measurable_const) (fun _ _ => abs_one.le) fun _ => tendsto_const_nhds
   simp only [one_mul] at h₂
   rw [div_self hpos.ne'] at h₂
   filter_upwards [h₂.eventually (lt_mem_nhds one_pos)] with n hn
-  exact (coefficient_average hI.nonneg hI.measurable Pi n (fun h₀ => by rw [h₀,div_zero] at hn; exact lt_irrefl _ hn) (φ n)).symm
+  exact (integral_coefficientLaw_eq hI.nonneg hI.measurable Pi n
+      (fun h₀ => by rw [h₀,div_zero] at hn; exact lt_irrefl _ hn) (φ n)).symm
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The function U in the limit is a covariance function. -/
@@ -234,11 +258,19 @@ theorem joint_limit (h : Regular d Z β₀ m J a b r K) (hI : Intensity α q q�
   obtain ⟨M,c,C',δ,S⟩ := shape h hI hγ hε hp hpm hpc hp₀
   simp only [← hIJ] at S
   have hU := variance_positive hS
-  obtain ⟨ν,hν,ht,hw,hm⟩ := (process_paths h hI hf hS hab hγ hL).joint_limit w (coefficient_limit hI hT S) ((eventually_gt_atTop 0).mono fun n hn => (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)).ne')
-    (fun k c => multivariateGaussian 0 (Matrix.of fun i j => covariance U e V w (c i) (c j))) fun k c g => mixture_average hU hL hT hinj hV (drift_apply hS.continuous_drift) c g
+  obtain ⟨ν,hν,ht,hw,hm⟩ :=
+      (process_paths h hI hf hS hab hγ hL).exists_joint w (averages_coefficientLaw hI hT S)
+        ((eventually_gt_atTop 0).mono fun n hn => (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)).ne')
+    (fun k c => multivariateGaussian 0 (Matrix.of fun i j => covariance U e V w (c i) (c j))) fun k
+      c g => integral_multivariateGaussian_zero_eq hU hL hT hinj hV
+        (drift_apply hS.continuous_drift) c g
   refine ⟨ν,⟨hν,ht,hm⟩,weakConv_congr hw fun n => ?_⟩
   have h₁ : MeasurableSet {q : E × Measure (ℝ × ℝ) | cumulative q.2 b < ⊤} := ((measurable_cumulative b).comp measurable_snd) measurableSet_Iio
-  have h₂ : ∀ᵐ q ∂(coefficientLaw α q b Pi (d n) (Z n) ⊗ₘ conditionalKernel hI.measurable hf (d n) (Z n)), cumulative q.2 b < ⊤ := (Measure.ae_compProd_iff h₁).mpr (ae_of_all _ fun β => finite_paths hI (d n) (Z n) β)
+  have h₂ :
+      ∀ᵐ q ∂(coefficientLaw α q b Pi (d n) (Z n) ⊗ₘ conditionalKernel hI.measurable hf (d n) (Z n)),
+        cumulative q.2 b < ⊤ :=
+          (Measure.ae_compProd_iff h₁).mpr
+            (ae_of_all _ fun β => ae_cumulative_lt_top hI (d n) (Z n) β)
   exact h₂.mono fun q hq => by rw [joint,joint,guarded_eq hq]
 
 end NonparametricBayes.CoxJoint

@@ -34,7 +34,7 @@ theorem ready_mono {N T : ℝ} (he : ready N ρ M) (h : N ≤ T) : ready T ρ M 
   ⟨he.1.trans h,he.2.1.trans (log_le_log (by linarith [he.1]) h),
     he.2.2.1.trans h,he.2.2.2.trans h⟩
 
-theorem adaptive_inclusion (h : mild k p B) (hn : 1 ≤ n)
+theorem adaptive_inclusion_mem_region (h : mild k p B) (hn : 1 ≤ n)
     (hr : 2 ≤ ρ) (hl : 0 ≤ L) (ht : polished t ρ L M)
     (hz : z ∈ goodScore k t n p B A) (hu : z ∈ balanced K)
     (hm : maximizes k n A (readings k t n z) a)
@@ -51,9 +51,9 @@ theorem adaptive_inclusion (h : mild k p B) (hn : 1 ≤ n)
   have h₁ : K ≤ halfBlock (effective a p n) :=
     hk.trans (Nat.floor_mono (by gcongr : effective A p n/2 ≤ effective a p n/2))
   have h₂ : (K:ℝ) ≤ effective a p n :=
-    (Nat.cast_le.mpr h₁).trans ((half_size hf.1).2.trans (by linarith [hf.1]))
-  have hb := selected_error h hn hr hl ht hz hu hm ha hf h₂
-  have hc := radius_floor h hn ha hf.1 hp hd h₁
+    (Nat.cast_le.mpr h₁).trans ((half_size_bounds hf.1).2.trans (by linarith [hf.1]))
+  have hb := selected_error_le h hn hr hl ht hz hu hm ha hf h₂
+  have hc := noisePrice_mul_rateSq_lt_cutoff h hn ha hf.1 hp hd h₁
   have ht' := noisePrice_pos p h.pos
   have hl' := lossPrice_pos hr hl h.2.1 A
   have hw := rate_pos a p (zero_lt_one.trans_le hn)

@@ -22,7 +22,9 @@ theorem expo_le {a b t : ℝ} (ha : a ≤ t) (hb : t ≤ b) (x : ℝ) : expo t x
   · exact (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_right ha hx))).trans le_self_add
 
 /-- A Laplace transform that is finite at two arguments around t is continuous at t. -/
-theorem laplace_continuousAt {P : ProbabilityMeasure ℝ} {a b t : ℝ} (ha : a < t) (hb : t < b) (h₁ : laplace P a ≠ ⊤) (h₂ : laplace P b ≠ ⊤) : Tendsto (laplace P) (𝓝 t) (𝓝 (laplace P t)) := by
+theorem tendsto_laplace {P : ProbabilityMeasure ℝ} {a b t : ℝ} (ha : a < t) (hb : t < b)
+    (h₁ : laplace P a ≠ ⊤) (h₂ : laplace P b ≠ ⊤) :
+      Tendsto (laplace P) (𝓝 t) (𝓝 (laplace P t)) := by
   refine tendsto_lintegral_filter_of_dominated_convergence (fun x => expo a x+expo b x) (Eventually.of_forall fun s => expo_measurable s) ?_ ?_ ?_
   · filter_upwards [Ioo_mem_nhds ha hb] with s hs
     exact ae_of_all _ fun x => expo_le hs.1.le hs.2.le x
@@ -33,11 +35,12 @@ theorem laplace_continuousAt {P : ProbabilityMeasure ℝ} {a b t : ℝ} (ha : a 
     exact h.tendsto t
 
 /-- Laplace transforms that agree at the rational numbers agree everywhere, if one is finite. -/
-theorem laplace_rational {P Q : ProbabilityMeasure ℝ} (hf : ∀ t, laplace Q t ≠ ⊤) (h : ∀ q : ℚ, laplace P q = laplace Q q) (t : ℝ) : laplace P t = laplace Q t := by
+theorem laplace_rational_eq {P Q : ProbabilityMeasure ℝ} (hf : ∀ t, laplace Q t ≠ ⊤)
+    (h : ∀ q : ℚ, laplace P q = laplace Q q) (t : ℝ) : laplace P t = laplace Q t := by
   obtain ⟨a,-,ha⟩ := exists_rat_btwn (sub_one_lt t)
   obtain ⟨b,hb,-⟩ := exists_rat_btwn (lt_add_one t)
-  have hP := laplace_continuousAt (P := P) ha hb (by rw [h]; exact hf _) (by rw [h]; exact hf _)
-  have hQ := laplace_continuousAt (P := Q) ha hb (hf _) (hf _)
+  have hP := tendsto_laplace (P := P) ha hb (by rw [h]; exact hf _) (by rw [h]; exact hf _)
+  have hQ := tendsto_laplace (P := Q) ha hb (hf _) (hf _)
   have : NeBot (𝓝[range ((↑) : ℚ → ℝ)] t) := mem_closure_iff_nhdsWithin_neBot.mp (Rat.denseRange_cast t)
   refine tendsto_nhds_unique (hP.mono_left nhdsWithin_le_nhds : Tendsto (laplace P) (𝓝[range ((↑) : ℚ → ℝ)] t) _) ((hQ.mono_left nhdsWithin_le_nhds).congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with s hs
@@ -46,7 +49,8 @@ theorem laplace_rational {P Q : ProbabilityMeasure ℝ} (hf : ∀ t, laplace Q t
 
 variable {A : Type*} {l : Filter A} {P : A → ProbabilityMeasure ℝ} {Q : ProbabilityMeasure ℝ}
 
-theorem weak_of_rational (hf : ∀ t, laplace Q t ≠ ⊤) (h : ∀ q : ℚ, Tendsto (fun i => laplace (P i) q) l (𝓝 (laplace Q q))) : Tendsto P l (𝓝 Q) := by
+theorem tendsto_weak_of_rational (hf : ∀ t, laplace Q t ≠ ⊤)
+    (h : ∀ q : ℚ, Tendsto (fun i => laplace (P i) q) l (𝓝 (laplace Q q))) : Tendsto P l (𝓝 Q) := by
   have g₁ := h 1
   have g₂ := h (-1)
   push_cast at g₁ g₂
@@ -59,10 +63,10 @@ theorem weak_of_rational (hf : ∀ t, laplace Q t ≠ ⊤) (h : ∀ q : ℚ, Ten
   have : NeBot (𝓝 R ⊓ map P l) := hR
   have hm (q : ℚ) : Tendsto (fun p => laplace p q) (𝓝 R ⊓ map P l) (𝓝 (laplace Q q)) := (tendsto_map'_iff.mpr (h q)).mono_left inf_le_right
   symm
-  refine laplace_ext hf fun t => (laplace_rational hf (fun q => ?_) t).symm
+  refine laplace_ext hf fun t => (laplace_rational_eq hf (fun q => ?_) t).symm
   have h₂ := hm (2*q)
   push_cast at h₂
-  exact cluster_laplace (P := id) (Q := R) (tendsto_id.mono_left inf_le_left) (hm q) h₂ (hf _)
+  exact cluster_laplace_eq (P := id) (Q := R) (tendsto_id.mono_left inf_le_left) (hm q) h₂ (hf _)
 
 end NonparametricBayes.LaplaceRational
 end

@@ -18,7 +18,7 @@ namespace NonparametricBayes.LaplaceTransform
 /-- Logarithm of the unit exponential transform for arguments below one. -/
 def cumulant (x : ℝ) := -log (1-x)
 
-theorem quadratic_error {x : ℝ} (h : |x| ≤ 1/2) :
+theorem abs_cumulant_le {x : ℝ} (h : |x| ≤ 1/2) :
     |cumulant x - x - x^2/2| ≤ 2*|x|^3 := by
   have he := abs_log_sub_add_sum_range_le (x := x) (by linarith) 2
   norm_num [Finset.sum_range_succ] at he
@@ -32,7 +32,7 @@ theorem identity_le {x : ℝ} (hx : x < 1) : x ≤ cumulant x := by
   unfold cumulant
   linarith [log_le_sub_one_of_pos (sub_pos.mpr hx)]
 
-theorem linear_error {x : ℝ} (h : |x| ≤ 1/2) :
+theorem cumulant_sub_le {x : ℝ} (h : |x| ≤ 1/2) :
     cumulant x - x ≤ 2*x^2 := by
   have he := abs_log_sub_add_sum_range_le (x := x) (by linarith) 1
   norm_num [Finset.sum_range_succ] at he
@@ -43,10 +43,10 @@ theorem linear_error {x : ℝ} (h : |x| ≤ 1/2) :
   rw [div_le_iff₀ (by linarith : 0 < 1-|x|)]
   nlinarith [mul_le_mul_of_nonneg_right h (sq_nonneg x)]
 
-theorem radial_error {x a : ℝ} (ha : 0 < a) (hx : |x| ≤ 1/4) :
+theorem radial_error_le {x a : ℝ} (ha : 0 < a) (hx : |x| ≤ 1/4) :
     exp (a*cumulant x) - exp (a*x) ≤
       4/a * (exp (a*cumulant (3*x)) + exp (a*cumulant (-x))) := by
-  have h := linear_error (x := x) (by linarith)
+  have h := cumulant_sub_le (x := x) (by linarith)
   have hk : cumulant x ≤ x+|x| := by
     nlinarith [sq_abs x,abs_nonneg x]
   have hp : exp (a*|x|) * exp (a*cumulant x) ≤

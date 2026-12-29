@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set TopologicalSpace
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem open_union_bound {X I : Type*} [TopologicalSpace X] [SecondCountableTopology X]
+theorem open_union_le {X I : Type*} [TopologicalSpace X] [SecondCountableTopology X]
     [MeasurableSpace X] (μ : Measure X) (V : I → Set X) (hv : ∀ i, IsOpen (V i))
     {a b : ℝ≥0∞} (h : ∀ F : Finset I, a*μ (⋃ i ∈ F, V i) ≤ b) :
     a * μ (⋃ i, V i) ≤ b := by
@@ -51,7 +51,7 @@ variable {E I : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
     {μ : Measure E} [IsGaussian μ]
 
-theorem finite_halfspaces (hc : (∫ x, x ∂μ) = 0)
+theorem halfspaces_le (hc : (∫ x, x ∂μ) = 0)
     (L : I → StrongDual ℝ E) (t : I → ℝ) (hl : ∀ i, dualSize μ (L i) ≤ 1)
     {A : Set E} (ha : ∀ x ∈ A, ∀ i, L i x ≤ t i) {M : ℝ} (hm : 0 < M) (F : Finset I) :
     μ A * μ (⋃ i ∈ F, {x | t i + M < L i x}) ≤ ENNReal.ofReal (exp (-(M^2/5))) := by
@@ -72,7 +72,7 @@ theorem finite_halfspaces (hc : (∫ x, x ∂μ) = 0)
       he,fun y => ?_⟩
     exact Finset.le_sup' (fun j => L j y + (T-t j)) hi
   refine le_trans (mul_le_mul' (measure_mono ?_) (measure_mono ?_))
-    (gaussian_level_separation hc hg hs hm (show 0 ≤ T from le_max_left _ _))
+    (gaussian_level_separation_le hc hg hs hm (show 0 ≤ T from le_max_left _ _))
   · intro x hx
     change g x ≤ T
     exact Finset.sup'_le hF (fun i => L i x + (T-t i)) fun i _ => by linarith [ha x hx i]
@@ -82,11 +82,11 @@ theorem finite_halfspaces (hc : (∫ x, x ∂μ) = 0)
   change T+M < g x
   exact lt_of_lt_of_le (by linarith) (Finset.le_sup' (fun j => L j x + (T-t j)) hi)
 
-theorem gaussian_halfspaces (hc : (∫ x, x ∂μ) = 0)
+theorem gaussian_halfspaces_le (hc : (∫ x, x ∂μ) = 0)
     (L : I → StrongDual ℝ E) (t : I → ℝ) (hl : ∀ i, dualSize μ (L i) ≤ 1)
     {A : Set E} (ha : ∀ x ∈ A, ∀ i, L i x ≤ t i) {M : ℝ} (hm : 0 < M) :
     μ A * μ (⋃ i, {x | t i + M < L i x}) ≤ ENNReal.ofReal (exp (-(M^2/5))) :=
-  open_union_bound _ _ (fun i => isOpen_lt continuous_const (L i).continuous)
-    (finite_halfspaces hc L t hl ha hm)
+  open_union_le _ _ (fun i => isOpen_lt continuous_const (L i).continuous)
+    (halfspaces_le hc L t hl ha hm)
 
 end NonparametricBayes

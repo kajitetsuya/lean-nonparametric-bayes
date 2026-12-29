@@ -21,7 +21,8 @@ variable {ι : Type*} [Fintype ι] {w : Finset ι → ℝ≥0∞}
 /-- The ordered partitions of S into s blocks. Empty blocks are allowed. -/
 def ordered (s : ℕ) (S : Finset ι) : Finset (Fin s → Finset ι) := univ.filter fun A => (∀ k, A k ⊆ S) ∧ ∀ i ∈ S, ∃! k, i ∈ A k
 
-theorem cons_mem_ordered {s : ℕ} {S B : Finset ι} {A : Fin s → Finset ι} : (Fin.cons B A : Fin (s+1) → Finset ι) ∈ ordered (s+1) S ↔ B ⊆ S ∧ A ∈ ordered s (S \ B) := by
+theorem cons_mem_ordered_iff {s : ℕ} {S B : Finset ι} {A : Fin s → Finset ι} :
+    (Fin.cons B A : Fin (s+1) → Finset ι) ∈ ordered (s+1) S ↔ B ⊆ S ∧ A ∈ ordered s (S \ B) := by
   simp only [ordered,mem_filter,mem_univ,true_and,Fin.forall_fin_succ,Fin.cons_zero,Fin.cons_succ]
   constructor
   · rintro ⟨⟨h₁,h₂⟩,h₃⟩
@@ -70,9 +71,9 @@ theorem blocks_eq (s : ℕ) : ∀ S : Finset ι, blocks w s S = ∑ A ∈ ordere
     refine sum_bij' (fun p _ => (Fin.cons p.1 p.2 : Fin (s+1) → Finset ι)) (fun A _ => ⟨A 0,Fin.tail A⟩) ?_ ?_ ?_ ?_ ?_
     · rintro ⟨B,A⟩ h
       simp only [mem_sigma,mem_powerset] at h
-      exact cons_mem_ordered.mpr h
+      exact cons_mem_ordered_iff.mpr h
     · intro A h
-      rw [← Fin.cons_self_tail A,cons_mem_ordered] at h
+      rw [← Fin.cons_self_tail A,cons_mem_ordered_iff] at h
       simpa only [mem_sigma,mem_powerset] using h
     · rintro ⟨B,A⟩ _
       simp
@@ -83,7 +84,8 @@ theorem blocks_eq (s : ℕ) : ∀ S : Finset ι, blocks w s S = ∑ A ∈ ordere
       simp
 
 /-- The sum over all labelings of the indices by s labels. -/
-theorem blocks_labelings (s : ℕ) : blocks w s univ = ∑ f : ι → Fin s, ∏ k, w (univ.filter fun i => f i = k) := by
+theorem blocks_eq_sum (s : ℕ) : blocks w s univ = ∑ f : ι → Fin s, ∏ k,
+    w (univ.filter fun i => f i = k) := by
   rw [blocks_eq]
   refine (sum_bij (fun (f : ι → Fin s) _ => fun k => univ.filter fun i => f i = k) ?_ ?_ ?_ fun _ _ => rfl).symm
   · intro f _
@@ -124,7 +126,7 @@ theorem partitionSum_eq (h₀ : w ∅ = 0) (s : ℕ) : (s ! : ℝ≥0∞)*partit
     · obtain ⟨k,hk⟩ := not_forall.mp hf
       refine prod_eq_zero (mem_univ k) ?_
       rw [filter_eq_empty_iff.mpr fun i _ hi => hk ⟨i,hi⟩,h₀]
-  rw [blocks_labelings,partitionSum,mul_sum]
+  rw [blocks_eq_sum,partitionSum,mul_sum]
   simp only [e₁]
   rw [← sum_fiberwise univ (fun f : ι → Fin s => Setoid.ker f)]
   refine sum_congr rfl fun r _ => ?_

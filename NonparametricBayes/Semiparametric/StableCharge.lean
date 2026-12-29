@@ -16,7 +16,7 @@ namespace NonparametricBayes.WhiteNoise
 
 open scoped Topology
 
-theorem relative_small {A B : ℕ → ℝ} {C : ℝ}
+theorem tendsto_relative {A B : ℕ → ℝ} {C : ℝ}
     (hA : ∃ a : ℝ, 0 < a ∧ ∀ᶠ n in atTop, a ≤ A n)
     (hB : ∀ᶠ n in atTop, 0 ≤ B n)
     (h : ∀ L : ℕ, ∃ e : ℕ → ℝ, Tendsto e atTop (𝓝 0) ∧
@@ -39,38 +39,38 @@ theorem relative_small {A B : ℕ → ℝ} {C : ℝ}
 
 variable {r C : ℝ} {c : ℕ → ℝ}
 
-theorem compression_limit (hr : 0 < r) (hC : 0 < C) (hc : compressed c C)
+theorem tendsto_effective_sub_sampleVar (hr : 0 < r) (hC : 0 < C) (hc : compressed c C)
     (hu : compatible c (powerPrior r)) (h : c ≠ 0) :
     Tendsto (fun n =>
       (effective c (powerPrior r) n-(sampleVar c (powerPrior r) (noise n):ℝ))/
         effective c (powerPrior r) n) atTop (𝓝 0) := by
-  refine relative_small (C := overhead r C) (effective_floor h hu) ?_ ?_
+  refine tendsto_relative (C := overhead r C) (exists_eventually_le_effective h hu) ?_ ?_
   · filter_upwards [eventually_gt_atTop 0] with n hn
-    rw [effective,← spread_displacement hu (noise_ne hn)]
+    rw [effective,← spread_eq_postVar hu (noise_ne hn)]
     exact NNReal.coe_nonneg _
   intro L
-  obtain ⟨J,hJ⟩ := bound_charge hr hC hc hu L
-  exact ⟨_,prefix_vanish r c J,(eventually_gt_atTop 0).mono fun n hn => hJ n hn⟩
+  obtain ⟨J,hJ⟩ := exists_effective_sub_sampleVar_le hr hC hc hu L
+  exact ⟨_,tendsto_prefix r c J,(eventually_gt_atTop 0).mono fun n hn => hJ n hn⟩
 
-theorem calibration_at_zero (hr : 0 < r) (hC : 0 < C) (hc : compressed c C)
+theorem tendsto_calibration_at_zero (hr : 0 < r) (hC : 0 < C) (hc : compressed c C)
     (hu : compatible c (powerPrior r)) (h : c ≠ 0) :
     Tendsto (fun n => gap c (powerPrior r) (noise n) 0) atTop (𝓝 0) := by
   let v := powerPrior r
   have hp := (eventually_gt_atTop 0).mono fun _ hn => functional_positive (power_pos r) hu h hn
   have hb (σ : ℝ) : bias c (powerPrior r) σ 0 = 0 := by
     rw [bias_eq]
-    apply sumsTo.value
+    apply sumsTo.ordered_eq
     unfold sumsTo prefixSum
     simp [drift]
   unfold gap
-  refine (gaussian_criterion hp).mpr ⟨?_,?_⟩
+  refine (tendsto_tvDist_gaussianReal_iff hp).mpr ⟨?_,?_⟩
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (compression_limit hr hC hc hu h) (.of_forall fun _ => abs_nonneg _) ?_
+      (tendsto_effective_sub_sampleVar hr hC hc hu h) (.of_forall fun _ => abs_nonneg _) ?_
     filter_upwards [eventually_gt_atTop 0,hp] with n hn hh
     have hx : 0 < (postVar c v (noise n):ℝ) := hh.2
     have hy : 0 < (sampleVar c v (noise n):ℝ) := hh.1
     have hd : 0 ≤ (postVar c v (noise n):ℝ)-sampleVar c v (noise n) := by
-      rw [← spread_displacement hu (noise_ne hn)]
+      rw [← spread_eq_postVar hu (noise_ne hn)]
       exact NNReal.coe_nonneg _
     rw [abs_div,abs_sub_comm,abs_of_nonneg hd,abs_of_pos (add_pos hy hx)]
     exact div_le_div_of_nonneg_left hd hx (le_add_of_nonneg_left hy.le)

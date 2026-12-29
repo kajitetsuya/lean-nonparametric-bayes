@@ -6,18 +6,18 @@ Adapted from lean-hellinger for NonparametricBayes.
 -/
 module
 
-public import NonparametricBayes.Hellinger.MLE.External
+public import NonparametricBayes.Hellinger.MLE.BernsteinMaximalInequality
 public import NonparametricBayes.Hellinger.MLE.ProbabilityRates
-public import NonparametricBayes.Hellinger.VdW.MgfMaximal
-public import NonparametricBayes.Hellinger.VdW.Chaining
-public import NonparametricBayes.Hellinger.VdW.EntropySums
-public import NonparametricBayes.Hellinger.VdW.Covers
-public import NonparametricBayes.Hellinger.VdW.EmpiricalLinear
+public import NonparametricBayes.Hellinger.Maximal.MgfMaximal
+public import NonparametricBayes.Hellinger.Maximal.Chaining
+public import NonparametricBayes.Hellinger.Maximal.EntropySums
+public import NonparametricBayes.Hellinger.Maximal.Covers
+public import NonparametricBayes.Hellinger.Maximal.EmpiricalLinear
 
 /-!
 Final assembly of the proof of van der Vaart and Wellner (2023), Theorem 2.14.18', in the
-package formulation `NonparametricBayes.Hellinger.MLE.External.VdW_2_14_18_prime`, with the universal constant
-`K₀ = 80`. The proof is outlined in `docs/Theorem8.md` of lean-hellinger.
+package formulation `NonparametricBayes.Hellinger.MLE.BernsteinMaximalInequality`, with the
+universal constant `K₀ = 80`. The proof is outlined in `docs/Theorem8.md` of lean-hellinger.
 -/
 
 @[expose] public section
@@ -25,7 +25,7 @@ package formulation `NonparametricBayes.Hellinger.MLE.External.VdW_2_14_18_prime
 open MeasureTheory Finset
 open scoped ENNReal NNReal
 
-namespace NonparametricBayes.Hellinger.VdW
+namespace NonparametricBayes.Hellinger.Maximal
 
 open NonparametricBayes.Hellinger.MLE
 
@@ -43,10 +43,10 @@ open Classical in
 noncomputable def gL (q : ℕ) (k : Tup C.N q) : 𝒳 → ℝ :=
   if C.Realized q k then C.link t q k else 0
 
-theorem gB_idx (q : ℕ) (f : F) : C.gB t q (C.idx q f) = C.termB t q (C.idx q f) := by
+theorem gB_eq_termB (q : ℕ) (f : F) : C.gB t q (C.idx q f) = C.termB t q (C.idx q f) := by
   unfold gB; exact ite_eq_left ⟨f, rfl⟩
 
-theorem gL_idx (q : ℕ) (f : F) : C.gL t q (C.idx q f) = C.link t q (C.idx q f) := by
+theorem gL_eq_link (q : ℕ) (f : F) : C.gL t q (C.idx q f) = C.link t q (C.idx q f) := by
   unfold gL; exact ite_eq_left ⟨f, rfl⟩
 
 theorem termB_idx_nonneg (q : ℕ) (f : F) (x : 𝒳) : 0 ≤ C.termB t q (C.idx q f) x :=
@@ -197,7 +197,7 @@ theorem integral_termB_idx_le {q : ℕ} (ht : 0 < t q) (f : F) :
         exact (integral_sq_le_bernsteinFunSq P hD hDf).trans
           (ENNReal.toReal_le_of_le_ofReal (sq_nonneg _) (hs q _).le)
 
-/-! ### Expectations of the maxima (Lemma M* of `MgfMaximal.lean`) -/
+/-! ### Expectations of the maxima (Lemma M* of `Maximal/MgfMaximal.lean`) -/
 
 section Expectations
 
@@ -318,14 +318,14 @@ theorem abs_empiricalProcess_le_chain (ht : ∀ q, 0 < t q) (Q : ℕ) (f : F) {n
     intro q
     refine (abs_empiricalProcess_le_of_abs_le P (hpB q) (integrable_termB_idx t hm hs q f)
       (fun y => C.abs_sub_proj_mul_indB_le t q f y) x).trans ?_
-    rw [gB_idx]
+    rw [gB_eq_termB]
     gcongr
     exact integral_termB_idx_le t hm hs (ht q) f
   have hL : ∀ q, empiricalProcess P (fun y => (C.proj q f y - C.proj (q - 1) f y) *
       C.indA t (q - 1) (C.idx (q - 1) f) y) x =
       empiricalProcess P (C.gL t q (C.idx q f)) x := by
     intro q
-    rw [gL_idx]
+    rw [gL_eq_link]
     rfl
   have hR : |empiricalProcess P (fun y => ((f : 𝒳 → ℝ) y - C.proj Q f y) *
       C.indA t Q (C.idx Q f) y) x| ≤ 2 * Real.sqrt n * t Q :=
@@ -610,13 +610,13 @@ theorem outerLIntegral_empiricalSup_le_of_ne_top {𝒳 : Type*} [MeasurableSpace
         rw [show 4 * J ^ 2 / (δ ^ 2 * Real.sqrt n) = 4 * (J ^ 2 / (δ ^ 2 * Real.sqrt n)) by ring]
         linarith
 
-end NonparametricBayes.Hellinger.VdW
+end NonparametricBayes.Hellinger.Maximal
 
-namespace NonparametricBayes.Hellinger.MLE.External
+namespace NonparametricBayes.Hellinger.MLE
 
 /-- **van der Vaart and Wellner (2023), Theorem 2.14.18'**, in the package formulation, with
 `K₀ = 80`. -/
-theorem vdw_2_14_18_prime : VdW_2_14_18_prime := by
+theorem bernsteinMaximalInequality : BernsteinMaximalInequality := by
   refine ⟨80, fun 𝒳 _ P _ F n δ hn hδ hF => ?_⟩
   by_cases hJ : bBracketingIntegral P δ F = ⊤
   · rw [hJ, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top, add_top,
@@ -626,7 +626,8 @@ theorem vdw_2_14_18_prime : VdW_2_14_18_prime := by
   · refine (outerLIntegral_le_lintegral (g := fun _ => 0) measurable_const fun x => ?_).trans ?_
     · simp [empiricalSup]
     · simp
-  refine (NonparametricBayes.Hellinger.VdW.outerLIntegral_empiricalSup_le_of_ne_top P hn hδ hF hJ hFne).trans ?_
+  refine (NonparametricBayes.Hellinger.Maximal.outerLIntegral_empiricalSup_le_of_ne_top P hn hδ hF
+      hJ hFne).trans ?_
   have hsn : 0 < Real.sqrt n := Real.sqrt_pos.2 (by exact_mod_cast hn)
   have hD : 0 < δ ^ 2 * Real.sqrt n := by positivity
   have hJr : 0 ≤ (bBracketingIntegral P δ F).toReal := ENNReal.toReal_nonneg
@@ -660,4 +661,4 @@ theorem vdw_2_14_18_prime : VdW_2_14_18_prime := by
       4 * ((bBracketingIntegral P δ F).toReal ^ 2 / (δ ^ 2 * Real.sqrt n)) by ring]
   linarith
 
-end NonparametricBayes.Hellinger.MLE.External
+end NonparametricBayes.Hellinger.MLE

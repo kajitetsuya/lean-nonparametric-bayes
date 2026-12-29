@@ -23,7 +23,7 @@ namespace NonparametricBayes
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
-attribute [local instance] standardRows_probability
+attribute [local instance] isProbabilityMeasure_standardRows
 
 def linearDraw {J : Type*} [Fintype J] (u : J → E) (x : J → ℝ) :=
   ∑ i, x i • u i
@@ -33,7 +33,7 @@ theorem measurable_linearDraw {J : Type*} [Fintype J] (u : J → E) :
   unfold linearDraw
   fun_prop
 
-theorem linearDraw_charFun {J : Type*} [Fintype J] (u : J → E) (t : E) :
+theorem charFun_map_linearDraw_eq_exp {J : Type*} [Fintype J] (u : J → E) (t : E) :
     charFun ((standardRows J).map (linearDraw u)) t =
       exp (-((↑(∑ i, ⟪u i,t⟫^2) : ℂ)/2)) := by
   rw [charFun_apply,integral_map (measurable_linearDraw u).aemeasurable
@@ -46,13 +46,13 @@ theorem linearDraw_charFun {J : Type*} [Fintype J] (u : J → E) (t : E) :
   simp only [ofReal_zero,mul_zero,zero_mul,NNReal.coe_one,ofReal_one,one_mul,zero_sub]
   simp_rw [← exp_sum,Finset.sum_neg_distrib,← Finset.sum_div,← ofReal_pow]
 
-theorem linearDraw_comparison {J : Type*} [Fintype J] (u : J → E) :
+theorem shiftComparison_map_linearDraw {J : Type*} [Fintype J] (u : J → E) :
     ShiftComparison ((standardRows J).map (linearDraw u)) (Fintype.card J*Real.log 2+1) := by
   intro S hs hv hn w
   have hm := measurable_linearDraw u
   have ht : MeasurableSet (shiftPreimage S w) := (measurable_id.sub measurable_const) hs.measurableSet
   rw [Measure.map_apply hm ht,Measure.map_apply hm hs.measurableSet]
-  apply half_difference_bound (hm hs.measurableSet)
+  apply measure_standardRows_le (hm hs.measurableSet)
   intro x hx y hy
   have he : linearDraw u (compressPoint y x) =
       (1/2:ℝ) • (linearDraw u x-w)+(1/2:ℝ) • -(linearDraw u y-w) := by
@@ -68,7 +68,7 @@ theorem linearDraw_comparison {J : Type*} [Fintype J] (u : J → E) :
 
 variable [FiniteDimensional ℝ E] {μ : Measure E} [IsGaussian μ]
 
-theorem finite_gaussian_realization (hc : (∫ x, x ∂μ) = 0) :
+theorem exists_eq_map_linearDraw (hc : (∫ x, x ∂μ) = 0) :
     ∃ (m : ℕ) (u : Fin m → E), μ = (standardRows (Fin m)).map (linearDraw u) := by
   let := FiniteDimensional.completeSpace ℝ E
   have hp := (ContinuousLinearMap.isPositive_toLinearMap_iff _).mp
@@ -81,15 +81,15 @@ theorem finite_gaussian_realization (hc : (∫ x, x ∂μ) = 0) :
     rw [hu] at hi
     rw [covarianceBilin_apply IsGaussian.memLp_two_id,show (∫ x, id x ∂μ) = 0 from hc]
     simp only [sub_zero,← hi,_root_.sum_apply,rankOne_apply,sum_inner,real_inner_smul_left,sq]
-  rw [linearDraw_charFun,IsGaussian.charFun_eq',show (∫ x, id x ∂μ) = 0 from hc,he]
+  rw [charFun_map_linearDraw_eq_exp,IsGaussian.charFun_eq',show (∫ x, id x ∂μ) = 0 from hc,he]
   simp
 
-theorem finite_anderson (hc : (∫ x, x ∂μ) = 0) : ShiftComparison μ 0 := by
+theorem shiftComparison_anderson (hc : (∫ x, x ∂μ) = 0) : ShiftComparison μ 0 := by
   let := FiniteDimensional.completeSpace ℝ E
-  obtain ⟨m,u,hu⟩ := finite_gaussian_realization hc
+  obtain ⟨m,u,hu⟩ := exists_eq_map_linearDraw hc
   have ht : ShiftComparison μ (Fintype.card (Fin m)*Real.log 2+1) := by
     rw [hu]
-    exact linearDraw_comparison u
+    exact shiftComparison_map_linearDraw u
   exact ht.sharp hc
 
 end NonparametricBayes

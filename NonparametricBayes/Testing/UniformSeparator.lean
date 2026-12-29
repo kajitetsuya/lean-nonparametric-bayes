@@ -16,7 +16,7 @@ namespace NonparametricBayes
 
 /-- Separation with a prescribed normalization. The convex set may be
 unbounded and the positively homogeneous function need not be a norm. -/
-theorem uniform_separator {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem exists_uniform_separator {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {p : E → ℝ} {S : Set E} {δ : ℝ} (hs : Convex ℝ S)
     (hc : Continuous p) (hv : ConvexOn ℝ univ p) (hn : ∀ x, 0 ≤ p x)
     (hh : ∀ a : ℝ, 0 ≤ a → ∀ x, p (a • x) = a * p x)

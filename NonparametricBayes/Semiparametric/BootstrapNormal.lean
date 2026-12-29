@@ -21,7 +21,8 @@ open LaplaceTransform BridgeLimit FractionalPosterior
 variable {X : Type*} [MeasurableSpace X] {f : X → ℝ}
 
 /-- The Bayesian bootstrap of a mean is asymptotically normal along any filter of samples. -/
-theorem bootstrap_normal {I : Type*} {l : Filter I} {N : I → ℕ} (hN : Tendsto N l atTop) {x : ∀ i, Fin (N i) → X}
+theorem tendsto_bootstrap_normal {I : Type*} {l : Filter I} {N : I → ℕ} (hN : Tendsto N l atTop)
+    {x : ∀ i, Fin (N i) → X}
     {Q : I → Measure (ProbabilityMeasure X)} [∀ i, IsProbabilityMeasure (Q i)] (hQ : ∀ᶠ i in l, IsDirichletProcess (∑ j, Measure.dirac (x i j)) (Q i))
     (hf : Measurable f) (hmax : ∀ ε, 0 < ε → ∀ᶠ i in l, ∀ j, |f (x i j)| ≤ ε*√(N i)) {v : ℝ≥0}
     (hv : Tendsto (fun i => varianceRow (x i) f) l (𝓝 v)) :
@@ -29,7 +30,7 @@ theorem bootstrap_normal {I : Type*} {l : Filter I} {N : I → ℕ} (hN : Tendst
   have hz : Tendsto (fun i => 1/((N i:ℝ)+1)) l (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat.comp hN
   obtain ⟨m,hm,hm₁⟩ := BoundedMeans.exists_tolerance (l := l) (p := fun i ε => ∀ j, |f (x i j)| ≤ ε*√(N i)) hmax
     (fun i ε ε' h h₁ j => (h₁ j).trans (mul_le_mul_of_nonneg_right h (sqrt_nonneg _))) hz (.of_forall fun i => by positivity)
-  refine weak_gaussian fun t => ?_
+  refine tendsto_weak_gaussian fun t => ?_
   let b := t^2*((v:ℝ)+1)
   have hr : Tendsto (fun i => error (N i) (2*abs t*m i) b) l (𝓝 0) := by
     have h₁ : Tendsto (fun i => 8/(N i:ℝ)) l (𝓝 0) := (tendsto_const_div_atTop_nhds_zero_nat 8).comp hN
@@ -48,7 +49,9 @@ theorem bootstrap_normal {I : Type*} {l : Filter I} {N : I → ℕ} (hN : Tendst
       rw [lintegral_map (expo_measurable t) (((measurable_atMeasure hf).sub_const _).const_mul _),transform,
         ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => (exp_pos _).le)]
       exact lintegral_congr fun p => congrArg ENNReal.ofReal (congrArg exp (mul_assoc t _ _).symm)
-    · have h := bootstrap_error (x i) ⟨0,h₃⟩ hf (T := |t|) (t := t) (b := b) h₂ le_rfl (by rw [hm₂]; exact h₄) (mul_le_mul_of_nonneg_left h₅ (sq_nonneg t))
+    · have h :=
+        abs_transform_le_error (x i) ⟨0,h₃⟩ hf (T := |t|) (t := t) (b := b) h₂ le_rfl
+          (by rw [hm₂]; exact h₄) (mul_le_mul_of_nonneg_left h₅ (sq_nonneg t))
       rw [hm₂,← he] at h
       exact h
   have ht : Tendsto (fun i => transform (Q i) (x i) f t) l (𝓝 (exp ((v:ℝ)*t^2/2))) := by

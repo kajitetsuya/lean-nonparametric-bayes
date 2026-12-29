@@ -28,7 +28,7 @@ theorem geometricKernel_continuous (p q : ℝ) : Continuous (geometricKernel p q
   unfold geometricKernel
   split <;> fun_prop
 
-theorem geometricKernel_convex (p q : ℝ) : ConvexOn ℝ univ (geometricKernel p q) := by
+theorem convexOn_geometricKernel (p q : ℝ) : ConvexOn ℝ univ (geometricKernel p q) := by
   refine ⟨convex_univ, ?_⟩
   intro x _ y _ a b ha hb hab
   simp only [smul_eq_mul, geometricKernel]
@@ -57,7 +57,7 @@ theorem geometricKernel_one {p q : ℝ} (hp : 0 ≤ p) :
 
 theorem geometricKernel_le_chord {p q t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) :
     geometricKernel p q t ≤ t * geometricKernel p q 1 + (1-t) * geometricKernel p q 0 := by
-  have h := (geometricKernel_convex p q).2 (mem_univ 1) (mem_univ 0)
+  have h := (convexOn_geometricKernel p q).2 (mem_univ 1) (mem_univ 0)
     ht.1 (sub_nonneg.mpr ht.2) (by ring)
   simpa [smul_eq_mul] using h
 

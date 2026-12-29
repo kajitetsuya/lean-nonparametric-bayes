@@ -18,7 +18,7 @@ open scoped Topology
 
 variable {S : ℝ → ℝ} {q : ℝ} {k s : ℕ}
 
-theorem slow_blocks (hm : Measurable S) (hs : slowReal S) (hp : ∀ x, 0 < x → 0 < S x)
+theorem eventually_slow_blocks_le (hm : Measurable S) (hs : slowReal S) (hp : ∀ x, 0 < x → 0 < S x)
     (hk : 0 < k) (hs' : s < k) :
     ∀ᶠ i : ℕ in atTop, S ((↑(k*i+s:ℕ):ℝ)+1) ≤ 4*S ((i:ℝ)+1) := by
   let x := fun i : ℕ => (k:ℝ)*((i:ℝ)+1)
@@ -33,7 +33,7 @@ theorem slow_blocks (hm : Measurable S) (hs : slowReal S) (hp : ∀ x, 0 < x →
     exact add_le_add_left (by exact_mod_cast
       ((Nat.le_mul_of_pos_left i hk).trans (Nat.le_add_right _ s))) _
   have he : 0 < ((2:ℝ)-1)/(2+1) := by norm_num
-  have hh := (bad_vanish hm hs hx he).add (bad_vanish hm hs hy he)
+  have hh := (tendsto_measure_volume_bad hm hs hx he).add (tendsto_measure_volume_bad hm hs hy he)
   rw [zero_add] at hh
   have h₀ := (hs k (by positivity)).comp hu
   filter_upwards [hh.eventually (gt_mem_nhds zero_lt_one),
@@ -50,7 +50,7 @@ theorem slow_blocks (hm : Measurable S) (hs : slowReal S) (hp : ∀ x, 0 < x →
     nlinarith [show (1:ℝ) ≤ i by exact_mod_cast hi']
   have hxp : 0 < S (x i) := hp _ (by unfold x;positivity)
   have hyp : 0 < S (y i) := hp _ (by unfold y;positivity)
-  have h := good_ratio (show 0 < y i by unfold y;positivity) hxy
+  have h := good_ratio_le (show 0 < y i by unfold y;positivity) hxy
     (by linarith [show 0 < y i by unfold y;positivity]) hxp hyp one_lt_two hi
   field_simp at h
   change S (x i)/S ((i:ℝ)+1) < 2 at hj

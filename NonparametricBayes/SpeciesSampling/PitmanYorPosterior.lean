@@ -32,20 +32,25 @@ abbrev labels {n : ℕ} (x : Fin n → S) : Fin n → ℕ := blockLabels (Setoid
 abbrev distinctCount {n : ℕ} (x : Fin n → S) : ℕ := height (labels x)
 
 /-- The different observations in order of appearance. -/
-def distinctValue {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) : S := x ((isPath_blockLabels (Setoid.ker x)).exists_label j.isLt).choose
+def distinctValue {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) : S :=
+    x ((isPath_blockLabels (Setoid.ker x)).exists_label_eq j.isLt).choose
 
 omit [MeasurableSpace S] in
 /-- The value with the label of an observation is this observation. -/
-theorem distinctValue_label {n : ℕ} (x : Fin n → S) (i : Fin n) : distinctValue x ⟨labels x i,lt_height _ i⟩ = x i := by
-  have h := ((isPath_blockLabels (Setoid.ker x)).exists_label (lt_height (labels x) i)).choose_spec
+theorem distinctValue_eq {n : ℕ} (x : Fin n → S) (i : Fin n) :
+    distinctValue x ⟨labels x i,lt_height _ i⟩ = x i := by
+  have h :=
+      ((isPath_blockLabels (Setoid.ker x)).exists_label_eq (lt_height (labels x) i)).choose_spec
   have h₁ : Setoid.ker (blockLabels (Setoid.ker x)) _ i := h
-  rw [ker_blockLabels] at h₁
+  rw [ker_blockLabels_eq] at h₁
   exact h₁
 
 /-- The parameters of the Dirichlet law, which are the multiplicities minus the discount. -/
 def dirichletShape (s : StickParameters) {n : ℕ} (c : Fin n → ℕ) (j : Fin (height c)) : ℝ≥0 := (labelCount c j-s.discount).toNNReal
 
-/-- The random measure (14.21) as a function of the Dirichlet vector, the beta variable, and the new process. If the total mass is not one, the value is the new process. This has probability zero under the laws of Theorem 14.37, by `posteriorDraw_realization`. -/
+/-- The random measure (14.21) as a function of the Dirichlet vector, the beta variable, and the new
+process. If the total mass is not one, the value is the new process. This has probability zero under
+the laws of Theorem 14.37, by `ae_posteriorDraw_eq`. -/
 def posteriorDraw {K : ℕ} (y : Fin K → S) (p : ((Fin K → ℝ) × ℝ) × ProbabilityMeasure S) : ProbabilityMeasure S :=
   orElse (ENNReal.ofReal p.1.2 • atomicMass y p.1.1+ENNReal.ofReal (1-p.1.2) • (p.2 : Measure S),p.2)
 
@@ -101,12 +106,15 @@ theorem updated_breaks_eq {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) (j : Fin
   rw [h₁,h₅]
 
 /-- The posterior law of the weights, given the labels of the observations. -/
-theorem pitmanYor_weightPosterior {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
+theorem pitmanYor_weightPosterior_eq {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
     weightPosterior (pitmanYorWeights s) c = stickLaw (replaceFirst (beta_breaks s) (updated_breaks s c) (height c)) :=
-  weightPosterior_stick (beta_breaks_mem s) (beta_breaks_total s) hc (fun l _ => (ENNReal.ofReal_pos.mpr (breakRatio_pos s.range.2 c (s.second_pos l))).ne') fun l _ => breakFactor_tilt s c l
+  weightPosterior_stick_eq (beta_breaks_mem s) (ae_beta_breaks_total_eq_one s) hc
+      (fun l _ => (ENNReal.ofReal_pos.mpr (breakRatio_pos s.range.2 c (s.second_pos l))).ne') fun l
+        _ => lintegral_beta_breaks_eq s c l
 
 /-- The posterior law in terms of the shares of independent gamma variables. -/
-theorem pitmanYor_posterior_shares [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
+theorem pitmanYor_posterior_shares_eq [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G]
+    {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
     speciesPosterior (pitmanYorWeights s) G n x =
       (((HeadSticks.gammaBlock (dirichletShape s (labels x)) (s.concentration+distinctCount x*s.discount).toNNReal).map HeadSticks.shares).prod ((advance s (distinctCount x)).law G)).map
         (headDraw (distinctValue x)) := by
@@ -116,7 +124,7 @@ theorem pitmanYor_posterior_shares [MeasurableEq S] (G : Measure S) [IsProbabili
   have hκ (i : ℕ) : ∀ᵐ t ∂κ i, t ∈ Icc (0 : ℝ) 1 := by
     simp only [κ,replaceFirst]
     split_ifs
-    · exact (beta_open_interval _ _).mono fun _ h => Ioo_subset_Icc_self h
+    · exact (ae_beta_open_interval_mem_Ioo _ _).mono fun _ h => Ioo_subset_Icc_self h
     · exact beta_breaks_mem s i
   have htail : (fun i => κ (distinctCount x+i)) = beta_breaks (advance s (distinctCount x)) := by
     funext i
@@ -131,8 +139,9 @@ theorem pitmanYor_posterior_shares [MeasurableEq S] (G : Measure S) [IsProbabili
     funext fun j => (ite_eq_left j.isLt : κ j = updated_breaks s (labels x) j).trans (updated_breaks_eq s hc j)
   have ht : ∀ᵐ v ∂Measure.infinitePi fun i => κ (distinctCount x+i), ∑' i, stickMass v i = 1 := by
     rw [htail]
-    exact beta_breaks_total _
-  have hy (θ : ℕ → S) (j : Fin (distinctCount x)) : fillIn (Setoid.ker x) x θ j = distinctValue x j := dite_eq_left (hc.exists_label j.isLt)
+    exact ae_beta_breaks_total_eq_one _
+  have hy (θ : ℕ → S) (j : Fin (distinctCount x)) : fillIn (Setoid.ker x) x θ j =
+      distinctValue x j := dite_eq_left (hc.exists_label_eq j.isLt)
   have hy' (θ : ℕ → S) (i : ℕ) : fillIn (Setoid.ker x) x θ (distinctCount x+i) = θ (distinctCount x+i) := by
     refine dite_eq_right fun h => ?_
     obtain ⟨l,hl⟩ := h
@@ -141,17 +150,22 @@ theorem pitmanYor_posterior_shares [MeasurableEq S] (G : Measure S) [IsProbabili
     omega
   refine Measure.ext_of_lintegral _ fun f hf => ?_
   have h := lintegral_split hκ (distinctCount x) ht G (distinctValue x) (g := fillIn (Setoid.ker x) x) ((measurable_fillIn _).comp (measurable_const.prodMk measurable_id)) hy hy' hf
-  have hw : weightPosterior (pitmanYorWeights s) (blockLabels (Setoid.ker x)) = stickLaw κ := pitmanYor_weightPosterior s hc
-  rw [htail,hhead,HeadSticks.headSticks_law (dirichletShape_pos s hc) (Real.toNNReal_pos.mpr (advance_pos s hK))] at h
-  rw [lintegral_speciesPosterior _ G x hf,lintegral_map hf (measurable_headDraw _),pitmanYor_speciesLaw,hw]
+  have hw : weightPosterior (pitmanYorWeights s) (blockLabels (Setoid.ker x)) = stickLaw κ :=
+      pitmanYor_weightPosterior_eq s hc
+  rw [htail,hhead,
+      HeadSticks.map_headSticks_eq_map_shares (dirichletShape_pos s hc)
+        (Real.toNNReal_pos.mpr (advance_pos s hK))] at h
+  rw [lintegral_speciesPosterior _ G x hf,lintegral_map hf (measurable_headDraw _),
+      law_eq_speciesLaw,hw]
   exact h
 
 /-- The posterior is the law of a random measure with a Dirichlet vector of one more coordinate. The last coordinate is the weight of the new process. The vector and the new process are independent (p. 470). -/
-theorem pitmanYor_posterior_dirichlet [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
+theorem pitmanYor_posterior_dirichlet_eq [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G]
+    {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
     speciesPosterior (pitmanYorWeights s) G n x =
       (((dirichletLaw (Fin.snoc (dirichletShape s (labels x)) (s.concentration+distinctCount x*s.discount).toNNReal : Fin (distinctCount x+1) → ℝ≥0)).map HeadSticks.splitLast).prod
         ((advance s (distinctCount x)).law G)).map (headDraw (distinctValue x)) := by
-  rw [pitmanYor_posterior_shares s G hn x,HeadSticks.shares_law]
+  rw [pitmanYor_posterior_shares_eq s G hn x,HeadSticks.map_shares_eq_map_splitLast]
 
 theorem posteriorDraw_eq {K : ℕ} (y : Fin K → S) {p : ((Fin K → ℝ) × ℝ) × ProbabilityMeasure S} (hp : 0 ≤ p.1.2) :
     headDraw y ((fun j => p.1.2*p.1.1 j,1-p.1.2),p.2) = posteriorDraw y p := by
@@ -163,7 +177,8 @@ theorem posteriorDraw_eq {K : ℕ} (y : Fin K → S) {p : ((Fin K → ℝ) × �
   rw [ENNReal.ofReal_mul hp,smul_smul]
 
 /-- Theorem 14.37. The posterior is the law of the random measure (14.21). The beta variable, the Dirichlet vector, and the new process are independent. The formula holds for every vector of observations and every center measure. -/
-theorem pitmanYor_posterior_law [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
+theorem speciesPosterior_eq_map_posteriorDraw [MeasurableEq S] (G : Measure S)
+    [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
     speciesPosterior (pitmanYorWeights s) G n x =
       (((dirichletLaw (dirichletShape s (labels x))).prod (betaMeasure (n-distinctCount x*s.discount) (s.concentration+distinctCount x*s.discount))).prod ((advance s (distinctCount x)).law G)).map
         (posteriorDraw (distinctValue x)) := by
@@ -180,10 +195,11 @@ theorem pitmanYor_posterior_law [MeasurableEq S] (G : Measure S) [IsProbabilityM
   have h := Measure.map_prod_map ((dirichletLaw (dirichletShape s (labels x))).prod (betaMeasure (n-distinctCount x*s.discount) (s.concentration+distinctCount x*s.discount)))
     ((advance s (distinctCount x)).law G) hm measurable_id
   rw [Measure.map_id] at h
-  rw [pitmanYor_posterior_shares s G hn x,HeadSticks.shares_dirichlet hsum hb,hβ,h,Measure.map_map (measurable_headDraw _) (hm.prodMap measurable_id)]
+  rw [pitmanYor_posterior_shares_eq s G hn x,HeadSticks.map_shares_eq_map_snd hsum hb,hβ,h,
+      Measure.map_map (measurable_headDraw _) (hm.prodMap measurable_id)]
   refine Measure.map_congr ?_
   have hr₀ : ∀ᵐ q ∂(dirichletLaw (dirichletShape s (labels x))).prod (betaMeasure (n-distinctCount x*s.discount) (s.concentration+distinctCount x*s.discount)), q.2 ∈ Ioo (0 : ℝ) 1 :=
-    Measure.quasiMeasurePreserving_snd.ae (beta_open_interval _ _)
+    Measure.quasiMeasurePreserving_snd.ae (ae_beta_open_interval_mem_Ioo _ _)
   have hr := (Measure.quasiMeasurePreserving_fst (ν := (advance s (distinctCount x)).law G)).ae hr₀
   filter_upwards [hr] with p hp
   exact posteriorDraw_eq _ hp.1.le
@@ -192,28 +208,33 @@ theorem pitmanYor_posterior_law [MeasurableEq S] (G : Measure S) [IsProbabilityM
 theorem posteriorDraw_coe {K : ℕ} (y : Fin K → S) {p : ((Fin K → ℝ) × ℝ) × ProbabilityMeasure S} (hw : ∀ j, 0 ≤ p.1.1 j) (h₁ : ∑ j, p.1.1 j = 1) (hr : p.1.2 ∈ Icc (0 : ℝ) 1) :
     (posteriorDraw y p : Measure S) = ENNReal.ofReal p.1.2 • atomicMass y p.1.1+ENNReal.ofReal (1-p.1.2) • (p.2 : Measure S) := by
   refine orElse_coe ?_ _
-  rw [add_apply,smul_apply,smul_apply,atomicMass_total y hw,h₁,measure_univ,smul_eq_mul,smul_eq_mul,ENNReal.ofReal_one,mul_one,mul_one,
+  rw [add_apply,smul_apply,smul_apply,measure_atomicMass_univ_eq y hw,h₁,measure_univ,smul_eq_mul,
+      smul_eq_mul,ENNReal.ofReal_one,mul_one,mul_one,
     ← ENNReal.ofReal_add hr.1 (sub_nonneg.mpr hr.2),add_sub_cancel,ENNReal.ofReal_one]
 
-/-- The random measure in `pitmanYor_posterior_law` is almost surely the measure (14.21). -/
-theorem posteriorDraw_realization (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
+/-- The random measure in `speciesPosterior_eq_map_posteriorDraw` is almost surely the measure
+(14.21). -/
+theorem ae_posteriorDraw_eq (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n)
+    (x : Fin n → S) :
     ∀ᵐ p ∂((dirichletLaw (dirichletShape s (labels x))).prod (betaMeasure (n-distinctCount x*s.discount) (s.concentration+distinctCount x*s.discount))).prod ((advance s (distinctCount x)).law G),
       (posteriorDraw (distinctValue x) p : Measure S) = ENNReal.ofReal p.1.2 • atomicMass (distinctValue x) p.1.1+ENNReal.ofReal (1-p.1.2) • (p.2 : Measure S) := by
   have hc : IsPath (labels x) := isPath_blockLabels (Setoid.ker x)
   have hK : 0 < distinctCount x := (Nat.zero_le _).trans_lt (lt_height (labels x) ⟨0,hn⟩)
   have hr : ∀ᵐ q ∂(dirichletLaw (dirichletShape s (labels x))).prod (betaMeasure (n-distinctCount x*s.discount) (s.concentration+distinctCount x*s.discount)), q.2 ∈ Ioo (0 : ℝ) 1 :=
-    Measure.quasiMeasurePreserving_snd.ae (beta_open_interval _ _)
+    Measure.quasiMeasurePreserving_snd.ae (ae_beta_open_interval_mem_Ioo _ _)
   have hw : ∀ᵐ q ∂(dirichletLaw (dirichletShape s (labels x))).prod (betaMeasure (n-distinctCount x*s.discount) (s.concentration+distinctCount x*s.discount)), OnFace (dirichletShape s (labels x)) q.1 :=
     Measure.quasiMeasurePreserving_fst.ae (dirichletLaw_onFace ⟨⟨0,hK⟩,dirichletShape_pos s hc _⟩)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hr,Measure.quasiMeasurePreserving_fst.ae hw] with p h₁ h₂
   exact posteriorDraw_coe _ (fun j => (h₂.2 j).1) h₂.1 (Ioo_subset_Icc_self h₁)
 
-/-- Theorem 14.37. The kernel `speciesPosterior` is a posterior distribution for the Pitman–Yor process, if the center measure has no atoms. For at least one observation, `pitmanYor_posterior_law` gives its laws. Without observations, it is the prior. -/
+/-- Theorem 14.37. The kernel `speciesPosterior` is a posterior distribution for the Pitman–Yor
+process, if the center measure has no atoms. For at least one observation,
+`speciesPosterior_eq_map_posteriorDraw` gives its laws. Without observations, it is the prior. -/
 theorem pitmanYor_posterior [StandardBorelSpace S] (G : Measure S) [IsProbabilityMeasure G] [NullSingletonClass G] (n : ℕ) :
     IsPosterior (s.law G) (finiteExperiment fun _ : Fin n => sampleOnce S) (speciesPosterior (pitmanYorWeights s) G n) := by
-  have h := species_posterior (pitmanYorWeights_swapInvariant s) (pitmanYorWeights_total s) G n
+  have h := species_posterior (pitmanYorWeights_swapInvariant s) (ae_tsum_eq_one s) G n
   unfold IsPosterior at h ⊢
-  rw [pitmanYor_speciesLaw]
+  rw [law_eq_speciesLaw]
   exact h
 
 end NonparametricBayes.SpeciesSampling

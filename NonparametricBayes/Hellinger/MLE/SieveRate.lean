@@ -12,13 +12,13 @@ public import NonparametricBayes.Hellinger.MLE.EntropyCorollaries
 
 /-!
 Corrected Theorem 8, proved by the direct shell argument from the maximal inequality
-`External.VdW_2_14_18_prime`, taken as a hypothesis. The decisive finite-`n` bound is
+`BernsteinMaximalInequality`, taken as a hypothesis. The decisive finite-`n` bound is
 `P^*{h(p₀, p̂_n) > 2^{k/2} a_n} ≤ P^*{Z_n > 2^k a_n²/32} + 96 K₀ (T_n(k) + T_n(k)²)`,
 where `Z_n` is the comparator error. Tightness of `Z_n` and condition (D) make the right side
 small for a fixed large `k`, eventually in `n`.
 
-The unconditional forms, which discharge the hypothesis with `External.vdw_2_14_18_prime`, are
-in `Theorem8Unconditional.lean`.
+The unconditional forms, which discharge the hypothesis with `bernsteinMaximalInequality`,
+are in `Hellinger/MLE/SieveRateUnconditional.lean`.
 -/
 
 @[expose] public section
@@ -137,7 +137,8 @@ theorem tail_le_shell_bound (h : MLEHypotheses μ Pr X p₀ S pn phat δ D M) {K
 
 /-- **Corrected Theorem 8** under the annular entropy-tail condition (D), from van der Vaart
 and Wellner's Theorem 2.14.18'. -/
-theorem theorem8 (hvdw : External.VdW_2_14_18_prime.{u}) : Theorem8Statement.{u, v} := by
+theorem sieveMLERate_of_bernsteinMaximal (hvdw : BernsteinMaximalInequality.{u}) :
+    SieveMLERate.{u, v} := by
   intro 𝒳 _ μ Ω _ Pr X p₀ S pn phat δ D M h hD
   obtain ⟨K₀, hK₀⟩ := hvdw.maximalBound (𝒳 := 𝒳)
   obtain ⟨N₀, hN₀⟩ := tail_le_shell_bound h hK₀
@@ -197,24 +198,28 @@ theorem theorem8 (hvdw : External.VdW_2_14_18_prime.{u}) : Theorem8Statement.{u,
         rw [← ENNReal.ofReal_add (by linarith) (by linarith)]; ring_nf
 
 /-- The ordinary `O_P` form when the Hellinger error is measurable. -/
-theorem theorem8_measurable (hvdw : External.VdW_2_14_18_prime.{u}) :
-    Theorem8MeasurableStatement.{u, v} := by
+theorem sieveMLERateMeasurable_of_bernsteinMaximal (hvdw : BernsteinMaximalInequality.{u})
+    :
+    SieveMLERateMeasurable.{u, v} := by
   intro 𝒳 _ μ Ω _ Pr X p₀ S pn phat δ D M h hD hmeas ε hε
-  obtain ⟨K, hK, N, hN⟩ := theorem8.{u, v} hvdw μ Pr X p₀ S pn phat δ D M h hD ε hε
+  obtain ⟨K, hK, N, hN⟩ :=
+      sieveMLERate_of_bernsteinMaximal.{u, v} hvdw μ Pr X p₀ S pn phat δ D M h hD ε hε
   exact ⟨K, hK, N, fun n hn ↦ ⟨measurableSet_lt measurable_const (hmeas n), hN n hn⟩⟩
 
 /-- The rate theorem under the power envelope (H). -/
-theorem theorem8_of_powerEnvelope (hvdw : External.VdW_2_14_18_prime.{u}) :
-    Theorem8PowerEnvelopeStatement.{u, v} := by
+theorem sieveMLERatePowerEnvelope_of_bernsteinMaximal
+    (hvdw : BernsteinMaximalInequality.{u}) :
+    SieveMLERatePowerEnvelope.{u, v} := by
   intro 𝒳 _ μ Ω _ Pr X p₀ S pn phat δ D M h hH
-  exact theorem8.{u, v} hvdw μ Pr X p₀ S pn phat δ D M h
+  exact sieveMLERate_of_bernsteinMaximal.{u, v} hvdw μ Pr X p₀ S pn phat δ D M h
     (annularTail_of_powerEnvelope.{u} μ p₀ S δ hH)
 
 /-- The rate theorem under the whole-sieve bound (G). -/
-theorem theorem8_of_wholeSieve (hvdw : External.VdW_2_14_18_prime.{u}) :
-    Theorem8WholeSieveStatement.{u, v} := by
+theorem sieveMLERateWholeSieve_of_bernsteinMaximal (hvdw : BernsteinMaximalInequality.{u})
+    :
+    SieveMLERateWholeSieve.{u, v} := by
   intro 𝒳 _ μ Ω _ Pr X p₀ S pn phat δ D M h hG
-  exact theorem8_of_powerEnvelope.{u, v} hvdw μ Pr X p₀ S pn phat δ D M h
+  exact sieveMLERatePowerEnvelope_of_bernsteinMaximal.{u, v} hvdw μ Pr X p₀ S pn phat δ D M h
     (powerEnvelope_of_wholeSieve.{u} μ p₀ S δ hG)
 
 end NonparametricBayes.Hellinger.MLE

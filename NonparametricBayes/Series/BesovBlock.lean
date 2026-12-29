@@ -21,13 +21,13 @@ variable {I : Type*} [Fintype I] {p P M U K w : ℝ} {f g : I → ℝ}
 
 def BlockBound (p : ℝ) (f : I → ℝ) (M : ℝ) := (∑ i, |f i|^p) ≤ M^p
 
-theorem BlockBound.point (h : BlockBound p f M) (hm : 0 ≤ M) (hp : 0 < p) (i) :
+theorem BlockBound.point_le (h : BlockBound p f M) (hm : 0 ≤ M) (hp : 0 < p) (i) :
     |f i| ≤ M :=
   (rpow_le_rpow_iff (abs_nonneg _) hm hp).mp
     ((Finset.single_le_sum (f := fun j => |f j|^p) (fun _ _ => by positivity)
       (Finset.mem_univ i)).trans h)
 
-theorem sup_block (hp : 0 < p) (hm : 0 ≤ M) (h : ∀ i, |f i| ≤ M) :
+theorem blockBound_card_rpow_mul (hp : 0 < p) (hm : 0 ≤ M) (h : ∀ i, |f i| ≤ M) :
     BlockBound p f ((Fintype.card I:ℝ)^(1/p)*M) := by
   unfold BlockBound
   rw [mul_rpow (by positivity) hm]
@@ -53,7 +53,7 @@ theorem BlockBound.interpolate (h : BlockBound p f M) (hm : 0 ≤ M)
 
 theorem BlockBound.stronger (h : BlockBound p f M) (hm : 0 ≤ M)
     (hp : 0 < p) (hh : p ≤ P) : BlockBound P f M := by
-  have he := h.interpolate hm hp hh hm (h.point hm hp)
+  have he := h.interpolate hm hp hh hm (h.point_le hm hp)
   rwa [← rpow_add' hm (by rw [sub_add_cancel];norm_num : 1-p/P+p/P ≠ 0),sub_add_cancel,rpow_one] at he
 
 theorem BlockBound.weaker (h : BlockBound p f M) (hm : 0 ≤ M)
@@ -83,7 +83,8 @@ theorem BlockBound.perturb (h : BlockBound p g M) (hm : 0 ≤ M) (hp : 1 ≤ p)
     simp_rw [abs_mul,abs_abs,abs_of_nonneg hk,mul_rpow hk (abs_nonneg _)]
     rw [← Finset.mul_sum,mul_rpow hk hm]
     exact mul_le_mul_of_nonneg_left h (by positivity)
-  have hb := sup_block (f := fun _ : I => w) hp' hw (fun _ => le_of_eq (abs_of_nonneg hw))
+  have hb :=
+      blockBound_card_rpow_mul (f := fun _ : I => w) hp' hw (fun _ => le_of_eq (abs_of_nonneg hw))
   have aux {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : a ≤ b^p) :
       a^(1/p) ≤ b := by
     refine (rpow_le_rpow ha h (by positivity : 0 ≤ 1/p)).trans_eq ?_

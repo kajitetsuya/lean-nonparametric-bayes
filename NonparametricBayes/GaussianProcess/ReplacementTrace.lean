@@ -24,20 +24,20 @@ def work (U V Y : Matrix ι ι ℝ) (k : ℕ) := trace ((U-V)*Y^(2*k+1))
 def charge (U V Y : Matrix ι ι ℝ) (k : ℕ) := trace (U*Y^(2*k)) + trace (V*Y^(2*k))
 def factor (R : ℝ) (k : ℕ) := (↑(2*k+1:ℕ):ℝ) * (2*R)
 
-theorem replacement_trace (hu : U.IsHermitian) (hv : V.IsHermitian)
+theorem work_add_work_le_factor (hu : U.IsHermitian) (hv : V.IsHermitian)
     (hU : (R • U-U^2).PosSemidef) (hV : (R • V-V^2).PosSemidef)
     (hy : Y.IsHermitian) (hz : Z.IsHermitian) (he : Y-Z = U-V) (k : ℕ) :
     work U V Y k + work V U Z k ≤ factor R k * (charge U V Y k + charge V U Z k) := by
-  have h := trace_difference hy hz k
+  have h := trace_difference_le hy hz k
   rw [he,Matrix.mul_sub,Matrix.mul_add,trace_sub,trace_add] at h
   have hh := mul_le_mul_of_nonneg_left
-    (add_le_add (paired_squares hu hv hU hV hy k) (paired_squares hu hv hU hV hz k))
+    (add_le_add (paired_squares_le hu hv hU hV hy k) (paired_squares_le hu hv hU hV hz k))
     (Nat.cast_nonneg (α := ℝ) (2*k+1))
   unfold work charge factor
   rw [show V-U = -(U-V) by abel,Matrix.neg_mul,trace_neg]
   linarith
 
-theorem work_centered (U V S Y : Matrix ι ι ℝ) (k : ℕ) :
+theorem work_centered_eq (U V S Y : Matrix ι ι ℝ) (k : ℕ) :
     work U V Y k = work U S Y k-work V S Y k := by
   unfold work
   simp only [Matrix.sub_mul,trace_sub]

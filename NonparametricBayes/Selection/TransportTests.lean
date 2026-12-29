@@ -35,7 +35,7 @@ variable {P : Measure X} {Q : Θ → Measure X} {S : Set Θ} {d : Θ → ℝ}
 theorem transport_decay_mono {u v : ℝ} (h : u ≤ v) : layerDecay v ≤ layerDecay u :=
   ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (neg_le_neg h))
 
-theorem TransportBands.shell_cover (h : TransportBands P Q S d e ζ c r)
+theorem TransportBands.hasTestCover_shell (h : TransportBands P Q S d e ζ c r)
     (hr : 0 < r) (hc : 0 ≤ c) (hz : 0 ≤ ζ) (k : ℕ) :
     let u := ((k:ℝ)+1)*r
     HasTestCover P Q (shell S d r k) (c*u^2/2) (c*u^2) := by
@@ -59,7 +59,7 @@ theorem TransportBands.shell_cover (h : TransportBands P Q S d e ζ c r)
   exact ⟨φ,hm,hb,hα.trans hh,fun y hy => (hβ y
     (le_trans hy.2 (mul_le_mul_of_nonneg_left hd hz))).trans hh⟩
 
-theorem TransportBands.test (h : TransportBands P Q S d e ζ c r)
+theorem TransportBands.testable_setOf_and_mem (h : TransportBands P Q S d e ζ c r)
     (hr : 0 < r) (hc : 0 ≤ c) (hz : 0 ≤ ζ)
     (ht : 1 ≤ t) (hd : 2*t ≤ c*r^2) :
     Testable P Q {y | y ∈ S ∧ r < d y} (2*layerDecay t) (layerDecay t) := by
@@ -69,14 +69,14 @@ theorem TransportBands.test (h : TransportBands P Q S d e ζ c r)
       (1 * layerDecay t ^ ((k+1)^2)) (1 * layerDecay t ^ ((k+1)^2)) := by
     rw [one_mul,layerDecay_pow,neg_mul]
     have he := mul_le_mul_of_nonneg_right hd (sq_nonneg ((k:ℝ)+1))
-    have hh := h.shell_cover hr hc hz k
+    have hh := h.hasTestCover_shell hr hc hz k
     apply hh.testable
     · push_cast;linarith
     · push_cast;linarith [show 0 ≤ t*((k:ℝ)+1)^2 by
         exact mul_nonneg (zero_le_one.trans ht) (sq_nonneg _)]
-  obtain ⟨φ,hm,hb,hα,hβ⟩ := shell_test hr hp hs
+  obtain ⟨φ,hm,hb,hα,hβ⟩ := exists_shell_test hr hp hs
   rw [one_mul] at hα
-  refine ⟨φ,hm,hb,hα.trans (layerSeries_bound ht),fun y hy => ?_⟩
+  refine ⟨φ,hm,hb,hα.trans (layerSeries_le ht),fun y hy => ?_⟩
   simpa using hβ 1 le_rfl y hy.1 (by simpa using hy.2)
 
 end NonparametricBayes

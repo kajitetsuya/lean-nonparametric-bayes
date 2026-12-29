@@ -25,7 +25,7 @@ theorem momentConstant_pos (p : ℝ) : 0 < momentConstant p := by
   unfold momentConstant
   positivity
 
-theorem ghost_energy_compare {p : ℝ} (hp : 2 ≤ p) (hm : ∀ i, Measurable (X i)) :
+theorem ghost_energy_compare_le {p : ℝ} (hp : 2 ≤ p) (hm : ∀ i, Measurable (X i)) :
     (∫⁻ z, ENNReal.ofReal ((∑ i, (X i z.1 - X i z.2)^2) ^ (p/2)) ∂P.prod P) ≤
       ENNReal.ofReal ((2:ℝ)^p) *
         ∫⁻ ω, ENNReal.ofReal ((∑ i, X i ω ^ 2) ^ (p/2)) ∂P := by
@@ -66,10 +66,10 @@ theorem marcinkiewicz_zygmund {p : ℝ} (hp : 2 ≤ p)
     unfold f
     rw [integral_finsetSum _ (fun i _ => hint i)]
     simp [hz]
-  apply (ghost_moment hf h₁ h₂ (by linarith : 1 ≤ p)).trans
-  apply (ghost_energy (by linarith : 0 < p) hm hi).trans
+  apply (ghost_moment_le hf h₁ h₂ (by linarith : 1 ≤ p)).trans
+  apply (ghost_energy_le (by linarith : 0 < p) hm hi).trans
   conv_rhs => rw [momentConstant, ENNReal.ofReal_mul (by positivity), mul_assoc]
-  exact mul_le_mul' le_rfl (ghost_energy_compare hp hm)
+  exact mul_le_mul' le_rfl (ghost_energy_compare_le hp hm)
 
 omit [IsProbabilityMeasure P] in
 /-- Second inequality in K.4. This step requires no independence. -/

@@ -66,7 +66,8 @@ theorem headSticks_eq (v : ℕ → ℝ) (K : ℕ) : HeadSticks.headSticks (fun j
   rfl
 
 /-- The random measure of sticks after a split. -/
-theorem draw_split {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) (K : ℕ) (h₁ : ∑' i, stickMass (fun i => v (K+i)) i = 1) (θ : ℕ → S) :
+theorem draw_eq_headDraw {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) (K : ℕ)
+    (h₁ : ∑' i, stickMass (fun i => v (K+i)) i = 1) (θ : ℕ → S) :
     draw (stickMass v,θ) = headDraw (fun j : Fin K => θ j) (HeadSticks.headSticks fun j : Fin K => v j,draw (stickMass fun i => v (K+i),fun i => θ (K+i))) := by
   have hs (f : ℕ → ℝ≥0∞) : ∑' i, stickMass v i*f i = ∑ j : Fin K, stickMass v j*f j+ENNReal.ofReal (stickRemainder v K)*∑' i, stickMass (fun i => v (K+i)) i*f (K+i) := by
     rw [← ENNReal.tsum_mul_left,Fin.sum_univ_eq_sum_range (fun j => stickMass v j*f j) K,← Summable.sum_add_tsum_nat_add' (k := K) CompleteLattice.summable]
@@ -94,7 +95,8 @@ theorem draw_split {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) (K : 
   exact (seriesDraw_coe θ 0 ht).trans (hm.symm.trans (orElse_coe hu Q).symm)
 
 /-- A sequence of independent variables, split into the first ones and the others. -/
-theorem infinitePi_split {E : Type*} [MeasurableSpace E] (μ : ℕ → Measure E) [∀ i, IsProbabilityMeasure (μ i)] (K : ℕ) :
+theorem map_infinitePi_eq_prod_pi {E : Type*} [MeasurableSpace E] (μ : ℕ → Measure E)
+    [∀ i, IsProbabilityMeasure (μ i)] (K : ℕ) :
     (Measure.infinitePi μ).map (fun v => ((fun j : Fin K => v j),fun i => v (K+i))) = (Measure.pi fun j : Fin K => μ j).prod (Measure.infinitePi fun i => μ (K+i)) := by
   have hsp : ((Measure.infinitePi μ).prod (Measure.infinitePi μ)).map (splice K) = Measure.infinitePi μ := by
     refine Measure.eq_infinitePi _ fun s t ht => ?_
@@ -124,7 +126,8 @@ theorem infinitePi_split {E : Type*} [MeasurableSpace E] (μ : ℕ → Measure E
   · exact ite_eq_right (not_lt.mpr (Nat.le_add_right K i))
 
 /-- The process with independent sticks as a function of the breaks and the locations. -/
-theorem speciesLaw_stick (κ : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (κ i)] (G : Measure S) [IsProbabilityMeasure G] :
+theorem speciesLaw_eq_map_draw (κ : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (κ i)] (G : Measure S)
+    [IsProbabilityMeasure G] :
     speciesLaw (stickLaw κ) G = ((Measure.infinitePi κ).prod (locations G)).map fun q => draw (stickMass q.1,q.2) := by
   have h := Measure.map_prod_map (Measure.infinitePi κ) (locations G) measurable_stickMass measurable_id
   rw [Measure.map_id] at h
@@ -182,15 +185,16 @@ theorem lintegral_split {κ : ℕ → Measure ℝ} [∀ i, IsProbabilityMeasure 
     rw [← h] at h₁
     exact ae_of_ae_map (Measurable.of_eval fun i => measurable_pi_apply _).aemeasurable h₁
   change _ = ∫⁻ p, h p ∂_
-  rw [speciesLaw_stick,← lintegral_joined _ _ _ HeadSticks.measurable_headSticks hb hh]
+  rw [speciesLaw_eq_map_draw,← lintegral_joined _ _ _ HeadSticks.measurable_headSticks hb hh]
   unfold stickLaw
-  rw [lintegral_map hd.lintegral_prod_right' measurable_stickMass,← infinitePi_split κ K,lintegral_map hΦ hsp]
+  rw [lintegral_map hd.lintegral_prod_right' measurable_stickMass,← map_infinitePi_eq_prod_pi κ K,
+      lintegral_map hΦ hsp]
   refine lintegral_congr_ae ?_
   filter_upwards [breaks_mem hκ,h₁'] with v hv hv'
   have h₂ := measurable_joined_section (HeadSticks.headSticks fun j : Fin K => v j) (fun i => v (K+i)) hb hh
   refine Eq.trans (lintegral_congr fun θ => ?_) (lintegral_later G K h₂)
   change f (draw (stickMass v,g θ)) = f _
-  rw [draw_split hv K hv']
+  rw [draw_eq_headDraw hv K hv']
   simp only [hg,hg']
   rfl
 

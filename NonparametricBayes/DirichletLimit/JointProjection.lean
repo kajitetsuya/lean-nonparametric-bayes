@@ -13,12 +13,12 @@ open scoped Topology ENNReal NNReal Classical BoundedContinuousFunction
 noncomputable section
 namespace NonparametricBayes.OuterTest
 open BridgeLimit
-attribute [local instance] exponential_probability innovation_prob
+attribute [local instance] isProbabilityMeasure_exponentials isProbabilityMeasure_innovation
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
     {F : Set (X → ℝ)} {n m : ℕ} {d : ℝ} {a : Fin m → F} {j : F → Fin m}
 
-theorem projected_gap (hf : ∀ f ∈ F, Measurable f) (hd : IsDonskerL2 P F)
+theorem abs_sub_le_budgetError (hf : ∀ f ∈ F, Measurable f) (hd : IsDonskerL2 P F)
     (hd₀ : 0 < d) (ha : ∀ t, l2Dist P F t (a (j t)) < d)
     {D : (ℕ → X) → ℝ≥0∞} {ω : ℕ → X} (hD : ∀ f ∈ F,
       ENNReal.ofReal |empDev P canonSample n f ω| ≤ D ω) (i : Fin n)
@@ -37,7 +37,7 @@ theorem projected_gap (hf : ∀ f ∈ F, Measurable f) (hd : IsDonskerL2 P F)
   rename_i h
   have h₀ : |sampleMean (noise y)| ≤ 1/2 := le_of_not_gt h
   have hn := Nat.zero_lt_of_lt i.isLt
-  have hs := pointwise_cost innovation (fun f hf => (hd.1 f hf).integrable one_le_two)
+  have hs := supAbs_pairDiff_le innovation (fun f hf => (hd.1 f hf).integrable one_le_two)
     ω (noise y) hn d hD
   let c := 2*weightedCost P (centeredPairs P F d) D n (ω,y)
   change |φ U-φ V| ≤ clipped 2 c
@@ -60,7 +60,7 @@ theorem projected_gap (hf : ∀ f ∈ F, Measurable f) (hd : IsDonskerL2 P F)
     rfl
   rw [hraw]
   apply (ENNReal.ofReal_le_iff_le_toReal (ne_top_of_le_ne_top (by simp) hc)).mp
-  refine (ENNReal.ofReal_le_ofReal (raw_good hn (row canonSample n ω) y h₀ _)).trans ?_
+  refine (ENNReal.ofReal_le_ofReal (abs_raw_le hn (row canonSample n ω) y h₀ _)).trans ?_
   rw [ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 2),ENNReal.ofReal_ofNat]
   apply mul_le_mul_right
   refine le_trans ?_ hs

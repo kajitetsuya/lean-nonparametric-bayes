@@ -40,14 +40,16 @@ theorem link_pos (θ z : V) : 0 < link θ z := Real.exp_pos _
 
 theorem measurable_joint (hg : Measurable g) (a z : V) : Measurable (joint a g z) := measurable_const.add hg
 
-theorem joint_bound (hB : ∀ x, |g x| ≤ B) (a z : V) (x : ℝ) : |joint a g z x| ≤ ‖a‖*‖z‖+B := (abs_add_le _ _).trans (add_le_add (abs_real_inner_le_norm a z) (hB x))
+theorem abs_joint_le (hB : ∀ x, |g x| ≤ B) (a z : V) (x : ℝ) : |joint a g z x| ≤ ‖a‖*‖z‖+B :=
+    (abs_add_le _ _).trans (add_le_add (abs_real_inner_le_norm a z) (hB x))
 
 /-- The expansion for one observation. -/
-theorem observation_expansion (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (s y : ℝ) (b : Bool) (z : V) :
+theorem observation_eq (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν)
+    (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (s y : ℝ) (b : Bool) (z : V) :
     ((if b = true then inner ℝ θ z+Real.log (l y) else 0)-link θ z*∫ x in Iic y, l x ∂ν)-((if b = true then inner ℝ (θ-s • a) z+Real.log (tilt l g s y) else 0)-link (θ-s • a) z*∫ x in Iic y, tilt l g s x ∂ν) =
       s*((if b = true then joint a g z y else 0)-link θ₀ z*∫ x in Iic y, l₀ x*joint a g z x ∂ν)-s*(∫ x in Iic y, (link θ z*l x-link θ₀ z*l₀ x)*joint a g z x ∂ν)+∫ x in Iic y, link θ z*l x*rest (s*joint a g z x) ∂ν := by
   have mj := measurable_joint hg a z
-  have bj := joint_bound hB a z
+  have bj := abs_joint_le hB a z
   have i₀ : Integrable l (ν.restrict (Iic y)) := hl.restrict
   have i₁ : Integrable (fun x => l x*joint a g z x) (ν.restrict (Iic y)) := integrable_mul i₀ mj bj
   have i₂ : Integrable (fun x => l₀ x*joint a g z x) (ν.restrict (Iic y)) := integrable_mul hl₀.restrict mj bj
@@ -83,12 +85,16 @@ theorem observation_expansion (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl�
   ring
 
 /-- The exact expansion of the log likelihood of the Cox model. -/
-theorem cox_expansion (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (t : ℝ) :
+theorem coxLik_sub_coxLik_eq_coxScore (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l x)
+    (hl₀ : Integrable l₀ ν) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (t : ℝ) :
     coxLik ν d θ l-coxLik ν d (θ-(t/√(n : ℝ)) • a) (tilt l g (t/√(n : ℝ))) = t*coxScore ν θ₀ l₀ d a g-t*√(n : ℝ)*riskMean ν d (fun z x => (link θ z*l x-link θ₀ z*l₀ x)*joint a g z x)+n*riskMean ν d (fun z x => link θ z*l x*rest (t/√(n : ℝ)*joint a g z x)) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
   have hq : √(n : ℝ)^2 = n := Real.sq_sqrt (Nat.cast_nonneg n)
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  rw [coxLik,coxLik,← Finset.sum_sub_distrib,Finset.sum_congr rfl fun i _ => observation_expansion (θ := θ) (θ₀ := θ₀) (a := a) hl hp hl₀ hg hB (t/√(n : ℝ)) (d i).1 (d i).2.1 (d i).2.2,Finset.sum_add_distrib,Finset.sum_sub_distrib,← Finset.mul_sum,← Finset.mul_sum]
+  rw [coxLik,coxLik,← Finset.sum_sub_distrib,
+      Finset.sum_congr rfl fun i _ => observation_eq (θ := θ) (θ₀ := θ₀) (a := a) hl hp hl₀ hg hB
+        (t/√(n : ℝ)) (d i).1 (d i).2.1 (d i).2.2,Finset.sum_add_distrib,Finset.sum_sub_distrib,←
+          Finset.mul_sum,← Finset.mul_sum]
   have e₁ (S : ℝ) : t*√(n : ℝ)*(S/n) = t/√(n : ℝ)*S := by
     have h₁ : t*√(n : ℝ)*(S/n)*√(n : ℝ) = t*S := by
       rw [show t*√(n : ℝ)*(S/n)*√(n : ℝ) = t*(√(n : ℝ)^2*(S/n)) by ring,hq,mul_div_cancel₀ _ hn']

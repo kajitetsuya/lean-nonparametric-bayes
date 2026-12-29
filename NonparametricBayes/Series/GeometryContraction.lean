@@ -42,14 +42,14 @@ theorem contracts_local_geometry {ι : Type*} {l : Filter ι}
   obtain ⟨J,hJ⟩ := exists_nat_gt (max 1 (2/(3*c)))
   have hJ' : 1 ≤ J := by exact_mod_cast (le_max_left _ _).trans hJ.le
   have ht := (h.and hr).mono fun i hi =>
-    hi.1.2.2.2.iid (hS i) hi.1.1 hi.2 (le_of_eq (by ring))
+    hi.1.2.2.2.exists_iid_geometry (hS i) hi.1.1 hi.2 (le_of_eq (by ring))
       hi.1.2.1 (hp i) hi.1.2.2.1
   have hoff : Rejects l (fun i => sampleLaw (P i) (n i)) R (fun i => (S i)ᶜ) := by
     refine rejects_prior_null hR ?_
     filter_upwards [h,ht] with i hi hh
     obtain ⟨W,_,hw,hk,_⟩ := hh
     exact ⟨(hS i).compl,hi.1,(lt_of_lt_of_le hw (measure_mono
-      (fun θ hθ => Hellinger.finiteKL_ac (hk θ hθ).1))).ne'⟩
+      (fun θ hθ => Hellinger.absolutelyContinuous_finiteKL (hk θ hθ).1))).ne'⟩
   refine contracts_of_kl_bands hR loss hd S hS hoff hc hb hr hv J ?_
   filter_upwards [ht,hv] with i hi hvi
   obtain ⟨W,hW,hw,hk,hcvr,hm⟩ := hi

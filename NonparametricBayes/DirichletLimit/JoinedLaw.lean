@@ -17,16 +17,16 @@ namespace NonparametricBayes.KieferCoupling
 variable {n m : ℕ}
 
 def uniformLaw (n : ℕ) := dirichletLaw (fun _ : Fin n => 1)
-theorem uniform_probability (n : ℕ) : IsProbabilityMeasure (uniformLaw n) := by
+theorem isProbabilityMeasure_uniformLaw (n : ℕ) : IsProbabilityMeasure (uniformLaw n) := by
   unfold uniformLaw;infer_instance
 
-attribute [instance] uniform_probability
+attribute [instance] isProbabilityMeasure_uniformLaw
 
 theorem uniform_support (hn : 0 < n) :
     ∀ᵐ x ∂uniformLaw n, OnFace (fun _ => 1) x :=
   dirichletLaw_onFace ⟨⟨0,hn⟩,zero_lt_one⟩
 
-theorem join_law (hn : 0 < n) (hm : 0 < m) :
+theorem map_joinMass_eq_uniformLaw (hn : 0 < n) (hm : 0 < m) :
     (((uniformLaw n).prod (uniformLaw m)).prod (betaMeasure n m)).map joinMass =
       uniformLaw (n+m) := by
   let a := leftPad m (fun _ : Fin n => (1:ℝ≥0))
@@ -37,10 +37,10 @@ theorem join_law (hn : 0 < n) (hm : 0 < m) :
     funext i
     refine Fin.addCases ?_ ?_ i
     · intro j
-      simp [a,b,left_at_left,right_at_left]
+      simp [a,b,leftPad_eq,rightPad_eq_zero]
     intro j
-    simp [a,b,left_at_right,right_at_right]
-  have h := dirichlet_beta_mixture a b (by rw [ha];positivity) (by rw [hb];positivity)
+    simp [a,b,leftPad_eq_zero,rightPad_eq]
+  have h := map_convexVector_eq_dirichletLaw a b (by rw [ha];positivity) (by rw [hb];positivity)
   rw [ha,hb,he,NNReal.coe_natCast,NNReal.coe_natCast] at h
   have hf : Measurable (leftPad m (A := ℝ) (n := n)) := measurable_groupMass _
   have hg : Measurable (rightPad n (A := ℝ) (m := m)) := measurable_groupMass _

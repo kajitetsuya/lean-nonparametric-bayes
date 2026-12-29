@@ -29,7 +29,9 @@ theorem lintegral_coordinates (K : Finset J) {g : J → Y → ℝ≥0∞} (hg : 
 variable {B} {B' : J → Measure Y} [∀ j, IsProbabilityMeasure (B' j)] {w : J → Y → ℝ≥0∞} {c : J → ℝ≥0∞} {K : Finset J}
 
 /-- The change of finitely many coordinates of a product law. -/
-theorem tilt (hw : ∀ j, Measurable (w j)) (hc : ∀ j ∈ K, c j ≠ ⊤) (h : ∀ j ∈ K, ∀ f : Y → ℝ≥0∞, Measurable f → ∫⁻ y, w j y*f y ∂B j = c j*∫⁻ y, f y ∂B' j) (h' : ∀ j ∉ K, B' j = B j) {H : (J → Y) → ℝ≥0∞} (hH : Measurable H) :
+theorem lintegral_infinitePi_eq (hw : ∀ j, Measurable (w j)) (hc : ∀ j ∈ K, c j ≠ ⊤)
+    (h : ∀ j ∈ K, ∀ f : Y → ℝ≥0∞, Measurable f → ∫⁻ y, w j y*f y ∂B j = c j*∫⁻ y, f y ∂B' j)
+      (h' : ∀ j ∉ K, B' j = B j) {H : (J → Y) → ℝ≥0∞} (hH : Measurable H) :
     ∫⁻ s, (∏ j ∈ K, w j (s j))*H s ∂Measure.infinitePi B = (∏ j ∈ K, c j)*∫⁻ s, H s ∂Measure.infinitePi B' := by
   classical
   have hW : Measurable fun s : J → Y => ∏ j ∈ K, w j (s j) := Finset.measurable_fun_prod _ fun j _ => (hw j).comp (measurable_pi_apply j)

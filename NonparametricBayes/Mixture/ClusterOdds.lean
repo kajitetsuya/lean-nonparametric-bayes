@@ -44,15 +44,18 @@ def level (L c H m : ℝ) (n : ℕ) (u : ℝ) : ℝ := L*(c*(n*u))*Real.exp (-(2
 
 omit [Fintype κ] in
 /-- The odds in terms of the likelihood ratios. -/
-theorem evidence_ratios [IsProbabilityMeasure Q] (h : Kernel g a b m M H) (π₀ : Measure ℝ) {x : ι → ℝ} (hx : ∀ i, x i ∈ support a b (τ (J i))) (s : ℕ) :
+theorem evidence_ratios_eq [IsProbabilityMeasure Q] (h : Kernel g a b m M H) (π₀ : Measure ℝ)
+    {x : ι → ℝ} (hx : ∀ i, x i ∈ support a b (τ (J i))) (s : ℕ) :
     evidence π₀ (likelihood g x) Q s = (∏ i, ENNReal.ofReal (g (x i-τ (J i))))*(concentration π₀ (Fintype.card ι) s*(blocks (weight (ratios g τ J x) Q) s univ/(s ! : ℝ≥0∞))) := by
   rw [evidence,partitionSum_div]
   change _*(blocks (weight (fun i θ => ENNReal.ofReal (g (x i-θ))) Q) s univ/_) = _
-  rw [blocks_ratios h hx,div_eq_mul_inv,div_eq_mul_inv]
+  rw [blocks_eq h hx,div_eq_mul_inv,div_eq_mul_inv]
   ring
 
 /-- The mean of the posterior odds on the event that no observation is close to the right end. -/
-theorem odds_mean [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m M H) {η U L r u c C β ε δ G : ℝ} {p : ℝ → ℝ} (hη : 0 < η) (hs : Separated a b η τ) (hU : 0 ≤ U) (hQU : Q ≤ ENNReal.ofReal U • volume)
+theorem lintegral_restrict_groupLaw_le [IsProbabilityMeasure Q] [Nonempty κ]
+    (h : Kernel g a b m M H) {η U L r u c C β ε δ G : ℝ} {p : ℝ → ℝ} (hη : 0 < η)
+      (hs : Separated a b η τ) (hU : 0 ≤ U) (hQU : Q ≤ ENNReal.ofReal U • volume)
     (hQ : ∀ j, Thick Q L r (τ j)) (hL : 0 < L) (hu : 0 < u) (hr : u ≤ r) (hH : H*u ≤ m/2) (hc : 0 < c) (hJ : ∀ j, 0 < count J univ j) (hcount : ∀ j, c*Fintype.card ι ≤ count J univ j)
     (hp : Prior p β ε δ C) (hC : constant κ (max (1-m*η) 0) (2*U/m) ≤ C) {n : ℕ} (hn : 0 < n) (hι : Fintype.card ι = n+1)
     (hG : 0 ≤ G) (hsum : ∀ R : ℕ, ∑ k ∈ range R, ENNReal.ofReal (C^(k+1)*(((Fintype.card κ)! : ℝ)/(Fintype.card κ+1+k)!))*concentration (priorLaw p) (n+1) (Fintype.card κ+1+k) ≤ ENNReal.ofReal (G*((harmonic n : ℝ))⁻¹)*concentration (priorLaw p) (n+1) (Fintype.card κ)) :
@@ -61,11 +64,11 @@ theorem odds_mean [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m M H
   have hC₀ := hp.moment_nonneg
   set t := Fintype.card κ with ht
   have ht₀ : 0 < t := Fintype.card_pos
-  have hlaw (i : ι) : IsProbabilityMeasure (law g (τ (J i))) := h.law_probability _
+  have hlaw (i : ι) : IsProbabilityMeasure (law g (τ (J i))) := h.isProbabilityMeasure_law _
   set A : ℕ → ℝ≥0∞ := fun s => concentration (priorLaw p) (n+1) s
   have hA (s : ℕ) (hs : 0 < s) : A s ≠ 0 ∧ A s ≠ ∞ := by
     obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hs.ne'
-    refine ⟨concentration_pos hp hn s,?_⟩
+    refine ⟨concentration_ne_zero hp hn s,?_⟩
     change concentration (priorLaw p) (n+1) (s+1) ≠ ∞
     rw [concentration_eq hp]
     exact ENNReal.ofReal_ne_top
@@ -97,7 +100,7 @@ theorem odds_mean [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m M H
       have e : ENNReal.ofReal (v^t*reference J univ) = V*F := ENNReal.ofReal_mul (pow_nonneg hv.le _)
       exact e.symm.le.trans this
     rw [odds]
-    simp only [evidence_ratios h (priorLaw p) hx']
+    simp only [evidence_ratios_eq h (priorLaw p) hx']
     rw [← mul_sum,ENNReal.mul_div_mul_left _ _ hP hP',hι]
     change (∑ k ∈ range (n+1-t), A (t+1+k)*(B (t+1+k) x/((t+1+k)! : ℝ≥0∞)))/(A t*(B t x/(t ! : ℝ≥0∞))) ≤ _
     have e₁ (k : ℕ) : A (t+1+k)*(B (t+1+k) x/((t+1+k)! : ℝ≥0∞)) = (t ! : ℝ≥0∞)⁻¹*(A (t+1+k)*ENNReal.ofReal (d k)*B (t+1+k) x) := by
@@ -118,7 +121,10 @@ theorem odds_mean [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m M H
     change ∫⁻ x, blocks (weight (fun i => shiftRatio g (τ (J i)) (x i)) Q) s univ ∂Measure.pi (fun i => law g (τ (J i))) ≤ _
     rw [e]
     simp only [h.lintegral_ratio]
-    refine (blocks_mean_le (Q := Q) (J := J) (ρ := fun j => overlap g a b (τ j)) (U := 2*U/m) (fun j => h.measurable_overlap _) (fun j θ => overlap_nonneg _ _) (le_max_right _ _) (max_lt (by linarith [mul_pos hm hη]) one_pos) (h.dichotomy hη hs) (by positivity) (fun j k => h.lintegral_overlap hU hQU (τ j) k) s).trans ?_
+    refine (blocks_mean_le (Q := Q) (J := J) (ρ := fun j => overlap g a b (τ j)) (U := 2*U/m)
+        (fun j => h.measurable_overlap _) (fun j θ => overlap_nonneg _ _) (le_max_right _ _)
+          (max_lt (by linarith [mul_pos hm hη]) one_pos) (h.dichotomy hη hs) (by positivity)
+            (fun j k => h.lintegral_ofReal_overlap_le_two hU hQU (τ j) k) s).trans ?_
     refine mul_le_mul' ?_ le_rfl
     rw [ENNReal.ofReal_pow hC₀]
     exact pow_le_pow_left (ENNReal.ofReal_le_ofReal hC) s

@@ -25,7 +25,7 @@ theorem powerWeight_le (ha : a ∈ Ioo (0:ℝ) 1) (b : ℝ≥0∞) :
   refine (ENNReal.ofReal_le_ofReal (Real.rpow_le_self_of_one_le h ha.2.le)).trans ?_
   exact ENNReal.ofReal_toReal_le.trans le_add_self
 
-theorem relativePower_normalizer [SigmaFinite μ] (hP : P ≪ μ)
+theorem ae_lintegral_relativePower_lt_top [SigmaFinite μ] (hP : P ≪ μ)
     (hw : Measurable (Function.uncurry w))
     (hq : ∀ᵐ θ ∂π, (∫⁻ x, w x θ ∂μ) ≤ 1)
     (hr : ∀ᵐ x ∂P, r x ∈ Ioo (0:ℝ≥0∞) ∞) (ha : a ∈ Ioo (0:ℝ) 1) :
@@ -42,7 +42,7 @@ theorem relativePower_normalizer [SigmaFinite μ] (hP : P ≪ μ)
   exact ENNReal.add_lt_top.mpr ⟨ENNReal.one_lt_top,ENNReal.mul_lt_top hx
     (ENNReal.inv_ne_top.mpr hx'.1.ne').lt_top⟩
 
-theorem relativePower_update (hw : Measurable (Function.uncurry w)) (hr : Measurable r)
+theorem updateKernel_ae_eq_updateKernel (hw : Measurable (Function.uncurry w)) (hr : Measurable r)
     (hx : ∀ᵐ x ∂P, r x ∈ Ioo (0:ℝ≥0∞) ∞)
     (F : Kernel X Θ) (a : ℝ) :
     updateKernel π (relativePower w r a) (relativePower_measurable hw hr a) F =ᵐ[P]

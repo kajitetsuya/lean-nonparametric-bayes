@@ -20,7 +20,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
   {M : Measure Θ} [IsProbabilityMeasure M] {P : Measure X} [IsProbabilityMeasure P]
   {a b : X → Θ → ℝ≥0∞}
 
-theorem product_comparison (ha : Measurable (Function.uncurry a))
+theorem product_le (ha : Measurable (Function.uncurry a))
     (hb : Measurable (Function.uncurry b))
     (h : ∀ u v, (∫⁻ x, a x u*b x v ∂P) ≤ 1) :
     (∫⁻ x, (∫⁻ u, a x u ∂M) * (∫⁻ v, b x v ∂M) ∂P) ≤ 1 := by
@@ -43,7 +43,7 @@ theorem product_comparison (ha : Measurable (Function.uncurry a))
   rw [lintegral_lintegral_swap hv.aemeasurable]
   exact (lintegral_mono (h u)).trans (by simp)
 
-theorem exponential_comparison {w : X → Θ → ℝ} (hw : Measurable (Function.uncurry w))
+theorem exponential_le {w : X → Θ → ℝ} (hw : Measurable (Function.uncurry w))
     {D G : Θ → ℝ} (hd : Measurable D) (hg : Measurable G)
     (hz : ∀ x, (∫⁻ u, e (w x u) ∂M) ∈ Ioo 0 ∞)
     (h : ∀ u v, (∫⁻ x, e ((-2*D u-w x u)+(w x v+G v)) ∂P) ≤ 1)
@@ -68,8 +68,8 @@ theorem exponential_comparison {w : X → Θ → ℝ} (hw : Measurable (Function
     e_measurable.comp ((measurable_const.mul (hd.comp measurable_snd)).sub hw)
   have hb : Measurable (Function.uncurry b) := e_measurable.comp (hw.add (hg.comp measurable_snd))
   rw [← lintegral_const_mul _ hm]
-  refine le_trans (lintegral_mono (fun x => reserve_update M (w := w x)
-    (hw.comp measurable_prodMk_left) hd hg (hz x) (F x))) (product_comparison ha hb ?_)
+  refine le_trans (lintegral_mono (fun x => reserve_update_le M (w := w x)
+    (hw.comp measurable_prodMk_left) hd hg (hz x) (F x))) (product_le ha hb ?_)
   intro u v
   simpa only [a,b,← e_add] using h u v
 

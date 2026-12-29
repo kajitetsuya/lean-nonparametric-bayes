@@ -52,7 +52,7 @@ theorem rejects_quadratic_prior {X Θ : Type*} [MeasurableSpace X] [MeasurableSp
     rw [hK n θ hθ]
     refine ⟨finiteKL_pi (fun _ => hf),?_⟩
     unfold sampleLaw
-    rw [kl_pi,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
+    rw [kl_eq_sum,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
       ENNReal.toReal_mul,ENNReal.toReal_natCast]
     exact mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg _)
   have hs : ENNReal.ofReal M = prior W := ENNReal.ofReal_toReal (measure_ne_top _ _)

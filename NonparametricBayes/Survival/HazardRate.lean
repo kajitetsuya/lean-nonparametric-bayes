@@ -54,7 +54,8 @@ structure Conditions {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] (P : M
 
 variable {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] {Pi : ∀ n, Measure (Θ n)} {lam : ∀ n, Θ n → ℝ → ℝ} {A : ∀ n, Set (Θ n)} {L : ℕ → ℕ} {l₀ m : ℝ → ℝ} {c C M D E β R : ℝ} {ε : ℕ → ℝ} {P : Measure (ℝ × Bool)}
 
-theorem exp_diff {a b s : ℝ} (ha : Real.exp a ≤ s) (hb : Real.exp b ≤ s) : |Real.exp a-Real.exp b| ≤ s*|a-b| := by
+theorem exp_diff_le {a b s : ℝ} (ha : Real.exp a ≤ s) (hb : Real.exp b ≤ s) :
+    |Real.exp a-Real.exp b| ≤ s*|a-b| := by
   have key {x y : ℝ} (hxy : x ≤ y) (hy : Real.exp y ≤ s) : |Real.exp x-Real.exp y| ≤ s*|x-y| := by
     rw [abs_sub_comm,abs_of_nonneg (sub_nonneg.mpr (Real.exp_le_exp.mpr hxy)),abs_sub_comm,abs_of_nonneg (sub_nonneg.mpr hxy)]
     have h₁ := Real.add_one_le_exp (x-y)
@@ -70,15 +71,18 @@ theorem exp_diff {a b s : ℝ} (ha : Real.exp a ≤ s) (hb : Real.exp b ≤ s) :
     exact key h ha
 
 /-- The approximation error of the true hazard rate on the cells. -/
-theorem Setting.oscillation (h : Setting Pi lam A L l₀ m c C M D E β ε) (n : ℕ) : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell (L n+1) x, |l₀ y-l₀ x| ≤ M*D*rate β n (L n) := by
+theorem Setting.oscillation_le (h : Setting Pi lam A L l₀ m c C M D E β ε) (n : ℕ) :
+    ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell (L n+1) x, |l₀ y-l₀ x| ≤ M*D*rate β n (L n) := by
   intro x hx y hy
-  have hy' := cell_unit hx hy
+  have hy' := cell_unit_le hx hy
   have e (z : ℝ) (hz : z ∈ Ioc (0 : ℝ) 1) : Real.exp (Real.log (l₀ z)) = l₀ z := Real.exp_log (h.positive z hz)
-  have h₁ := exp_diff (s := M) (a := Real.log (l₀ y)) (b := Real.log (l₀ x)) ((e y hy').trans_le (h.bound y hy')) ((e x hx).trans_le (h.bound x hx))
+  have h₁ :=
+      exp_diff_le (s := M) (a := Real.log (l₀ y)) (b := Real.log (l₀ x))
+        ((e y hy').trans_le (h.bound y hy')) ((e x hx).trans_le (h.bound x hx))
   rw [e y hy',e x hx] at h₁
   have h₂ : |y-x|^β ≤ rate β n (L n) := by
     have h₃ : |y-x| ≤ (2 : ℝ)^(-(L n : ℝ)) := by
-      refine (dist_cell hy).trans ?_
+      refine (dist_cell_le hy).trans ?_
       rw [Real.rpow_neg zero_le_two,Real.rpow_natCast]
       exact inv_anti₀ (by positivity) (pow_le_pow_right₀ one_le_two (Nat.le_succ _))
     refine (Real.rpow_le_rpow (abs_nonneg _) h₃ h.exponent_pos.le).trans ?_
@@ -100,7 +104,8 @@ theorem Setting.rate_tendsto (h : Setting Pi lam A L l₀ m c C M D E β ε) : T
   exact h₅
 
 /-- The scale of the last level relative to the rate. -/
-theorem level_scale {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (β : ℝ) : √(((l+1 : ℕ) : ℝ)*2^(l+1)) ≤ 2*rate β n l*√(n : ℝ) := by
+theorem level_scale_le {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (β : ℝ) : √(((l+1 : ℕ) : ℝ)*2^(l+1)) ≤
+    2*rate β n l*√(n : ℝ) := by
   have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hl' : (1 : ℝ) ≤ l := by exact_mod_cast hl
   have h₁ : ((l+1 : ℕ) : ℝ)*2^(l+1) ≤ 2^2*((l : ℝ)*2^l/n*n) := by
@@ -117,7 +122,10 @@ theorem level_scale {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (β : ℝ) : √(((l
 def rateConstant (c C M D E δ R : ℝ) : ℝ := M*D+E+(6*(Real.exp (1/c)*(M*(c⁻¹)^2)+2*(R+1)+(δ/c+Real.exp (1/c)*(c⁻¹)^2)+2)+E*(C/c^2))+1
 
 /-- The bound for one step of the iteration. -/
-theorem step_bound {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (hc : 0 < c) (hC : 0 ≤ C) (hM : 0 ≤ M) (hD : 0 ≤ D) (hE : 0 ≤ E) {δ : ℝ} (hδ : 0 ≤ δ) (hR : 0 ≤ R) {e t Z v : ℝ} (he : e ≤ E*rate β n l) (ht : 1 ≤ t) (hZ : Z/√(n : ℝ) ≤ t*rate β n l) (hv : 0 ≤ v) :
+theorem rate_add_meanBound_le_rateConstant {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (hc : 0 < c)
+    (hC : 0 ≤ C) (hM : 0 ≤ M) (hD : 0 ≤ D) (hE : 0 ≤ E) {δ : ℝ} (hδ : 0 ≤ δ) (hR : 0 ≤ R)
+      {e t Z v : ℝ} (he : e ≤ E*rate β n l) (ht : 1 ≤ t) (hZ : Z/√(n : ℝ) ≤ t*rate β n l)
+        (hv : 0 ≤ v) :
     M*D*rate β n l+e+(t*meanBound n (l+1) c C M e δ 1 (R+1) v+Z/√(n : ℝ)) ≤ t*rateConstant c C M D E δ R*rate β n l*(1+v) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
   set ρ := rate β n l
@@ -130,7 +138,7 @@ theorem step_bound {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (hc : 0 < c) (hC : 0 
   have e₁ : boundConstant c M v δ 1 (R+1) = a+b*v := by
     simp only [boundConstant,a,b]
     ring
-  have hs := level_scale hn hl β
+  have hs := level_scale_le hn hl β
   have m₁ : meanBound n (l+1) c C M e δ 1 (R+1) v ≤ (6*(a+b+2)+E*(C/c^2))*ρ*(1+v) := by
     have p₁ : 0 ≤ 3*(a+b*v+2) := by positivity
     have h₁ : 3*(a+b*v+2)*√(((l+1 : ℕ) : ℝ)*2^(l+1))/√(n : ℝ) ≤ 6*(a+b*v+2)*ρ := by
@@ -164,7 +172,10 @@ theorem step_bound {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (hc : 0 < c) (hC : 0 
   linarith
 
 /-- The mean of the scores at the scale of the rate gives a bound in probability. -/
-theorem scores_likely [IsProbabilityMeasure P] {S : ℝ} {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l) (hP : Compensated P unit l₀) (h : Regular m c C) (hl₀ : Integrable l₀ unit) (hp : ∀ x, 0 ≤ l₀ x) (hM₀ : 0 ≤ M) (hM : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ M) (hS₀ : 0 ≤ S) (hS : ((l+1 : ℕ) : ℝ)*2^(l+1) ≤ S^2*n) (β : ℝ) {t : ℝ} (ht : 0 < t) :
+theorem scores_likely_le [IsProbabilityMeasure P] {S : ℝ} {n l : ℕ} (hn : 0 < n) (hl : 1 ≤ l)
+    (hP : Compensated P unit l₀) (h : Regular m c C) (hl₀ : Integrable l₀ unit) (hp : ∀ x, 0 ≤ l₀ x)
+      (hM₀ : 0 ≤ M) (hM : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ M) (hS₀ : 0 ≤ S)
+        (hS : ((l+1 : ℕ) : ℝ)*2^(l+1) ≤ S^2*n) (β : ℝ) {t : ℝ} (ht : 0 < t) :
     (Measure.pi fun _ : Fin n => P) {d | t*rate β n l < weighted (scoreLevels (l+1) l₀ m d) (l+1)/√(n : ℝ)} ≤ ENNReal.ofReal (6*(scoreConstant c M S+2)/t) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
   have hρ := rate_pos β n l
@@ -173,16 +184,23 @@ theorem scores_likely [IsProbabilityMeasure P] {S : ℝ} {n l : ℕ} (hn : 0 < n
   have ms : Measurable fun d : Fin n → ℝ × Bool => weighted (scoreLevels (l+1) l₀ m d) (l+1) := by
     unfold weighted
     exact Finset.measurable_fun_sum _ fun k _ => (TentTail.measurable_levelMax (X := fun w d => scoreLevels (l+1) l₀ m d w) (measurable_scoreLevels h hl₀ hp) k).const_mul _
-  refine (measure_mono fun d hd => ?_).trans ((meas_ge_le_lintegral_div ms.ennreal_ofReal.aemeasurable (ENNReal.ofReal_pos.mpr hw).ne' ENNReal.ofReal_ne_top).trans ((ENNReal.div_le_div_right (scores_mean (S := S) hn hP h hl₀ hp hM₀ hM hS₀ hS) _).trans ?_))
+  refine (measure_mono fun d hd => ?_).trans
+      ((meas_ge_le_lintegral_div ms.ennreal_ofReal.aemeasurable (ENNReal.ofReal_pos.mpr hw).ne'
+        ENNReal.ofReal_ne_top).trans
+          ((ENNReal.div_le_div_right (scores_mean_le (S := S) hn hP h hl₀ hp hM₀ hM hS₀ hS) _).trans
+            ?_))
   · exact ENNReal.ofReal_le_ofReal ((lt_div_iff₀ hr).mp hd).le
   · rw [← ENNReal.ofReal_div_of_pos hw]
     refine ENNReal.ofReal_le_ofReal ?_
     rw [div_le_div_iff₀ hw ht]
-    have := mul_le_mul_of_nonneg_left (level_scale hn hl β) (by positivity : 0 ≤ 3*(scoreConstant c M S+2)*t)
+    have := mul_le_mul_of_nonneg_left (level_scale_le hn hl β)
+        (by positivity : 0 ≤ 3*(scoreConstant c M S+2)*t)
     linarith
 
 /-- For fixed data that satisfy the conditions, the posterior mass outside the ball is small. -/
-theorem mass_bound (h : Setting Pi lam A L l₀ m c C M D E β ε) (hR : 0 ≤ R) {n : ℕ} (hn : 0 < n) (hl : 1 ≤ L n) (hε : ε n ≤ E*rate β n (L n)) (hS : ((L n+1 : ℕ) : ℝ)*2^(L n+1) ≤ 1^2*n) {d : Fin n → ℝ × Bool} {δ : ℝ} (hd : ∀ x, √(n : ℝ)*|atRisk d x-m x| ≤ δ)
+theorem mass_le (h : Setting Pi lam A L l₀ m c C M D E β ε) (hR : 0 ≤ R) {n : ℕ} (hn : 0 < n)
+    (hl : 1 ≤ L n) (hε : ε n ≤ E*rate β n (L n)) (hS : ((L n+1 : ℕ) : ℝ)*2^(L n+1) ≤ 1^2*n)
+      {d : Fin n → ℝ × Bool} {δ : ℝ} (hd : ∀ x, √(n : ℝ)*|atRisk d x-m x| ≤ δ)
     (hT : ∀ w : List Bool, w.length < L n+1 → ∀ t : ℝ, |t| = √(w.length+1 : ℝ) → fullRatio (Pi n) (A n) unit d (lam n) (direction (L n+1) m (haar w)) t ≤ ENNReal.ofReal (Real.exp (R*(1+t^2)))) (hf : total (Pi n) univ unit d (lam n) ≠ ⊤)
     {t a : ℝ} (ht : 1 ≤ t) (hZ : weighted (scoreLevels (L n+1) l₀ m d) (L n+1)/√(n : ℝ) ≤ t*rate β n (L n)) (ha : 0 ≤ a) (hA : posterior (Pi n) unit d (lam n) (A n)ᶜ ≤ ENNReal.ofReal a) (J : ℕ) {κ : ℝ} (hκ : J*(a+1/t)+a ≤ κ) (hκ' : κ ≤ 1/2)
     (hq : 2*(t*rateConstant c C M D E δ R*rate β n (L n)) ≤ 1) {r : ℝ} (hr : 2*(t*rateConstant c C M D E δ R*rate β n (L n))+(2*(t*rateConstant c C M D E δ R*rate β n (L n)))^J*(2^(L n+1)*ε n+M*D*rate β n (L n)) ≤ r) :
@@ -209,13 +227,17 @@ theorem mass_bound (h : Setting Pi lam A L l₀ m c C M D E β ε) (hR : 0 ≤ R
   have hh : ENNReal.ofReal κ ≤ 2⁻¹ := by
     refine (ENNReal.ofReal_le_ofReal hκ').trans (le_of_eq ?_)
     rw [one_div,ENNReal.ofReal_inv_of_pos two_pos,ENNReal.ofReal_ofNat]
-  obtain ⟨A',-,-,hu,hm'⟩ := hF.iterate hb₀ (h.oscillation n) ht₀ hq₀ (fun v hv => step_bound hn hl hc hC hM hD hE hδ hR hε ht hZ hv) J (hm.trans hh)
+  obtain ⟨A',-,-,hu,hm'⟩ :=
+      hF.exists_iterate hb₀ (h.oscillation_le n) ht₀ hq₀
+        (fun v hv => rate_add_meanBound_le_rateConstant hn hl hc hC hM hD hE hδ hR hε ht hZ hv) J
+          (hm.trans hh)
   refine (measure_mono (t := A'ᶜ) fun θ hθ hθ' => ?_).trans (hm'.trans hm)
   obtain ⟨x,hx,hx'⟩ := hθ
   have h₁ := (hu θ hθ' x hx).trans ((Frame.radii_le hq₀ hq (add_nonneg (mul_nonneg (by positivity) (h.rate_nonneg n)) hb₀) J).trans hr)
   exact absurd hx' (not_lt.mpr h₁)
 
-theorem exists_index {f : ℕ → ℝ≥0∞} (h : Tendsto f atTop (𝓝 0)) {ρ : ℝ≥0∞} (hρ : 0 < ρ) : ∀ᶠ n in atTop, f n ≤ ρ := h.eventually (ge_mem_nhds hρ)
+theorem eventually_index_le {f : ℕ → ℝ≥0∞} (h : Tendsto f atTop (𝓝 0)) {ρ : ℝ≥0∞} (hρ : 0 < ρ) :
+    ∀ᶠ n in atTop, f n ≤ ρ := h.eventually (ge_mem_nhds hρ)
 
 /-- Castillo and van der Pas, Theorem 4 (a), for the Haar basis and a law of an observation with the compensator of the hazard rate. A power of the rate compensates the growth of the number of cells. -/
 theorem contraction [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0 : ℝ) 1) (hP : Compensated P unit l₀) (h : Setting Pi lam A L l₀ (riskMean P) c C M D E β ε) (hc : Conditions P Pi lam A L (riskMean P) R) {J : ℕ} {G : ℝ} (hJ : ∀ᶠ n in atTop, rate β n (L n)^J*2^(L n) ≤ G)
@@ -256,11 +278,13 @@ theorem contraction [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0
     exact le_min h₁ h₂
   have hscale : ∀ᶠ n : ℕ in atTop, ((L n+1 : ℕ) : ℝ)*2^(L n+1) ≤ 1^2*n := by
     filter_upwards [hrate.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1/2)),eventually_gt_atTop 0,h.cutoff.eventually_ge_atTop 1] with n h₁ h₂ h₃
-    have h₄ := level_scale h₂ h₃ β
+    have h₄ := level_scale_le h₂ h₃ β
     have h₅ : 2*rate β n (L n)*√(n : ℝ) ≤ √(n : ℝ) := mul_le_of_le_one_left (Real.sqrt_nonneg _) (by linarith)
     rw [one_pow,one_mul]
     exact (Real.sqrt_le_sqrt_iff (Nat.cast_nonneg n)).mp (h₄.trans h₅)
-  have hlog := HazardDonsker.depth_log (K := fun n => L n+1) (S := 1) hscale (tendsto_atTop_mono (fun n => Nat.le_succ _) h.cutoff)
+  have hlog :=
+      HazardDonsker.eventually_depth_log_le (K := fun n => L n+1) (S := 1) hscale
+        (tendsto_atTop_mono (fun n => Nat.le_succ _) h.cutoff)
   let G' : ℝ := (2*Q)^(2*J)*(2*E*G+M*D)
   -- the probabilities of the exceptional events
   have t₁ := hc.close a ha
@@ -271,7 +295,13 @@ theorem contraction [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0
     exact this
   have t₄ := (t₁.add t₂).add t₃
   rw [add_zero,add_zero] at t₄
-  filter_upwards [exists_index t₄ (ENNReal.half_pos hρ₀.ne'),hJ,h.rate_le,hscale,hlog,eventually_gt_atTop 0,h.cutoff.eventually_ge_atTop 1,ht.eventually_ge_atTop 1,ht.eventually_ge_atTop (4*J/κ),hsr.eventually (ge_mem_nhds (by positivity : 0 < 1/(2*Q))),hrate.eventually (ge_mem_nhds one_pos),hMn.eventually_ge_atTop (2*G'),hMn.eventually_ge_atTop 0] with n hp hJ hε hS hl hn hL ht₁ ht₂ hq hρ₁ hM₁ hM₂
+  filter_upwards
+      [eventually_index_le t₄ (ENNReal.half_pos hρ₀.ne'),hJ,h.rate_le,hscale,hlog,
+        eventually_gt_atTop 0,h.cutoff.eventually_ge_atTop 1,ht.eventually_ge_atTop
+          1,ht.eventually_ge_atTop (4*J/κ),hsr.eventually
+            (ge_mem_nhds (by positivity : 0 < 1/(2*Q))),hrate.eventually
+              (ge_mem_nhds one_pos),hMn.eventually_ge_atTop (2*G'),hMn.eventually_ge_atTop 0] with n
+                hp hJ hε hS hl hn hL ht₁ ht₂ hq hρ₁ hM₁ hM₂
   have hρ := rate_pos β n (L n)
   set ρ := rate β n (L n)
   have ht₀ : 0 < t n := by linarith
@@ -295,7 +325,9 @@ theorem contraction [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0
     have hf : total (Pi n) univ unit d (lam n) ≠ ⊤ := fun hT => by
       rw [posterior_apply (h.measurable_close _),hT,ENNReal.inv_top,zero_mul,nonpos_iff_eq_zero,ENNReal.ofReal_eq_zero] at v₁'
       linarith
-    have hpr := posterior_probability (HazardScheme.total_ne_zero (h.prior_ne_zero n) (h.measurable n) d) hf
+    have hpr :=
+        isProbabilityMeasure_posterior
+          (HazardScheme.total_ne_zero (h.prior_ne_zero n) (h.measurable n) d) hf
     have hA : posterior (Pi n) unit d (lam n) (A n)ᶜ ≤ ENNReal.ofReal a := by
       rw [prob_compl_eq_one_sub (h.measurable_close n)]
       refine tsub_le_iff_right.mpr (le_trans (le_of_eq ?_) (add_le_add le_rfl v₁'))
@@ -356,11 +388,15 @@ theorem contraction [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0
         _ ≤ Mn n*ρ/2 := by
           have := mul_le_mul_of_nonneg_right hM₁ hρ.le
           linarith
-    have hb := mass_bound h hR hn hL hε hS u' hT hf ht₁ v₃' ha.le hA (2*J) k₁ (min_le_right _ _) k₄ (r := Mn n*ρ) (by linarith [k₅,k₆])
+    have hb :=
+        mass_le h hR hn hL hε hS u' hT hf ht₁ v₃' ha.le hA (2*J) k₁ (min_le_right _ _) k₄
+          (r := Mn n*ρ) (by linarith [k₅,k₆])
     exact absurd hd (not_lt.mpr (hb.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))))
   refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
-  have p₀ : (Measure.pi fun _ : Fin n => P) U ≤ ρ₀/2 := (risk_bound zero_le_one hs hn hr).trans hr'
-  have p₃ := scores_likely hn hL hP h.regular h.integrable_true h.nonneg_true hM h.bound zero_le_one hS β ht₀
+  have p₀ : (Measure.pi fun _ : Fin n => P) U ≤ ρ₀/2 := (risk_le zero_le_one hs hn hr).trans hr'
+  have p₃ :=
+      scores_likely_le hn hL hP h.regular h.integrable_true h.nonneg_true hM h.bound zero_le_one hS
+        β ht₀
   have p₁ : (Measure.pi fun _ : Fin n => P) (V₁ ∪ V₂ ∪ V₃) ≤ ρ₀/2 := (measure_union_le _ _).trans ((add_le_add (measure_union_le _ _) p₃).trans hp)
   exact (add_le_add p₀ p₁).trans_eq (ENNReal.add_halves ρ₀)
 
@@ -451,12 +487,15 @@ theorem cutoff_rate {β γ a : ℝ} (hβ : 0 < β) (hγ : 0 < γ) (ha : 0 < a) (
   linarith
 
 /-- Castillo and van der Pas, Theorem 4 (a), for the Haar basis, in the model (M) with independent censoring and with the cutoffs (10). -/
-theorem theorem_four {F G : Measure ℝ} {M' D' : ℝ} (hM : SurvivalStudy.Model F G l₀ M' D') (h : Setting Pi lam A L l₀ (SurvivalStudy.risk F G) c C M D E β ε) (hc : Conditions (dataLaw F G) Pi lam A L (SurvivalStudy.risk F G) R)
+theorem hazardRate_contraction_sup {F G : Measure ℝ} {M' D' : ℝ}
+    (hM : SurvivalStudy.Model F G l₀ M' D')
+      (h : Setting Pi lam A L l₀ (SurvivalStudy.risk F G) c C M D E β ε)
+        (hc : Conditions (dataLaw F G) Pi lam A L (SurvivalStudy.risk F G) R)
     {γ a : ℝ} (hγ : 0 < γ) (ha : 0 < a) (hL : ∀ᶠ n : ℕ in atTop, (2 : ℝ)^(L n) ≤ a*((n : ℝ)/Real.log n)^(1/(1+2*γ))) {Mn : ℕ → ℝ} (hMn : Tendsto Mn atTop atTop) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => dataLaw F G) {d | ENNReal.ofReal η < posterior (Pi n) unit d (lam n) {θ | ∃ x ∈ Ioc (0 : ℝ) 1, Mn n*rate β n (L n) < |lam n θ x-l₀ x|}}) atTop (𝓝 0) := by
   have := hM.survival
   have := hM.censoring
-  have := SurvivalStudy.dataLaw_probability (F := F) (G := G)
+  have := SurvivalStudy.isProbabilityMeasure_dataLaw (F := F) (G := G)
   obtain ⟨-,J,B,hJ⟩ := cutoff_rate h.exponent_pos hγ ha hL
   exact contraction hM.data_support hM.compensated h hc hJ hMn hη
 

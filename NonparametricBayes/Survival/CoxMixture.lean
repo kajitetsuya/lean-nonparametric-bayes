@@ -40,11 +40,14 @@ theorem IsJointLimit.unique {U : ℝ → ℝ} {e : ℝ → E} {A : E → E} {w :
 /-- The function U gives a covariance function. -/
 def Positive (a b : ℝ) (U : ℝ → ℝ) : Prop := ∀ k (s : Fin k → Icc a b) (x : Fin k → ℝ), 0 ≤ ∑ i, ∑ j, x i*U (min (s i : ℝ) (s j))*x j
 
-theorem quadratic {k : ℕ} (S : Matrix (Fin k) (Fin k) ℝ) (x : Fin k → ℝ) : x ⬝ᵥ S.mulVec x = ∑ i, ∑ j, x i*S i j*x j := by
+theorem quadratic_eq_sum {k : ℕ} (S : Matrix (Fin k) (Fin k) ℝ) (x : Fin k → ℝ) : x ⬝ᵥ S.mulVec x =
+    ∑ i, ∑ j, x i*S i j*x j := by
   simp only [dotProduct,Matrix.mulVec,Finset.mul_sum,mul_assoc]
 
-theorem semidefinite {k : ℕ} {S : Matrix (Fin k) (Fin k) ℝ} (hs : ∀ i j, S i j = S j i) (h : ∀ x : Fin k → ℝ, 0 ≤ ∑ i, ∑ j, x i*S i j*x j) : S.PosSemidef :=
-  Matrix.posSemidef_iff_dotProduct_mulVec.mpr ⟨Matrix.ext fun i j => hs j i,fun x => (h x).trans_eq (quadratic S x).symm⟩
+theorem posSemidef_semidefinite {k : ℕ} {S : Matrix (Fin k) (Fin k) ℝ} (hs : ∀ i j, S i j = S j i)
+    (h : ∀ x : Fin k → ℝ, 0 ≤ ∑ i, ∑ j, x i*S i j*x j) : S.PosSemidef :=
+  Matrix.posSemidef_iff_dotProduct_mulVec.mpr
+      ⟨Matrix.ext fun i j => hs j i,fun x => (h x).trans_eq (quadratic_eq_sum S x).symm⟩
 
 section Time
 variable [Nonempty (Icc a b)] (U : ℝ → ℝ) {k : ℕ} (c : Fin k → Icc a b ⊕ ι)
@@ -68,21 +71,25 @@ end Time
 variable [FiniteDimensional ℝ E]
 
 /-- The part of the covariances that comes from the local parameter. -/
-theorem gram {I : E →L[ℝ] E} {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I) {A : E → E} (hA : ∀ y, I (A y) = y) {k : ℕ} (u : Fin k → E) (x : Fin k → ℝ) :
+theorem gram_eq {I : E →L[ℝ] E} {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I)
+    {A : E → E} (hA : ∀ y, I (A y) = y) {k : ℕ} (u : Fin k → E) (x : Fin k → ℝ) :
     ∑ i, ∑ j, x i*inner ℝ (u i) (A (u j))*x j = ‖ContinuousLinearMap.adjoint (T : E →L[ℝ] E) (∑ i, x i • u i)‖^2 := by
   rw [← real_inner_self_eq_norm_sq,map_sum,sum_inner]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [inner_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_smul,map_smul,real_inner_smul_left,real_inner_smul_right,h.covariance hi hA]
+  rw [map_smul,map_smul,real_inner_smul_left,real_inner_smul_right,h.covariance_eq hi hA]
   ring
 
-theorem covariance_semidefinite [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Positive a b U) {I : E →L[ℝ] E} {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I) {A : E → E} (hA : ∀ y, I (A y) = y) (e : ℝ → E) (w : ι → E) {k : ℕ} (c : Fin k → Icc a b ⊕ ι) :
+theorem posSemidef_covariance [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Positive a b U) {I : E →L[ℝ] E}
+    {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I) {A : E → E} (hA : ∀ y, I (A y) = y)
+      (e : ℝ → E) (w : ι → E) {k : ℕ} (c : Fin k → Icc a b ⊕ ι) :
     (Matrix.of fun i j => covariance U e A w (c i) (c j)).PosSemidef := by
-  refine semidefinite (fun i j => ?_) fun x => ?_
+  refine posSemidef_semidefinite (fun i j => ?_) fun x => ?_
   · change timePart U (c i) (c j)+inner ℝ (direction e w (c i)) (A (direction e w (c j))) =
       timePart U (c j) (c i)+inner ℝ (direction e w (c j)) (A (direction e w (c i)))
-    rw [timePart_eq,timePart_eq,min_comm (timeOf (c i) : ℝ),← h.covariance hi hA,← h.covariance hi hA,real_inner_comm]
+    rw [timePart_eq,timePart_eq,min_comm (timeOf (c i) : ℝ),← h.covariance_eq hi hA,
+        ← h.covariance_eq hi hA,real_inner_comm]
     ring
   · have e₁ : ∑ i, ∑ j, x i*(Matrix.of fun i j => covariance U e A w (c i) (c j)) i j*x j = ∑ i, ∑ j, x i*timePart U (c i) (c j)*x j+∑ i, ∑ j, x i*inner ℝ (direction e w (c i)) (A (direction e w (c j)))*x j := by
       rw [← Finset.sum_add_distrib]
@@ -91,7 +98,7 @@ theorem covariance_semidefinite [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Pos
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [Matrix.of_apply,covariance]
       ring
-    rw [e₁,timePart_sum,gram h hi hA (fun i => direction e w (c i))]
+    rw [e₁,timePart_sum,gram_eq h hi hA (fun i => direction e w (c i))]
     exact add_nonneg (hU k _ _) (sq_nonneg _)
 
 variable [MeasurableSpace E] [BorelSpace E]
@@ -107,7 +114,10 @@ theorem measurable_pairing [SecondCountableTopology E] [Nonempty (Icc a b)] (e :
   exact ((h₁.comp measurable_snd).const_mul _).add (h₂.comp measurable_fst)
 
 /-- The mixture of the shifted Brownian laws is Gaussian. -/
-theorem mixture_law [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Positive a b U) {L : Measure (LInf (Icc a b))} (hL : HazardLimit.IsLimit U a b L) {I : E →L[ℝ] E} {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I) {A : E → E} (hA : ∀ y, I (A y) = y) (e : ℝ → E) (w : ι → E) {k : ℕ} (c : Fin k → Icc a b ⊕ ι) :
+theorem map_pairing_eq_multivariateGaussian_zero [Nonempty (Icc a b)] {U : ℝ → ℝ}
+    (hU : Positive a b U) {L : Measure (LInf (Icc a b))} (hL : HazardLimit.IsLimit U a b L)
+      {I : E →L[ℝ] E} {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I) {A : E → E}
+        (hA : ∀ y, I (A y) = y) (e : ℝ → E) (w : ι → E) {k : ℕ} (c : Fin k → Icc a b ⊕ ι) :
     (((stdGaussian E).map T).prod L).map (pairing e w c) = multivariateGaussian 0 (Matrix.of fun i j => covariance U e A w (c i) (c j)) := by
   have := hL.probability
   have hT : Measurable T := T.continuous.measurable
@@ -115,7 +125,8 @@ theorem mixture_law [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Positive a b U)
   have hm := measurable_pairing (a := a) (b := b) e w c
   have : IsProbabilityMeasure ((((stdGaussian E).map T).prod L).map (pairing e w c)) := (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).mpr inferInstance
   refine Measure.ext_of_charFun (funext fun x => ?_)
-  rw [charFun_multivariateGaussian (covariance_semidefinite hU h hi hA e w c),inner_zero_right,Complex.ofReal_zero,zero_mul,zero_sub]
+  rw [charFun_multivariateGaussian (posSemidef_covariance hU h hi hA e w c),inner_zero_right,
+      Complex.ofReal_zero,zero_mul,zero_sub]
   have m₀ (y : EuclideanSpace ℝ (Fin k)) : Measurable fun v : EuclideanSpace ℝ (Fin k) => Complex.exp ((inner ℝ v y : ℝ)*Complex.I) := by fun_prop
   have m₁ := m₀ x
   rw [charFun_apply,integral_map hm.aemeasurable m₁.aestronglyMeasurable]
@@ -144,33 +155,45 @@ theorem mixture_law [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Positive a b U)
     ring
   have h₃ : ∫ z, Complex.exp ((inner ℝ (coordVec (fun j => timeOf (c j)) z) x' : ℝ)*Complex.I) ∂L = Complex.exp (-((∑ i, ∑ j, x' i*U (min (timeOf (c i) : ℝ) (timeOf (c j)))*x' j)/2 : ℝ)) := by
     have h₄ := hL.marginals k fun j => timeOf (c j)
-    have hS : (Matrix.of fun i j => U (min (timeOf (c i) : ℝ) (timeOf (c j)))).PosSemidef := semidefinite (fun i j => by rw [Matrix.of_apply,Matrix.of_apply,min_comm]) fun y => hU k (fun j => timeOf (c j)) y
+    have hS : (Matrix.of fun i j => U (min (timeOf (c i) : ℝ) (timeOf (c j)))).PosSemidef :=
+        posSemidef_semidefinite (fun i j => by rw [Matrix.of_apply,Matrix.of_apply,min_comm]) fun y
+          => hU k (fun j => timeOf (c j)) y
     have h₅ := charFun_multivariateGaussian (μ := 0) hS x'
-    rw [← h₄,charFun_apply,integral_map (continuous_coordVec _).measurable.aemeasurable (m₀ x').aestronglyMeasurable,inner_zero_right,Complex.ofReal_zero,zero_mul,zero_sub,quadratic] at h₅
+    rw [← h₄,charFun_apply,
+        integral_map (continuous_coordVec _).measurable.aemeasurable
+          (m₀ x').aestronglyMeasurable,inner_zero_right,Complex.ofReal_zero,zero_mul,zero_sub,quadratic_eq_sum] at h₅
     rw [h₅]
     push_cast
     simp only [Matrix.of_apply]
   have m₃ : ∑ i, ∑ j, x i*(Matrix.of fun i j => covariance U e A w (c i) (c j)) i j*x j = (∑ i, ∑ j, x' i*U (min (timeOf (c i) : ℝ) (timeOf (c j)))*x' j)+‖ContinuousLinearMap.adjoint (T : E →L[ℝ] E) u‖^2 := by
-    rw [← gram h hi hA (fun i => direction e w (c i)),show (∑ i, ∑ j, x' i*U (min (timeOf (c i) : ℝ) (timeOf (c j)))*x' j) = _ from (timePart_sum U c x).symm,← Finset.sum_add_distrib]
+    rw [← gram_eq h hi hA (fun i => direction e w (c i)),
+        show (∑ i, ∑ j, x' i*U (min (timeOf (c i) : ℝ) (timeOf (c j)))*x' j) =
+          _ from (timePart_sum U c x).symm,← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [Matrix.of_apply,covariance]
     ring
-  rw [h₁,h₃,← Complex.exp_add,quadratic,m₃]
+  rw [h₁,h₃,← Complex.exp_add,quadratic_eq_sum,m₃]
   congr 1
   push_cast
   ring
 
 /-- The averages of the limit in the general theorem on joint limits. -/
-theorem mixture_average [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Positive a b U) {L : Measure (LInf (Icc a b))} (hL : HazardLimit.IsLimit U a b L) {I : E →L[ℝ] E} {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I) {A : E → E} (hA : ∀ y, I (A y) = y) {e : ℝ → E} {w : ι → E} [Fintype ι]
+theorem integral_multivariateGaussian_zero_eq [Nonempty (Icc a b)] {U : ℝ → ℝ} (hU : Positive a b U)
+    {L : Measure (LInf (Icc a b))} (hL : HazardLimit.IsLimit U a b L) {I : E →L[ℝ] E}
+      {T : E ≃L[ℝ] E} (h : Root I T) (hi : Function.Injective I) {A : E → E} (hA : ∀ y, I (A y) = y)
+        {e : ℝ → E} {w : ι → E} [Fintype ι]
     {D : E → LInf (Icc a b)} (hD : ∀ v t, D v t = inner ℝ v (e t)) {k : ℕ} (c : Fin k → Icc a b ⊕ ι) (g : EuclideanSpace ℝ (Fin k) →ᵇ ℝ) :
     ∫ v, g v ∂multivariateGaussian 0 (Matrix.of fun i j => covariance U e A w (c i) (c j)) = ∫ v, ∫ z, g (coordVec c (sumLInf (z,coordinates w v))) ∂L.map (fun z => z-D v) ∂(stdGaussian E).map T := by
   have := hL.probability
   have : IsProbabilityMeasure ((stdGaussian E).map T) := (Measure.isProbabilityMeasure_map_iff T.continuous.measurable.aemeasurable).mpr inferInstance
   have hm := measurable_pairing (a := a) (b := b) e w c
   have m₁ : Measurable fun p : E × LInf (Icc a b) => g (pairing e w c p) := g.continuous.measurable.comp hm
-  rw [← mixture_law hU hL h hi hA e w c,integral_map hm.aemeasurable g.continuous.measurable.aestronglyMeasurable,integral_prod _ (Integrable.of_bound m₁.aestronglyMeasurable ‖g‖ (ae_of_all _ fun p => g.norm_coe_le_norm _))]
+  rw [← map_pairing_eq_multivariateGaussian_zero hU hL h hi hA e w c,
+      integral_map hm.aemeasurable g.continuous.measurable.aestronglyMeasurable,integral_prod _
+        (Integrable.of_bound m₁.aestronglyMeasurable ‖g‖
+          (ae_of_all _ fun p => g.norm_coe_le_norm _))]
   refine integral_congr_ae (ae_of_all _ fun v => ?_)
   have c₁ : Continuous fun z : LInf (Icc a b) => z-D v := continuous_id.sub continuous_const
   have c₂ : Continuous fun z : LInf (Icc a b) => g (coordVec c (sumLInf (z,coordinates w v))) := g.continuous.comp ((continuous_coordVec c).comp (continuous_sumLInf.comp (continuous_id.prodMk continuous_const)))

@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 variable {Θ : Type*} [MeasurableSpace Θ] [TopologicalSpace Θ]
 
-theorem eventual_open_mass {μ : Measure Θ} {ν : ℕ → Measure Θ}
+theorem measure_le_liminf_measure {μ : Measure Θ} {ν : ℕ → Measure Θ}
     (h : ∀ U, IsOpen U → μ U ≤ atTop.liminf (fun n => ν n U))
     {A : Set Θ} {B : ℕ → Set Θ}
     (ha : ∀ᵐ θ ∂μ, θ ∈ A → ∃ k, ∀ᶠ η in 𝓝 θ, ∀ n ≥ k, η ∈ B n) :
@@ -39,7 +39,7 @@ theorem eventual_open_mass {μ : Measure Θ} {ν : ℕ → Measure Θ}
   filter_upwards [eventually_ge_atTop k] with n hn
   exact measure_mono fun η hη => (show ∀ j ≥ k, η ∈ B j from interior_subset hη) n hn
 
-theorem varying_integral_lower {μ : Measure Θ} {ν : ℕ → Measure Θ}
+theorem lintegral_ofReal_le_liminf {μ : Measure Θ} {ν : ℕ → Measure Θ}
     (h : ∀ U, IsOpen U → μ U ≤ atTop.liminf (fun n => ν n U))
     {g : Θ → ℝ} {f : ℕ → Θ → ℝ}
     (hg : Measurable g) (hf : ∀ n, Measurable (f n))
@@ -54,7 +54,7 @@ theorem varying_integral_lower {μ : Measure Θ} {ν : ℕ → Measure Θ}
     (f := fun n (t : ℝ) => ν n {θ | t < f n θ})
     (fun n => Antitone.measurable (fun _ _ hst =>
       measure_mono (fun _ hθ => lt_of_le_of_lt hst hθ))))
-  refine lintegral_mono fun t => eventual_open_mass h ?_
+  refine lintegral_mono fun t => measure_le_liminf_measure h ?_
   exact hl.mono fun θ hθ ht => hθ t ht
 
 end NonparametricBayes

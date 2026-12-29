@@ -19,7 +19,7 @@ namespace NonparametricBayes.TemperedPosterior
 
 variable {I E : Type*} [DecidableEq I] [MeasurableSpace E]
 
-theorem product_of_exchange (M : I → Measure E) [∀ i, IsProbabilityMeasure (M i)]
+theorem eq_infinitePi_of_exchange (M : I → Measure E) [∀ i, IsProbabilityMeasure (M i)]
     (P : Measure (I → E)) [IsProbabilityMeasure P]
     (h : ∀ i, MeasurePreserving (exchange i) (P.prod (M i)) (P.prod (M i))) :
     P = Measure.infinitePi M := by
@@ -50,7 +50,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
   {S : Ω → Ω} {w : Ω → ℝ≥0∞}
 
 omit [IsProbabilityMeasure P] in
-theorem exchange_weight (hs : Function.Involutive S) (hp : MeasurePreserving S P P)
+theorem exchange_weight_eq (hs : Function.Involutive S) (hp : MeasurePreserving S P P)
     (hw : Measurable w) :
     (P.withDensity w).map S = P.withDensity (w ∘ S) := by
   ext A hA
@@ -60,13 +60,14 @@ theorem exchange_weight (hs : Function.Involutive S) (hp : MeasurePreserving S P
     ((hw.comp hp.measurable).indicator hA))
   by_cases h : S x ∈ A <;> simp [h,hs x]
 
-theorem invariant_weight (hs : Function.Involutive S) (hp : MeasurePreserving S P P)
+theorem measurePreserving_withDensity_iff_comp_ae_eq (hs : Function.Involutive S)
+    (hp : MeasurePreserving S P P)
     (hw : Measurable w) :
     MeasurePreserving S (P.withDensity w) (P.withDensity w) ↔ w ∘ S =ᵐ[P] w := by
   constructor
   · intro h
     exact (withDensity_eq_iff_of_sigmaFinite (hw.comp hp.measurable).aemeasurable
-      hw.aemeasurable).mp ((exchange_weight hs hp hw).symm.trans h.map_eq)
-  exact fun h => ⟨hp.measurable,(exchange_weight hs hp hw).trans (withDensity_congr_ae h)⟩
+      hw.aemeasurable).mp ((exchange_weight_eq hs hp hw).symm.trans h.map_eq)
+  exact fun h => ⟨hp.measurable,(exchange_weight_eq hs hp hw).trans (withDensity_congr_ae h)⟩
 
 end NonparametricBayes.TemperedPosterior

@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Set Real Metric
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem scale_grid_points {A δ : ℝ} (ha : 0 ≤ A) (hd : 0 < δ) :
+theorem exists_scale_grid_points {A δ : ℝ} (ha : 0 ≤ A) (hd : 0 < δ) :
     ∃ g : Fin (binCount A δ) → ℝ, (∀ j, g j ∈ Icc 0 A) ∧
     ∀ a ∈ Icc (0:ℝ) A, ∃ j, |a-g j| ≤ δ := by
   let g := fun j : Fin (binCount A δ) => max 0 (min A (j.val*δ-A))
@@ -25,7 +25,7 @@ theorem scale_grid_points {A δ : ℝ} (ha : 0 ≤ A) (hd : 0 < δ) :
   intro a h
   have hx := (abs_of_nonneg h.1).le.trans h.2
   let j : Fin (binCount A δ) := ⟨_,coordBin_lt hd hx⟩
-  obtain ⟨hl,hu⟩ := coordBin_width hd hx
+  obtain ⟨hl,hu⟩ := coordBin_mul_le_add_and_add_lt_coordBin hd hx
   have ht : (j.val:ℝ)*δ-A ≤ a := sub_le_iff_le_add.mpr hl
   have hg : g j ≤ a := max_le h.1 ((min_le_right _ _).trans ht)
   have hw : (j.val:ℝ)*δ-A ≤ g j := le_max_of_le_right (le_min (ht.trans h.2) le_rfl)
@@ -34,7 +34,7 @@ theorem scale_grid_points {A δ : ℝ} (ha : 0 ≤ A) (hd : 0 < δ) :
   change a+A < ((j.val:ℝ)+1)*δ at hu
   linarith
 
-theorem mixed_scale_grid {E I : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem exists_mixed_scale_grid {E I : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
     {ν : Measure ℝ} [IsProbabilityMeasure ν] {K : Kernel ℝ E} [IsMarkovKernel K]
     (e : I → StrongDual ℝ E)
@@ -57,13 +57,14 @@ theorem mixed_scale_grid {E I : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
       (K ∘ₘ ν) Sᶜ ≤ ENNReal.ofReal (exp (-(4*T))) ∧
       ENNReal.ofReal (exp (-T)) ≤ (K ∘ₘ ν) (ball w (2*u)) := by
   have hd : 0 < (r/M)^2/L := by positivity
-  obtain ⟨g,hg,hc⟩ := scale_grid_points ha hd
+  obtain ⟨g,hg,hc⟩ := exists_scale_grid_points ha hd
   let ρ := fun i => K (g i)
   have hρ : ∀ i, IsGaussian (ρ i) := fun i => (hcenter _ (hg i)).1
   have h₀ (i) : (∫ x, x ∂ρ i) = 0 := (hcenter _ (hg i)).2.1
-  refine mixed_gaussian_rates ρ hr hu hm hm.le measurableSet_Icc hh hcenter ?_ h₀
+  refine exists_mixed_gaussian_rates ρ hr hu hm hm.le measurableSet_Icc hh hcenter ?_ h₀
     (fun i => (hcenter _ (hg i)).2.2) ?_ hbig htail hw hnear
-  · refine kernel_grid K _ ρ (fun a h => ⟨(hcenter a h).1,(hcenter a h).2.1⟩) h₀ e hn hm hr ?_
+  · refine exists_dualSize_le_dualSize K _ ρ (fun a h => ⟨(hcenter a h).1,(hcenter a h).2.1⟩) h₀ e
+      hn hm hr ?_
     intro a h
     obtain ⟨i,hi⟩ := hc a h
     rw [le_div_iff₀ hl,mul_comm] at hi

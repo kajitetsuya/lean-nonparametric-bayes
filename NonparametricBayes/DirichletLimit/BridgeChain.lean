@@ -23,15 +23,15 @@ def GridControl (f : UnitTime → ℝ) (n : ℕ) : Prop :=
 
 variable {f : UnitTime → ℝ} {n m : ℕ}
 
-theorem step_gap (hm : 0 < m) (t : UnitTime) :
+theorem abs_below_le_one_div (hm : 0 < m) (t : UnitTime) :
     |(below m t:ℝ)-(below (2*m) t:ℝ)| ≤ 1/m := by
-  have h := below_gap hm t
-  have h' := below_gap (by omega : 0 < 2*m) t
+  have h := below_gap_bounds hm t
+  have h' := below_gap_bounds (by omega : 0 < 2*m) t
   have hx : 1/((2*m:ℕ):ℝ) ≤ 1/m := one_div_le_one_div_of_le (by positivity)
     (by exact_mod_cast (show m ≤ 2*m by omega))
   exact abs_le.mpr ⟨by linarith [h.2,h'.1],by linarith [h.1,h'.2]⟩
 
-theorem GridControl.step (hg : GridControl f n) (hn : 256 ≤ n) (hm : n ≤ m) (t : UnitTime) :
+theorem GridControl.step_le (hg : GridControl f n) (hn : 256 ≤ n) (hm : n ≤ m) (t : UnitTime) :
     |f (below m t)-f (below (2*m) t)| ≤ 8*meshRate m := by
   have hp : 0 < m := by omega
   let i : Rank (2*m) := ⟨2*(bin m t).val,by have := (bin m t).isLt;omega⟩
@@ -42,7 +42,7 @@ theorem GridControl.step (hg : GridControl f n) (hn : 256 ≤ n) (hm : n ≤ m) 
     field_simp
   have h := hg (2*m) (by omega) i (bin (2*m) t)
   rw [he] at h
-  have ht := mul_le_mul_of_nonneg_left (sqrt_le_sqrt (step_gap hp t))
+  have ht := mul_le_mul_of_nonneg_left (sqrt_le_sqrt (abs_below_le_one_div hp t))
     (by positivity : 0 ≤ 4*√(log ↑(2*m:ℕ)))
   refine h.trans (ht.trans ?_)
   have hl : √(log ↑(2*m:ℕ)) ≤ 2*√(log m) := by
@@ -54,26 +54,26 @@ theorem GridControl.step (hg : GridControl f n) (hn : 256 ≤ n) (hm : n ≤ m) 
   exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hl
     (by norm_num : (0:ℝ) ≤ 4)) (by positivity : 0 ≤ 1/√(m:ℝ))).trans_eq (by ring)
 
-theorem GridControl.chain (hg : GridControl f n) (hn : 256 ≤ n) (t : UnitTime) (k : ℕ) :
+theorem GridControl.abs_le_meshRate (hg : GridControl f n) (hn : 256 ≤ n) (t : UnitTime) (k : ℕ) :
     |f (below n t)-f (below (2^k*n) t)| + 32*meshRate (2^k*n) ≤ 32*meshRate n := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [pow_succ',mul_assoc]
     have hh : n ≤ 2^k*n := Nat.le_mul_of_pos_left _ (by positivity)
-    have h₁ := hg.step hn hh t
-    have h₂ := mesh_decay (hn.trans hh)
+    have h₁ := hg.step_le hn hh t
+    have h₂ := mesh_decay_le (hn.trans hh)
     exact (add_le_add_left (abs_sub_le _ (f (below (2^k*n) t)) _) _).trans (by linarith)
 
-theorem GridControl.continuous_bound (hg : GridControl f n) (hn : 256 ≤ n)
+theorem GridControl.continuous_bound_le (hg : GridControl f n) (hn : 256 ≤ n)
     (hc : Continuous f) (t : UnitTime) :
     |f (below n t)-f t| ≤ 32*meshRate n := by
   have ht : Tendsto (fun k : ℕ => 2^k*n) atTop atTop :=
     tendsto_atTop_mono (fun _ => Nat.le_mul_of_pos_right _ (by omega : 0 < n))
       (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1:ℕ) < 2))
-  have hf := (hc.tendsto t).comp ((below_limit t).comp ht)
+  have hf := (hc.tendsto t).comp ((tendsto_below t).comp ht)
   apply le_of_tendsto ((tendsto_const_nhds.sub hf).abs)
   exact .of_forall fun k => (le_add_of_nonneg_right
-    (mul_nonneg (by norm_num) (meshRate_nonneg _))).trans (hg.chain hn t k)
+    (mul_nonneg (by norm_num) (meshRate_nonneg _))).trans (hg.abs_le_meshRate hn t k)
 
 end NonparametricBayes.KieferCoupling

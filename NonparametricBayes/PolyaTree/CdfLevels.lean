@@ -31,17 +31,17 @@ theorem cdfLevelBound_summable (hb : 0 < b) (hd : 0 < d) (hbd : b < √2*d)
     ((summable_geometric_of_lt_one (by positivity : 0 ≤ b/(√2*d))
       ((div_lt_one (by positivity)).mpr hbd)).mul_left (2*C))
 
-theorem splitScale_cdf (hc : 0 < c) (hh : 0 < H) (hn : 0 < n) (e : ℝ) (j : ℕ) :
+theorem sqrt_mul_splitScale_le_priorScale (hc : 0 < c) (hh : 0 < H) (hn : 0 < n) (e : ℝ) (j : ℕ) :
     √(n:ℝ)*splitScale n e c H j ≤ priorScale (√2)⁻¹ c H j * 2^j := by
   have ht : √(j+1:ℝ) ≤ (j+1:ℝ) :=
     sqrt_le_iff.mpr ⟨by positivity,by nlinarith [Nat.cast_nonneg (α := ℝ) j]⟩
-  apply (splitScale_scaled hc hh hn e j).trans
+  apply (splitScale_scaled_le hc hh hn e j).trans
   have he : (√2)⁻¹*2 = √2 := by
     rw [inv_mul_eq_div,div_eq_iff (by positivity),mul_self_sqrt zero_le_two]
   rw [priorScale,mul_assoc _ ((√2)⁻¹^j),← mul_pow,he]
   gcongr
 
-theorem ScaleBracket.oscillation (hk : ScaleBracket d n k)
+theorem ScaleBracket.oscillation_le (hk : ScaleBracket d n k)
     (hd : d ∈ Ioo (0:ℝ) 1) (hb : 0 < b) (hj : k < j) :
     √(n:ℝ)*b^j ≤ (b/(√2*d))^j*2^j := by
   have hv := hd.1
@@ -53,7 +53,7 @@ theorem ScaleBracket.oscillation (hk : ScaleBracket d n k)
     (pow_pos hb _).le).trans_eq ?_
   rw [← mul_pow,← mul_pow,he]
 
-theorem CenteredSplits.cdf_split [IsProbabilityMeasure P] {u : List Bool → ℝ}
+theorem CenteredSplits.sqrt_le_cdfLevelBound [IsProbabilityMeasure P] {u : List Bool → ℝ}
     (hu : CenteredSplits P a n H u) (h : ProcessRegular P a b e c C)
     (hb : 0 < b) (he : 0 < e) (hd : d ∈ Ioo (0:ℝ) 1)
     (hc : 0 < c) (hC : 0 ≤ C) (hh : 0 < H) (hn : 0 < n)
@@ -63,13 +63,13 @@ theorem CenteredSplits.cdf_split [IsProbabilityMeasure P] {u : List Bool → ℝ
   have hv : |1-2*u l| ≤ 4*splitScale n e c H l.length + 2*C*b^l.length := by
     rw [show 1-2*u l = -2*(u l-1/2) by ring,abs_mul,abs_neg,abs_of_pos zero_lt_two]
     linarith [abs_sub_le (u l) (shrinkSplit a n P l) (1/2),hu l,
-      shrinkSplit_half P n ha l,(h l).2.1,h.radius he hc hh hn ha l]
+      abs_shrinkSplit_le P n ha l,(h l).2.1,h.branchRadius_le_splitScale he hc hh hn ha l]
   refine (mul_le_mul_of_nonneg_left hv (sqrt_nonneg _)).trans ?_
   unfold cdfLevelBound
-  linarith [splitScale_cdf hc hh hn e l.length,
-    mul_le_mul_of_nonneg_left (hk.oscillation hd hb hl) hC]
+  linarith [sqrt_mul_splitScale_le_priorScale hc hh hn e l.length,
+    mul_le_mul_of_nonneg_left (hk.oscillation_le hd hb hl) hC]
 
-theorem CenteredSplits.cdf_tent [IsProbabilityMeasure P] {u q : List Bool → ℝ}
+theorem CenteredSplits.sqrt_le_meanScale [IsProbabilityMeasure P] {u q : List Bool → ℝ}
     (hu : CenteredSplits P a n H u) (hq : BinaryFlow q u)
     (h : ProcessRegular P a b e c C)
     (hb : b ∈ Ioo (0:ℝ) 1) (he : e ∈ Ioo (0:ℝ) 1) (hd : d ∈ Ioo (0:ℝ) 1)
@@ -78,10 +78,10 @@ theorem CenteredSplits.cdf_tent [IsProbabilityMeasure P] {u q : List Bool → �
     √(n:ℝ)*|tentLevel (haarMass q) j x| ≤
       meanScale b e c C H*cdfLevelBound b d c C H j := by
   let l := pathNode (dyadicCode x) j
-  have hl : l.length = j := pathNode_length _ _
+  have hl : l.length = j := length_pathNode_eq _ _
   have hp := (hq.2 l).1
-  have hx := hu.scaled_flow hq h hb he hc hC hh hn l
-  have hv := hu.cdf_split h hb.1 he.1 hd hc hC hh hn hk l (by omega)
+  have hx := hu.two_pow_mul_le_meanScale hq h hb he hc hC hh hn l
+  have hv := hu.sqrt_le_cdfLevelBound h hb.1 he.1 hd hc hC hh hn hk l (by omega)
   rw [hl] at hx hv
   have h₀ := le_trans (by positivity : 0 ≤ √(n:ℝ)*|1-2*u l|) hv
   have ht := nonneg_of_mul_nonneg_left h₀ (by positivity : 0 < (2:ℝ)^j)
@@ -91,7 +91,7 @@ theorem CenteredSplits.cdf_tent [IsProbabilityMeasure P] {u q : List Bool → �
   refine (mul_le_mul_of_nonneg_left
     (mul_le_of_le_one_right (by positivity) (dyadicTent_le _ _)) (sqrt_nonneg _)).trans ?_
   change √(n:ℝ)*(|haarMass q l|/(2*(√2)^j)) ≤ _
-  rw [haarMass_flow hq,hl,← mul_div_assoc,div_le_iff₀ (by positivity)]
+  rw [haarMass_flow_eq hq,hl,← mul_div_assoc,div_le_iff₀ (by positivity)]
   have h₃ : 0 ≤ meanScale b e c C H*cdfLevelBound b d c C H j :=
     mul_nonneg (exp_pos _).le ht
   have h₄ : √(n:ℝ)*(q l*|1-2*u l|) ≤ meanScale b e c C H*cdfLevelBound b d c C H j :=

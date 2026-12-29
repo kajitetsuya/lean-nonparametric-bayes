@@ -20,25 +20,26 @@ variable {Y X : Type*} [MeasurableSpace Y] [MeasurableSpace X]
 
 def radius (P : Measure X) (f : X → ℝ) (p : ℝ) := inverseCDF (P.map f) p
 
-theorem radius_le (hf : Measurable f) (hp : p ∈ Ioo (0:ℝ) 1) (r : ℝ) :
+theorem radius_le_iff (hf : Measurable f) (hp : p ∈ Ioo (0:ℝ) 1) (r : ℝ) :
     radius P f p ≤ r ↔ p ≤ P.real {x | f x ≤ r} := by
-  rw [radius,inverseCDF_le _ hp,cdf_eq_real,measureReal_def,Measure.map_apply hf measurableSet_Iic]
+  rw [radius,inverseCDF_le_iff_le_cdf _ hp,cdf_eq_real,measureReal_def,
+      Measure.map_apply hf measurableSet_Iic]
   rfl
 
-theorem content (hf : Measurable f) (hp : p ∈ Ioo (0:ℝ) 1) :
+theorem le_content (hf : Measurable f) (hp : p ∈ Ioo (0:ℝ) 1) :
     p ≤ P.real {x | f x ≤ radius P f p} :=
-  (radius_le hf hp _).mp le_rfl
+  (radius_le_iff hf hp _).mp le_rfl
 
-theorem lower_bound (hf : Measurable f) (hp : p ∈ Ioo (0:ℝ) 1)
+theorem lt_lower_bound (hf : Measurable f) (hp : p ∈ Ioo (0:ℝ) 1)
     (h : P.real {x | f x ≤ u} < p) : u < radius P f p :=
-  lt_of_not_ge fun he => h.not_ge ((radius_le hf hp u).mp he)
+  lt_of_not_ge fun he => h.not_ge ((radius_le_iff hf hp u).mp he)
 
 theorem radius_nonneg (hf : Measurable f) (hp : p ∈ Ioo (0:ℝ) 1)
     (h : ∀ᵐ x ∂P, 0 ≤ f x) : 0 ≤ radius P f p := by
   by_contra! ht
   have he : P {x | f x ≤ radius P f p} = 0 :=
     measure_eq_zero_iff_ae_notMem.mpr (h.mono fun _ hx => (ht.trans_le hx).not_ge)
-  have hh := content (P := P) hf hp
+  have hh := le_content (P := P) hf hp
   rw [measureReal_def,he,ENNReal.toReal_zero] at hh
   exact hp.1.not_ge hh
 
@@ -49,7 +50,7 @@ theorem radius_measurable (K : Kernel Y X) [IsMarkovKernel K]
     hd.comp (show Measurable (fun x : X => (y,x)) by fun_prop)
   apply measurable_of_Iic
   intro r
-  simp only [preimage,mem_Iic,fun y => radius_le (P := K y) (hm y) hp r,measureReal_def]
+  simp only [preimage,mem_Iic,fun y => radius_le_iff (P := K y) (hm y) hp r,measureReal_def]
   have he : Measurable (fun y => K y {x | d y x ≤ r}) := by
     have hs : MeasurableSet {z : Y × X | d z.1 z.2 ≤ r} := measurableSet_le hd measurable_const
     have hh := (show Measurable (fun _ : Y × X => (1:ℝ≥0∞)) from measurable_const).indicator hs

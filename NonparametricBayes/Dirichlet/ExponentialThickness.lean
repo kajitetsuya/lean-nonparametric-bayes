@@ -15,7 +15,7 @@ open scoped ENNReal NNReal
 namespace NonparametricBayes
 
 /-- Absorb a constant per coordinate into the logarithmic exponent. -/
-theorem power_floor_exponential {A c b M : ℝ} (ha : 0 < A) (hc : 0 < c)
+theorem exists_power_floor_exponential {A c b M : ℝ} (ha : 0 < A) (hc : 0 < c)
     (hb : 0 ≤ b) (hm : 0 < M) :
     ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, ∀ ε ∈ Ioc (0 : ℝ) (1/2),
       Real.exp (-C * k * Real.log (1/ε)) ≤
@@ -44,7 +44,7 @@ theorem power_floor_exponential {A c b M : ℝ} (ha : 0 < A) (hc : 0 < c)
 /-- With positive shapes bounded by M and bounded below by A ε^b,
 the shifted simplex neighborhood has exponential mass. No lower or upper
 bound on the total shape is needed. The condition k ε ≤ 1 is explicit. -/
-theorem dirichlet_prior_mass {A b M : ℝ} (ha : 0 < A) (hb : 0 ≤ b) (hm : 0 < M) :
+theorem exists_dirichlet_prior_mass {A b M : ℝ} (ha : 0 < A) (hb : 0 ≤ b) (hm : 0 < M) :
     ∃ C : ℝ, 0 < C ∧ ∀ {I : Type*} [Fintype I] (a : I → ℝ≥0) (x : I → ℝ) {ε : ℝ},
       ε ∈ Ioc (0 : ℝ) (1/2) → Fintype.card I * ε ≤ 1 →
       (∀ i, A * ε^b ≤ a i) → (∀ i, (a i : ℝ) ≤ M) →
@@ -52,7 +52,7 @@ theorem dirichlet_prior_mass {A b M : ℝ} (ha : 0 < A) (hb : 0 ≤ b) (hm : 0 <
       ENNReal.ofReal (Real.exp (-C * Fintype.card I * Real.log (1/ε))) ≤
         dirichletLaw a (thickRegion x ε (ε^2)) := by
   obtain ⟨c,hc,h⟩ := dirichlet_thickness_uniform hm
-  obtain ⟨C,hC,hp⟩ := power_floor_exponential ha hc hb hm
+  obtain ⟨C,hC,hp⟩ := exists_power_floor_exponential ha hc hb hm
   refine ⟨C,hC,?_⟩
   intro I _ a x ε he hk hl hu hx hs
   have he₀ := he.1

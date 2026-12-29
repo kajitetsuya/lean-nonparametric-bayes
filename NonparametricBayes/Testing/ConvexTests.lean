@@ -18,7 +18,7 @@ open scoped ENNReal NNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem convex_product_test {ι Θ : Type*} [Fintype ι] {X : ι → Type*}
+theorem testable_convex_product_test {ι Θ : Type*} [Fintype ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] (μ P : ∀ i, Measure (X i))
     [∀ i, SigmaFinite (μ i)] [∀ i, IsProbabilityMeasure (P i)]
     (hp : ∀ i, P i ≪ μ i) {S : ∀ i, Set (Measure (X i))}
@@ -34,22 +34,22 @@ theorem convex_product_test {ι Θ : Type*} [Fintype ι] {X : ι → Type*}
     intro i Q hQ
     have := hf i Q hQ
     infer_instance
-  have h := product_minimax_test μ P hp hi hq zero_le_one (sq_nonneg c)
+  have h := rpow_mul_rpow_mem_attainableRisks μ P hp hi hq zero_le_one (sq_nonneg c)
     (show (1/2:ℝ) ∈ Ioo (0:ℝ) 1 by constructor <;> norm_num)
     (U := fun i => exp (-(d i/2))) (fun i => (exp_pos _).le)
     (fun i g hg => by
       rw [show (1:ℝ)-1/2=1/2 by norm_num]
-      exact convex_half_power_bound (hp i) (hs i) (hf i) (hq i) (hd i) hg)
+      exact convex_half_power_le (hp i) (hs i) (hf i) (hq i) (hd i) hg)
   rw [Real.one_rpow,one_mul,show (1:ℝ)-1/2=1/2 by norm_num,
     ← Real.sqrt_eq_rpow,Real.sqrt_sq hc.le,← Real.exp_sum,Finset.sum_neg_distrib,
     ← Finset.sum_div,← neg_div] at h
-  exact testable_of_weighted (fun θ hθ => tensorLaws_finite hi _ (hk θ hθ)) hk hc h
+  exact testable_of_weighted (fun θ hθ => isFiniteMeasure_tensorLaws hi _ (hk θ hθ)) hk hc h
 
 variable {X Θ : Type*} [MeasurableSpace X] {μ P : Measure X}
     [SigmaFinite μ] [IsProbabilityMeasure P]
 
 /-- Equal-factor specialization. Alternatives may vary across coordinates. -/
-theorem convex_repeated_test (n : ℕ) (hp : P ≪ μ)
+theorem testable_convex_repeated_test (n : ℕ) (hp : P ≪ μ)
     {S : Set (Measure X)} (hs : Convex ℝ≥0 S)
     (hf : ∀ Q ∈ S, IsProbabilityMeasure Q) (hq : ∀ Q ∈ S, Q ≪ μ)
     {d : ℝ} (hd : ∀ Q ∈ S, d ≤ (hellingerSq P Q).toReal)
@@ -62,7 +62,7 @@ theorem convex_repeated_test (n : ℕ) (hp : P ≪ μ)
     intro θ hθ
     obtain ⟨q,hq',he⟩ := hk θ hθ
     exact ⟨q,fun i _ => hq' i,he.symm⟩
-  simpa using convex_product_test (fun _ : Fin n => μ) (fun _ => P) (fun _ => hp)
+  simpa using testable_convex_product_test (fun _ : Fin n => μ) (fun _ => P) (fun _ => hp)
     (S := fun _ => S) (fun _ => hs) (fun _ => hf) (fun _ => hq)
     (d := fun _ => d) (fun _ => hd) hl hc
 

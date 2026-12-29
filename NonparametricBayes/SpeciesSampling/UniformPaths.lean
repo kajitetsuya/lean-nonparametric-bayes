@@ -15,11 +15,13 @@ noncomputable section
 namespace NonparametricBayes.PosteriorArray
 open SpeciesSampling DistinctAverages DirichletAverages RandomMixture OuterTest GammaMoments GammaDomination
 
-attribute [local instance] innovation_prob
+attribute [local instance] isProbabilityMeasure_innovation
 
 variable {S : Type*} [MeasurableSpace S] {s : StickParameters} {G : Measure S} {ω : ℕ → S} {T : Type*} {f : T → S → ℝ} {F : S → ℝ} {P₀ : Measure S}
 
-theorem gamma_innovation (n : ℕ) : MeasurePreserving (fun x : Fin n → ℝ => fun i => x i-1) (Measure.pi fun _ : Fin n => gammaCell 1) (Measure.pi fun _ : Fin n => innovation) := by
+theorem measurePreserving_sub_one (n : ℕ) :
+    MeasurePreserving (fun x : Fin n → ℝ => fun i => x i-1)
+      (Measure.pi fun _ : Fin n => gammaCell 1) (Measure.pi fun _ : Fin n => innovation) := by
   have h : gammaCell 1 = expMeasure 1 := by
     rw [gammaCell,ite_eq_right one_ne_zero]
     rfl
@@ -27,10 +29,13 @@ theorem gamma_innovation (n : ℕ) : MeasurePreserving (fun x : Fin n → ℝ =>
   exact measurePreserving_pi (fun _ : Fin n => gammaCell 1) (fun _ : Fin n => innovation) fun _ => h₁
 
 /-- The average of absolute differences is uniformly controlled. -/
-theorem average_ae [IsProbabilityMeasure P₀] (hd : IsDonskerL2 P₀ (range f)) (hm : ∀ t, Measurable (f t)) (hi : Integrable F P₀) (hb : ∀ t x, abs (f t x) ≤ F x) :
+theorem ae_eventually_average_le [IsProbabilityMeasure P₀] (hd : IsDonskerL2 P₀ (range f))
+    (hm : ∀ t, Measurable (f t)) (hi : Integrable F P₀) (hb : ∀ t x, abs (f t x) ≤ F x) :
     ∀ᵐ ω ∂canonLaw P₀, ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in atTop, ∀ t u, (∑ i ∈ Finset.range n, abs (f t (ω i)-f u (ω i)))/n ≤ ∫ x, abs (f t x-f u x) ∂P₀+ε := by
   let H : Set (S → ℝ) := range fun p : T × T => f p.1-f p.2
-  have h₁ := gc_class hd (by rintro _ ⟨t,rfl⟩; exact hm t) hi (by rintro _ ⟨t,rfl⟩; exact hb t)
+  have h₁ :=
+      isGlivenkoCantelli_gc_class hd (by rintro _ ⟨t,rfl⟩; exact hm t) hi
+        (by rintro _ ⟨t,rfl⟩; exact hb t)
   have hH : IsGlivenkoCantelli P₀ H := by
     obtain ⟨h₂,D,hD,hD₁,hD₂⟩ := h₁
     refine ⟨?_,fun n ω => D n ω+D n ω,fun n => (hD n).add (hD n),fun n ω => iSup₂_le ?_,hD₂.mono fun ω h => by simpa using h.add h⟩
@@ -64,19 +69,27 @@ theorem average_ae [IsProbabilityMeasure P₀] (hd : IsDonskerL2 P₀ (range f))
   linarith
 
 /-- The averages with exponential weights are uniformly controlled. -/
-theorem weights_ae [IsProbabilityMeasure P₀] (hd : IsDonskerL2 P₀ (range f)) (hFm : Measurable F) (hF : MemLp F 2 P₀) (hb : ∀ t x, abs (f t x) ≤ F x) :
+theorem ae_exists_eventually_lintegral_pi_gammaCell_le [IsProbabilityMeasure P₀]
+    (hd : IsDonskerL2 P₀ (range f)) (hFm : Measurable F) (hF : MemLp F 2 P₀)
+      (hb : ∀ t x, abs (f t x) ≤ F x) :
     ∀ᵐ ω ∂canonLaw P₀, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∀ᶠ n : ℕ in atTop, ∫⁻ x, supSum (pointValue P₀ f ω δ n) (fun i => x i-1) ∂(Measure.pi fun _ : Fin n => gammaCell 1) ≤ ENNReal.ofReal √n*ENNReal.ofReal ε := by
   let l := (lorentzNorm innovation 2).toReal
   have hl : 0 ≤ l := ENNReal.toReal_nonneg
   let c := 6*√2*(2*l)+1
   have hc : 0 < c := by positivity
-  have h₁ (k : ℕ) := exists_guard (R := innovation) hd hFm.aemeasurable hF (by rintro _ ⟨t,rfl⟩; exact hb t) innovation_mean innovation_lorentz (show 0 < 1/((k : ℝ)+1)/c by positivity)
+  have h₁ (k : ℕ) :=
+      exists_ae_limsup_guardCost_le (R := innovation) hd hFm.aemeasurable hF
+        (by rintro _ ⟨t,rfl⟩; exact hb t) integral_innovation_eq_zero lorentzNorm_innovation_ne_top
+          (show 0 < 1/((k : ℝ)+1)/c by positivity)
   choose δ hδ h₂ using h₁
   filter_upwards [ae_all_iff.mpr h₂] with ω h ε hε
   obtain ⟨k,hk⟩ := exists_nat_one_div_lt hε
   refine ⟨δ k,hδ k,?_⟩
   have h₃ : ENNReal.ofReal (6*√2)*(2*lorentzNorm innovation 2*ENNReal.ofReal (1/((k : ℝ)+1)/c)) < ENNReal.ofReal ε := by
-    rw [← ENNReal.ofReal_toReal innovation_lorentz,show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp,← ENNReal.ofReal_mul (by norm_num),← ENNReal.ofReal_mul (by positivity),← ENNReal.ofReal_mul (by positivity)]
+    rw [← ENNReal.ofReal_toReal lorentzNorm_innovation_ne_top,
+        show (2 : ℝ≥0∞) =
+          ENNReal.ofReal 2 by simp,← ENNReal.ofReal_mul (by norm_num),← ENNReal.ofReal_mul
+                                (by positivity),← ENNReal.ofReal_mul (by positivity)]
     refine (ENNReal.ofReal_lt_ofReal_iff hε).mpr (lt_of_le_of_lt ?_ hk)
     change 6*√2*(2*l*(1/((k : ℝ)+1)/c)) ≤ _
     have h₄ : 6*√2*(2*l*(1/((k : ℝ)+1)/c)) = 6*√2*(2*l)/c*(1/((k : ℝ)+1)) := by ring
@@ -89,7 +102,7 @@ theorem weights_ae [IsProbabilityMeasure P₀] (hd : IsDonskerL2 P₀ (range f))
   unfold guardCost at hn
   rw [ENNReal.div_lt_iff (Or.inl hz.ne') (Or.inl ENNReal.ofReal_ne_top),mul_comm] at hn
   refine le_trans ?_ hn.le
-  rw [(gamma_innovation n).lintegral_comp (measurable_supSum _)]
+  rw [(measurePreserving_sub_one n).lintegral_comp (measurable_supSum _)]
   refine lintegral_mono fun w => le_trans (iSup_le fun p => ?_) (le_measurableCover _ _ _)
   have hl' (t : T) : Integrable (f t) P₀ := (hd.1 _ ⟨t,rfl⟩).integrable one_le_two
   refine le_iSup₂_of_le (f := fun (h : S → ℝ) (_ : h ∈ centeredPairs P₀ (range f) (δ k)) => ‖∑ i, w i*h (ω i)‖ₑ) (fun x => (f p.1.1-f p.1.2) x-∫ y, (f p.1.1-f p.1.2) y ∂P₀)
@@ -102,7 +115,9 @@ theorem weights_ae [IsProbabilityMeasure P₀] (hd : IsDonskerL2 P₀ (range f))
 
 /-- Almost every data sequence is uniform. -/
 theorem uniformPath_ae [IsProbabilityMeasure P₀] (hd : IsDonskerL2 P₀ (range f)) (hm : ∀ t, Measurable (f t)) (hFm : Measurable F) (hF : MemLp F 2 P₀) (hb : ∀ t x, abs (f t x) ≤ F x) : ∀ᵐ ω ∂canonLaw P₀, UniformPath P₀ f ω := by
-  filter_upwards [average_ae hd hm (hF.integrable one_le_two) hb,weights_ae hd hFm hF hb] with ω h₁ h₂
+  filter_upwards
+      [ae_eventually_average_le hd hm (hF.integrable one_le_two) hb,
+        ae_exists_eventually_lintegral_pi_gammaCell_le hd hFm hF hb] with ω h₁ h₂
   exact ⟨h₁,h₂⟩
 
 omit [MeasurableSpace S] in
@@ -135,7 +150,9 @@ theorem pointMean_sub {g h : S → ℝ} (hg : Integrable g P₀) (hh : Integrabl
   rw [integral_sub hg hh,integral_sub h₁ h₂]
   ring
 
-theorem pointMean_parts [MeasurableSingletonClass S] [IsFiniteMeasure P₀] {g : S → ℝ} (hg : Integrable g P₀) : pointMean s P₀ g = ∫ x, g x ∂discretePart P₀+(1-s.discount)*∫ x, g x ∂diffusePart P₀ := by
+theorem pointMean_eq [MeasurableSingletonClass S] [IsFiniteMeasure P₀] {g : S → ℝ}
+    (hg : Integrable g P₀) : pointMean s P₀ g = ∫ x, g x ∂discretePart P₀+(1-s.discount)*∫ x,
+      g x ∂diffusePart P₀ := by
   have h₁ : ∫ x, g x ∂P₀ = ∫ x, g x ∂discretePart P₀+∫ x, g x ∂diffusePart P₀ := (integral_add_compl (measurableSet_atoms P₀) hg).symm
   unfold pointMean
   rw [h₁]
@@ -145,14 +162,15 @@ theorem abs_pointMean_le [MeasurableSingletonClass S] [IsFiniteMeasure P₀] {g 
   have h₁ : ∫ x, abs (g x) ∂P₀ = ∫ x, abs (g x) ∂discretePart P₀+∫ x, abs (g x) ∂diffusePart P₀ := (integral_add_compl (measurableSet_atoms P₀) hg.abs).symm
   have h₂ : 0 ≤ 1-s.discount := sub_nonneg.mpr s.range.2.le
   have h₃ : 0 ≤ ∫ x, abs (g x) ∂diffusePart P₀ := integral_nonneg fun x => abs_nonneg _
-  rw [pointMean_parts hg,h₁]
+  rw [pointMean_eq hg,h₁]
   refine (abs_add_le _ _).trans (add_le_add abs_integral_le_integral_abs ?_)
   rw [abs_mul,abs_of_nonneg h₂]
   refine (mul_le_mul_of_nonneg_left abs_integral_le_integral_abs h₂).trans (mul_le_of_le_one_left h₃ ?_)
   linarith [s.range.1]
 
 /-- A limit of averages extends to functions that are close to functions with a limit. -/
-theorem approximate_limit [MeasurableSingletonClass S] [IsFiniteMeasure P₀] {g : S → ℝ} (hg : Integrable g P₀)
+theorem tendsto_pointAverage [MeasurableSingletonClass S] [IsFiniteMeasure P₀] {g : S → ℝ}
+    (hg : Integrable g P₀)
     (h : ∀ ε : ℝ, 0 < ε → ∃ g' : S → ℝ, Integrable g' P₀ ∧ Tendsto (pointAverage s ω g') atTop (𝓝 (pointMean s P₀ g')) ∧ (∀ᶠ n : ℕ in atTop, (∑ i ∈ Finset.range n, abs (g (ω i)-g' (ω i)))/n ≤ ε) ∧ ∫ x, abs (g x-g' x) ∂P₀ ≤ ε) :
     Tendsto (pointAverage s ω g) atTop (𝓝 (pointMean s P₀ g)) := by
   refine Metric.tendsto_nhds.mpr fun ε hε => ?_

@@ -40,12 +40,13 @@ theorem lintegral_sized (hu : Measurable u) {N : Measure Z} (hN : size u N < ⊤
   rw [sized,Kernel.comap_apply,selfKernel_apply h₁,lintegral_withDensity_eq_lintegral_mul _ hu.coe_nnreal_ennreal hf]
   rfl
 
-theorem mecke_sized (hu : Measurable u) {ν : Measure Z} [SFinite ν] (hs : ∀ᵐ N ∂PoissonProcess.law ν, size u N < ⊤) {G : Z × Measure Z → ℝ≥0∞} (hG : Measurable G) :
+theorem mecke_sized_eq (hu : Measurable u) {ν : Measure Z} [SFinite ν]
+    (hs : ∀ᵐ N ∂PoissonProcess.law ν, size u N < ⊤) {G : Z × Measure Z → ℝ≥0∞} (hG : Measurable G) :
     ∫⁻ N, ∫⁻ z, G (z,N) ∂sized hu N ∂PoissonProcess.law ν = ∫⁻ z, u z*∫⁻ N, G (z,Measure.dirac z+N) ∂PoissonProcess.law ν ∂ν := by
   have h₁ : Measurable fun N : Measure Z => ∫⁻ z, G (z,N) ∂sized hu N :=
     Measurable.lintegral_kernel_prod_right' (f := fun p : Measure Z × Z => G (p.2,p.1)) (hG.comp measurable_swap)
   have h₂ : Measurable fun p : Z × Measure Z => (u p.1 : ℝ≥0∞)*G p := (hu.coe_nnreal_ennreal.comp measurable_fst).mul hG
-  have h₃ := PoissonProcess.mecke ν h₂
+  have h₃ := PoissonProcess.lintegral_parts_eq_lintegral_law ν h₂
   have h₄ : ∀ᵐ ω ∂PoissonProcess.parts ν, size u (Measure.sum ω) < ⊤ := ae_of_ae_map PoissonProcess.measurable_sum.aemeasurable hs
   have h₅ : ∫⁻ N, ∫⁻ z, G (z,N) ∂sized hu N ∂PoissonProcess.law ν = ∫⁻ ω, ∫⁻ z, u z*G (z,Measure.sum ω) ∂Measure.sum ω ∂PoissonProcess.parts ν := by
     rw [PoissonProcess.law,lintegral_map h₁ PoissonProcess.measurable_sum]
@@ -103,7 +104,8 @@ theorem place_insert {K : ℕ} (y : Fin K → Z) (x : Z) {k : ℕ} (h : k < K) :
   rw [h₁,Fin.insertNth_apply_succAbove]
 
 omit [MeasurableSpace Z] in
-theorem place_last {K : ℕ} (y : Fin K → Z) (x : Z) : place (K+1) ((Fin.last K).insertNth x y : Fin (K+1) → Z) K = x := by
+theorem place_eq {K : ℕ} (y : Fin K → Z) (x : Z) :
+    place (K+1) ((Fin.last K).insertNth x y : Fin (K+1) → Z) K = x := by
   rw [place_of_lt (Nat.lt_succ_self K)]
   exact Fin.insertNth_apply_same (α := fun _ => Z) (Fin.last K) x y
 
@@ -111,13 +113,15 @@ theorem place_last {K : ℕ} (y : Fin K → Z) (x : Z) : place (K+1) ((Fin.last 
 def part (u : Z → ℝ≥0) (ν : Measure Z) [SFinite ν] {n : ℕ} (F : (Fin n → Z) × Measure Z → ℝ≥0∞) (K : ℕ) (c : Fin n → ℕ) : ℝ≥0∞ :=
   ∫⁻ y, (∏ i, (u (place K y (c i)) : ℝ≥0∞))*∫⁻ N, F (fun i => place K y (c i),points y+N) ∂PoissonProcess.law ν ∂(Measure.pi fun _ : Fin K => ν)
 
-theorem height_snoc {n : ℕ} (c : Fin n → ℕ) (j : ℕ) : height (Fin.snoc (α := fun _ => ℕ) c j : Fin (n+1) → ℕ) = max (height c) (j+1) := by
+theorem height_snoc_eq {n : ℕ} (c : Fin n → ℕ) (j : ℕ) :
+    height (Fin.snoc (α := fun _ => ℕ) c j : Fin (n+1) → ℕ) = max (height c) (j+1) := by
   unfold height
   rw [Fin.univ_castSuccEmb,Finset.sup_cons,Finset.sup_map]
   simp only [Fin.snoc_last,Function.comp_def,Fin.coe_castSuccEmb,Fin.snoc_castSucc]
   exact max_comm _ _
 
-theorem isPath_snoc {n : ℕ} (c : Fin n → ℕ) (j : ℕ) : IsPath (Fin.snoc (α := fun _ => ℕ) c j : Fin (n+1) → ℕ) ↔ IsPath c ∧ j ≤ height c := by
+theorem isPath_snoc_iff {n : ℕ} (c : Fin n → ℕ) (j : ℕ) :
+    IsPath (Fin.snoc (α := fun _ => ℕ) c j : Fin (n+1) → ℕ) ↔ IsPath c ∧ j ≤ height c := by
   simp only [IsPath,Fin.snoc_castSucc,Fin.snoc_last]
 
 omit [MeasurableSpace Z] [Nonempty Z] in
@@ -132,7 +136,7 @@ variable (hu : Measurable u) {ν : Measure Z} [SigmaFinite ν] (hs : ∀ᵐ N �
 include hu hs hF
 
 omit [Nonempty Z] in
-theorem step_inner {K : ℕ} (y : Fin K → Z) (z : Fin n → Z) :
+theorem step_inner_eq {K : ℕ} (y : Fin K → Z) (z : Fin n → Z) :
     ∫⁻ N, ∫⁻ x, F (Fin.snoc (α := fun _ => Z) z x,points y+N) ∂sized hu (points y+N) ∂PoissonProcess.law ν =
       ∑ j, u (y j)*∫⁻ N, F (Fin.snoc (α := fun _ => Z) z (y j),points y+N) ∂PoissonProcess.law ν +
       ∫⁻ x, u x*∫⁻ N, F (Fin.snoc (α := fun _ => Z) z x,points y+(Measure.dirac x+N)) ∂PoissonProcess.law ν ∂ν := by
@@ -152,11 +156,12 @@ theorem step_inner {K : ℕ} (y : Fin K → Z) (z : Fin n → Z) :
   rw [lintegral_congr_ae h₂]
   have h₆ (j : Fin K) : Measurable fun N : Measure Z => F (Fin.snoc (α := fun _ => Z) z (y j),points y+N) := h₁.comp (measurable_const.prodMk measurable_id)
   have h₇ : Measurable fun N : Measure Z => ∑ j, (u (y j) : ℝ≥0∞)*F (Fin.snoc (α := fun _ => Z) z (y j),points y+N) := Finset.measurable_fun_sum _ fun j _ => (h₆ j).const_mul _
-  rw [lintegral_add_left h₇,lintegral_finsetSum _ fun j _ => (h₆ j).const_mul _,mecke_sized hu hs h₁]
+  rw [lintegral_add_left h₇,lintegral_finsetSum _ fun j _ => (h₆ j).const_mul _,
+      mecke_sized_eq hu hs h₁]
   congr 1
   exact Finset.sum_congr rfl fun j _ => lintegral_const_mul _ (h₆ j)
 
-theorem step_part {c : Fin n → ℕ} {K : ℕ} (hc : ∀ i, c i < K) :
+theorem part_eq {c : Fin n → ℕ} {K : ℕ} (hc : ∀ i, c i < K) :
     part u ν (fun p => ∫⁻ x, F (Fin.snoc (α := fun _ => Z) p.1 x,p.2) ∂sized hu p.2) K c =
       ∑ j : Fin K, part u ν F K (Fin.snoc (α := fun _ => ℕ) c j)+part u ν F (K+1) (Fin.snoc (α := fun _ => ℕ) c K) := by
   have m₁ (K : ℕ) (c : Fin n → ℕ) : Measurable fun y : Fin K → Z => ∏ i, (u (place K y (c i)) : ℝ≥0∞) := Finset.measurable_fun_prod _ fun i _ => hu.coe_nnreal_ennreal.comp (measurable_place K (c i))
@@ -174,7 +179,7 @@ theorem step_part {c : Fin n → ℕ} {K : ℕ} (hc : ∀ i, c i < K) :
         (∏ i, (u (place K y (c i)) : ℝ≥0∞))*∫⁻ x, u x*∫⁻ N, F (Fin.snoc (α := fun _ => Z) (fun i => place K y (c i)) x,points y+(Measure.dirac x+N)) ∂PoissonProcess.law ν ∂ν ∂(Measure.pi fun _ : Fin K => ν) := by
     refine lintegral_congr fun y => ?_
     beta_reduce
-    rw [step_inner hu hs hF y,mul_add,Finset.mul_sum]
+    rw [step_inner_eq hu hs hF y,mul_add,Finset.mul_sum]
   have m₅ (j : Fin K) : Measurable fun y : Fin K → Z => (∏ i, (u (place K y (c i)) : ℝ≥0∞))*(u (y j)*∫⁻ N, F (Fin.snoc (α := fun _ => Z) (fun i => place K y (c i)) (y j),points y+N) ∂PoissonProcess.law ν) :=
     (m₁ K c).mul ((hu.coe_nnreal_ennreal.comp (measurable_pi_apply j)).mul (m₄ j))
   rw [e₁,lintegral_add_left (Finset.measurable_fun_sum _ fun j _ => m₅ j),lintegral_finsetSum _ fun j _ => m₅ j]
@@ -198,7 +203,7 @@ theorem step_part {c : Fin n → ℕ} {K : ℕ} (hc : ∀ i, c i < K) :
       have h₄ (N : Measure Z) : Measure.dirac p.1+points p.2+N = points p.2+(Measure.dirac p.1+N) := by rw [add_comm (Measure.dirac p.1),add_assoc]
       simp only [G]
       rw [h₃,comp_snoc,Fin.prod_univ_castSucc]
-      simp only [Fin.snoc_castSucc,Fin.snoc_last,place_last,place_insert _ _ (hc _),points_insert,h₄]
+      simp only [Fin.snoc_castSucc,Fin.snoc_last,place_eq,place_insert _ _ (hc _),points_insert,h₄]
       rw [mul_assoc]
     simp_rw [h₂]
     have m₆ : Measurable fun p : Z × (Fin K → Z) => (∏ i, (u (place K p.2 (c i)) : ℝ≥0∞))*(u p.1*∫⁻ N, F (Fin.snoc (α := fun _ => Z) (fun i => place K p.2 (c i)) p.1,points p.2+(Measure.dirac p.1+N)) ∂PoissonProcess.law ν) :=
@@ -210,7 +215,9 @@ theorem step_part {c : Fin n → ℕ} {K : ℕ} (hc : ∀ i, c i < K) :
 end Step
 
 /-- The mean of repeated picks is a sum over the labels in order of appearance. -/
-theorem picks_sum (hu : Measurable u) {ν : Measure Z} [SigmaFinite ν] (hs : ∀ᵐ N ∂PoissonProcess.law ν, size u N < ⊤) {n : ℕ} {F : (Fin n → Z) × Measure Z → ℝ≥0∞} (hF : Measurable F) :
+theorem picks_sum_eq (hu : Measurable u) {ν : Measure Z} [SigmaFinite ν]
+    (hs : ∀ᵐ N ∂PoissonProcess.law ν, size u N < ⊤) {n : ℕ} {F : (Fin n → Z) × Measure Z → ℝ≥0∞}
+      (hF : Measurable F) :
     ∫⁻ N, picks hu (fun z => F (z,N)) N ∂PoissonProcess.law ν = ∑' c : Fin n → ℕ, {c | IsPath c}.indicator (fun c => part u ν F (height c) c) c := by
   induction n with
   | zero =>
@@ -231,15 +238,20 @@ theorem picks_sum (hu : Measurable u) {ν : Measure Z} [SigmaFinite ν] (hs : �
     have he (j : ℕ) : e (c,j) = Fin.snoc (α := fun _ => ℕ) c j := rfl
     simp only [he]
     by_cases hc : IsPath c
-    · rw [indicator_of_mem (s := {c | IsPath c}) hc,step_part hu hs hF fun i => lt_height c i]
-      rw [tsum_eq_sum (s := Finset.range (height c+1)) fun j hj => indicator_of_notMem (s := {c | IsPath c}) (fun h => hj (Finset.mem_range.mpr (Nat.lt_succ_of_le ((isPath_snoc c j).mp h).2))) _]
+    · rw [indicator_of_mem (s := {c | IsPath c}) hc,part_eq hu hs hF fun i => lt_height c i]
+      rw [tsum_eq_sum (s := Finset.range (height c+1)) fun j hj => indicator_of_notMem
+          (s := {c | IsPath c})
+            (fun h => hj (Finset.mem_range.mpr (Nat.lt_succ_of_le ((isPath_snoc_iff c j).mp h).2)))
+              _]
       rw [Finset.sum_range_succ,Finset.sum_range]
       congr 1
       · refine Finset.sum_congr rfl fun j _ => ?_
-        rw [indicator_of_mem (s := {c | IsPath c}) ((isPath_snoc c j).mpr ⟨hc,j.2.le⟩),height_snoc,max_eq_left j.2]
-      · rw [indicator_of_mem (s := {c | IsPath c}) ((isPath_snoc c _).mpr ⟨hc,le_rfl⟩),height_snoc,max_eq_right (Nat.le_succ _)]
+        rw [indicator_of_mem (s := {c | IsPath c}) ((isPath_snoc_iff c j).mpr ⟨hc,j.2.le⟩),
+            height_snoc_eq,max_eq_left j.2]
+      · rw [indicator_of_mem (s := {c | IsPath c}) ((isPath_snoc_iff c _).mpr ⟨hc,le_rfl⟩),
+          height_snoc_eq,max_eq_right (Nat.le_succ _)]
     · rw [indicator_of_notMem (s := {c | IsPath c}) hc]
       refine (tsum_eq_zero_iff.mpr fun j => ?_).symm
-      exact indicator_of_notMem (s := {c | IsPath c}) (fun h => hc ((isPath_snoc c j).mp h).1) _
+      exact indicator_of_notMem (s := {c | IsPath c}) (fun h => hc ((isPath_snoc_iff c j).mp h).1) _
 
 end NonparametricBayes.PoissonPicks

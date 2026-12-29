@@ -21,10 +21,10 @@ def budget (B n : ℝ) := 64*price B*logScale n^6
 
 theorem budget_nonneg (B n : ℝ) : 0 ≤ budget B n := by unfold budget price;positivity
 
-theorem major_sum (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (m : ℕ) :
+theorem major_sum_le (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (m : ℕ) :
     ∑ i ∈ range m, major k n p a i^2 ≤ budget B n / effective a p n := by
   let N := effective a p n
-  have ⟨hl,hu⟩ := dimension_range ha h.1 hn
+  have ⟨hl,hu⟩ := dimension_range_bounds ha h.1 hn
   have hp : 0 < N := zero_lt_one.trans_le hl
   have he (i : ℕ) : major k n p a i^2 = (4*logScale n)^2/N^2 *
       (logScale (freq i)^4 * multiplier k n a i^2) := by
@@ -32,10 +32,10 @@ theorem major_sum (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (m : ℕ) :
     rw [div_pow];ring
   simp_rw [he]
   rw [← mul_sum]
-  have hh := sum_price h hn ha m (by decide : 4 ≤ 4)
+  have hh := sum_price_le h hn ha m (by decide : 4 ≤ 4)
   have hs : price B*logScale N^4*(4*N) ≤ price B*logScale n^4*(4*N) :=
     mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (zero_le_one.trans (logScale_one hl)) (logScale_mono hp hu) 4)
+      (pow_le_pow_left₀ (zero_le_one.trans (one_le_logScale hl)) (logScale_mono hp hu) 4)
       (by unfold price;positivity)) (by positivity)
   refine (mul_le_mul_of_nonneg_left (hh.trans hs) (by positivity :
     0 ≤ (4*logScale n)^2/N^2)).trans_eq ?_
@@ -44,11 +44,11 @@ theorem major_sum (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (m : ℕ) :
   field_simp
   ring
 
-theorem bound_sum (h : mild k p B) (hn : 1 ≤ n) (ha : a ∈ Icc (0:ℝ) A)
+theorem sum_le (h : mild k p B) (hn : 1 ≤ n) (ha : a ∈ Icc (0:ℝ) A)
     {w : Seq} (hw : ∀ i, |w i| ≤ major k n p a i) (m : ℕ) :
     ∑ i ∈ range m, w i^2 ≤ budget B n/effective A p n := by
-  have he := zero_lt_one.trans_le (dimension_range (ha.1.trans ha.2) h.1 hn).1
-  refine le_trans ?_ ((major_sum h hn ha.1 m).trans
+  have he := zero_lt_one.trans_le (dimension_range_bounds (ha.1.trans ha.2) h.1 hn).1
+  refine le_trans ?_ ((major_sum_le h hn ha.1 m).trans
     (div_le_div_of_nonneg_left (budget_nonneg _ _) he (dimension_anti ha.1 h.1 hn ha.2)))
   refine sum_le_sum fun i _ => ?_
   simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hw i) 2

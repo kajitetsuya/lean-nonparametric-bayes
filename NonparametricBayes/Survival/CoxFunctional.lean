@@ -20,7 +20,8 @@ variable {ν : Measure ℝ} {d : Fin n → ℝ × Bool × V} {θ θ₀ a : V} {l
 /-- A bound for the factor exp⟨θ,z⟩ near θ₀. -/
 def linkBound (θ₀ : V) (c : ℝ) : ℝ := Real.exp (‖θ₀‖*c)*Real.exp c
 
-theorem link_near (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) : link θ z ≤ linkBound θ₀ c := by
+theorem link_le_linkBound (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) :
+    link θ z ≤ linkBound θ₀ c := by
   have h₁ : ‖θ‖ ≤ ‖θ₀‖+1 := by
     have := norm_add_le θ₀ (θ-θ₀)
     rw [add_sub_cancel] at this
@@ -36,9 +37,11 @@ def quadraticError (n : ℕ) (θ₀ a : V) (c B δ ε I₀ t : ℝ) : ℝ :=
   linkBound θ₀ c*(abs t^3*(‖a‖*c+B)^3*Real.exp (abs t*(‖a‖*c+B)/√(n : ℝ))/√(n : ℝ))*(I₀+1)+t^2/2*((‖a‖*c+B)^2*(ε*(linkBound θ₀ c*((c+1)+(c^2+c)*I₀)))+δ/√(n : ℝ)*((‖a‖+B)^2*I₀))
 
 /-- The difference of the hazard rates. -/
-theorem hazard_close (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) {y y₀ : ℝ} (hy₀ : 0 ≤ y₀) : |link θ z*y-link θ₀ z*y₀| ≤ linkBound θ₀ c*((c+1)*|y-y₀|+ε*(c^2+c)*y₀) := by
+theorem abs_link_le_linkBound (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1)
+    {y y₀ : ℝ} (hy₀ : 0 ≤ y₀) : |link θ z*y-link θ₀ z*y₀| ≤
+      linkBound θ₀ c*((c+1)*|y-y₀|+ε*(c^2+c)*y₀) := by
   have hε₀ : 0 ≤ ε := (norm_nonneg _).trans hu
-  have h₁ := hazard_linear hc hz hu hε (y := y) hy₀
+  have h₁ := abs_link_le_exp hc hz hu hε (y := y) hy₀
   have hv : |inner ℝ (θ-θ₀) z| ≤ ε*c := (abs_real_inner_le_norm _ z).trans (mul_le_mul hu hz (norm_nonneg _) hε₀)
   have hE := Real.one_le_exp hc
   have hW := Real.exp_nonneg (‖θ₀‖*c)
@@ -68,7 +71,9 @@ theorem hazard_close (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ�
   linarith
 
 /-- The scaled remainder for one argument. -/
-theorem scaled_rest (hn : 0 < n) {D x : ℝ} (hx : |x| ≤ D) (t : ℝ) : n*rest (t/√(n : ℝ)*x) ≤ t^2*Real.exp (abs t*D/√(n : ℝ))*x^2 ∧ |n*rest (t/√(n : ℝ)*x)-t^2/2*x^2| ≤ abs t^3*D^3*Real.exp (abs t*D/√(n : ℝ))/√(n : ℝ) := by
+theorem scaled_rest_le (hn : 0 < n) {D x : ℝ} (hx : |x| ≤ D) (t : ℝ) : n*rest (t/√(n : ℝ)*x) ≤
+    t^2*Real.exp (abs t*D/√(n : ℝ))*x^2 ∧ |n*rest (t/√(n : ℝ)*x)-t^2/2*x^2| ≤
+      abs t^3*D^3*Real.exp (abs t*D/√(n : ℝ))/√(n : ℝ) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
   have hq : √(n : ℝ)^2 = n := Real.sq_sqrt (Nat.cast_nonneg n)
   have hD : 0 ≤ D := (abs_nonneg _).trans hx
@@ -86,7 +91,10 @@ theorem scaled_rest (hn : 0 < n) {D x : ℝ} (hx : |x| ≤ D) (t : ℝ) : n*rest
   · have e₂ : n*rest (t/√(n : ℝ)*x)-t^2/2*x^2 = n*(rest (t/√(n : ℝ)*x)-(t/√(n : ℝ)*x)^2/2) := by linarith
     rw [e₂,abs_mul,Nat.abs_cast]
     calc (n : ℝ)*|rest (t/√(n : ℝ)*x)-(t/√(n : ℝ)*x)^2/2| ≤ n*((abs t*D/√(n : ℝ))^3*Real.exp (abs t*D/√(n : ℝ))) := by
-          refine mul_le_mul_of_nonneg_left ((rest_error _).trans (mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) hu 3) (Real.exp_le_exp.mpr hu) (Real.exp_nonneg _) ?_)) (Nat.cast_nonneg n)
+          refine mul_le_mul_of_nonneg_left
+              ((abs_rest_le _).trans
+                (mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) hu 3) (Real.exp_le_exp.mpr hu)
+                  (Real.exp_nonneg _) ?_)) (Nat.cast_nonneg n)
           exact pow_nonneg (div_nonneg (mul_nonneg (abs_nonneg _) hD) hr.le) 3
       _ = √(n : ℝ)^2*((abs t*D/√(n : ℝ))^3*Real.exp (abs t*D/√(n : ℝ))) := by rw [hq]
       _ = _ := by field_simp
@@ -104,14 +112,17 @@ theorem riskMean_const_mul (r : ℝ) (f : V → ℝ → ℝ) : riskMean ν d (fu
 theorem integrable_rest (hn : 0 < n) (hl : Integrable l ν) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (t : ℝ) (z : V) : Integrable (fun x => link θ z*l x*(n*rest (t/√(n : ℝ)*joint a g z x))) ν := by
   have mj := measurable_joint hg a z
   refine integrable_mul (B := t^2*Real.exp (abs t*(‖a‖*‖z‖+B)/√(n : ℝ))*(‖a‖*‖z‖+B)^2) (hl.const_mul _) ((measurable_rest (mj.const_mul _)).const_mul _) fun x => ?_
-  have hj := joint_bound hB a z x
+  have hj := abs_joint_le hB a z x
   rw [abs_of_nonneg (mul_nonneg (Nat.cast_nonneg n) (rest_nonneg _))]
-  refine (scaled_rest hn hj t).1.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  refine (scaled_rest_le hn hj t).1.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
   rw [← sq_abs]
   exact pow_le_pow_left₀ (abs_nonneg _) hj 2
 
 /-- The quadratic term is close to half of the squared LAN norm. -/
-theorem quadratic_close (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K) (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l ν) (hp : ∀ x, 0 ≤ l x) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) (h₁ : ∫ x, |l x-l₀ x| ∂ν ≤ ε) (t : ℝ) :
+theorem abs_riskMean_le_quadraticError (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c)
+    (hM : M.Bounded K) (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l ν) (hp : ∀ x, 0 ≤ l x)
+      (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B)
+        (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) (h₁ : ∫ x, |l x-l₀ x| ∂ν ≤ ε) (t : ℝ) :
     |n*riskMean ν d (fun z x => link θ z*l x*rest (t/√(n : ℝ)*joint a g z x))-t^2/2*information ν l₀ M a g| ≤ quadraticError n θ₀ a c B δ ε (∫ x, l₀ x ∂ν) t := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
@@ -127,7 +138,7 @@ theorem quadratic_close (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖
   set D : ℝ := ‖a‖*c+B
   have hD : 0 ≤ D := by positivity
   have mj (z : V) := measurable_joint hg a z
-  have bj (z : V) := joint_bound hB a z
+  have bj (z : V) := abs_joint_le hB a z
   have bd (i : Fin n) (x : ℝ) : |joint a g (d i).2.2 x| ≤ D := (bj _ x).trans (add_le_add (mul_le_mul_of_nonneg_left (hz i) (norm_nonneg a)) le_rfl)
   have bs (i : Fin n) (x : ℝ) : joint a g (d i).2.2 x^2 ≤ D^2 := by
     rw [← sq_abs]
@@ -144,12 +155,16 @@ theorem quadratic_close (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖
   have s₁ : |riskMean ν d (fun z x => link θ z*l x*(n*rest (t/√(n : ℝ)*joint a g z x)))-riskMean ν d (fun z x => t^2/2*(link θ z*l x*joint a g z x^2))| ≤ ∫ x, linkBound θ₀ c*T*l x ∂ν := by
     refine riskMean_sub_le hn f₁ f₂ (hl.const_mul _) fun i x => ?_
     rw [show link θ (d i).2.2*l x*(n*rest (t/√(n : ℝ)*joint a g (d i).2.2 x))-t^2/2*(link θ (d i).2.2*l x*joint a g (d i).2.2 x^2) = link θ (d i).2.2*l x*(n*rest (t/√(n : ℝ)*joint a g (d i).2.2 x)-t^2/2*joint a g (d i).2.2 x^2) by ring,abs_mul,abs_of_nonneg (mul_nonneg (link_pos _ _).le (hp x))]
-    calc link θ (d i).2.2*l x*|n*rest (t/√(n : ℝ)*joint a g (d i).2.2 x)-t^2/2*joint a g (d i).2.2 x^2| ≤ linkBound θ₀ c*l x*T := mul_le_mul (mul_le_mul_of_nonneg_right (link_near hc (hz i) hu hε) (hp x)) (scaled_rest hn (bd i x) t).2 (abs_nonneg _) (mul_nonneg hW (hp x))
+    calc link θ (d i).2.2*l x*|n*rest (t/√(n : ℝ)*joint a g (d i).2.2 x)-t^2/2*joint a g (d i).2.2
+           x^2| ≤ linkBound θ₀ c*l x*T :=
+             mul_le_mul (mul_le_mul_of_nonneg_right (link_le_linkBound hc (hz i) hu hε) (hp x))
+               (scaled_rest_le hn (bd i x) t).2 (abs_nonneg _) (mul_nonneg hW (hp x))
       _ = _ := by ring
   have s₂ : |riskMean ν d (fun z x => t^2/2*(link θ z*l x*joint a g z x^2))-riskMean ν d (fun z x => t^2/2*(link θ₀ z*l₀ x*joint a g z x^2))| ≤ ∫ x, t^2/2*D^2*(linkBound θ₀ c*((c+1)*|l x-l₀ x|+ε*(c^2+c)*l₀ x)) ∂ν := by
     refine riskMean_sub_le hn f₂ f₃ ((((i₀.abs.const_mul _).add (hl₀.const_mul _)).const_mul _).const_mul _) fun i x => ?_
     rw [show t^2/2*(link θ (d i).2.2*l x*joint a g (d i).2.2 x^2)-t^2/2*(link θ₀ (d i).2.2*l₀ x*joint a g (d i).2.2 x^2) = t^2/2*joint a g (d i).2.2 x^2*(link θ (d i).2.2*l x-link θ₀ (d i).2.2*l₀ x) by ring,abs_mul,abs_of_nonneg (by positivity : 0 ≤ t^2/2*joint a g (d i).2.2 x^2)]
-    exact mul_le_mul (mul_le_mul_of_nonneg_left (bs i x) (by positivity)) (hazard_close hc (hz i) hu hε (hp₀ x)) (abs_nonneg _) (by positivity)
+    exact mul_le_mul (mul_le_mul_of_nonneg_left (bs i x) (by positivity))
+        (abs_link_le_linkBound hc (hz i) hu hε (hp₀ x)) (abs_nonneg _) (by positivity)
   -- the integrals of the bounds
   have v₁ : ∫ x, linkBound θ₀ c*T*l x ∂ν ≤ linkBound θ₀ c*T*(∫ x, l₀ x ∂ν+1) := by
     rw [integral_const_mul]
@@ -161,12 +176,12 @@ theorem quadratic_close (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖
   -- the averages of the data
   have k₂ : Integrable (fun x => l₀ x*g x) ν := integrable_mul hl₀ hg hB
   have e₃ : riskMean ν d (fun z x => t^2/2*(link θ₀ z*l₀ x*joint a g z x^2)) = t^2/2*pairing ν l₀ (sample θ₀ d) a (fun x => l₀ x*g x) a g := by
-    rw [riskMean_const_mul,← sample_pairing (a := a) (u := a) hn hc hz k₂ hl₀ hg hB]
+    rw [riskMean_const_mul,← riskMean_eq_pairing (a := a) (u := a) hn hc hz k₂ hl₀ hg hB]
     congr 2
     funext z x
     rw [joint]
     ring
-  have s₃ := pairing_close (a := a) (u := a) hn hc hz hM hd k₂ hl₀ hp₀ hg hB
+  have s₃ := pairing_close_le (a := a) (u := a) hn hc hz hM hd k₂ hl₀ hp₀ hg hB
   have v₃ : |pairing ν l₀ (sample θ₀ d) a (fun x => l₀ x*g x) a g-information ν l₀ M a g| ≤ δ/√(n : ℝ)*((‖a‖+B)^2*∫ x, l₀ x ∂ν) := by
     have h₂ : ∫ x, |l₀ x*g x| ∂ν ≤ B*∫ x, l₀ x ∂ν := by
       rw [← integral_const_mul]
@@ -220,7 +235,10 @@ theorem quadratic_le (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ �
     have h₀ : 0 ≤ (n : ℝ)*(link θ (d i).2.2*l x*rest (t/√(n : ℝ)*joint a g (d i).2.2 x)) := mul_nonneg (Nat.cast_nonneg n) (mul_nonneg hlw (rest_nonneg _))
     rw [abs_of_nonneg h₀]
     calc (n : ℝ)*(link θ (d i).2.2*l x*rest (t/√(n : ℝ)*joint a g (d i).2.2 x)) = link θ (d i).2.2*l x*(n*rest (t/√(n : ℝ)*joint a g (d i).2.2 x)) := by ring
-      _ ≤ linkBound θ₀ c*l x*(E*(2*(‖a‖*c)^2+2*g x^2)) := mul_le_mul (mul_le_mul_of_nonneg_right (link_near hc (hz i) hu hε) (hp x)) ((scaled_rest hn bd t).1.trans (mul_le_mul_of_nonneg_left h₁ hE)) (mul_nonneg (Nat.cast_nonneg n) (rest_nonneg _)) (mul_nonneg hW (hp x))
+      _ ≤ linkBound θ₀ c*l x*(E*(2*(‖a‖*c)^2+2*g x^2)) :=
+        mul_le_mul (mul_le_mul_of_nonneg_right (link_le_linkBound hc (hz i) hu hε) (hp x))
+          ((scaled_rest_le hn bd t).1.trans (mul_le_mul_of_nonneg_left h₁ hE))
+            (mul_nonneg (Nat.cast_nonneg n) (rest_nonneg _)) (mul_nonneg hW (hp x))
       _ = _ := by ring
   · rw [integral_const_mul,integral_const_mul,integral_add (hl.const_mul _) (i₂.const_mul _),integral_const_mul,integral_const_mul]
 
@@ -228,12 +246,19 @@ theorem quadratic_le (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ �
 def centered (ν : Measure ℝ) (θ₀ : V) (l₀ : ℝ → ℝ) (d : Fin n → ℝ × Bool × V) (a : V) (g : ℝ → ℝ) (T : ℝ) : ℝ := √(n : ℝ)*T-coxScore ν θ₀ l₀ d a g
 
 /-- The Gaussian form, for a functional within κ of the LAN inner product with the direction. -/
-theorem cox_error (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K) (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) (h₁ : ∫ x, |l x-l₀ x| ∂ν ≤ ε) {T : ℝ} (hT : |T-pairing ν l₀ M (θ-θ₀) (fun x => l x-l₀ x) a g| ≤ κ) (t : ℝ) :
+theorem abs_centered_le (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K)
+    (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l ν) (hp : ∀ x, 0 < l x)
+      (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B)
+        (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) (h₁ : ∫ x, |l x-l₀ x| ∂ν ≤ ε) {T : ℝ}
+          (hT : |T-pairing ν l₀ M (θ-θ₀) (fun x => l x-l₀ x) a g| ≤ κ) (t : ℝ) :
     |t*centered ν θ₀ l₀ d a g T+coxLik ν d θ l-coxLik ν d (θ-(t/√(n : ℝ)) • a) (tilt l g (t/√(n : ℝ)))-t^2/2*information ν l₀ M a g| ≤ abs t*(√(n : ℝ)*κ+linearError n θ₀ c δ ε (mass ν (‖a‖*(1+c)) g fun x => |l x-l₀ x|) (mass ν (‖a‖*(1+c)) g l₀))+quadraticError n θ₀ a c B δ ε (∫ x, l₀ x ∂ν) t := by
   have hr := Real.sqrt_nonneg (n : ℝ)
-  have e₁ := cox_expansion (d := d) (θ := θ) (θ₀ := θ₀) (a := a) hn hl hp hl₀ hg hB t
-  have e₂ := linear_error (a := a) hn hc hz hM hd hδ hl hl₀ hp₀ hg hB hu hε
-  have e₃ := quadratic_close (a := a) hn hc hz hM hd hδ hl (fun x => (hp x).le) hl₀ hp₀ hg hB hu hε h₁ t
+  have e₁ :=
+      coxLik_sub_coxLik_eq_coxScore (d := d) (θ := θ) (θ₀ := θ₀) (a := a) hn hl hp hl₀ hg hB t
+  have e₂ := abs_le_linearError (a := a) hn hc hz hM hd hδ hl hl₀ hp₀ hg hB hu hε
+  have e₃ :=
+      abs_riskMean_le_quadraticError (a := a) hn hc hz hM hd hδ hl (fun x => (hp x).le) hl₀ hp₀ hg
+        hB hu hε h₁ t
   set X := riskMean ν d (fun z x => (link θ z*l x-link θ₀ z*l₀ x)*joint a g z x)
   set Y := riskMean ν d (fun z x => link θ z*l x*rest (t/√(n : ℝ)*joint a g z x))
   set Q := pairing ν l₀ M (θ-θ₀) (fun x => l x-l₀ x) a g
@@ -251,8 +276,9 @@ theorem cox_error (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c
 theorem cox_le (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K) (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) {T : ℝ} (hT : |T-pairing ν l₀ M (θ-θ₀) (fun x => l x-l₀ x) a g| ≤ κ) (t : ℝ) :
     t*centered ν θ₀ l₀ d a g T+coxLik ν d θ l ≤ coxLik ν d (θ-(t/√(n : ℝ)) • a) (tilt l g (t/√(n : ℝ)))+(abs t*(√(n : ℝ)*κ+linearError n θ₀ c δ ε (mass ν (‖a‖*(1+c)) g fun x => |l x-l₀ x|) (mass ν (‖a‖*(1+c)) g l₀))+t^2*Real.exp (abs t*(‖a‖*c+B)/√(n : ℝ))*(linkBound θ₀ c*(2*(‖a‖*c)^2*(∫ x, l x ∂ν)+2*∫ x, l x*g x^2 ∂ν))) := by
   have hr := Real.sqrt_nonneg (n : ℝ)
-  have e₁ := cox_expansion (d := d) (θ := θ) (θ₀ := θ₀) (a := a) hn hl hp hl₀ hg hB t
-  have e₂ := linear_error (a := a) hn hc hz hM hd hδ hl hl₀ hp₀ hg hB hu hε
+  have e₁ :=
+      coxLik_sub_coxLik_eq_coxScore (d := d) (θ := θ) (θ₀ := θ₀) (a := a) hn hl hp hl₀ hg hB t
+  have e₂ := abs_le_linearError (a := a) hn hc hz hM hd hδ hl hl₀ hp₀ hg hB hu hε
   have e₃ := quadratic_le (d := d) (a := a) hn hc hz hl (fun x => (hp x).le) hg hB hu hε t
   set X := riskMean ν d (fun z x => (link θ z*l x-link θ₀ z*l₀ x)*joint a g z x)
   set Q := pairing ν l₀ M (θ-θ₀) (fun x => l x-l₀ x) a g

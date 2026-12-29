@@ -27,12 +27,13 @@ variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] {a : ℕ → ℝ�
     {b c C : ℝ} {m n : ℕ}
 
 omit [IsProbabilityMeasure P] in
-theorem RegularTree.information (h : RegularTree P a b c C) (hb : 0 < b) (hc : 0 < c)
+theorem RegularTree.length_add_one_le_expectedShape (h : RegularTree P a b c C) (hb : 0 < b)
+    (hc : 0 < c)
     (hm : (m+1:ℝ)*2^m ≤ n*(b^m)^2) (l : List Bool) :
     c*(l.length+1:ℝ) ≤ expectedShape a n P l * depthWidth b m l.length ^ 2 :=
-  depthWidth_information hb hc (by positivity) measureReal_nonneg (h l).1 (h l).2.2.2.1 hm
+  le_depthWidth_information hb hc (by positivity) measureReal_nonneg (h l).1 (h l).2.2.2.1 hm
 
-theorem RegularTree.bias (h : RegularTree P a b c C) (hb : 0 < b) (hu : b ≤ 1)
+theorem RegularTree.abs_shrinkSplit_le (h : RegularTree P a b c C) (hb : 0 < b) (hu : b ≤ 1)
     (hc : 0 < c) (hC : 0 ≤ C) (ha : ∀ j, 0 < a j)
     (hm : (m+1:ℝ)*2^m ≤ n*(b^m)^2) (l : List Bool) :
     |shrinkSplit a n P l-binaryTransition P l| ≤ C^2/c*depthWidth b m l.length := by
@@ -44,14 +45,14 @@ theorem RegularTree.bias (h : RegularTree P a b c C) (hb : 0 < b) (hu : b ≤ 1)
   have hA : 0 < A := add_pos_of_pos_of_nonneg hz (mul_nonneg (Nat.cast_nonneg n) hp)
   have hw : 0 < w := depthWidth_pos hb m _
   have he : shrinkSplit a n P l-binaryTransition P l = z*(1/2-binaryTransition P l)/A := by
-    rw [shrinkSplit,((binaryMass_flow P).2 l).2.2.1]
+    rw [shrinkSplit,((binaryFlow_binaryMass P).2 l).2.2.1]
     change _ / A - _ = _
     rw [sub_eq_iff_eq_add,div_eq_iff hA.ne',add_mul,div_mul_cancel₀ _ hA.ne']
     unfold A z expectedShape
     ring
   rw [he,abs_div,abs_mul,abs_of_pos hz,abs_of_pos hA,abs_sub_comm,div_le_iff₀ hA]
   have hs : z*(b^l.length)^2 ≤ C*(l.length+1:ℝ) := (h l).2.2.2.2
-  have ht : c*(l.length+1:ℝ) ≤ A*w^2 := h.information hb hc hm l
+  have ht : c*(l.length+1:ℝ) ≤ A*w^2 := h.length_add_one_le_expectedShape hb hc hm l
   have hw' : w ≤ b^l.length := (depthWidth_le hb hu m _).2
   have hh : z*b^l.length*c ≤ C*w*A := by
     apply le_of_mul_le_mul_right _ (pow_pos hb l.length)

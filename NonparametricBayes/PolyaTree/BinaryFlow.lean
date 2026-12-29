@@ -19,12 +19,13 @@ namespace NonparametricBayes
 
 def binaryLevel (n : ℕ) := (List.finite_length_eq Bool n).toFinset
 
-theorem mem_binaryLevel {n : ℕ} {l : List Bool} : l ∈ binaryLevel n ↔ l.length = n := by
+theorem mem_binaryLevel_iff_length_eq {n : ℕ} {l : List Bool} : l ∈ binaryLevel n ↔ l.length =
+    n := by
   simp [binaryLevel]
 
 theorem binaryLevel_zero : binaryLevel 0 = {[]} := by
   ext
-  simp [mem_binaryLevel]
+  simp [mem_binaryLevel_iff_length_eq]
 
 theorem binaryLevel_succ (n : ℕ) :
     binaryLevel (n+1) = (binaryLevel n).image (List.cons false) ∪
@@ -32,8 +33,8 @@ theorem binaryLevel_succ (n : ℕ) :
   classical
   ext l
   cases l with
-  | nil => simp [mem_binaryLevel]
-  | cons b t => cases b <;> simp [mem_binaryLevel]
+  | nil => simp [mem_binaryLevel_iff_length_eq]
+  | cons b t => cases b <;> simp [mem_binaryLevel_iff_length_eq]
 
 theorem sum_binaryLevel_succ (n : ℕ) (f : List Bool → ℝ) :
     (∑ l ∈ binaryLevel (n+1), f l) =
@@ -59,7 +60,7 @@ def levelCharge (G : Set (List Bool)) (p : List Bool → ℝ) (f : List Bool →
 
 variable {p q t u : List Bool → ℝ} {G : Set (List Bool)}
 
-theorem BinaryFlow.total (hp : BinaryFlow p t) (n : ℕ) :
+theorem BinaryFlow.sum_binaryLevel_eq_one (hp : BinaryFlow p t) (n : ℕ) :
     ∑ l ∈ binaryLevel n, p l = 1 := by
   induction n with
   | zero => simp [binaryLevel_zero,hp.1]
@@ -68,12 +69,12 @@ theorem BinaryFlow.total (hp : BinaryFlow p t) (n : ℕ) :
     refine Finset.sum_congr rfl fun l _ => ?_
     rw [(hp.2 l).2.2.1,(hp.2 l).2.2.2];ring
 
-theorem retained_share (hp : BinaryFlow p t) (hq : BinaryFlow q u)
+theorem retained_share_le (hp : BinaryFlow p t) (hq : BinaryFlow q u)
     (hg : ∀ b l, b::l ∈ G → l ∈ G) (n : ℕ) :
     (∑ l ∈ binaryLevel n, G.indicator (fun j => squareShare (p j) (q j)) l) ≤
       1/2 + ∑ k ∈ Finset.range n, levelCharge G p (fun j => binaryGap (t j) (u j)) k := by
   let f := fun j => squareShare (p j) (q j)
-  have hnn (l) : 0 ≤ f l := (squareShare_bounds (hp.2 l).1 (hq.2 l).1).1
+  have hnn (l) : 0 ≤ f l := (squareShare_mem_Icc_zero (hp.2 l).1 (hq.2 l).1).1
   have hl (l) : G.indicator f l ≤ f l := by
     by_cases hx : l ∈ G
     · rw [indicator_of_mem hx]
@@ -96,20 +97,20 @@ theorem retained_share (hp : BinaryFlow p t) (hq : BinaryFlow q u)
       obtain ⟨hb,hu,h2,h3⟩ := hq.2 l
       unfold f
       rw [h0,h1,h2,h3]
-      exact squareShare_binary ha hb ht hu
+      exact squareShare_binary_le ha hb ht hu
     rw [indicator_of_notMem hx,indicator_of_notMem hx,
       indicator_of_notMem (mt (hg false l) hx),indicator_of_notMem (mt (hg true l) hx)]
 
-theorem full_share (hp : BinaryFlow p t) (hq : BinaryFlow q u)
+theorem full_share_le (hp : BinaryFlow p t) (hq : BinaryFlow q u)
     (hg : ∀ b l, b::l ∈ G → l ∈ G) (n : ℕ) :
     (∑ l ∈ binaryLevel n, squareShare (p l) (q l)) ≤
       (1/2 + ∑ k ∈ Finset.range n, levelCharge G p (fun j => binaryGap (t j) (u j)) k) +
         ∑ l ∈ binaryLevel n, Gᶜ.indicator p l := by
-  refine le_trans ?_ (add_le_add (retained_share hp hq hg n) le_rfl)
+  refine le_trans ?_ (add_le_add (retained_share_le hp hq hg n) le_rfl)
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun l _ => ?_
   by_cases hl : l ∈ G
   · simp [hl]
-  simpa [hl] using (squareShare_bounds (hp.2 l).1 (hq.2 l).1).2
+  simpa [hl] using (squareShare_mem_Icc_zero (hp.2 l).1 (hq.2 l).1).2
 
 end NonparametricBayes

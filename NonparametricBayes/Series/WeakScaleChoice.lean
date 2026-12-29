@@ -29,7 +29,7 @@ def TailWindow (s : ℕ → ℕ → ℝ) (β d : ℝ) :=
   ∀ᶠ n : ℕ in atTop, ∀ i ≥ sobWindow β d n,
     |s n i| ≤ tolerance β n i * (max (n:ℝ) (freq i))^(-(1+2*slack β))
 
-theorem fast_floor {d : ℝ} (hd : 1 < d) : HeadFloor (fastScale d) 1 d := by
+theorem headFloor_fastScale {d : ℝ} (hd : 1 < d) : HeadFloor (fastScale d) 1 d := by
   refine .of_forall fun n i hi => ?_
   have hf := freq_ge i
   have he : freq i ≤ n := by
@@ -39,7 +39,7 @@ theorem fast_floor {d : ℝ} (hd : 1 < d) : HeadFloor (fastScale d) 1 d := by
     (log_le_log (zero_lt_one.trans_le hf) he) (by linarith))),
     exp_le_one_iff.mpr (neg_nonpos.mpr (rpow_nonneg (log_nonneg hf) _))⟩
 
-theorem flat_floor {a : ℝ} (ha : 0 ≤ a) : HeadFloor (flatScale a) a 1 := by
+theorem headFloor_flatScale {a : ℝ} (ha : 0 ≤ a) : HeadFloor (flatScale a) a 1 := by
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   intro i hi
   have hp : 0 < (n:ℝ) := by positivity
@@ -48,7 +48,7 @@ theorem flat_floor {a : ℝ} (ha : 0 ≤ a) : HeadFloor (flatScale a) a 1 := by
     (neg_nonpos.mpr ha)⟩
   rw [rpow_def_of_pos hp,exp_le_exp];exact le_of_eq (by ring)
 
-theorem fast_polynomial {d : ℝ} (hd : 1 < d) (a : ℝ) :
+theorem eventually_fast_polynomial_le {d : ℝ} (hd : 1 < d) (a : ℝ) :
     ∀ᶠ x : ℝ in atTop, exp (-(log x)^d) ≤ x^(-a) := by
   have ht := (tendsto_rpow_atTop (by linarith : 0 < d-1)).comp tendsto_log_atTop
   filter_upwards [ht.eventually (eventually_ge_atTop a),eventually_gt_atTop (1:ℝ)] with x ha hx
@@ -58,13 +58,13 @@ theorem fast_polynomial {d : ℝ} (hd : 1 < d) (a : ℝ) :
     show log x^d = log x^(d-1)*log x by rw [← rpow_add_one hl.ne',sub_add_cancel]]
   linarith [mul_le_mul_of_nonneg_right he hl.le]
 
-theorem fast_tail {β d p : ℝ} (hb : 0 < β) (hd : 1 < d) (hp : 1 ≤ p) :
+theorem tailWindow_fastScale {β d p : ℝ} (hb : 0 < β) (hd : 1 < d) (hp : 1 ≤ p) :
     TailWindow (fastScale d) β (d*p) := by
   let B := 2*(2*β+1)
   let a := (1/2+β)+B*(1+2*slack β)
   have ht : 0 < d*p := mul_pos (by linarith) (by linarith)
-  obtain ⟨K,hK⟩ := eventually_atTop.mp (fast_polynomial hd a)
-  filter_upwards [(logDimension_top hb ht).eventually (eventually_ge_atTop K),
+  obtain ⟨K,hK⟩ := eventually_atTop.mp (eventually_fast_polynomial_le hd a)
+  filter_upwards [(tendsto_logDimension hb ht).eventually (eventually_ge_atTop K),
     logDimension_bounds hb ht] with n hn he
   intro i hi
   have hx : logDimension β (d*p) n ≤ freq i := (Nat.le_ceil _).trans
@@ -87,7 +87,7 @@ theorem fast_tail {β d p : ℝ} (hb : 0 < β) (hd : 1 < d) (hp : 1 ≤ p) :
   unfold a
   exact le_of_eq (by congr 1;ring)
 
-theorem flat_tail {β d a : ℝ} (hb : 0 < β) (ha : 2 ≤ a) :
+theorem tailWindow_flatScale {β d a : ℝ} (hb : 0 < β) (ha : 2 ≤ a) :
     TailWindow (flatScale a) β d := by
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   intro i _

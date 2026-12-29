@@ -22,8 +22,8 @@ noncomputable def orthantKS {I : Type*} (p q : ProbabilityMeasure (I → ℝ)) :
 theorem orthantKS_mem_nhds {I : Type*} [Fintype I] (p : ProbabilityMeasure (I → ℝ))
     (hp : ∀ (i : I) t, (p : Measure (I → ℝ)) {x | x i = t} = 0)
     {ε : ℝ} (he : 0 < ε) : {q | orthantKS p q < ε} ∈ 𝓝 p := by
-  have h := (real_lowerCuts_brackets (g := fun (i : I) x => x i)
-    (P := p) (fun i => continuous_apply i) hp).weak_nhds (half_pos he)
+  have h := (hasContinuityBrackets_real_lowerCuts (g := fun (i : I) x => x i)
+    (P := p) (fun i => continuous_apply i) hp).setOf_lt_mem_nhds (half_pos he)
   apply mem_of_superset h
   intro q hq
   exact lt_of_le_of_lt (Real.iSup_le (fun t => (hq _ (mem_range_self t)).le)
@@ -47,8 +47,8 @@ theorem ks_mem_nhds (p : ProbabilityMeasure ℝ) (hp : ∀ t, (p : Measure ℝ) 
     {ε : ℝ} (he : 0 < ε) :
     {q : ProbabilityMeasure ℝ | (⨆ t, |cdf (q : Measure ℝ) t - cdf (p : Measure ℝ) t|) < ε}
       ∈ 𝓝 p := by
-  have h := (real_lowerCuts_brackets (g := fun _ : Unit => (id : ℝ → ℝ))
-    (P := p) (fun _ => continuous_id) (fun _ t => hp t)).weak_nhds (half_pos he)
+  have h := (hasContinuityBrackets_real_lowerCuts (g := fun _ : Unit => (id : ℝ → ℝ))
+    (P := p) (fun _ => continuous_id) (fun _ t => hp t)).setOf_lt_mem_nhds (half_pos he)
   apply mem_of_superset h
   intro q hq
   refine lt_of_le_of_lt (Real.iSup_le (fun t => ?_) (half_pos he).le) (half_lt_self he)

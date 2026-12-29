@@ -17,7 +17,8 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open Hellinger
-attribute [local instance] observe_markov reverse_markov scale_probability
+attribute [local instance] isMarkovKernel_observe isMarkovKernel_reverseLaw
+    isProbabilityMeasure_scaleLaw
 variable {I : Type*}
 
 /-- The sampling kernel of independent unit normal observations with means `t i * f i`. -/
@@ -27,50 +28,53 @@ def dataLaw (t : I → ℝ) :=
 def productUpdate (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] (t : I → ℝ) :=
   coordinateKernel (X := fun _ : I => ℝ) (Y := fun _ => ℝ) (fun i => reverseLaw (M i) (t i))
 
-theorem data_markov (t : I → ℝ) : IsMarkovKernel (dataLaw t) := by
+theorem isMarkovKernel_dataLaw (t : I → ℝ) : IsMarkovKernel (dataLaw t) := by
   unfold dataLaw;infer_instance
 
-theorem product_markov (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] (t : I → ℝ) :
+theorem isMarkovKernel_productUpdate (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)]
+    (t : I → ℝ) :
     IsMarkovKernel (productUpdate M t) := by unfold productUpdate;infer_instance
 
-attribute [local instance] data_markov product_markov
+attribute [local instance] isMarkovKernel_dataLaw isMarkovKernel_productUpdate
 
 variable (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] (t : I → ℝ)
 
-theorem product_bayes : IsPosterior (Measure.infinitePi M) (dataLaw t) (productUpdate M t) :=
+theorem isPosterior_infinitePi :
+    IsPosterior (Measure.infinitePi M) (dataLaw t) (productUpdate M t) :=
   coordinate_posterior (π := M) (K := fun i => observe (t i))
     (ν := fun i => observe (t i) ∘ₘ M i) (R := fun i => reverseLaw (M i) (t i))
-    (fun _ => scalar_bayes _ _)
+    (fun _ => isPosterior_observe _ _)
 
 def energy (t f : I → ℝ) := ∑' i, ENNReal.ofReal ((t i*f i)^2)
 
-theorem data_ac {f g : I → ℝ} (hf : energy t f ≠ ∞) (hg : energy t g ≠ ∞) :
+theorem absolutelyContinuous_dataLaw {f g : I → ℝ} (hf : energy t f ≠ ∞) (hg : energy t g ≠ ∞) :
     dataLaw t g ≪ dataLaw t f := by
-  refine ac_infinitePi_of_kl_sum (fun i => observe (t i) (g i)) (fun i => observe (t i) (f i)) ?_
+  refine absolutelyContinuous_infinitePi_of_kl_sum (fun i => observe (t i) (g i))
+      (fun i => observe (t i) (f i)) ?_
   apply ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hf,hg⟩)
   unfold energy
   rw [← tsum_add]
   refine tsum_le_tsum fun i => ?_
-  obtain ⟨hk,he,_⟩ := normal_information (t i*g i) (t i*f i) one_ne_zero one_ne_zero
+  obtain ⟨hk,he,_⟩ := exists_toReal_kl_eq_normalKL (t i*g i) (t i*f i) one_ne_zero one_ne_zero
   rw [observe_apply,observe_apply,← ENNReal.ofReal_toReal hk.ne,he,
     ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _)]
   refine ENNReal.ofReal_le_ofReal ?_
   simp only [normalKL,NNReal.coe_one,div_one,Real.log_one]
   nlinarith [sq_nonneg (t i*g i+t i*f i)]
 
-theorem product_versions [Countable I] {R : Kernel (I → ℝ) (I → ℝ)} [IsMarkovKernel R]
+theorem product_versions_ae_eq [Countable I] {R : Kernel (I → ℝ) (I → ℝ)} [IsMarkovKernel R]
     (hR : IsPosterior (Measure.infinitePi M) (dataLaw t) R)
     (hm : ∀ᵐ f ∂Measure.infinitePi M, energy t f ≠ ∞)
     {g : I → ℝ} (hg : energy t g ≠ ∞) :
     R =ᵐ[dataLaw t g] productUpdate M t := by
-  refine hR.ae_eq (product_bayes M t) (ac_predictive_of_mass ?_)
+  refine hR.ae_eq (isPosterior_infinitePi M t) (absolutelyContinuous_bind_of_mass ?_)
   have he : ∀ᵐ f ∂Measure.infinitePi M, dataLaw t g ≪ dataLaw t f :=
-    hm.mono fun _ h => data_ac t h hg
+    hm.mono fun _ h => absolutelyContinuous_dataLaw t h hg
   intro hz
   obtain ⟨f,hf,hh⟩ := (he.and (measure_eq_zero_iff_ae_notMem.mp hz)).exists
   exact hh hf
 
-theorem posterior_observable (g : I → ℝ) (i : I) {G : ℝ → ℝ → ℝ≥0∞}
+theorem lintegral_dataLaw_eq_lintegral_observe (g : I → ℝ) (i : I) {G : ℝ → ℝ → ℝ≥0∞}
     (hm : Measurable (Function.uncurry G)) :
     (∫⁻ y, ∫⁻ f, G (y i) (f i) ∂productUpdate M t y ∂dataLaw t g) =
       ∫⁻ z, ∫⁻ x, G z x ∂reverseLaw (M i) (t i) z ∂observe (t i) (g i) := by

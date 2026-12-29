@@ -36,9 +36,9 @@ theorem hierarchical_coverage
       (if i ∈ G then weightedUpdate (ρ i) f (ρ i) (S i)ᶜ else 1) < ENNReal.ofReal (p/2) := by
     refine lt_of_eq_of_lt (tsum_congr fun i => ?_) ht
     by_cases hi : i ∈ G <;> simp [hi,remainderSet]
-  have hu := mix_bound (Q := fun i => weightedUpdate (ρ i) f (ρ i)) (S := S)
+  have hu := measure_mix_le (Q := fun i => weightedUpdate (ρ i) f (ρ i)) (S := S)
     (modelWeights_sum h) (measurableSet_le hm (measurable_const (a := s))) hb
-  rw [← mix_update h he F] at hu
+  rw [← weightedUpdate_eq_mix h he F] at hu
   have hq := (half_pos hp.1).le
   have hf := ENNReal.add_lt_add_left (show ENNReal.ofReal (p/2) ≠ ⊤ from ENNReal.ofReal_ne_top) ht'
   rw [← ENNReal.ofReal_add hq hq,add_halves] at hf

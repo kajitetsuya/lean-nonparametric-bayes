@@ -34,7 +34,7 @@ theorem layerDecay_add (s t : ℝ) :
     layerDecay (s+t) = layerDecay s * layerDecay t := by
   rw [layerDecay,layerDecay,layerDecay,neg_add,exp_add,ENNReal.ofReal_mul (exp_pos _).le]
 
-theorem mesh_error {k : ℕ} (ht : 0 ≤ t) (hk : (k:ℝ) ≤ exp (t/4)) :
+theorem two_mul_layerDecay_le_layerDecay {k : ℕ} (ht : 0 ≤ t) (hk : (k:ℝ) ≤ exp (t/4)) :
     k*(2*layerDecay t+3*layerDecay t/layerDecay (t/4)) ≤ 5*layerDecay (t/2) := by
   have he : layerDecay t/layerDecay (t/4) = layerDecay (3*t/4) := by
     rw [layerDecay,layerDecay,layerDecay,← ENNReal.ofReal_div_of_pos (exp_pos _),← exp_sub]
@@ -51,7 +51,7 @@ theorem mesh_error {k : ℕ} (ht : 0 ≤ t) (hk : (k:ℝ) ≤ exp (t/4)) :
     mul_left_comm]
   exact mul_le_mul' le_rfl hh
 
-theorem EvidenceMesh.tail (h : EvidenceMesh P m D t) (ht : 0 ≤ t) :
+theorem EvidenceMesh.measure_setOf_exists_le_layerDecay (h : EvidenceMesh P m D t) (ht : 0 ≤ t) :
     P {x | ∃ a ∈ D, layerDecay (t/4) ≤ m a x} ≤ 5*layerDecay (t/2) := by
   obtain ⟨k,U,hk,hu,hc⟩ := h
   let A := fun i => {x | layerDecay (t/4) ≤ U i x}
@@ -61,28 +61,28 @@ theorem EvidenceMesh.tail (h : EvidenceMesh P m D t) (ht : 0 ≤ t) :
     exact mem_iUnion.mpr ⟨i,he.trans (hi x)⟩
   refine (measure_iUnion_fintype_le P A).trans ?_
   have hh := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
-    (hu i).tail (layerDecay_positive (t/4)).ne' ENNReal.ofReal_ne_top
+    (hu i).tail_le (layerDecay_positive (t/4)).ne' ENNReal.ofReal_ne_top
   rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] at hh
-  exact hh.trans (mesh_error ht hk)
+  exact hh.trans (two_mul_layerDecay_le_layerDecay ht hk)
 
-theorem EvidenceMesh.locate (h : EvidenceMesh P m D t) (ht : 0 ≤ t)
+theorem EvidenceMesh.locate_le (h : EvidenceMesh P m D t) (ht : 0 ≤ t)
     {best : X → Λ} {anchor : X → ℝ≥0∞}
     (hb : ∀ x, layerDecay (t/4) ≤ anchor x → layerDecay (t/4) ≤ m (best x) x) :
     P {x | best x ∈ D} ≤ P {x | anchor x < layerDecay (t/4)} + 5*layerDecay (t/2) := by
   refine le_trans (measure_mono ?_) ((measure_union_le _ _).trans
-    (add_le_add le_rfl (h.tail ht)))
+    (add_le_add le_rfl (h.measure_setOf_exists_le_layerDecay ht)))
   intro x hx
   rcases lt_or_ge (anchor x) (layerDecay (t/4)) with h₁|h₁
   · exact Or.inl h₁
   exact Or.inr ⟨best x,hx,hb x h₁⟩
 
-theorem EvidenceMesh.posterior_tail (h : EvidenceMesh P m D t) (ht : 0 ≤ t)
+theorem EvidenceMesh.posterior_tail_le (h : EvidenceMesh P m D t) (ht : 0 ≤ t)
     {best : X → Λ} {Z q : X → ℝ≥0∞}
     (hq : ∀ x, best x ∈ D → Z x*q x ≤ m (best x) x) :
     P {x | layerDecay (t/8) ≤ q x} ≤
       P {x | best x ∉ D} + P {x | Z x < layerDecay (t/8)} + 5*layerDecay (t/2) := by
   refine le_trans (measure_mono ?_) ((measure_union_le _ _).trans
-    (add_le_add (measure_union_le _ _) (h.tail ht)))
+    (add_le_add (measure_union_le _ _) (h.measure_setOf_exists_le_layerDecay ht)))
   intro x hx
   by_cases hd : best x ∈ D
   · rcases lt_or_ge (Z x) (layerDecay (t/8)) with h₁|h₁

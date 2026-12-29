@@ -16,9 +16,9 @@ namespace NonparametricBayes.CredibleInterval
 
 variable {v w : ℝ≥0}
 
-theorem scalar_predictive (m : ℝ) (w : ℝ≥0) (hv : 0 < v) :
+theorem scalar_predictive_eq (m : ℝ) (w : ℝ≥0) (hv : 0 < v) :
     gaussianObservation v ∘ₘ gaussianReal m w = gaussianReal m (w+v) := by
-  have he := gaussian_bayes_joint m w hv.ne'
+  have he := compProd_gaussianReal_add_eq_map_swap m w hv.ne'
   ext A hA
   have hu := congrArg (fun M : Measure (ℝ × ℝ) => M (A ×ˢ univ)) he
   simp only [Measure.compProd_apply_prod hA MeasurableSet.univ,
@@ -30,34 +30,34 @@ theorem scalar_predictive (m : ℝ) (w : ℝ≥0) (hv : 0 < v) :
 
 theorem scalar_posterior (m : ℝ) (w : ℝ≥0) (hv : 0 < v) :
     IsPosterior (gaussianReal m w) (gaussianObservation v) (gaussianPosterior m w v) := by
-  rw [IsPosterior,scalar_predictive _ _ hv]
-  exact gaussian_bayes_joint m w hv.ne'
+  rw [IsPosterior,scalar_predictive_eq _ _ hv]
+  exact compProd_gaussianReal_add_eq_map_swap m w hv.ne'
 
-theorem sampling_unique {m : ℝ} (t : ℝ) (hv : 0 < v)
+theorem sampling_unique_ae_eq {m : ℝ} (t : ℝ) (hv : 0 < v)
     {Q : Kernel ℝ ℝ} [IsFiniteKernel Q]
     (hQ : IsPosterior (gaussianReal m w) (gaussianObservation v) Q) :
     Q =ᵐ[gaussianReal t v] gaussianPosterior m w v := by
   apply hQ.ae_eq (scalar_posterior m w hv)
-  rw [scalar_predictive _ _ hv]
+  rw [scalar_predictive_eq _ _ hv]
   exact (gaussianReal_absolutelyContinuous t hv.ne').trans
     (gaussianReal_absolutelyContinuous' m (by positivity))
 
-theorem posterior_interval (t z : ℝ) (hw : 0 < w) (hv : 0 < v)
+theorem ae_measure_credible_eq_nominal (t z : ℝ) (hw : 0 < w) (hv : 0 < v)
     {Q : Kernel ℝ ℝ} [IsFiniteKernel Q]
     (hQ : IsPosterior (gaussianReal 0 w) (gaussianObservation v) Q) :
     ∀ᵐ y ∂gaussianReal t v, Q y (credible w v z y) = nominal z := by
-  filter_upwards [sampling_unique t hv hQ] with y hy
+  filter_upwards [sampling_unique_ae_eq t hv hQ] with y hy
   rw [hy]
-  exact credible_content hw hv z y
+  exact measure_gaussianPosterior_credible_eq_nominal hw hv z y
 
-theorem version_risk (t : ℝ) (hv : 0 < v)
+theorem lintegral_gaussianReal_eq_ofReal_coordinateRisk (t : ℝ) (hv : 0 < v)
     {Q : Kernel ℝ ℝ} [IsFiniteKernel Q]
     (hQ : IsPosterior (gaussianReal 0 w) (gaussianObservation v) Q) :
     (∫⁻ y, ∫⁻ x, ENNReal.ofReal ((x-t)^2) ∂Q y ∂gaussianReal t v) =
       ENNReal.ofReal (coordinateRisk 0 t w v) := by
-  rw [← gaussianPosterior_risk]
+  rw [← NonparametricBayes.lintegral_gaussianReal_eq_ofReal_coordinateRisk]
   apply lintegral_congr_ae
-  filter_upwards [sampling_unique t hv hQ] with y hy
+  filter_upwards [sampling_unique_ae_eq t hv hQ] with y hy
   rw [hy]
 
 end NonparametricBayes.CredibleInterval

@@ -24,7 +24,7 @@ theorem entropy_antitone (S : Set D) : Antitone (entropyRoot S) := by
     simp [entropyRoot]
   · exact entropyRoot_anti hS
 
-theorem entropy_change (S : Set D) {c : ℝ} (hc : 0 < c) (r : ℝ) :
+theorem entropyIntegral_eq (S : Set D) {c : ℝ} (hc : 0 < c) (r : ℝ) :
     entropyIntegral S (c*r) = ENNReal.ofReal c*∫⁻ e in Ioc 0 r, entropyRoot S (c*e) := by
   have h₁ := lintegral_map_equiv (μ := volume) ((Ioc 0 (c*r)).indicator (entropyRoot S))
     (Homeomorph.mulLeft₀ c hc.ne').toMeasurableEquiv
@@ -45,18 +45,18 @@ theorem entropy_change (S : Set D) {c : ℝ} (hc : 0 < c) (r : ℝ) :
   rfl
 
 /-- The entropy integral grows at most linearly. -/
-theorem entropy_scale (S : Set D) {c : ℝ} (hc : 1 ≤ c) (r : ℝ) :
+theorem entropyIntegral_le (S : Set D) {c : ℝ} (hc : 1 ≤ c) (r : ℝ) :
     entropyIntegral S (c*r) ≤ ENNReal.ofReal c*entropyIntegral S r := by
-  rw [entropy_change S (one_pos.trans_le hc)]
+  rw [entropyIntegral_eq S (one_pos.trans_le hc)]
   refine mul_le_mul_right (setLIntegral_mono' measurableSet_Ioc fun e he => entropy_antitone S ?_) _
   exact le_mul_of_one_le_left he.1.le hc
 
 /-- The entropy integral at a radius is controlled at its square. -/
-theorem entropy_square (S : Set D) {b : ℝ} (hb : 0 < b) (hb₁ : b ≤ 1) :
+theorem ofReal_mul_entropyIntegral_le (S : Set D) {b : ℝ} (hb : 0 < b) (hb₁ : b ≤ 1) :
     ENNReal.ofReal b*entropyIntegral S b ≤ ENNReal.ofReal (b^2)*∫⁻ e in Ioc 0 1, entropyRoot S (b^2*e) := by
-  have h₁ := entropy_scale S (c := b⁻¹) ((one_le_inv₀ hb).mpr hb₁) (b^2)
+  have h₁ := entropyIntegral_le S (c := b⁻¹) ((one_le_inv₀ hb).mpr hb₁) (b^2)
   have h₂ : b⁻¹*b^2 = b := by field_simp
-  have h₃ := entropy_change S (pow_pos hb 2) 1
+  have h₃ := entropyIntegral_eq S (pow_pos hb 2) 1
   rw [mul_one] at h₃
   rw [h₂] at h₁
   rw [← h₃]
@@ -73,7 +73,8 @@ def externalRoot (S : Set D) (e : ℝ) : ℝ≥0∞ :=
   if externalCoveringNumber e.toNNReal S = ⊤ then ∞ else
     ENNReal.ofReal √(log (2*(externalCoveringNumber e.toNNReal S).toNat))
 
-theorem root_external (S : Set D) {e : ℝ} : entropyRoot S (2*e) ≤ externalRoot S e := by
+theorem entropyRoot_le_externalRoot (S : Set D) {e : ℝ} : entropyRoot S (2*e) ≤
+    externalRoot S e := by
   rcases S.eq_empty_or_nonempty with rfl | hS
   · simp [entropyRoot]
   unfold entropyRoot externalRoot
@@ -98,10 +99,10 @@ theorem root_external (S : Set D) {e : ℝ} : entropyRoot S (2*e) ≤ externalRo
   exact ENNReal.ofReal_le_ofReal (sqrt_le_sqrt (log_le_log (by positivity) (by linarith)))
 
 /-- Centers in the set cost a factor of two in the integral (18). -/
-theorem entropy_external (S : Set D) {c r : ℝ} (hc : 0 < c) (hr : 0 ≤ r) :
+theorem entropy_external_le (S : Set D) {c r : ℝ} (hc : 0 < c) (hr : 0 ≤ r) :
     ∫⁻ e in Ioc 0 r, entropyRoot S (c*e) ≤ 2*∫⁻ e in Ioc 0 r, externalRoot S (c*e) := by
-  have h₁ := entropy_change S hc r
-  have h₂ := entropy_change S (mul_pos two_pos hc) (r/2)
+  have h₁ := entropyIntegral_eq S hc r
+  have h₂ := entropyIntegral_eq S (mul_pos two_pos hc) (r/2)
   have h₃ : 2*c*(r/2) = c*r := by ring
   rw [h₃,h₁,ENNReal.ofReal_mul two_pos.le,mul_comm (ENNReal.ofReal 2),mul_assoc] at h₂
   have h₄ := (ENNReal.mul_right_inj (ENNReal.ofReal_pos.mpr hc).ne' ENNReal.ofReal_ne_top).mp h₂
@@ -110,11 +111,11 @@ theorem entropy_external (S : Set D) {c r : ℝ} (hc : 0 < c) (hr : 0 ≤ r) :
   refine mul_le_mul_right (le_trans (lintegral_mono fun e => ?_)
     (lintegral_mono' (Measure.restrict_mono_set _ (Ioc_subset_Ioc_right (by linarith))) le_rfl)) _
   rw [mul_assoc]
-  exact root_external S
+  exact entropyRoot_le_externalRoot S
 end External
 
 /-- The printed rate in Condition 3.4 implies the one that is used. -/
-theorem rate_of_square {ι : Type*} {l : Filter ι} {n : ι → ℕ} {δ : ι → ℝ}
+theorem tendsto_rate_of_square {ι : Type*} {l : Filter ι} {n : ι → ℕ} {δ : ι → ℝ}
     (h : Tendsto (fun i => (n i:ℝ)^2*exp (-(n i*δ i^2))) l (𝓝 0)) :
     Tendsto (fun i => n i*exp (-(n i*δ i^2))) l (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun i => by positivity) fun i => ?_
@@ -123,7 +124,7 @@ theorem rate_of_square {ι : Type*} {l : Filter ι} {n : ι → ℕ} {δ : ι �
   rwa [Nat.cast_pow] at h₁
 
 /-- The printed exponent is large enough when the noise level is at least one. -/
-theorem printed_exponent {C d s : ℝ} (hs : 1 ≤ s) : d+(s^2)⁻¹ < 2*(2*C^2+1)+d := by
+theorem add_inv_sq_lt_exponent {C d s : ℝ} (hs : 1 ≤ s) : d+(s^2)⁻¹ < 2*(2*C^2+1)+d := by
   have h₁ : (s^2)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hs)
   nlinarith [sq_nonneg C]
 
@@ -192,13 +193,14 @@ variable {G : E → X → V} {hG : Measurable (Function.uncurry G)} {T : E →�
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [CompleteSpace E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E] [MeasurableSpace X] in
-theorem whitened_remainder (s : ℝ) (θ₀ θ : E) (x : X) :
+theorem remainder_eq (s : ℝ) (θ₀ θ : E) (x : X) :
     remainder (whiten s G) (s⁻¹ • T) θ₀ θ x = s⁻¹ • remainder G T θ₀ θ x := by
   simp only [remainder,whiten,LinearMap.smul_apply,Pi.smul_apply,smul_sub]
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [CompleteSpace E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E] [IsProbabilityMeasure Λ] in
-theorem whitened_pairing (hs : s ≠ 0) (h u : E) : pairing (s⁻¹ • T) Λ (s^2 • h) u = pairing T Λ h u := by
+theorem whitened_pairing_eq (hs : s ≠ 0) (h u : E) : pairing (s⁻¹ • T) Λ (s^2 • h) u =
+    pairing T Λ h u := by
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp only [LinearMap.smul_apply,Pi.smul_apply,map_smul,real_inner_smul_left,real_inner_smul_right]
   field_simp
@@ -206,7 +208,7 @@ theorem whitened_pairing (hs : s ≠ 0) (h u : E) : pairing (s⁻¹ • T) Λ (s
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [CompleteSpace E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E] [IsProbabilityMeasure Λ] in
 /-- The variance after the change to unit noise. -/
-theorem whitened_information (hs : s ≠ 0) (h : E) :
+theorem information_eq (hs : s ≠ 0) (h : E) :
     information (s⁻¹ • T) Λ (s^2 • h) = (s^2*∫ x, ‖T h x‖^2 ∂Λ).toNNReal := by
   rw [information,← integral_const_mul]
   congr 1
@@ -222,7 +224,7 @@ include hc
 
 omit [CompleteSpace E] [BorelSpace E] [CompleteSpace H] [SecondCountableTopology E] [IsProbabilityMeasure Λ] [∀ i, IsGaussian (μ i)]
   [FiniteDimensional ℝ V] in
-theorem GaussianRates.forward : ForwardMap (whiten s G) (s⁻¹ • T) (s⁻¹*C) where
+theorem GaussianRates.forwardMap_whiten : ForwardMap (whiten s G) (s⁻¹ • T) (s⁻¹*C) where
   measurable := whiten_measurable hc.map_measurable s
   linear_measurable u := (hc.linear_measurable u).const_smul s⁻¹
   nonneg := mul_nonneg (inv_nonneg.mpr hc.noise.le) hc.nonneg
@@ -235,7 +237,8 @@ theorem GaussianRates.forward : ForwardMap (whiten s G) (s⁻¹ • T) (s⁻¹*C
 
 omit [CompleteSpace E] [BorelSpace E] [CompleteSpace H] [IsProbabilityMeasure Λ] [∀ i, IsGaussian (μ i)]
   [FiniteDimensional ℝ V] [BorelSpace V] [SecondCountableTopology E] in
-theorem GaussianRates.bounded_gap (θ : E) (x : X) : ‖whiten s G θ x-whiten s G θ₀ x‖ ≤ 2*(s⁻¹*C) := by
+theorem GaussianRates.norm_whiten_le (θ : E) (x : X) : ‖whiten s G θ x-whiten s G θ₀ x‖ ≤
+    2*(s⁻¹*C) := by
   have h₁ (η : E) : ‖whiten s G η x‖ ≤ s⁻¹*C := by
     rw [whiten,norm_smul,norm_of_nonneg (inv_nonneg.mpr hc.noise.le)]
     exact mul_le_mul_of_nonneg_left (hc.bounded η x) (inv_nonneg.mpr hc.noise.le)
@@ -257,7 +260,7 @@ theorem GaussianRates.local_rates :
       rw [smul_smul]
       congr 1
       ring
-    simp_rw [h₁,whitened_remainder,norm_smul,mul_pow]
+    simp_rw [h₁,remainder_eq,norm_smul,mul_pow]
     rw [integral_const_mul]
     refine mul_le_mul ?_ (hi θ hθ) (integral_nonneg fun _ => sq_nonneg _) (sq_nonneg _)
     rw [norm_of_nonneg (inv_nonneg.mpr hc.noise.le)]
@@ -278,7 +281,7 @@ theorem GaussianRates.local_rates :
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₁ (.of_forall fun _ => zero_le) ?_
     filter_upwards [hc.noise_bound] with i hi
     calc _ ≤ ENNReal.ofReal √(n i)*(ENNReal.ofReal (noiseFactor s)*ENNReal.ofReal (B i)) :=
-          mul_le_mul_right ((entropy_scale _ hk _).trans (mul_le_mul_right hi _)) _
+          mul_le_mul_right ((entropyIntegral_le _ hk _).trans (mul_le_mul_right hi _)) _
       _ = _ := by
         rw [← ENNReal.ofReal_mul hk₀.le,← ENNReal.ofReal_mul (sqrt_nonneg _)]
         congr 1
@@ -293,7 +296,7 @@ theorem GaussianRates.local_rates :
     have hlog : 1 ≤ √(log (n i)) := one_le_sqrt.mpr ((le_log_iff_exp_le hn₀).mpr hn)
     have h₂ : entropyIntegral (S i) (noiseFactor s*σ i) ≤ ENNReal.ofReal (noiseFactor s*B i) := by
       rw [ENNReal.ofReal_mul hk₀.le]
-      exact (entropy_scale _ hk _).trans (mul_le_mul_right hi _)
+      exact (entropyIntegral_le _ hk _).trans (mul_le_mul_right hi _)
     have h₃ : 0 < √(n i)*(noiseFactor s*σ i)^2 := by positivity
     have hB := hc.noise_nonneg i
     calc _ ≤ ENNReal.ofReal (noiseFactor s*B i)^2/ENNReal.ofReal (√(n i)*(noiseFactor s*σ i)^2) :=
@@ -314,12 +317,13 @@ theorem GaussianRates.local_rates :
     calc _ = ENNReal.ofReal √(n i)*(ENNReal.ofReal (b i)*entropyIntegral (S i) (b i)) := by
           rw [ENNReal.ofReal_mul (sqrt_nonneg _),mul_assoc]
       _ ≤ ENNReal.ofReal √(n i)*(ENNReal.ofReal (b i^2)*ENNReal.ofReal (A i)) :=
-          mul_le_mul_right ((entropy_square _ hbi hb₁).trans (mul_le_mul_right hi _)) _
+          mul_le_mul_right ((ofReal_mul_entropyIntegral_le _ hbi hb₁).trans (mul_le_mul_right hi _))
+            _
       _ = _ := by rw [← mul_assoc,← ENNReal.ofReal_mul (sqrt_nonneg _),← ENNReal.ofReal_mul (by positivity)]
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] [CompleteSpace E] [SecondCountableTopology E] [CompleteSpace H]
   [IsProbabilityMeasure Λ] in
-theorem GaussianRates.functional_moment : ∃ M : ℝ≥0∞, M ≠ ∞ ∧
+theorem GaussianRates.exists_eventually_lintegral_sq_eNorm_le : ∃ M : ℝ≥0∞, M ≠ ∞ ∧
     ∀ᶠ i in l, ∫⁻ θ, ‖pairing (s⁻¹ • T) Λ (s^2 • h) (θ-θ₀)‖ₑ^2 ∂μ i ≤ M := by
   obtain ⟨M,hM,hm⟩ := hc.moment
   let a := ‖ψ‖ₑ
@@ -327,7 +331,7 @@ theorem GaussianRates.functional_moment : ∃ M : ℝ≥0∞, M ≠ ∞ ∧
   refine ⟨2*(a^2*(1+M)+a^2*z^2),by finiteness,?_⟩
   filter_upwards [hm] with i hi
   have h₁ (θ : E) : ‖pairing (s⁻¹ • T) Λ (s^2 • h) (θ-θ₀)‖ₑ^2 ≤ 2*(a^2*(1+‖U θ‖ₑ^4)+a^2*z^2) := by
-    rw [whitened_pairing hc.noise.ne',← hc.represented,map_sub]
+    rw [whitened_pairing_eq hc.noise.ne',← hc.represented,map_sub]
     have h₂ : ‖inner ℝ ψ (U θ-U θ₀)‖ₑ ≤ a*(‖U θ‖ₑ+z) := (eNorm_inner_le_eNorm _ _).trans
       (mul_le_mul_right (eNorm_sub_le) _)
     have h₃ : ‖U θ‖ₑ^2 ≤ 1+‖U θ‖ₑ^4 := by
@@ -356,7 +360,8 @@ theorem GaussianRates.prior_rates :
     PriorRates l (whiten s G) (s⁻¹ • T) Λ θ₀ (s^2 • h) n μ δ d (s^2)⁻¹ L := by
   have hs := hc.noise
   have hL : 0 < L := (add_nonneg hc.mass_nonneg (inv_nonneg.mpr (sq_nonneg s))).trans_lt hc.exponent
-  refine ⟨hc.size,hc.rate,hc.mass_nonneg,inv_nonneg.mpr (sq_nonneg _),hc.exponent,?_,hc.functional_moment,?_⟩
+  refine ⟨hc.size,hc.rate,hc.mass_nonneg,inv_nonneg.mpr (sq_nonneg _),hc.exponent,?_,
+      hc.exists_eventually_lintegral_sq_eNorm_le,?_⟩
   · filter_upwards [hc.mass] with i hi
     refine hi.trans (measure_mono fun θ hθ => ?_)
     change ∫ x, ‖whiten s G θ x-whiten s G θ₀ x‖^2 ∂Λ ≤ _
@@ -368,7 +373,8 @@ theorem GaussianRates.prior_rates :
       rw [map_smul,smul_eq_mul,abs_mul,abs_of_nonneg (sq_nonneg s),mul_assoc]
       exact mul_le_mul_of_nonneg_left (hc.direction i M) (sq_nonneg s)
     choose f hf he using h₁
-    refine gaussian_shift hc.centered (.of_forall hf) hc.size (scale_atTop hc.size hc.rate) ?_ hL
+    refine exists_gaussian_shift hc.centered (.of_forall hf) hc.size
+        (tendsto_scale_atTop hc.size hc.rate) ?_ hL
     have h₂ := (hc.direction_small.pow 2).const_mul (s^4)
     rw [zero_pow two_ne_zero,mul_zero] at h₂
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₂
@@ -380,14 +386,14 @@ end Conditions
 
 omit [CompleteSpace H] in
 /-- The printed conditions imply the general ones after the change to unit noise. -/
-theorem GaussianConditions.regression
+theorem GaussianConditions.regressionRates_inv_smul
     (hc : GaussianConditions l G hG T U ψ Λ s θ₀ h n μ R S δ b σ A B c C d L) :
     RegressionRates l G hG (s⁻¹ • T) ((innerSL ℝ ψ ∘L U : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) Λ s θ₀
     (s^2 • h) n μ R S δ b (fun i => noiseFactor s*σ i) (s⁻¹*C) (2*(s⁻¹*C)) d (s^2)⁻¹ L where
   noise := hc.rates.noise
-  forward := hc.rates.forward
-  bounded := hc.rates.bounded_gap
-  represented u := (hc.rates.represented u).trans (whitened_pairing hc.rates.noise.ne' h u).symm
+  forward := hc.rates.forwardMap_whiten
+  bounded := hc.rates.norm_whiten_le
+  represented u := (hc.rates.represented u).trans (whitened_pairing_eq hc.rates.noise.ne' h u).symm
   measurable := hc.rates.measurable
   local_rates := hc.rates.local_rates
   prior_rates := hc.rates.prior_rates
@@ -439,16 +445,19 @@ include hc
 
 omit [CompleteSpace H] in
 /-- The posterior has a mean in the Hilbert space with probability tending to one. -/
-theorem mean_exists : ∀ᶠ q : Σ i, Fin (n i) → X × V in
+theorem eventually_integrable_snd : ∀ᶠ q : Σ i, Fin (n i) → X × V in
     outerLimit l fun i => regressionModel hG Λ s (n i) θ₀, Integrable U (R q.1 q.2) := by
-  refine hc.regression.to_data (M := 𝓟 {q | Integrable U (R q.1 q.2)}) (g := id)
+  refine hc.regressionRates_inv_smul.tendsto_to_data (M := 𝓟 {q | Integrable U (R q.1 q.2)})
+      (g := id)
     (tendsto_principal.mpr ?_) (mem_principal_self _)
   have h₁ : ∀ᶠ q : Σ i, Fin (n i) → X × V in outerLimit l fun i => noiseLaw V Λ (n i),
       ∫⁻ θ, regressionWeight (whiten s G) θ₀ q.2 θ ∂μ q.1 ∈ Ioo 0 ∞ :=
     eventually_outerLimit (p := fun q : Σ i, Fin (n i) → X × V =>
       ∫⁻ θ, regressionWeight (whiten s G) θ₀ q.2 θ ∂μ q.1 ∈ Ioo 0 ∞)
-      (.of_forall fun i => regression_finite (whiten_measurable hG s) θ₀ (μ i))
-  filter_upwards [hc.regression.updates,h₁] with q hq hz
+      (.of_forall fun i => ae_lintegral_regressionWeight_mem_Ioo_zero (whiten_measurable hG s) θ₀
+        (μ i))
+  filter_upwards [hc.regressionRates_inv_smul.eventually_regressionData_eq_noisePosterior,h₁] with q
+      hq hz
   change Integrable U (R q.1 (regressionData G s θ₀ q.2))
   rw [hq]
   exact posterior_integrable (whiten_measurable hG s) θ₀
@@ -456,13 +465,13 @@ theorem mean_exists : ∀ᶠ q : Σ i, Fin (n i) → X × V in
 
 omit [CompleteSpace H] in
 /-- Theorem 3.7 for Gaussian priors at any noise level. -/
-theorem gaussian_normal : Tendsto (fun q : Σ i, Fin (n i) → X × V => law (R q.1 q.2)
+theorem tendsto_gaussian_normal : Tendsto (fun q : Σ i, Fin (n i) → X × V => law (R q.1 q.2)
     (f := fun θ => √(n q.1)*(inner ℝ ψ (U θ)-noiseStatistic G T U ψ θ₀ h q.2))
     ((((innerSL ℝ ψ ∘L U).continuous.measurable).sub_const _).const_mul _))
       (outerLimit l fun i => regressionModel hG Λ s (n i) θ₀)
       (𝓝 (centered (s^2*∫ x, ‖T h x‖^2 ∂Λ).toNNReal)) := by
-  have h₁ := regression_normal hc.regression
-  rw [whitened_information hc.rates.noise.ne'] at h₁
+  have h₁ := tendsto_regression_normal hc.regressionRates_inv_smul
+  rw [information_eq hc.rates.noise.ne'] at h₁
   refine h₁.congr fun q => law_congr _ _ rfl (funext fun θ => ?_)
   rw [statistic_eq hc.rates.noise.ne']
   rfl
@@ -473,32 +482,32 @@ theorem gaussian_bernstein_von_mises : Tendsto (fun q : Σ i, Fin (n i) → X ×
     ((((innerSL ℝ ψ ∘L U).continuous.measurable).sub_const _).const_mul _))
       (outerLimit l fun i => regressionModel hG Λ s (n i) θ₀)
       (𝓝 (centered (s^2*∫ x, ‖T h x‖^2 ∂Λ).toNNReal)) := by
-  have h₁ := regression_centered hc.regression
-  rw [whitened_information hc.rates.noise.ne'] at h₁
+  have h₁ := tendsto_regression_centered hc.regressionRates_inv_smul
+  rw [information_eq hc.rates.noise.ne'] at h₁
   refine h₁.congr' ?_
-  filter_upwards [mean_exists hc] with q hq
+  filter_upwards [eventually_integrable_snd hc] with q hq
   refine law_congr _ _ rfl (funext fun θ => ?_)
   rw [← integral_inner hq]
   rfl
 
 /-- Bound (35) for Gaussian priors: the posterior mean is asymptotically equivalent to the efficient statistic. -/
-theorem gaussian_gap : Tendsto (fun q : Σ i, Fin (n i) → X × V =>
+theorem tendsto_gaussian_gap : Tendsto (fun q : Σ i, Fin (n i) → X × V =>
     √(n q.1)*(inner ℝ ψ (∫ η, U η ∂R q.1 q.2)-noiseStatistic G T U ψ θ₀ h q.2))
       (outerLimit l fun i => regressionModel hG Λ s (n i) θ₀) (𝓝 0) := by
-  refine (regression_gap hc.regression).congr' ?_
-  filter_upwards [mean_exists hc] with q hq
+  refine (tendsto_regression_gap hc.regressionRates_inv_smul).congr' ?_
+  filter_upwards [eventually_integrable_snd hc] with q hq
   rw [← integral_inner hq,statistic_eq hc.rates.noise.ne']
   rfl
 
 /-- Theorem 3.8 for Gaussian priors at any noise level: the sampling law of the posterior mean. -/
-theorem gaussian_posteriorMean_normality [l.IsCountablyGenerated] :
+theorem tendsto_gaussian_posteriorMean_normality [l.IsCountablyGenerated] :
     Tendsto (fun i => law (regressionModel hG Λ s (n i) θ₀) (mean_measurable U ψ θ₀ R i)) l
       (𝓝 (centered (s^2*∫ x, ‖T h x‖^2 ∂Λ).toNNReal)) := by
-  have h₁ := regression_sampling hc.regression
-  rw [whitened_information hc.rates.noise.ne'] at h₁
-  refine weak_stable (mean_measurable U ψ θ₀ R) _ ?_ h₁
+  have h₁ := tendsto_regression_sampling hc.regressionRates_inv_smul
+  rw [information_eq hc.rates.noise.ne'] at h₁
+  refine tendsto_weak_stable (mean_measurable U ψ θ₀ R) _ ?_ h₁
   refine tendsto_const_nhds.congr' ?_
-  filter_upwards [mean_exists hc] with q hq
+  filter_upwards [eventually_integrable_snd hc] with q hq
   rw [← integral_inner hq]
   exact (sub_self _).symm
 

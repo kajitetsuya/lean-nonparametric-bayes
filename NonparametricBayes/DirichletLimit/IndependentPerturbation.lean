@@ -19,7 +19,7 @@ variable {A B V : Type*} [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpac
     {P : Measure A} {Q : Measure B} {R : Measure V}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [IsProbabilityMeasure R]
 
-theorem product_majorant {F : (A × B) × V → ℝ} {g : B → ℝ} {h : A × V → ℝ}
+theorem integrable_prod_and_abs_le {F : (A × B) × V → ℝ} {g : B → ℝ} {h : A × V → ℝ}
     {k : V → ℝ} (hf : Measurable F) (hg : Integrable g Q) (hg₀ : ∀ b, 0 ≤ g b)
     (hk : Integrable k R)
     (hh : ∀ᵐ v ∂R, Integrable (fun a => h (a,v)) P ∧ (∫ a, h (a,v) ∂P) ≤ k v)

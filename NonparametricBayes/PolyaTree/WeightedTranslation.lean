@@ -24,7 +24,7 @@ theorem WeightedNull.add {x y : I → ℝ} (hx : WeightedNull w x) (hy : Weighte
   unfold WeightedNull at *
   simpa only [Pi.add_apply,add_div,zero_add] using hx.add hy
 
-theorem WeightedTest.translate [Countable I] [IsProbabilityMeasure Q]
+theorem WeightedTest.translate_le [Countable I] [IsProbabilityMeasure Q]
     {F : (I → ℝ) → ℝ} (hF : WeightedTest w F) (hw : ∀ i, 0 < w i)
     (hm : ∀ i, Measurable (fun v => Y v i)) (hy : ∀ᵐ v ∂Q, WeightedNull w (Y v))
     (hg : WeightedNull w g) {ε : ℝ} (he : 0 < ε) (hb : ∀ i, |g i| ≤ ε*w i) :
@@ -50,7 +50,7 @@ theorem WeightedSeparated.translate [Countable I] [IsProbabilityMeasure Q]
   obtain ⟨F,hF,hf⟩ := h
   refine ⟨F,hF,?_⟩
   simp_rw [ht] at hf
-  have hi := hF.translate hw hm hy hg (half_pos he) hb
+  have hi := hF.translate_le hw hm hy hg (half_pos he) hb
   linarith [abs_sub_le (∫ v, F (Y v+g) ∂Q) (∫ v, F (Y v) ∂Q) (∫ z, F (Z z) ∂R)]
 
 end NonparametricBayes

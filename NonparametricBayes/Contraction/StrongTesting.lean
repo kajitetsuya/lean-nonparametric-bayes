@@ -20,21 +20,21 @@ namespace NonparametricBayes
 
 /-- The assertion concerns a full posterior version and a simultaneous lower
 density of its predictive law, without any joint-model domination premise. -/
-theorem IsPosterior.weighted_miss {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem IsPosterior.weighted_miss_le {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel Θ X} [IsMarkovKernel K]
     {R : Kernel X Θ} [IsMarkovKernel R] (hr : IsPosterior π K R)
     {P : Measure X} {A : Set Θ} (ha : MeasurableSet A)
     {Z b : X → ℝ≥0∞} (hz : Measurable Z) (hl : P.withDensity Z ≤ K ∘ₘ π)
     (hb : Measurable b) :
     (∫⁻ x, Z x * (R x A * b x) ∂P) ≤ ∫⁻ θ in A, ∫⁻ x, b x ∂K θ ∂π := by
-  rw [← hr.integrate ha hb]
+  rw [← hr.integrate_eq ha hb]
   exact (lintegral_withDensity_eq_lintegral_mul P hz ((R.measurable_coe ha).mul hb)).symm.le.trans
     (lintegral_mono' hl le_rfl)
 
 /-- For any sequence of experiments, pathwise lower evidence and vanishing
 type I error suffice alongside a summable prior-integrated miss bound.
 The sample rows need not be independent. Compare GV 6.17(a). -/
-theorem ae_rejection_of_evidence {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem ae_tendsto_rejection_of_evidence {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {Θ X : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] [∀ n, MeasurableSpace (X n)]
     {P : ∀ n, Measure (X n)} {π : ∀ n, Measure (Θ n)} [∀ n, IsFiniteMeasure (π n)]
     {K : ∀ n, Kernel (Θ n) (X n)} [∀ n, IsMarkovKernel (K n)]
@@ -59,8 +59,8 @@ theorem ae_rejection_of_evidence {Ω : Type*} [MeasurableSpace Ω] {μ : Measure
     rw [(hy n).lintegral_comp (hf n)]
     unfold f
     rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hz₀ n).1.ne')]
-    exact mul_le_mul' le_rfl ((hR n).weighted_miss (ha n) (hz n) (hl n) (hb n))
-  have ht := ae_rejects_of_summable (f := fun n ω => f n (Y n ω))
+    exact mul_le_mul' le_rfl ((hR n).weighted_miss_le (ha n) (hz n) (hl n) (hb n))
+  have ht := ae_tendsto_rejects_of_summable (f := fun n ω => f n (Y n ω))
     (fun n => ((hf n).comp (hy n).measurable).aemeasurable) hv
   filter_upwards [he, hsize, ht] with ω he' ha' ht'
   have hu := ha'.add ht'
@@ -69,7 +69,7 @@ theorem ae_rejection_of_evidence {Ω : Type*} [MeasurableSpace Ω] {μ : Measure
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [he'] with n hn
   have hq : R n (Y n ω) (A n) ≤ 1 := prob_le_one
-  apply (split_risk hq (hab n (Y n ω)) le_rfl).trans
+  apply (split_risk_le hq (hab n (Y n ω)) le_rfl).trans
   apply add_le_add le_rfl
   calc
     _ = (z n)⁻¹ * (z n * (R n (Y n ω) (A n) * b n (Y n ω))) := by

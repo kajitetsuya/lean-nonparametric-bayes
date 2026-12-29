@@ -48,7 +48,7 @@ def UniformTransport (K : Kernel ℝ X) (S : Set (ℝ × X)) (T : ℝ → X → 
   ∀ z ∈ A, Measurable (T z) ∧
     Transport (K z) (Prod.mk z ⁻¹' S) (T z) Λ (D z) (t*weight θ s z)
 
-theorem assemble (hv : ValidRow π₀ K Q M L Λ g) (hp : Measurable p) (hp₀ : 0 < p θ)
+theorem slices_assemble (hv : ValidRow π₀ K Q M L Λ g) (hp : Measurable p) (hp₀ : 0 < p θ)
     (ha : MeasurableSet A) (hS : MeasurableSet S) (hs : 0 < s) (ht : 0 < t) (hi : c ≤ I)
     (hπ : π₀.restrict A = (volume.restrict A).withDensity (fun z => ENNReal.ofReal (p z)))
     (hf : Flat (fun z => ENNReal.ofReal (p z)) (ENNReal.ofReal (p θ)) A (t/3))
@@ -63,7 +63,7 @@ theorem assemble (hv : ValidRow π₀ K Q M L Λ g) (hp : Measurable p) (hp₀ :
     hw,he,hf,hg,⟨ENNReal.mul_pos he₀.ne' h₁.1.ne',
       ENNReal.mul_lt_top ENNReal.ofReal_lt_top h₁.2⟩,?_⟩
   intro z hz
-  exact ⟨T z,D z,_,_,(hm z hz).1,split_errors ht
+  exact ⟨T z,D z,_,_,(hm z hz).1,split_errors_le ht
     (show 1 ≤ weight θ s z from le_add_of_nonneg_right (sq_nonneg _)) le_rfl le_rfl,
     hl z hz,(hm z hz).2,hD z hz⟩
 

@@ -55,13 +55,16 @@ def contaminate (Q : Measure E) (b : E) (ε : ℝ) : Measure E := ENNReal.ofReal
 variable {Q : Measure E} [IsProbabilityMeasure Q] {K : ℕ} {w : ℕ → ℝ} {a : ℕ → E}
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem contaminate_probability (b : E) {ε : ℝ} (h₀ : 0 ≤ ε) (h₁ : ε ≤ 1) : IsProbabilityMeasure (contaminate Q b ε) := ⟨by
+theorem isProbabilityMeasure_contaminate (b : E) {ε : ℝ} (h₀ : 0 ≤ ε) (h₁ : ε ≤ 1) :
+    IsProbabilityMeasure (contaminate Q b ε) := ⟨by
   rw [contaminate,add_apply,smul_apply,smul_apply,measure_univ,measure_univ,smul_eq_mul,smul_eq_mul,mul_one,mul_one,← ENNReal.ofReal_add (sub_nonneg.mpr h₁) h₀,sub_add_cancel,ENNReal.ofReal_one]⟩
 
 /-- The Wasserstein distance is at most the extra weight times the diameter. -/
-theorem contaminate_transport (hQ : Truth Q K w a) {Θ : Set E} (hΘ : MeasurableSet Θ) (ha : ∀ k ≤ K, a k ∈ Θ) {b : E} (hb : b ∈ Θ) {C : ℝ} (hC : ∀ x ∈ Θ, ∀ y ∈ Θ, ‖x-y‖ ≤ C) {ε : ℝ} (h₀ : 0 ≤ ε) (h₁ : ε ≤ 1) :
+theorem wasserstein_le (hQ : Truth Q K w a) {Θ : Set E} (hΘ : MeasurableSet Θ)
+    (ha : ∀ k ≤ K, a k ∈ Θ) {b : E} (hb : b ∈ Θ) {C : ℝ} (hC : ∀ x ∈ Θ, ∀ y ∈ Θ, ‖x-y‖ ≤ C) {ε : ℝ}
+      (h₀ : 0 ≤ ε) (h₁ : ε ≤ 1) :
     wasserstein 1 (contaminate Q b ε) Q ≤ ENNReal.ofReal (ε*C) := by
-  have := contaminate_probability (Q := Q) b h₀ h₁
+  have := isProbabilityMeasure_contaminate (Q := Q) b h₀ h₁
   have hw (k : Fin (K+1)) : 0 ≤ w k := (hQ.pos k (Nat.lt_succ_iff.mp k.2)).le
   have hsum : ∑ k : Fin (K+1), w k = 1 := by rw [← hQ.total,Finset.sum_range]
   have hE : Q = ∑ k : Fin (K+1), ENNReal.ofReal (w k) • Measure.dirac (a k) := by
@@ -72,7 +75,10 @@ theorem contaminate_transport (hQ : Truth Q K w a) {Θ : Set E} (hΘ : Measurabl
     rw [Finset.smul_sum]
     exact Finset.sum_congr rfl fun k _ => by rw [smul_smul,ENNReal.ofReal_mul (sub_nonneg.mpr h₁)]
   have hQS := hQ.series.ae fun k => ha k (Nat.lt_succ_iff.mp k.2)
-  have h₂ := transport_atoms (c := edist) (P := contaminate Q b ε) (Q := Q) measurable_edist (v := fun k : Fin (K+1) => ENNReal.ofReal ((1-ε)*w k)) (x := fun k => a k) (y := fun k => a k) (fun k => ENNReal.ofReal_ne_top)
+  have h₂ :=
+      transport_le (c := edist) (P := contaminate Q b ε) (Q := Q) measurable_edist
+        (v := fun k : Fin (K+1) => ENNReal.ofReal ((1-ε)*w k)) (x := fun k => a k)
+          (y := fun k => a k) (fun k => ENNReal.ofReal_ne_top)
     (by rw [hs]; exact Measure.le_add_right le_rfl)
     (by
       rw [hs]
@@ -97,7 +103,9 @@ theorem clusters_exceed (hQ : Truth Q K w a) (hd : ∀ j ≤ K, ∀ k ≤ K, j �
     obtain ⟨C,hC⟩ := hS.isBounded.exists_norm_le
     refine ⟨C+C,fun n => ?_⟩
     rw [mul_comm]
-    exact contaminate_transport hQ hS.measurableSet (fun k hk => Or.inr ⟨⟨k,Nat.lt_succ_iff.mpr hk⟩,rfl⟩) (Or.inl rfl) (fun x hx y hy => (norm_sub_le x y).trans (add_le_add (hC x hx) (hC y hy))) (h₀ n) (h₁ n)
+    exact wasserstein_le hQ hS.measurableSet (fun k hk => Or.inr ⟨⟨k,Nat.lt_succ_iff.mpr hk⟩,rfl⟩)
+        (Or.inl rfl) (fun x hx y hy => (norm_sub_le x y).trans (add_le_add (hC x hx) (hC y hy)))
+          (h₀ n) (h₁ n)
   · obtain ⟨c,hc,hcw⟩ : ∃ c > 0, ∀ k : Fin (K+1), c ≤ w k :=
       ⟨Finset.univ.inf' ⟨0,Finset.mem_univ 0⟩ fun k : Fin (K+1) => w k,(Finset.lt_inf'_iff _).mpr fun k _ => hQ.pos k (Nat.lt_succ_iff.mp k.2),fun k => Finset.inf'_le _ (Finset.mem_univ k)⟩
     let y : Option (Fin (K+1)) → E := fun o => o.elim b fun k => a k
@@ -116,7 +124,7 @@ theorem clusters_exceed (hQ : Truth Q K w a) (hd : ∀ j ≤ K, ∀ k ≤ K, j �
     filter_upwards [h₂.eventually_le_const (show (0 : ℝ) < min (1/2) (c/2) by positivity)] with n hn
     have hn₁ := hn.trans (min_le_left _ _)
     have hn₂ := hn.trans (min_le_right _ _)
-    have := contaminate_probability (Q := Q) b (h₀ n) (h₁ n)
+    have := isProbabilityMeasure_contaminate (Q := Q) b (h₀ n) (h₁ n)
     have hp (o : Option (Fin (K+1))) : ε n ≤ (contaminate Q b (ε n)).real {y o} := by
       refine (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mp ?_
       rw [contaminate,add_apply,smul_apply,smul_apply,smul_eq_mul,smul_eq_mul]

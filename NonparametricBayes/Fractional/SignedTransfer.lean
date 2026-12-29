@@ -15,7 +15,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {P : Measure X}
 
-theorem log_parts_bound {f : X → ℝ} (hf : Integrable f P) {t : ℝ}
+theorem log_parts_le {f : X → ℝ} (hf : Integrable f P) {t : ℝ}
     (ht : 0 ≤ t) (h : (∫ x, f x ∂P) ≤ t) :
     (∫⁻ x, ENNReal.ofReal (f x) ∂P) ≤ ENNReal.ofReal t +
       ∫⁻ x, ENNReal.ofReal (-f x) ∂P := by
@@ -44,7 +44,7 @@ theorem log_parts_bound {f : X → ℝ} (hf : Integrable f P) {t : ℝ}
     integral_add hf hg, ← ENNReal.ofReal_add ht (integral_nonneg hn)]
   exact ENNReal.ofReal_le_ofReal (add_le_add_left h _)
 
-theorem signed_transfer [IsProbabilityMeasure P] {f : X → ℝ} (hf : Integrable f P)
+theorem signed_transfer_le [IsProbabilityMeasure P] {f : X → ℝ} (hf : Integrable f P)
     {t : ℝ} (ht : 0 ≤ t) (h : (∫ x, f x ∂P) ≤ t) {g a b : X → ℝ≥0∞}
     (ha : Measurable a) (hb : Measurable b) (hu : (∫⁻ x, a x ∂P) ≤ 1)
     {u m : ℝ≥0∞}
@@ -59,7 +59,7 @@ theorem signed_transfer [IsProbabilityMeasure P] {f : X → ℝ} (hf : Integrabl
     lintegral_add_right _ measurable_const,lintegral_add_right' _ hf.aemeasurable.ennreal_ofReal,
     lintegral_add_left ha,lintegral_add_right _ measurable_const,lintegral_const_mul _ hb,
     lintegral_const,lintegral_const,measure_univ,mul_one,mul_one] at h1
-  have h2 := h1.trans (add_le_add (add_le_add hu le_rfl) (log_parts_bound hf ht h))
+  have h2 := h1.trans (add_le_add (add_le_add hu le_rfl) (log_parts_le hf ht h))
   apply ENNReal.le_of_add_le_add_right hn
   apply ENNReal.le_of_add_le_add_right ENNReal.one_ne_top
   refine le_trans (le_of_eq ?_) (h2.trans_eq ?_) <;> unfold N <;> ring

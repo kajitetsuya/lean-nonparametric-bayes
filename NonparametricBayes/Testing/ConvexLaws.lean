@@ -18,7 +18,7 @@ namespace NonparametricBayes
 open Hellinger
 variable {X : Type*} [MeasurableSpace X] {μ P Q : Measure X} [SigmaFinite μ]
 
-theorem riskDensity_mix (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q]
+theorem riskDensity_ae_eq_riskDensity (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q]
     (μ : Measure X) [SigmaFinite μ] (a b : ℝ≥0) :
     riskDensity μ (a • P + b • Q) =ᵐ[μ]
       (a:ℝ) • riskDensity μ P + (b:ℝ) • riskDensity μ Q := by
@@ -29,7 +29,7 @@ theorem riskDensity_mix (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q
   simp only [riskDensity,Pi.add_apply,Pi.smul_apply,ENNReal.smul_def,
     smul_eq_mul,ENNReal.toReal_mul,ENNReal.coe_toReal]
 
-theorem riskDensity_hull_of_convex {S : Set (Measure X)}
+theorem exists_riskDensity_hull_of_convex {S : Set (Measure X)}
     (hf : ∀ Q ∈ S, IsFiniteMeasure Q) (hc : Convex ℝ≥0 S)
     {f : X → ℝ} (h : f ∈ convexHull ℝ (riskDensity μ '' S)) :
     ∃ Q ∈ S, f =ᵐ[μ] riskDensity μ Q := by
@@ -44,12 +44,12 @@ theorem riskDensity_hull_of_convex {S : Set (Measure X)}
   let d : ℝ≥0 := ⟨b,hb⟩
   have hcd : c + d = 1 := NNReal.eq hab
   refine ⟨_,hc hA hB (bot_le : (0:ℝ≥0) ≤ c) (bot_le : (0:ℝ≥0) ≤ d) hcd,?_⟩
-  refine EventuallyEq.trans ?_ (riskDensity_mix A B μ c d).symm
+  refine EventuallyEq.trans ?_ (riskDensity_ae_eq_riskDensity A B μ c d).symm
   filter_upwards [he,hh] with x hx hy
   simp only [Pi.add_apply,Pi.smul_apply,hx,hy]
   rfl
 
-theorem half_power_affinity [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem powerIntegral_eq_ofReal_affinity [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     (hp : P ≪ μ) (hq : Q ≪ μ) :
     powerIntegral μ (riskDensity μ P) (riskDensity μ Q) (1/2) (1/2) =
       ENNReal.ofReal (affinity P Q) := by
@@ -58,26 +58,26 @@ theorem half_power_affinity [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     intro h
     rw [h,ENNReal.mul_top (by norm_num : (2:ℝ≥0∞) ≠ 0),add_top] at ht
     exact (by norm_num : (2:ℝ≥0∞) ≠ ∞) ht.symm
-  rw [affinity_reference hp hq,ENNReal.ofReal_toReal hfin,powerIntegral]
+  rw [affinity_eq hp hq,ENNReal.ofReal_toReal hfin,powerIntegral]
   refine lintegral_congr fun x => ?_
   simp only [riskDensity,affinityDensity,← Real.sqrt_eq_rpow,
     ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
 
-theorem convex_half_power_bound [IsProbabilityMeasure P]
+theorem convex_half_power_le [IsProbabilityMeasure P]
     (hp : P ≪ μ) {S : Set (Measure X)} (hc : Convex ℝ≥0 S)
     (hf : ∀ Q ∈ S, IsProbabilityMeasure Q) (hq : ∀ Q ∈ S, Q ≪ μ)
     {d : ℝ} (hd : ∀ Q ∈ S, d ≤ (hellingerSq P Q).toReal)
     {f : X → ℝ} (h : f ∈ convexHull ℝ (riskDensity μ '' S)) :
     powerIntegral μ (riskDensity μ P) f (1/2) (1/2) ≤ ENNReal.ofReal (exp (-(d/2))) := by
   have hi : ∀ Q ∈ S, IsFiniteMeasure Q := fun Q hQ => by have := hf Q hQ; infer_instance
-  obtain ⟨Q,hQ,he⟩ := riskDensity_hull_of_convex hi hc h
+  obtain ⟨Q,hQ,he⟩ := exists_riskDensity_hull_of_convex hi hc h
   have := hf Q hQ
   have hh : powerIntegral μ (riskDensity μ P) f (1/2) (1/2) =
       powerIntegral μ (riskDensity μ P) (riskDensity μ Q) (1/2) (1/2) := by
     apply lintegral_congr_ae
     filter_upwards [he] with x hx
     simp only [hx]
-  rw [hh,half_power_affinity hp (hq Q hQ)]
+  rw [hh,powerIntegral_eq_ofReal_affinity hp (hq Q hQ)]
   apply ENNReal.ofReal_le_ofReal
   unfold affinity
   linarith [hd Q hQ,Real.add_one_le_exp (-(d/2))]

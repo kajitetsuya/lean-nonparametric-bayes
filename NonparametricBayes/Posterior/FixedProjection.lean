@@ -22,7 +22,7 @@ variable {X Y Ω Λ : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- Match two finite-dimensional laws through a map on innovations.
 Only the coefficients and labels after projection have to match. -/
-theorem IsAtomicFixed.projection {I : Type} [Fintype I] [MeasurableSpace I]
+theorem IsAtomicFixed.projection_eq {I : Type} [Fintype I] [MeasurableSpace I]
     [MeasurableSingletonClass I] [DecidableEq I] {f : X → I} {g : Y → I}
     (hf : Measurable f) (hg : Measurable g)
     (hD : IsAtomicFixed D η c u a) (hQ : IsAtomicFixed Q ρ c' u' a')

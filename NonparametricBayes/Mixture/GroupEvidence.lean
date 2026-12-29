@@ -73,7 +73,7 @@ theorem weight_ge (h : Kernel g a b m M H) {L r u : ℝ} {j : κ} (hQ : Thick Q 
 /-- The partition into the true groups is one of the ordered partitions. -/
 theorem groups_le (w : Finset ι → ℝ≥0∞) (J : ι → κ) : ∏ j, w (univ.filter fun i => J i = j) ≤ blocks w (Fintype.card κ) univ := by
   let e := Fintype.equivFin κ
-  rw [blocks_labelings]
+  rw [blocks_eq_sum]
   refine le_trans (le_of_eq ?_) (single_le_sum (f := fun f : ι → Fin (Fintype.card κ) => ∏ k, w (univ.filter fun i => f i = k)) (fun _ _ => zero_le) (mem_univ fun i => e (J i)))
   rw [← e.prod_comp]
   refine prod_congr rfl fun j _ => ?_
@@ -114,7 +114,7 @@ theorem blocks_ge (h : Kernel g a b m M H) {L r u c : ℝ} (hQ : ∀ j, Thick Q 
 
 /-- If there are observations in all groups that cannot share a block, then the partitions with fewer blocks have the weight zero. -/
 theorem blocks_zero {f : ι → ℝ → ℝ≥0∞} (y : κ → ι) (hy : ∀ j k, j ≠ k → ∀ θ, f (y j) θ = 0 ∨ f (y k) θ = 0) {s : ℕ} (hs : s < Fintype.card κ) : blocks (weight f Q) s univ = 0 := by
-  rw [blocks_labelings]
+  rw [blocks_eq_sum]
   refine sum_eq_zero fun v _ => ?_
   obtain ⟨j,k,hjk,e⟩ := Fintype.exists_ne_map_eq_of_card_lt (fun j => v (y j)) (by rwa [Fintype.card_fin])
   refine prod_eq_zero (mem_univ (v (y j))) ?_
@@ -144,7 +144,8 @@ theorem left_points (h : Kernel g a b m M H) {η : ℝ} (hs : Separated a b η �
 
 omit [Fintype κ] in
 /-- The likelihoods are multiples of the likelihood ratios. -/
-theorem blocks_ratios [IsProbabilityMeasure Q] (h : Kernel g a b m M H) (hx : ∀ i, x i ∈ support a b (τ (J i))) (s : ℕ) :
+theorem blocks_eq [IsProbabilityMeasure Q] (h : Kernel g a b m M H)
+    (hx : ∀ i, x i ∈ support a b (τ (J i))) (s : ℕ) :
     blocks (weight (fun i θ => ENNReal.ofReal (g (x i-θ))) Q) s univ = (∏ i, ENNReal.ofReal (g (x i-τ (J i))))*blocks (weight (ratios g τ J x) Q) s univ := by
   rw [← blocks_mul]
   have hp (i : ι) : 0 < g (x i-τ (J i)) := h.pos.trans_le (h.lower _ ⟨by linarith [(hx i).1],by linarith [(hx i).2]⟩)

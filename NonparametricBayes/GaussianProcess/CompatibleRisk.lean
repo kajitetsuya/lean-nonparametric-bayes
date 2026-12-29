@@ -22,7 +22,7 @@ variable {Θ X Ω I : Type*} [MeasurableSpace Θ] [MeasurableSingletonClass Θ]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
     {P : Measure Ω} {y : Ω → X} {g : Θ → Ω → X}
 
-theorem reproduced (hR : IsPosterior prior K R)
+theorem reproduced_le (hR : IsPosterior prior K R)
     (hg : ∀ j, Measurable (g j)) (hk : ∀ j, K j = P.map (g j))
     {A : Set Θ} (ha : MeasurableSet A) (l : I → Θ) {b : ℝ≥0∞}
     (hp : ∀ i, prior {l i} ≠ 0) (hb : ∀ i, prior A ≤ b * prior {l i})
@@ -31,7 +31,7 @@ theorem reproduced (hR : IsPosterior prior K R)
   let f := fun (i : I) z => R (g (l i) z) A
   have hf (i) : Measurable (f i) := (R.measurable_coe ha).comp (hg _)
   have h (i) : (∫⁻ z, f i z ∂P) ≤ b := by
-    have he := (atom_average hR ha (l i)).trans (hb i)
+    have he := (atom_average_le hR ha (l i)).trans (hb i)
     rw [hk,lintegral_map (R.measurable_coe ha) (hg _),mul_comm (prior {l i})] at he
     exact (ENNReal.mul_le_mul_iff_left (hp i) (measure_ne_top _ _)).mp he
   let T := toMeasurable P S
@@ -50,7 +50,7 @@ theorem reproduced (hR : IsPosterior prior K R)
   exact add_le_add le_rfl (by simpa using Finset.sum_le_sum (s := Finset.univ) (fun i _ => h i))
 
 omit [MeasurableSingletonClass Θ] in
-theorem countable_null [Countable Θ] (μ : Measure Θ) (A : Set Θ)
+theorem countable_null_eq_zero [Countable Θ] (μ : Measure Θ) (A : Set Θ)
     (h : ∀ i ∈ A, μ {i} = 0) : μ A = 0 := by
   refine measure_mono_null ?_ (show μ (⋃ i ∈ A, ({i} : Set Θ)) = 0 from
     (measure_biUnion_null_iff (Set.to_countable A)).mpr h)

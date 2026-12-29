@@ -27,7 +27,8 @@ theorem hellinger_triangle {X : Type*} [MeasurableSpace X] (P Q R : Measure X)
   let f := fun (A : Measure X) x => √(A.rnDeriv M x).toReal
   have h : hellingerSq P R ^ (1/2:ℝ) ≤
       hellingerSq P Q ^ (1/2:ℝ) + hellingerSq Q R ^ (1/2:ℝ) := by
-    rw [← root_density_L2 hp hr,← root_density_L2 hp hq,← root_density_L2 hq hr]
+    rw [← eLpNorm_eq_hellingerSq_rpow hp hr,← eLpNorm_eq_hellingerSq_rpow hp hq,
+        ← eLpNorm_eq_hellingerSq_rpow hq hr]
     change eLpNorm (f P - f R) 2 M ≤ eLpNorm (f P - f Q) 2 M + eLpNorm (f Q - f R) 2 M
     rw [← sub_add_sub_cancel (f P) (f Q) (f R)]
     exact eLpNorm_add_le (by norm_num)

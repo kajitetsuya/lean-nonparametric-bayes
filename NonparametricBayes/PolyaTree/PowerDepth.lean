@@ -30,7 +30,7 @@ theorem powerDepth_iff {D x : ℝ} (hD : 1 < D) (hx : 1 ≤ x) (j : ℕ) :
   by_contra! he
   exact (hh.2.trans_le (pow_le_pow_right₀ hD.le he)).not_ge hj
 
-theorem powerDepth_diverges {D : ℝ} (hD : 1 < D) {x : ℕ → ℝ} (hx : Tendsto x atTop atTop) :
+theorem tendsto_powerDepth {D : ℝ} (hD : 1 < D) {x : ℕ → ℝ} (hx : Tendsto x atTop atTop) :
     Tendsto (fun n => powerDepth D (x n)) atTop atTop := by
   refine tendsto_atTop.2 fun j => ?_
   filter_upwards [hx.eventually (eventually_ge_atTop (D^j))] with n hn
@@ -60,19 +60,19 @@ def pureDepth (δ : ℝ) (n : ℕ) := powerDepth (depthBase δ) n
 
 def logDepth (δ : ℝ) (n : ℕ) := powerDepth (depthBase δ) (n/log n)
 
-theorem pureDepth_diverges {δ : ℝ} (hδ : 0 < δ) : Tendsto (pureDepth δ) atTop atTop :=
-  powerDepth_diverges (depthBase_gt hδ) tendsto_natCast_atTop_atTop
+theorem tendsto_pureDepth {δ : ℝ} (hδ : 0 < δ) : Tendsto (pureDepth δ) atTop atTop :=
+  tendsto_powerDepth (depthBase_gt hδ) tendsto_natCast_atTop_atTop
 
-theorem sample_log_diverges : Tendsto (fun n : ℕ => (n:ℝ)/log n) atTop atTop := by
+theorem tendsto_div_log_atTop : Tendsto (fun n : ℕ => (n:ℝ)/log n) atTop atTop := by
   refine tendsto_atTop.2 fun M => ?_
-  have ht := log_sample_ratio_zero.const_mul M
+  have ht := tendsto_log_sample_ratio_zero.const_mul M
   rw [mul_zero] at ht
   filter_upwards [ht.eventually (gt_mem_nhds zero_lt_one),eventually_gt_atTop 1] with n hn hn'
   have hp : (1:ℝ) < n := by exact_mod_cast hn'
   rw [← mul_div_assoc,div_lt_one (zero_lt_one.trans hp)] at hn
   exact (le_div_iff₀ (log_pos hp)).mpr hn.le
 
-theorem logDepth_diverges {δ : ℝ} (hδ : 0 < δ) : Tendsto (logDepth δ) atTop atTop :=
-  powerDepth_diverges (depthBase_gt hδ) sample_log_diverges
+theorem tendsto_logDepth {δ : ℝ} (hδ : 0 < δ) : Tendsto (logDepth δ) atTop atTop :=
+  tendsto_powerDepth (depthBase_gt hδ) tendsto_div_log_atTop
 
 end NonparametricBayes

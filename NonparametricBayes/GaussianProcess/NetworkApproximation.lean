@@ -27,13 +27,13 @@ def Approximates (B E δ : ℝ) (z : ℝ) : Prop :=
     (∀ i < m, (e i)^(downstream β i m) ≤ E) ∧
     m*(max 1 B)^m*E ≤ δ
 
-theorem Approximates.bound {B E z : ℝ} (h : Approximates B E δ z) (he : 0 ≤ E) :
+theorem Approximates.bound_le {B E z : ℝ} (h : Approximates B E δ z) (he : 0 ≤ E) :
     |z| ≤ δ := by
   obtain ⟨m,d,e,β,hz,h₀,hd,hβ,he',hw,hp,hδ⟩ := h
   rw [← hz]
-  exact (stack_error he hd h₀ m hβ he' hw hp).trans hδ
+  exact (stack_error_le he hd h₀ m hβ he' hw hp).trans hδ
 
-theorem finite_outputs {b : ∀ j, I j → ℝ} {B E : ℝ}
+theorem exists_outputs {b : ∀ j, I j → ℝ} {B E : ℝ}
     (hj : (Fintype.card J:ℝ) ≤ exp H)
     (hi : ∀ j i, (Fintype.card (C j i):ℝ) ≤ exp (b j i))
     (hs : ∀ j, ∑ i, b j i ≤ L) (he : 0 ≤ E)
@@ -42,19 +42,19 @@ theorem finite_outputs {b : ∀ j, I j → ℝ} {B E : ℝ}
     ∃ T : Finset (X → ℝ), (T.card:ℝ) ≤ exp (H+L) ∧
       ∀ θ ∈ F, ∃ f ∈ T, ∀ x, |q θ x-f x| ≤ δ := by
   refine ⟨Finset.univ.image p,?_,?_⟩
-  · refine le_trans ?_ (code_entropy hj hi hs)
+  · refine le_trans ?_ (card_sigma_le_exp_add hj hi hs)
     exact_mod_cast (Finset.card_image_le (s := Finset.univ) (f := p)).trans_eq Finset.card_univ
   intro θ hθ
   obtain ⟨k,hk⟩ := h θ hθ
-  exact ⟨p k,Finset.mem_image_of_mem p (Finset.mem_univ k),fun x => (hk x).bound he⟩
+  exact ⟨p k,Finset.mem_image_of_mem p (Finset.mem_univ k),fun x => (hk x).bound_le he⟩
 
-theorem usable_cover {S : Set Θ} (hd : 0 ≤ δ)
+theorem exists_usable_cover {S : Set Θ} (hd : 0 ≤ δ)
     (hn : ∀ F : Finset Θ, (F : Set Θ) ⊆ S →
       ∃ T : Finset (X → ℝ), (T.card:ℝ) ≤ exp H ∧
       ∀ θ ∈ F, ∃ f ∈ T, ∀ x, |q θ x-f x| ≤ δ) :
     ∃ N : ℕ, (N:ℝ) ≤ exp H ∧ ∃ centers : Fin N → X → ℝ,
       ∀ θ ∈ S, ∃ j, ∀ x, |q θ x-centers j x| ≤ 2*δ := by
-  obtain ⟨T,_,hc,hT⟩ := internal_cover hd hn
+  obtain ⟨T,_,hc,hT⟩ := exists_internal_cover hd hn
   let e := Fintype.equivFin (↥T)
   refine ⟨_,by simpa using hc,fun i => q (e.symm i).val,?_⟩
   intro θ hθ

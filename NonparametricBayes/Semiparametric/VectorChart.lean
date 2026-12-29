@@ -25,14 +25,14 @@ def cost (c L a d e κ : ℝ) :=
 
 variable {S W : Measure E} {θ G : E} {s c L a d e κ r t : ℝ} {I : Information E} {A : Set E}
 
-theorem normal_comparison [IsProbabilityMeasure S] [IsFiniteMeasure W]
+theorem tvDist_target_le_cost [IsProbabilityMeasure S] [IsFiniteMeasure W]
     (hc : 0 < c) (hI : I.Floor c) (hG : ‖G‖ ≤ L) (hs : 0 < s)
     (ha : 0 ≤ a) (ha' : 2*a ≤ c/8) (hd : 0 ≤ d) (hk : 0 ≤ κ)
     (hl : (target θ s I G).real Aᶜ ≤ e) (hw : Captures S W r d)
     (h : LocalBounds (target θ s I G) W A (weight θ s) a κ) :
     tvDist S (target θ s I G) ≤ cost E c L a d e κ := by
   obtain ⟨hi,hu⟩ := target_moment hc hI hG hs θ
-  refine (h.tv hw (by fun_prop) (weight_nonneg _ _) hi ha
+  refine (h.tvDist_le hw (by fun_prop) (weight_nonneg _ _) hi ha
     (by positivity) ha' hd hk).trans ?_
   unfold cost
   linarith [mul_le_mul_of_nonneg_left hu (by positivity : 0 ≤ 2*a/(c/8))]
@@ -44,14 +44,15 @@ def Certified (S : Measure E) (θ : E) (s : ℝ) (I : Information E) (G : E) (c 
       (target θ s I G).real Aᶜ ≤ e ∧ Captures S W r d ∧
       LocalBounds (target θ s I G) W A (weight θ s) a κ
 
-theorem Certified.tv [IsProbabilityMeasure S] (h : Certified S θ s I G c L a d e κ)
+theorem Certified.tvDist_target_le_cost [IsProbabilityMeasure S]
+    (h : Certified S θ s I G c L a d e κ)
     (hc : 0 < c) (ha : 0 ≤ a) (ha' : 2*a ≤ c/8) (hd : 0 ≤ d) (hk : 0 ≤ κ) :
     tvDist S (target θ s I G) ≤ cost E c L a d e κ := by
   obtain ⟨hs,hI,hG,_,_,_,_,hl,hw,h⟩ := h
-  exact normal_comparison hc hI hG hs ha ha' hd hk hl hw h
+  exact LocalAsymptoticNormality.Vector.tvDist_target_le_cost hc hI hG hs ha ha' hd hk hl hw h
 
 omit [BorelSpace E] in
-theorem small_cost {c : ℝ} (hc : 0 < c) (L : ℝ) {ε : ℝ} (he : 0 < ε) :
+theorem exists_cost {c : ℝ} (hc : 0 < c) (L : ℝ) {ε : ℝ} (he : 0 < ε) :
     ∃ t : ℝ, 0 < t ∧ 2*t ≤ c/8 ∧ cost E c L t t t t ≤ ε := by
   have h : Continuous (fun t => cost E c L t t t t) := by unfold cost;fun_prop
   have ht : Tendsto (fun t => cost E c L t t t t) (𝓝[>] (0:ℝ)) (𝓝 0) := by
@@ -70,11 +71,12 @@ def scoreBand (θ : E) (s : ℝ) (I : Information E) (G : E) (a κ : ℝ) (A : S
     ENNReal.ofReal (1-κ)*tilt (quadratic θ s I G t-a*weight θ s t) ≤ ENNReal.ofReal K*p t ∧
     ENNReal.ofReal K*p t ≤ tilt (quadratic θ s I G t+a*weight θ s t)
 
-theorem scoreBand.sandwich {p : E → ℝ≥0∞} {K a κ : ℝ} {θ G : E} {s : ℝ} {I : Information E} {A : Set E} (h : scoreBand θ s I G a κ A p K)
+theorem scoreBand.exists_sandwich_target {p : E → ℝ≥0∞} {K a κ : ℝ} {θ G : E} {s : ℝ}
+    {I : Information E} {A : Set E} (h : scoreBand θ s I G a κ A p K)
     (hs : 0 < s) (hA : MeasurableSet A) :
     ∃ C : ℝ, 0 < C ∧ LocalAsymptoticNormality.sandwich (target θ s I G)
       (ENNReal.ofReal (C*K) • (volume.restrict A).withDensity p) A (weight θ s) a κ := by
-  obtain ⟨C,hC,hp⟩ := target_density hs θ I G
+  obtain ⟨C,hC,hp⟩ := exists_target_eq_withDensity_volume hs θ I G
   refine ⟨C,hC,?_⟩
   let q := fun t => ENNReal.ofReal C*tilt (quadratic θ s I G t)
   have hq : Measurable q := by unfold q tilt; fun_prop
@@ -119,7 +121,7 @@ theorem Chart.certified (h : Chart S θ s I G c L t) (hc : 0 < c)
     (ht : 0 ≤ t) (he : 2*t ≤ c/8) (hk : t ≤ 1) :
     Certified S θ s I G c L t t t t := by
   obtain ⟨hs,hI,hG,A,p,K,r,hA,hK,hM,hl,hw,hb⟩ := h
-  obtain ⟨C,hC,hsw⟩ := hb.sandwich hs hA
+  obtain ⟨C,hC,hsw⟩ := hb.exists_sandwich_target hs hA
   have hf := mul_pos hC hK
   have hm := (target_moment hc hI hG hs θ).1
   have hu := integrable_exp_small (W := weight θ s) (by fun_prop)
@@ -135,15 +137,15 @@ theorem Chart.certified (h : Chart S θ s I G c L t) (hc : 0 < c)
 variable {J : Type*} {l : Filter J} {X : J → Type*} [∀ j, MeasurableSpace (X j)]
     {θ₀ : J → E} {sₙ : J → ℝ} {Iₙ : J → Information E} {Z : ∀ j, X j → E}
 
-theorem chart_limit (μ : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (μ j)]
+theorem tendsto_meanTV (μ : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (μ j)]
     (S : ∀ j, Kernel (X j) E) [∀ j, IsMarkovKernel (S j)] (hz : ∀ j, Measurable (Z j))
     (h : ∀ ε : ℝ, 0 < ε → ∃ c L : ℝ, 0 < c ∧ ∀ t : ℝ, 0 < t → ∀ᶠ j in l,
       (μ j).real {x | ¬ Chart (S j x) (θ₀ j) (sₙ j) (Iₙ j) (Z j x) c L t} ≤ ε) :
     Tendsto (fun j => meanTV (μ j) (S j) (comparison (θ₀ j) (sₙ j) (Iₙ j) (hz j))) l (𝓝 0) := by
-  refine meanTV_limit μ S _ ?_
+  refine LocalAsymptoticNormality.tendsto_meanTV μ S _ ?_
   intro ε he
   obtain ⟨c,L,hc,hu⟩ := h ε he
-  obtain ⟨t,ht,ht',hb⟩ := small_cost (E := E) hc L he
+  obtain ⟨t,ht,ht',hb⟩ := exists_cost (E := E) hc L he
   let a := min t 1
   have ha : 0 < a := lt_min ht one_pos
   have ha' : a ≤ t := min_le_left _ _
@@ -156,7 +158,7 @@ theorem chart_limit (μ : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (μ
   intro x hx
   have hh : 2*a ≤ c/8 := by linarith
   have hs := Chart.certified hx hc ha.le hh (min_le_right _ _)
-  exact (hs.tv hc ha.le hh ha.le ha.le).trans (h₀.trans hb)
+  exact (hs.tvDist_target_le_cost hc ha.le hh ha.le ha.le).trans (h₀.trans hb)
 
 end NonparametricBayes.LocalAsymptoticNormality.Vector
 end

@@ -56,7 +56,8 @@ theorem lintegral_sizeKernel (hq : Measurable (Function.uncurry q)) (x : ℝ) {f
   rw [sizeKernel,Kernel.withDensity_apply _ hm,Kernel.const_apply]
   exact lintegral_withDensity_eq_lintegral_mul _ ((measurable_density hq).comp measurable_prodMk_left) hf
 
-theorem sizeKernel_unit (hq : Measurable (Function.uncurry q)) (x : ℝ) : ∀ᵐ s ∂sizeKernel q x, s ∈ Icc (0 : ℝ) 1 := by
+theorem ae_sizeKernel_unit_mem_Icc (hq : Measurable (Function.uncurry q)) (x : ℝ) :
+    ∀ᵐ s ∂sizeKernel q x, s ∈ Icc (0 : ℝ) 1 := by
   have hx : Measurable (q x) := hq.comp measurable_prodMk_left
   rw [sizeKernel_apply hq]
   refine (ae_withDensity_iff (measurable_sizeDensity hx)).mpr (ae_of_all _ fun s hs => ?_)
@@ -83,12 +84,14 @@ theorem sigmaFinite_intensity (hq : Measurable (Function.uncurry q)) : SigmaFini
   rw [h₁]
   exact SigmaFinite.withDensity_of_ne_top (ae_of_all _ density_ne_top)
 
-theorem intensity_unit (hq : Measurable (Function.uncurry q)) : ∀ᵐ z ∂(α ⊗ₘ sizeKernel q), z.2 ∈ Icc (0 : ℝ) 1 :=
-  (Measure.ae_compProd_iff (measurable_snd measurableSet_Icc)).mpr (ae_of_all _ (sizeKernel_unit hq))
+theorem ae_intensity_unit_mem_Icc (hq : Measurable (Function.uncurry q)) :
+    ∀ᵐ z ∂(α ⊗ₘ sizeKernel q), z.2 ∈ Icc (0 : ℝ) 1 :=
+  (Measure.ae_compProd_iff (measurable_snd measurableSet_Icc)).mpr
+      (ae_of_all _ (ae_sizeKernel_unit_mem_Icc hq))
 
 /-- For sizes in the unit interval, the condition on the failure probabilities in Theorem 13.15 is that the prior mean of the cumulative hazard function is finite. -/
 theorem chance_eq (hq : Measurable (Function.uncurry q)) (t : ℝ) : ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(α ⊗ₘ sizeKernel q) = cumulative (α ⊗ₘ sizeKernel q) t :=
-  lintegral_congr_ae ((intensity_unit α hq).mono fun z hz => by
+  lintegral_congr_ae ((ae_intensity_unit_mem_Icc α hq).mono fun z hz => by
     by_cases h : z ∈ {z : ℝ × ℝ | z.1 ≤ t}
     · rw [indicator_of_mem h,indicator_of_mem h,chance_self hz,size]
     · rw [indicator_of_notMem h,indicator_of_notMem h])
@@ -138,7 +141,8 @@ theorem measurable_survivalWeight {n : ℕ} (d : Fin n → ℝ × Bool) : Measur
     exact h₃ (measurableSet_singleton _)
   exact h₁.comp (measurable_id.prodMk (h₂.comp measurable_fst))
 
-theorem updated_cumulative (hq : Measurable (Function.uncurry q)) {n : ℕ} (d : Fin n → ℝ × Bool) (t : ℝ) :
+theorem cumulative_eq (hq : Measurable (Function.uncurry q)) {n : ℕ} (d : Fin n → ℝ × Bool) (t : ℝ)
+    :
     cumulative (updated α q d) t = ∫⁻ x in Iic t, (∫⁻ s, sizeDensity (q x) s*(ENNReal.ofReal ((1-s)^atRisk d x)*ENNReal.ofReal s)) ∂α := by
   have m₁ : Measurable ({z : ℝ × ℝ | z.1 ≤ t}.indicator size) := measurable_size.indicator (measurableSet_upto t)
   rw [cumulative,through,updated,lintegral_withDensity_eq_lintegral_mul _ (measurable_survivalWeight d) m₁,lintegral_intensity α hq ((measurable_survivalWeight d).mul m₁),← lintegral_indicator measurableSet_Iic]
@@ -155,14 +159,17 @@ theorem updated_cumulative (hq : Measurable (Function.uncurry q)) {n : ℕ} (d :
 theorem updated_le (hq : Measurable (Function.uncurry q)) {n : ℕ} (d : Fin n → ℝ × Bool) (t : ℝ) : cumulative (updated α q d) t ≤ cumulative (α ⊗ₘ sizeKernel q) t := by
   have m₁ : Measurable ({z : ℝ × ℝ | z.1 ≤ t}.indicator size) := measurable_size.indicator (measurableSet_upto t)
   rw [cumulative,through,updated,lintegral_withDensity_eq_lintegral_mul _ (measurable_survivalWeight d) m₁]
-  refine lintegral_mono_ae ((intensity_unit α hq).mono fun z hz => ?_)
+  refine lintegral_mono_ae ((ae_intensity_unit_mem_Icc α hq).mono fun z hz => ?_)
   have h₁ : ENNReal.ofReal ((1-z.2)^atRisk d z.1) ≤ 1 := ENNReal.ofReal_le_one.mpr (pow_le_one₀ (sub_nonneg.mpr hz.2) (by linarith [hz.1]))
   exact (mul_le_mul' h₁ le_rfl).trans_eq (one_mul _)
 
 /-- The mean of the Poisson part of the posterior is of the order 1/Y. -/
-theorem updated_bound (hq : Measurable (Function.uncurry q)) {q₀ : ℝ → ℝ} {a C A β κ t : ℝ} (h₀ : α (Iio a) = 0) (hA₀ : 0 ≤ A) (h : ∀ x ∈ Icc a t, Near (q x) (q₀ x) C β κ) (hA : ∀ x ∈ Icc a t, |q₀ x| ≤ A) (hC : 0 ≤ C) (hβ : 0 < β) (hκ : 0 ≤ κ) {n : ℕ} (d : Fin n → ℝ × Bool) {y : ℝ} (hy : κ < y) (hy' : ∀ x ≤ t, y ≤ atRisk d x) :
+theorem cumulative_le (hq : Measurable (Function.uncurry q)) {q₀ : ℝ → ℝ} {a C A β κ t : ℝ}
+    (h₀ : α (Iio a) = 0) (hA₀ : 0 ≤ A) (h : ∀ x ∈ Icc a t, Near (q x) (q₀ x) C β κ)
+      (hA : ∀ x ∈ Icc a t, |q₀ x| ≤ A) (hC : 0 ≤ C) (hβ : 0 < β) (hκ : 0 ≤ κ) {n : ℕ}
+        (d : Fin n → ℝ × Bool) {y : ℝ} (hy : κ < y) (hy' : ∀ x ≤ t, y ≤ atRisk d x) :
     cumulative (updated α q d) t ≤ ENNReal.ofReal ((A+C)/(y-κ))*α (Iic t) := by
-  rw [updated_cumulative α hq]
+  rw [cumulative_eq α hq]
   have h₂ : ∀ᵐ x ∂α.restrict (Iic t), x ∈ Icc a t := by
     refine (ae_restrict_iff' measurableSet_Iic).mpr ?_
     filter_upwards [measure_eq_zero_iff_ae_notMem.mp h₀] with x hx hx'
@@ -179,7 +186,8 @@ theorem newJump_eq (hq : Measurable (Function.uncurry q)) (y₀ : ℝ) {n : ℕ}
     rw [jumpLikelihood,hx]
   rw [sizeKernel_apply hq,h₁,jumpLaw]
 
-theorem proportional_unit {μ : Measure ℝ} (h : ∀ᵐ s ∂μ, s ∈ Icc (0 : ℝ) 1) (w : ℝ → ℝ≥0∞) {y₀ : ℝ} (hy : y₀ ∈ Icc (0 : ℝ) 1) : ∀ᵐ s ∂proportional μ w y₀, s ∈ Icc (0 : ℝ) 1 := by
+theorem ae_proportional_unit_mem_Icc {μ : Measure ℝ} (h : ∀ᵐ s ∂μ, s ∈ Icc (0 : ℝ) 1) (w : ℝ → ℝ≥0∞)
+    {y₀ : ℝ} (hy : y₀ ∈ Icc (0 : ℝ) 1) : ∀ᵐ s ∂proportional μ w y₀, s ∈ Icc (0 : ℝ) 1 := by
   classical
   unfold proportional
   split_ifs

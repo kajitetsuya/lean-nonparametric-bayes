@@ -16,7 +16,7 @@ open Filter Set
 open scoped Topology
 namespace NonparametricBayes
 
-theorem all_inputs_tendsto {D : ℕ → Type*} [∀ n, Nonempty (D n)]
+theorem eventually_all_inputs_le {D : ℕ → Type*} [∀ n, Nonempty (D n)]
     {X : ∀ n, D n → ℝ}
     (ht : ∀ y : ∀ n, D n, Tendsto (fun n => X n (y n)) atTop (𝓝 0))
     {ε : ℝ} (he : 0 < ε) :
@@ -31,7 +31,7 @@ theorem all_inputs_tendsto {D : ℕ → Type*} [∀ n, Nonempty (D n)]
   rw [dite_eq_left hv] at hn
   exact hn.not_ge hv.choose_spec.le
 
-theorem uniform_envelope_inputs {D : ℕ → Type*} [∀ n, Nonempty (D n)] {I : Type*}
+theorem eventually_weightedNull_and_abs_le {D : ℕ → Type*} [∀ n, Nonempty (D n)] {I : Type*}
     {X : ∀ n, D n → I → ℝ} {w r : I → ℝ}
     (ht : ∀ y : ∀ n, D n, ∀ i, Tendsto (fun n => X n (y n) i) atTop (𝓝 0))
     (hw : ∀ i, 0 < w i) (hr : WeightedNull w r)
@@ -42,7 +42,7 @@ theorem uniform_envelope_inputs {D : ℕ → Type*} [∀ n, Nonempty (D n)] {I :
     simpa only [mul_zero] using (tendsto_const_nhds (x := K)).mul hr
   have hs : {i | ¬ K*(r i/w i) < ε}.Finite := ha.eventually (gt_mem_nhds he)
   have hf : ∀ᶠ n in atTop, ∀ i ∈ {i | ¬ K*(r i/w i) < ε}, ∀ y, |X n y i| ≤ ε*w i :=
-    hs.eventually_all.mpr fun i _ => all_inputs_tendsto (X := fun n y => X n y i)
+    hs.eventually_all.mpr fun i _ => eventually_all_inputs_le (X := fun n y => X n y i)
       (fun y => ht y i) (mul_pos he (hw i))
   filter_upwards [hf] with n hn y hy
   refine ⟨weightedNull_of_bound hw hr hy,fun i => ?_⟩

@@ -25,7 +25,9 @@ theorem measurable_process [Countable J] (τ : J → ℝ) : Measurable fun q : (
 
 instance (τ : J → ℝ) (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (ν : Measure (ℝ × Y)) [SFinite ν] : SFinite (processLaw τ B ν) := by unfold processLaw; infer_instance
 
-theorem processLaw_probability [Countable J] (τ : J → ℝ) (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (ν : Measure (ℝ × Y)) [SFinite ν] : IsProbabilityMeasure (processLaw τ B ν) :=
+theorem isProbabilityMeasure_processLaw [Countable J] (τ : J → ℝ) (B : J → Measure Y)
+    [∀ j, IsProbabilityMeasure (B j)] (ν : Measure (ℝ × Y)) [SFinite ν] :
+      IsProbabilityMeasure (processLaw τ B ν) :=
   (Measure.isProbabilityMeasure_map_iff (measurable_process τ).aemeasurable).mpr inferInstance
 
 theorem lintegral_process [Countable J] (τ : J → ℝ) (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (ν : Measure (ℝ × Y)) [SFinite ν] {f : Measure (ℝ × Y) → ℝ≥0∞} (hf : Measurable f) : ∫⁻ N, f N ∂processLaw τ B ν = ∫⁻ s, ∫⁻ N, f (jumps τ s+N) ∂PoissonProcess.law ν ∂Measure.infinitePi B := by
@@ -33,7 +35,9 @@ theorem lintegral_process [Countable J] (τ : J → ℝ) (B : J → Measure Y) [
   exact lintegral_prod _ (hf.comp (measurable_process τ)).aemeasurable
 
 /-- A product law over a sum of index sets is the joint law of two independent families. -/
-theorem product_sum (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (D : F → Measure Y) [∀ i, IsProbabilityMeasure (D i)] [∀ k, IsProbabilityMeasure (Sum.elim B D k)] :
+theorem map_elim_fst_eq_infinitePi_elim (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)]
+    (D : F → Measure Y) [∀ i, IsProbabilityMeasure (D i)]
+      [∀ k, IsProbabilityMeasure (Sum.elim B D k)] :
     ((Measure.infinitePi B).prod (Measure.infinitePi D)).map (fun q => (Sum.elim q.1 q.2 : J ⊕ F → Y)) = Measure.infinitePi (Sum.elim B D) := by
   have hm : Measurable fun q : (J → Y) × (F → Y) => (Sum.elim q.1 q.2 : J ⊕ F → Y) := by
     refine Measurable.of_eval fun k => ?_
@@ -57,7 +61,10 @@ theorem jumps_sum [Countable J] [Countable F] (τ : J → ℝ) (σ : F → ℝ) 
   exact (HasSum.sum CompleteLattice.summable.hasSum CompleteLattice.summable.hasSum).tsum_eq
 
 /-- The addition of independent fixed jumps. -/
-theorem process_add [Countable J] [Countable F] (τ : J → ℝ) (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (σ : F → ℝ) (D : F → Measure Y) [∀ i, IsProbabilityMeasure (D i)] [∀ k, IsProbabilityMeasure (Sum.elim B D k)] (ν : Measure (ℝ × Y)) [SFinite ν] {f : Measure (ℝ × Y) → ℝ≥0∞} (hf : Measurable f) :
+theorem lintegral_processLaw_eq_lintegral_infinitePi [Countable J] [Countable F] (τ : J → ℝ)
+    (B : J → Measure Y) [∀ j, IsProbabilityMeasure (B j)] (σ : F → ℝ) (D : F → Measure Y)
+      [∀ i, IsProbabilityMeasure (D i)] [∀ k, IsProbabilityMeasure (Sum.elim B D k)]
+        (ν : Measure (ℝ × Y)) [SFinite ν] {f : Measure (ℝ × Y) → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ N, f N ∂processLaw (Sum.elim τ σ) (Sum.elim B D) ν = ∫⁻ s, ∫⁻ u, ∫⁻ N, f (jumps τ s+jumps σ u+N) ∂PoissonProcess.law ν ∂Measure.infinitePi D ∂Measure.infinitePi B := by
   have m₁ : Measurable fun s : J ⊕ F → Y => ∫⁻ N, f (jumps (Sum.elim τ σ) s+N) ∂PoissonProcess.law ν := (hf.comp (measurable_process (Sum.elim τ σ))).lintegral_prod_right'
   have hm : Measurable fun q : (J → Y) × (F → Y) => (Sum.elim q.1 q.2 : J ⊕ F → Y) := by
@@ -66,7 +73,8 @@ theorem process_add [Countable J] [Countable F] (τ : J → ℝ) (B : J → Meas
     | inl j => exact (measurable_pi_apply j).comp measurable_fst
     | inr i => exact (measurable_pi_apply i).comp measurable_snd
   have m₂ : Measurable fun q : (J → Y) × (F → Y) => ∫⁻ N, f (jumps (Sum.elim τ σ) (Sum.elim q.1 q.2)+N) ∂PoissonProcess.law ν := m₁.comp hm
-  rw [lintegral_process _ _ _ hf,← product_sum B D,lintegral_map m₁ hm,lintegral_prod _ m₂.aemeasurable]
+  rw [lintegral_process _ _ _ hf,← map_elim_fst_eq_infinitePi_elim B D,lintegral_map m₁ hm,
+      lintegral_prod _ m₂.aemeasurable]
   simp only [jumps_sum]
 
 end NonparametricBayes.ProcessLaw

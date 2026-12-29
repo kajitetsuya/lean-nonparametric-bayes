@@ -23,7 +23,7 @@ variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] {a : ℕ → ℝ�
 def biasConstant (b d c C H A B : ℝ) :=
   max (2*(A*(4*H+2*C*A)/(1-d))*B) (B*meanScale b d c C H*(4*H+2*C*A))
 
-theorem CenteredSplits.centering_bound {y : TreeData n}
+theorem CenteredSplits.abs_centeringGap_le_biasConstant {y : TreeData n}
     (hu : CenteredSplits P a n H (posteriorSplit a y))
     (h : ProcessRegular P a b d c C) (hs : ShapeProfile a d A s)
     (hb : b ∈ Ioo (0:ℝ) 1) (hbd : b ≤ d) (hd : d ∈ Ioo (0:ℝ) 1)
@@ -38,15 +38,15 @@ theorem CenteredSplits.centering_bound {y : TreeData n}
   refine le_trans (b := biasConstant b d c C H A B * √(l.length+1:ℝ)) ?_
     (mul_le_mul_of_nonneg_left (sqrt_le_sqrt (by linarith)) h₀)
   rcases le_or_gt l.length k with hl|hl
-  · exact (hu.retained_gap h hs hb.1 hbd hd hc hC hh hn hk hl).trans
+  · exact (hu.abs_centeringGap_le h hs hb.1 hbd hd hc hC hh hn hk hl).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (sqrt_nonneg _))
-  exact (hu.discarded_gap h hs hb hbd hd hc hC hh hn hB hk hl).trans
+  exact (hu.abs_centeringGap_le_meanScale h hs hb hbd hd hc hC hh hn hB hk hl).trans
     (mul_le_mul_of_nonneg_right (le_max_right _ _) (sqrt_nonneg _))
 
 def GoodCenter (w : List Bool → ℝ) (ε : ℝ) (g : List Bool → ℝ) :=
   WeightedNull w g ∧ ∀ l, |g l| ≤ ε*w l
 
-theorem ProcessRegular.centering_probability (h : ProcessRegular P a b d c C)
+theorem ProcessRegular.tendsto_centering (h : ProcessRegular P a b d c C)
     (hs : ShapeProfile a d A s)
     (hb : b ∈ Ioo (0:ℝ) 1) (hbd : b ≤ d) (hd : d ∈ Ioo (0:ℝ) 1)
     (hc : 0 < c) (hC : 0 ≤ C) (hB : 0 < B)
@@ -59,16 +59,17 @@ theorem ProcessRegular.centering_probability (h : ProcessRegular P a b d c C)
   refine tendsto_order.mpr ⟨fun u hu => (not_lt_of_ge bot_le hu).elim,?_⟩
   intro u hu
   obtain ⟨δ,hδ,hδ'⟩ := exists_between hu
-  obtain ⟨H,hH,ht,he'⟩ := haar_tail_choice hδ
+  obtain ⟨H,hH,ht,he'⟩ := exists_haar_tail_choice hδ
   have ha := h.positive_shape hc
-  have hf := uniform_envelope_inputs (D := TreeData) (X := fun n => centeringGap a (L n))
-    (centeringGap_fixed ha hL) hw hr (biasConstant b d c C H A B) he
+  have hf := eventually_weightedNull_and_abs_le (D := TreeData) (X := fun n => centeringGap a (L n))
+    (tendsto_centeringGap ha hL) hw hr (biasConstant b d c C H A B) he
   filter_upwards [hf,hk,eventually_gt_atTop (0:ℕ)] with n hn hkn hn'
   have hh : ENNReal.ofReal (16*exp (-(H^2/256))) ≤ δ :=
     (ENNReal.ofReal_le_ofReal (by linarith [exp_pos (-(H^2/256))])).trans he'
-  refine lt_of_le_of_lt ((measure_mono ?_).trans (sample_centered_splits P n ha hH ht))
+  refine lt_of_le_of_lt ((measure_mono ?_).trans (sample_centered_splits_le P n ha hH ht))
     (hh.trans_lt hδ')
   intro y hy hsplit
-  exact hy (hn y (CenteredSplits.centering_bound hsplit h hs hb hbd hd hc hC hH hn' hB hkn))
+  exact hy (hn y
+      (CenteredSplits.abs_centeringGap_le_biasConstant hsplit h hs hb hbd hd hc hC hH hn' hB hkn))
 
 end NonparametricBayes

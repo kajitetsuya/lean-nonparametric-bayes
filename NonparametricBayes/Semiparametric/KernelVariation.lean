@@ -36,7 +36,7 @@ theorem measurable_variation (P Q : Kernel X Y) [IsFiniteKernel P] [IsFiniteKern
     have hq : Q x ≤ M x := fun s => by
       change Q x s ≤ (P x + Q x) s
       rw [add_apply];exact le_add_self
-    rw [tvDist_density (Measure.absolutelyContinuous_of_le hp) (Measure.absolutelyContinuous_of_le hq)]
+    rw [tvDist_eq (Measure.absolutelyContinuous_of_le hp) (Measure.absolutelyContinuous_of_le hq)]
     refine integral_congr_ae ?_
     filter_upwards [Kernel.rnDeriv_eq_rnDeriv_measure (κ := P) (η := M) (a := x),
       Kernel.rnDeriv_eq_rnDeriv_measure (κ := Q) (η := M) (a := x)] with y hy hy'

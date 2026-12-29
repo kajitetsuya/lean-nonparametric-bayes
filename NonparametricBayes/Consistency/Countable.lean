@@ -29,7 +29,7 @@ theorem IsPosterior.mean_le_prior {X Θ : Type*} [MeasurableSpace Θ] [Measurabl
   have htest : Testable P K A 0 1 := by
     refine ⟨fun _ => 0, measurable_const, fun _ => bot_le, by simp, fun θ _ => ?_⟩
     simp
-  simpa using h.risk_of_domination hm ht hd ha htest
+  simpa using h.risk_le_of_domination hm ht hd ha htest
 
 /-- A summable envelope for individual risks permits countable aggregation.
 The observations may live on a different space at each stage. -/
@@ -93,7 +93,7 @@ theorem rejects_countable_iid {Θ I X : Type*} [MeasurableSpace Θ] [MeasurableS
     (hK : ∀ n i θ, θ ∈ A i → K n θ = Measure.pi (fun _ : Fin n => q i))
     (hne : ∀ i, P ≠ q i) :
     Rejects atTop (fun n => Measure.pi (fun _ : Fin n => P)) R (fun _ => ⋃ i, A i) := by
-  have hd := fun n => predictive_dominates_of_fiber (π := π) hW (hw n)
+  have hd := fun n => predictive_dominates_le_of_fiber (π := π) hW (hw n)
   refine rejects_iUnion_of_domination _ hR hm (measure_ne_top π W) hd A ha hs ?_
   intro i
   let c := 1 + (π W)⁻¹ * π (A i)
@@ -112,9 +112,9 @@ theorem rejects_countable_iid {Θ I X : Type*} [MeasurableSpace Θ] [MeasurableS
     have htest := testable_of_finite_laws (Measure.pi (fun _ : Fin n => P))
       (K := K n) (A := A i) (fun _ : Unit => Measure.pi (fun _ : Fin n => q i))
       (fun θ hθ => ⟨(), hK n i θ hθ⟩) (b := affinity P (q i) ^ n)
-      (fun _ => by rw [affinity_pi]; simp)
+      (fun _ => by rw [affinity_pi_eq]; simp)
     simpa [b] using htest
-  apply ((hR n).risk_of_domination hm (measure_ne_top π W) (hd n) (ha i) ht).trans
+  apply ((hR n).risk_le_of_domination hm (measure_ne_top π W) (hd n) (ha i) ht).trans
   change b + _ ≤ c * b
   unfold c
   rw [add_mul, one_mul, mul_assoc, mul_comm (π (A i))]

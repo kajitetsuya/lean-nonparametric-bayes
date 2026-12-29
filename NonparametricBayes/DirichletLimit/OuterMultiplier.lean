@@ -35,7 +35,7 @@ theorem jointMean_le {C M : ℝ≥0∞}
     rw [outerLIntegral_eq_lintegral_measurableCover,
       lintegral_prod _ (measurable_measurableCover _ _).aemeasurable]
     rfl
-  have hh := joint_bound P (evals H) h ν
+  have hh := outerLIntegral_prod_pi_le P (evals H) h ν
   simp only [iSup_subtype,evals] at hh
   rw [he,ENNReal.div_eq_inv_mul]
   have hL := lintegral_layerWeight_le R n
@@ -52,7 +52,7 @@ theorem jointMean_le {C M : ℝ≥0∞}
           (2*lorentzNorm R 2*M) := by ac_rfl
       _ = _ := by rw [he',one_mul]
 
-theorem jointMean_limit {C M : ℝ≥0∞} (hC : C ≠ ⊤) (hL : lorentzNorm R 2 ≠ ⊤)
+theorem limsup_jointMean_le {C M : ℝ≥0∞} (hC : C ≠ ⊤) (hL : lorentzNorm R 2 ≠ ⊤)
     (h : ∀ k, blockMean P (evals H) k ≤ envelopePrice C M k) :
     limsup (jointMean P R H) atTop ≤ 2*lorentzNorm R 2*M := by
   have ht : Tendsto (fun n => 2*C*maximumMean R n) atTop (𝓝 0) := by
@@ -73,7 +73,7 @@ theorem guard_measurable (P : Measure X) (R : Measure ℝ) [IsProbabilityMeasure
   ((measurable_jointStarAverage _ _ _).comp
     (Measurable.of_eval fun _ => measurable_pi_apply _)).div_const _
 
-theorem env_bound {H : Set (X → ℝ)} (hG : MemLp G 2 P)
+theorem outerLIntegral_sq_envSup_lt_top {H : Set (X → ℝ)} (hG : MemLp G 2 P)
     (hn : ∀ x, 0 ≤ G x) (hg : ∀ f ∈ H, ∀ z, |f z| ≤ G z) :
     outerLIntegral P (fun x => envSup H x^2) < ⊤ := by
   refine lt_of_le_of_lt (outer_le hG.integrable_sq.aemeasurable.ennreal_ofReal ?_)
@@ -85,18 +85,19 @@ theorem env_bound {H : Set (X → ℝ)} (hG : MemLp G 2 P)
   rw [Real.eNorm_eq_ofReal_abs]
   exact ENNReal.ofReal_le_ofReal (hg f hf x)
 
-theorem guard_limit (hm : AEMeasurable G P) (hG : MemLp G 2 P)
+theorem ae_limsup_guardCost_le (hm : AEMeasurable G P) (hG : MemLp G 2 P)
     (hn : ∀ x, 0 ≤ G x) (hg : ∀ f ∈ H, ∀ z, |f z| ≤ G z)
     (hi : Integrable (fun t => t) R) (hz : ∫ t, t ∂R = 0) (hL : lorentzNorm R 2 ≠ ⊤)
     {M : ℝ≥0∞} (h : ∀ᶠ k : ℕ in atTop,
       outerLIntegral (Measure.pi fun _ : Fin k => P) (rowNorm (evals H) k) ≤ M) :
     ∀ᵐ ω ∂canonLaw P, limsup (fun n => guardCost P R H n ω) atTop ≤
       ENNReal.ofReal (6*√2) * (2*lorentzNorm R 2*M) := by
-  obtain ⟨C,hC,hb⟩ := exists_envelopePrice P (evals H) hm (hG.integrable one_le_two)
+  obtain ⟨C,hC,hb⟩ := exists_blockMean_le_envelopePrice P (evals H) hm (hG.integrable one_le_two)
     (fun h => hg h h.2) h
-  filter_upwards [ae_limsup_multiplierJointStarAvg_le P R H hi hz (env_bound hG hn hg)]
+  filter_upwards
+      [ae_limsup_multiplierJointStarAvg_le P R H hi hz (outerLIntegral_sq_envSup_lt_top hG hn hg)]
     with ω hω
-  exact hω.trans (mul_le_mul_right (jointMean_limit hC hL hb) _)
+  exact hω.trans (mul_le_mul_right (limsup_jointMean_le hC hL hb) _)
 
 end NonparametricBayes.OuterTest
 end

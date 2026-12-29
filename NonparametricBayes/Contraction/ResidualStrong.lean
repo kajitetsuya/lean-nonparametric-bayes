@@ -31,7 +31,7 @@ theorem scaled_exp_summable {t : ℕ → ℝ} {a k : ℝ} (ha : 0 < a) (hk : 0 �
 
 /-- Transfer any eventual summable bound on outer probabilities through
 measure-preserving observation maps. -/
-theorem ae_eventually_outside {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem ae_eventually_notMem_of_measurePreserving {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X : ℕ → Type*} [∀ n, MeasurableSpace (X n)]
     {P : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)] {Y : ∀ n, Ω → X n}
     (hy : ∀ n, MeasurePreserving (Y n) μ (P n))
@@ -60,7 +60,7 @@ variable {I : Type*} {L : Filter I} {Θ X : I → Type*}
     {R : ∀ i, Kernel (X i) (Θ i)} [∀ i, IsMarkovKernel (R i)]
     {A W : ∀ i, Set (Θ i)} {t : I → ℝ} {k γ : ℝ}
 
-theorem residual_exponential_limit (hR : ∀ i, IsPosterior (π i) (K i) (R i))
+theorem tendsto_residual_exponential (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     (ht : Tendsto t L atTop) (hk : 1 ≤ k) (hγ : γ < 1)
     (h : ∀ᶠ i in L, MeasurableSet (W i) ∧ π i (W i) ≠ 0 ∧
       (∀ θ ∈ W i, ∃ hf : FiniteKL (P i) (K i θ), (kl (P i) (K i θ)).toReal ≤ t i ∧
@@ -78,6 +78,6 @@ theorem residual_exponential_limit (hR : ∀ i, IsPosterior (π i) (K i) (R i))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hh
     (Eventually.of_forall fun _ => bot_le) ?_
   filter_upwards [h,ht.eventually (eventually_gt_atTop 0)] with i hi hn
-  exact residual_two_bound (hR i) hi.1 hi.2.1 hn hk hγ hi.2.2.1 hi.2.2.2
+  exact residual_two_le (hR i) hi.1 hi.2.1 hn hk hγ hi.2.2.1 hi.2.2.2
 
 end NonparametricBayes

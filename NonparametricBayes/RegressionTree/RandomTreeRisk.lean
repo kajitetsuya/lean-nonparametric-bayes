@@ -29,7 +29,7 @@ difference of the scales. -/
 def populationGap (G : Measure X) (q : Θ → X → ℝ) (v : Θ → ℝ) (θ η : Θ) :=
   designError G (q θ) (q η) + 4*(v θ-v η)^2
 
-theorem population_upper {f g : X → ℝ} {t : ℝ} (hf : Measurable f) (hg : Measurable g)
+theorem toReal_hellingerSq_le {f g : X → ℝ} {t : ℝ} (hf : Measurable f) (hg : Measurable g)
     (ha : 0 < a) (hs : a ≤ s) (ht : a ≤ t)
     (hi : Integrable (fun x => (f x-g x)^2) G)
     (hu : 0 ≤ u) (he : designError G f g + 4*(s-t)^2 ≤ a^2*u) :
@@ -37,7 +37,8 @@ theorem population_upper {f g : X → ℝ} {t : ℝ} (hf : Measurable f) (hg : M
       (regressionLaw G hg (fixedNoiseVariance t))).toReal ≤ u := by
   have hs' := ha.trans_le hs
   have ht' := ha.trans_le ht
-  have h := regression_hellinger_sq hf hg (designVariance_ne hs') (designVariance_ne ht') hi
+  have h :=
+      toReal_hellingerSq_le_designError hf hg (designVariance_ne hs') (designVariance_ne ht') hi
   change _ ≤ (designError G f g+4*(√(s^2)-√(t^2))^2)/(√(s^2)+√(t^2))^2 at h
   rw [sqrt_sq hs'.le,sqrt_sq ht'.le] at h
   refine h.trans ((div_le_iff₀ (by positivity)).mpr (he.trans ?_))
@@ -62,29 +63,31 @@ theorem randomDesign_posterior_risk_le (hR : IsPosterior prior K R)
   let Q := fun θ => regressionLaw G (hq θ) (fixedNoiseVariance (v θ))
   have hs' := ha.trans_le hs.1
   have hT : 0 < (n:ℝ)*u := by positivity
-  refine hR.individual_quadratic hA hW hT hw ?_ he prob_le_one ?_
+  refine hR.individual_quadratic_le hA hW hT hw ?_ he prob_le_one ?_
   · intro θ hθ
-    have h := iid_information hu.le n
-      (population_witness hf (hq θ) (hM θ (.inl hθ)) ha hs (hv _ (.inl hθ)) hu (hi θ hθ))
+    have h := exists_iid_information hu.le n
+      (inKLRegion_population_witness hf (hq θ) (hM θ (.inl hθ)) ha hs (hv _ (.inl hθ)) hu (hi θ hθ))
     unfold centeredLogMoment at h ⊢
     rw [hK θ (.inl hθ)]
     exact h
   have hdom (θ) (hθ : θ ∈ A ∩ S) : Q θ ≪ P := by
     have hm : ∀ᵐ x ∂G, |q θ x-m x| ≤ M :=
       (hM θ (.inr hθ.2)).mono fun x hx => by rwa [abs_sub_comm]
-    exact finiteKL_ac (regression_kl (hq θ) hf (designVariance_ne (ha.trans_le
+    exact absolutelyContinuous_finiteKL
+        (finiteKL_regressionLaw_and_toReal_kl_eq_designError (hq θ) hf
+          (designVariance_ne (ha.trans_le
       (hv θ (.inr hθ.2)).1)) (designVariance_ne hs') (bounded_integrable (hq θ) hf hm)).1
   have ht : HasCells S (fun θ η => (hellingerSq (Q θ) (Q η)).toReal) u (n*u) := by
     obtain ⟨N,U,h₀,h₁,h₂⟩ := hc
     refine ⟨N,U,h₀,h₁,fun i θ hθ η hη => ?_⟩
-    refine population_upper _ _ ha (hv _ (.inr hθ.1)).1 (hv _ (.inr hη.1)).1
+    refine toReal_hellingerSq_le _ _ ha (hv _ (.inr hθ.1)).1 (hv _ (.inr hη.1)).1
       (bounded_integrable (hq θ) (hq η) (M := 2*M) ?_) hu.le (h₂ i _ hθ _ hη)
     filter_upwards [hM θ (.inr hθ.1),hM η (.inr hη.1)] with x hx hy
     linarith [abs_sub_le (q θ x) (m x) (q η x),abs_sub_comm (q θ x) (m x)]
-  refine (iid_test_cover (B := 4) Q (fun θ h => hK θ (.inr h.2))
+  refine (hasTestCover_iid (B := 4) Q (fun θ h => hK θ (.inr h.2))
     (Measure.AbsolutelyContinuous.rfl (μ := P)) hdom hu.le ht ?_).testable (by linarith) (by linarith)
   intro θ hθ
-  have h := population_lower hf (hq θ) (hM θ (.inr hθ.2))
+  have h := designError_le hf (hq θ) (hM θ (.inr hθ.2))
     hs' (ha.trans_le (hv _ (.inr hθ.2)).1) hs.2 (hv _ (.inr hθ.2)).2
   have hb := hs'.trans_le hs.2
   apply le_of_mul_le_mul_left _ (by positivity : 0 < 6*b^2+M^2)

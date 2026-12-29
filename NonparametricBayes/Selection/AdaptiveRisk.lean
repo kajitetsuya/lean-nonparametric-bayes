@@ -43,7 +43,7 @@ variable [Countable I] [IsProbabilityMeasure P] [IsMarkovKernel K] [IsFiniteMeas
     [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     {R : Kernel X Θ} [IsMarkovKernel R]
 
-theorem IsPosterior.risk_adaptive (hR : IsPosterior prior K R) {A W : Set Θ}
+theorem IsPosterior.risk_adaptive_le (hR : IsPosterior prior K R) {A W : Set Θ}
     (hA : MeasurableSet A) (hW : MeasurableSet W) (hw : 0 < prior W)
     {t r : ℝ} (ht : 0 < t) (hr : 0 ≤ r)
     (hKL : ∀ θ ∈ W, ∃ hf : FiniteKL P (K θ), (kl P (K θ)).toReal ≤ t ∧
@@ -55,14 +55,15 @@ theorem IsPosterior.risk_adaptive (hR : IsPosterior prior K R) {A W : Set Θ}
   choose N hN htest using hT
   have hz := witnessBudget_ne_zero hw (measure_ne_top _ _) t
   have hf : witnessBudget t (prior W) ≠ ∞ := by unfold witnessBudget; finiteness
-  have he := hR.risk_model_layers hprior hA (measurable_ratio P K).lintegral_prod_right
-    (predictive_lower P K prior) hz hf hB U hU hc htest (normalizedCost_sum hm hs)
-    (fun i j => adaptive_size (hm i) ht.le hr (hE i).1 (hE i).2.2.1 (hN i j) j)
-    (fun i j => adaptive_miss (hm i) ht.le hr (hE i).2.1 (hE i).2.2.2 (measure_ne_top _ _)
+  have he := hR.risk_model_layers_le hprior hA (measurable_ratio P K).lintegral_prod_right
+    (withDensity_lintegral_ratio_le_bind P K prior) hz hf hB U hU hc htest
+      (tsum_normalizedCost_le_one hm hs)
+    (fun i j => ofReal_le_normalizedCost (hm i) ht.le hr (hE i).1 (hE i).2.2.1 (hN i j) j)
+    (fun i j => ofReal_le_witnessBudget (hm i) ht.le hr (hE i).2.1 (hE i).2.2.2 (measure_ne_top _ _)
       j (hp i j))
-  exact he.trans (add_le_add (add_le_add le_rfl (evidence_half_mass hW hw ht hKL)) le_rfl)
+  exact he.trans (add_le_add (add_le_add le_rfl (evidence_half_mass_le hW hw ht hKL)) le_rfl)
 
-theorem adaptiveRisk_zero {ι : Type*} {l : Filter ι} {t r : ι → ℝ} {w u : ι → ℝ≥0∞}
+theorem tendsto_adaptiveRisk {ι : Type*} {l : Filter ι} {t r : ι → ℝ} {w u : ι → ℝ≥0∞}
     (ht : Tendsto t l atTop) (hr : Tendsto r l atTop)
     (hu : Tendsto (fun i => (witnessBudget (t i) (w i))⁻¹ * u i) l (𝓝 0)) :
     Tendsto (fun i => adaptiveRisk (t i) (r i) (w i) (u i)) l (𝓝 0) := by

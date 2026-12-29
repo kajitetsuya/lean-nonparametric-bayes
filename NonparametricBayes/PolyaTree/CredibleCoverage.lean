@@ -15,7 +15,8 @@ open scoped ENNReal NNReal Topology
 namespace NonparametricBayes
 
 /-- The probability below a continuous quantile level is close to the level. -/
-theorem level_probability {G H : Measure ℝ} [IsProbabilityMeasure G] [IsProbabilityMeasure H] (hG : Continuous (cdf G)) {e : ℝ}
+theorem level_le {G H : Measure ℝ} [IsProbabilityMeasure G] [IsProbabilityMeasure H]
+    (hG : Continuous (cdf G)) {e : ℝ}
     (hH : ∀ r, |cdf H r-cdf G r| ≤ e) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
     |H.real {r | cdf G r ≤ p}-p| ≤ e ∧ |H.real {r | cdf G r < p}-p| ≤ e := by
   have he : 0 ≤ e := (abs_nonneg _).trans (hH 0)
@@ -54,21 +55,24 @@ theorem level_probability {G H : Measure ℝ} [IsProbabilityMeasure G] [IsProbab
   constructor <;> rw [abs_le] <;> constructor <;> linarith
 
 /-- A quantile of a law close to `G` has almost the nominal level under `G`. -/
-theorem quantile_level {G Q : Measure ℝ} [IsProbabilityMeasure G] (hG : Continuous (cdf G)) {e : ℝ}
+theorem abs_cdf_inverseCDF_le {G Q : Measure ℝ} [IsProbabilityMeasure G] (hG : Continuous (cdf G))
+    {e : ℝ}
     (hQ : ∀ r, |cdf Q r-cdf G r| ≤ e) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) : |cdf G (inverseCDF Q p)-p| ≤ e := by
-  have h₁ := (inverseCDF_le Q hp _).mp le_rfl
+  have h₁ := (inverseCDF_le_iff_le_cdf Q hp _).mp le_rfl
   have h₂ : cdf G (inverseCDF Q p) ≤ p+e := by
     refine le_of_tendsto (hG.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Iio (inverseCDF Q p)))) ?_
     filter_upwards [self_mem_nhdsWithin] with r hr
-    have h₃ : cdf Q r < p := not_le.mp fun h => (not_le.mpr hr) ((inverseCDF_le Q hp r).mpr h)
+    have h₃ : cdf Q r < p :=
+        not_le.mp fun h => (not_le.mpr hr) ((inverseCDF_le_iff_le_cdf Q hp r).mpr h)
     linarith [abs_le.mp (hQ r)]
   rw [abs_le]
   constructor <;> linarith [abs_le.mp (hQ (inverseCDF Q p))]
 
 /-- The mass of a law up to its quantile at level `p` is close to `p` when its distribution function is close to a continuous one. This gives the content of a credible ball. -/
-theorem quantile_content {G Q : Measure ℝ} [IsProbabilityMeasure G] (hG : Continuous (cdf G)) {e : ℝ}
+theorem abs_cdf_inverseCDF_le_two_mul {G Q : Measure ℝ} [IsProbabilityMeasure G]
+    (hG : Continuous (cdf G)) {e : ℝ}
     (hQ : ∀ r, |cdf Q r-cdf G r| ≤ e) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) : |cdf Q (inverseCDF Q p)-p| ≤ 2*e := by
-  have h₁ := abs_le.mp (quantile_level hG hQ hp)
+  have h₁ := abs_le.mp (abs_cdf_inverseCDF_le hG hQ hp)
   have h₂ := abs_le.mp (hQ (inverseCDF Q p))
   rw [abs_le]
   constructor <;> linarith
@@ -94,11 +98,11 @@ theorem quantile_coverage {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Is
         intro ω hω
         by_cases hb : ω ∈ B
         · exact Or.inr hb
-        · have h₃ := abs_le.mp (quantile_level hG (not_not.mp hb) hp)
+        · have h₃ := abs_le.mp (abs_cdf_inverseCDF_le hG (not_not.mp hb) hp)
           exact Or.inl ((monotone_cdf G hω).trans (by linarith))
       have h₃ := (measureReal_mono h₂).trans (measureReal_union_le (μ := P) _ _)
       rw [← map_measureReal_apply hT (measurableSet_le hm measurable_const)] at h₃
-      linarith [abs_le.mp (level_probability hG hH₁ (p := p+e) ⟨by linarith [hp.1],hq⟩).1]
+      linarith [abs_le.mp (level_le hG hH₁ (p := p+e) ⟨by linarith [hp.1],hq⟩).1]
     · linarith [measureReal_le_one (μ := P) (s := A)]
   have h₂ : p ≤ P.real A+(2*e+d) := by
     by_cases hq : 0 < p-e
@@ -106,7 +110,7 @@ theorem quantile_coverage {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Is
         intro ω hω
         by_cases hb : ω ∈ B
         · exact Or.inr hb
-        · have h₃ := abs_le.mp (quantile_level hG (not_not.mp hb) hp)
+        · have h₃ := abs_le.mp (abs_cdf_inverseCDF_le hG (not_not.mp hb) hp)
           refine Or.inl ?_
           change T ω ≤ inverseCDF (Q ω) p
           by_contra h'
@@ -116,7 +120,7 @@ theorem quantile_coverage {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Is
           linarith
       have h₃ := (measureReal_mono h₂).trans (measureReal_union_le (μ := P) _ _)
       rw [← map_measureReal_apply hT (measurableSet_lt hm measurable_const)] at h₃
-      linarith [abs_le.mp (level_probability hG hH₁ (p := p-e) ⟨hq,by linarith [hp.2]⟩).2]
+      linarith [abs_le.mp (level_le hG hH₁ (p := p-e) ⟨hq,by linarith [hp.2]⟩).2]
     · linarith [measureReal_nonneg (μ := P) (s := A)]
   rw [abs_le]
   constructor <;> linarith

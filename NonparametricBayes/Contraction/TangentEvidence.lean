@@ -21,7 +21,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 omit [IsFiniteMeasure P] in
 /-- Each parameter can have a different cost function. No measurability
 of its dependence on the parameter is needed. -/
-theorem tangent_on_event {w g : X → ℝ≥0∞} (hg : Measurable g) {a b m v : ℝ≥0∞}
+theorem tangent_on_event_le {w g : X → ℝ≥0∞} (hg : Measurable g) {a b m v : ℝ≥0∞}
     (h : ∀ᵐ x ∂P, a+b ≤ g x + m*w x) (hm : m ≠ ∞)
     (hv : (∫⁻ x, g x ∂P) ≤ v) (E : Set X) :
     (a+b) * P E ≤ v + m * ∫⁻ x in E, w x ∂P := by
@@ -68,7 +68,7 @@ theorem evidence_tangent_le {π : Measure Θ} [IsFiniteMeasure π]
   exact (ENNReal.le_div_iff_mul_le (.inl ha) (.inl hat)).mpr ((mul_comm _ _).le.trans hk)
 
 /-- The strict failure event allows a zero-mass witness. -/
-theorem evidence_tangent {π : Measure Θ} [IsFiniteMeasure π]
+theorem measure_lintegral_lt_le_of_tangent {π : Measure Θ} [IsFiniteMeasure π]
     {w : X → Θ → ℝ≥0∞} (hw : Measurable (Function.uncurry w))
     {W : Set Θ} (hW : MeasurableSet W)
     {a b m c v : ℝ≥0∞} (ha : a ≠ 0) (hat : a ≠ ∞) (hb : b ≠ ∞)

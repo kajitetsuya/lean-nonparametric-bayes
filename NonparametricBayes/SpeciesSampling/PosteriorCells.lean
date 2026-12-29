@@ -36,13 +36,16 @@ theorem total_pos {n : ℕ} (hn : 0 < n) : 0 < s.concentration+n := by
   linarith [concentration_pos s]
 
 /-- The posterior distribution is a mixture of point masses and one process. -/
-theorem posterior_blockMixture [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
+theorem posterior_blockMixture_eq [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {n : ℕ}
+    (hn : 0 < n) (x : Fin n → S) :
     speciesPosterior (pitmanYorWeights s) G n x = mixtureLaw (fullShape s x) (blockLaws s G x) := by
   let K := distinctCount x
   let y := distinctValue x
   let Q := (advance s K).law G
   have hN := total_pos s hn
-  have ha : 0 < DirichletVariance.totalShape (fullShape s x) := by rwa [fullShape_total s hn x]
+  have ha : 0 <
+      DirichletVariance.totalShape (fullShape s x) := by rwa
+                                                           [totalShape_eq_concentration_add s hn x]
   have hlast : blockLaws s G x (Fin.last K) = Q := by unfold blockLaws; exact Fin.snoc_last _ _
   have hcast (j : Fin K) : blockLaws s G x j.castSucc = Measure.dirac (pointMass (y j)) := by unfold blockLaws; exact Fin.snoc_castSucc _ _ j
   refine law_ext_moments fun h hh hB k => ?_
@@ -51,7 +54,7 @@ theorem posterior_blockMixture [MeasurableEq S] (G : Measure S) [IsProbabilityMe
   have hd := measurable_headDraw y
   have h₁ : ∫⁻ P, total h P^k ∂speciesPosterior (pitmanYorWeights s) G n x = ∫⁻ w, ∫⁻ P, total h (headDraw y (splitLast w,P))^k ∂Q ∂dirichletLaw (fullShape s x) := by
     have h₂ : Measurable fun p : ((Fin K → ℝ) × ℝ) × ProbabilityMeasure S => total h (headDraw y p)^k := hT.comp hd
-    rw [pitmanYor_posterior_dirichlet s G hn x]
+    rw [pitmanYor_posterior_dirichlet_eq s G hn x]
     refine (lintegral_map hT hd).trans ((lintegral_prod _ h₂.aemeasurable).trans ?_)
     exact lintegral_map h₂.lintegral_prod_right' measurable_splitLast
   have h₃ : ∫⁻ P, total h P^k ∂mixtureLaw (fullShape s x) (blockLaws s G x) = ∫⁻ w, ∫⁻ P, total h (mixture (w,P))^k ∂Measure.pi (blockLaws s G x) ∂dirichletLaw (fullShape s x) := by
@@ -59,7 +62,7 @@ theorem posterior_blockMixture [MeasurableEq S] (G : Measure S) [IsProbabilityMe
     exact (lintegral_map hT measurable_mixture).trans (lintegral_prod _ h₂.aemeasurable)
   rw [h₁,h₃]
   refine lintegral_congr_ae ?_
-  filter_upwards [DirichletVariance.weights_mem ha] with w hw
+  filter_upwards [DirichletVariance.ae_weights_eq_one ha] with w hw
   have hw₀ (i : Fin (K+1)) : 0 ≤ w i := (hw.2 i).1
   have h₄ : ∀ᵐ P ∂Measure.pi (blockLaws s G x), total h (mixture (w,P))^k = total h (headDraw y (splitLast w,P (Fin.last K)))^k := by
     have h₅ : ∀ᵐ P ∂Measure.pi (blockLaws s G x), ∀ j : Fin K, total h (P j.castSucc) = h (y j) := by
@@ -70,10 +73,12 @@ theorem posterior_blockMixture [MeasurableEq S] (G : Measure S) [IsProbabilityMe
       exact lintegral_dirac' _ hh
     filter_upwards [h₅] with P hP
     refine congrArg (·^k) ?_
-    rw [total_mixture hw₀ hw.1,Fin.sum_univ_castSucc]
+    rw [total_eq_sum hw₀ hw.1,Fin.sum_univ_castSucc]
     have hu : headMeasure y (splitLast w,P (Fin.last K)) univ = 1 := by
       change (atomicMass y (fun j : Fin K => w j.castSucc)+ENNReal.ofReal (w (Fin.last K)) • (P (Fin.last K) : Measure S)) univ = 1
-      rw [add_apply,atomicMass_total y fun j => hw₀ _,smul_apply,measure_univ,smul_eq_mul,mul_one,← ENNReal.ofReal_add (Finset.sum_nonneg fun j _ => hw₀ _) (hw₀ _),← Fin.sum_univ_castSucc,hw.1,ENNReal.ofReal_one]
+      rw [add_apply,measure_atomicMass_univ_eq y fun j => hw₀ _,smul_apply,measure_univ,smul_eq_mul,
+          mul_one,← ENNReal.ofReal_add (Finset.sum_nonneg fun j _ => hw₀ _) (hw₀ _),←
+            Fin.sum_univ_castSucc,hw.1,ENNReal.ofReal_one]
     unfold headDraw
     conv_rhs => rw [RandomMoments.total,orElse_coe hu]
     change _ = ∫⁻ z, h z ∂(atomicMass y (fun j : Fin K => w j.castSucc)+ENNReal.ofReal (w (Fin.last K)) • (P (Fin.last K) : Measure S))
@@ -126,7 +131,8 @@ theorem powerSeriesOf_prod (c : ℝ) {I : Type*} (t : Finset I) {M : I → ℝ} 
     rw [h,mul_left_comm,rising_sum,h₁]
     field_simp
 
-theorem cellSeries_pointMass (a : ℝ) (y : S) {h : S → ℝ≥0∞} (hh : Measurable h) : cellSeries a (Measure.dirac (pointMass y)) h = powerSeriesOf (h y).toReal a := by
+theorem cellSeries_eq_powerSeriesOf (a : ℝ) (y : S) {h : S → ℝ≥0∞} (hh : Measurable h) :
+    cellSeries a (Measure.dirac (pointMass y)) h = powerSeriesOf (h y).toReal a := by
   ext n
   have h₁ : powerMean (Measure.dirac (pointMass y)) h n = h y^n := by
     unfold powerMean
@@ -136,10 +142,13 @@ theorem cellSeries_pointMass (a : ℝ) (y : S) {h : S → ℝ≥0∞} (hh : Meas
   rw [h₁,ENNReal.toReal_pow]
 
 /-- An observation that represents a label. -/
-def representative {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) : Fin n := ((isPath_blockLabels (Setoid.ker x)).exists_label j.isLt).choose
+def representative {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) : Fin n :=
+    ((isPath_blockLabels (Setoid.ker x)).exists_label_eq j.isLt).choose
 
 omit [MeasurableSpace S] in
-theorem labels_representative {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) : labels x (representative x j) = j := ((isPath_blockLabels (Setoid.ker x)).exists_label j.isLt).choose_spec
+theorem labels_eq_val {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) :
+    labels x (representative x j) = j :=
+      ((isPath_blockLabels (Setoid.ker x)).exists_label_eq j.isLt).choose_spec
 
 /-- The label of an observation as an index. -/
 def labelIndex {n : ℕ} (x : Fin n → S) (i : Fin n) : Fin (distinctCount x) := ⟨labels x i,lt_height _ i⟩
@@ -154,11 +163,11 @@ theorem sum_representative {n : ℕ} (x : Fin n → S) (f : S → ℝ) : ∑ i, 
   rw [← Finset.sum_filter]
   refine Finset.sum_bij' (fun i _ => labelIndex x i) (fun j _ => representative x j) (fun _ _ => Finset.mem_univ _) (fun j _ => ?_) (fun i hi => (Finset.mem_filter.mp hi).2) (fun j _ => ?_) (fun i hi => ?_)
   · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩
-    have h : labelIndex x (representative x j) = j := Fin.ext (labels_representative x j)
+    have h : labelIndex x (representative x j) = j := Fin.ext (labels_eq_val x j)
     unfold IsRepresentative
     rw [h]
-  · exact Fin.ext (labels_representative x j)
-  · exact congrArg f (distinctValue_label x i).symm
+  · exact Fin.ext (labels_eq_val x j)
+  · exact congrArg f (distinctValue_eq x i).symm
 
 open scoped Classical in
 /-- The parameter of the weight of an observation. -/
@@ -194,14 +203,16 @@ theorem processShape_zero {K : ℕ} {i : Fin K} (hi : (i : ℕ) = 0) : (processS
   unfold processShape
   rw [ite_eq_left hi,Real.coe_toNNReal _ (by linarith [s.lower])]
 
-theorem processShape_ne {K : ℕ} {i : Fin K} (hi : (i : ℕ) ≠ 0) : (processShape s i : ℝ) = s.discount := by
+theorem processShape_eq_discount {K : ℕ} {i : Fin K} (hi : (i : ℕ) ≠ 0) : (processShape s i : ℝ) =
+    s.discount := by
   unfold processShape
   rw [ite_eq_right hi,Real.coe_toNNReal _ s.range.1]
 
 theorem processShape_sum {K : ℕ} (hK : 0 < K) : ∑ i : Fin K, (processShape s i : ℝ) = s.concentration+K*s.discount := by
   obtain ⟨k,rfl⟩ : ∃ k, K = k+1 := ⟨K-1,by omega⟩
   rw [Fin.sum_univ_succ,processShape_zero s (Fin.val_zero _)]
-  have h (i : Fin k) : (processShape s i.succ : ℝ) = s.discount := processShape_ne s (by rw [Fin.val_succ]; exact Nat.succ_ne_zero _)
+  have h (i : Fin k) : (processShape s i.succ : ℝ) = s.discount :=
+      processShape_eq_discount s (by rw [Fin.val_succ]; exact Nat.succ_ne_zero _)
   simp only [h,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
   push_cast
   ring
@@ -234,14 +245,16 @@ theorem cellShape_sum {n : ℕ} (hn : 0 < n) (x : Fin n → S) : ((∑ i, cellSh
 
 omit [MeasurableSpace S] in
 /-- The parameters of the observations with one label have the parameter of the Dirichlet law as sum. -/
-theorem observationShape_fiber {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) : ∑ i ∈ Finset.univ.filter (labelIndex x · = j), (observationShape s x i : ℝ) = dirichletShape s (labels x) j := by
+theorem sum_filter_eq_eq_dirichletShape {n : ℕ} (x : Fin n → S) (j : Fin (distinctCount x)) :
+    ∑ i ∈ Finset.univ.filter (labelIndex x · = j), (observationShape s x i : ℝ) =
+      dirichletShape s (labels x) j := by
   classical
   simp only [observationShape_coe]
   rw [Finset.sum_sub_distrib,dirichletShape_coe s (isPath_blockLabels (Setoid.ker x)),Finset.sum_const,nsmul_eq_mul,mul_one]
   refine congrArg₂ (· - ·) (congrArg (fun k : ℕ => (k : ℝ)) (congrArg Finset.card (Finset.filter_congr fun i _ => ?_))) ?_
   · exact Fin.ext_iff (a := labelIndex x i) (b := j)
   · rw [Finset.sum_eq_single (representative x j)]
-    · have h : labelIndex x (representative x j) = j := Fin.ext (labels_representative x j)
+    · have h : labelIndex x (representative x j) = j := Fin.ext (labels_eq_val x j)
       refine ite_eq_left ?_
       unfold IsRepresentative
       rw [h]
@@ -250,21 +263,23 @@ theorem observationShape_fiber {n : ℕ} (x : Fin n → S) (j : Fin (distinctCou
       rw [← (Finset.mem_filter.mp hi).2]
       exact h₁.symm
     · intro h
-      have hm : representative x j ∈ Finset.univ.filter (labelIndex x · = j) := Finset.mem_filter.mpr ⟨Finset.mem_univ _,Fin.ext (labels_representative x j)⟩
+      have hm : representative x j ∈ Finset.univ.filter (labelIndex x · = j) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _,Fin.ext (labels_eq_val x j)⟩
       exact absurd hm h
 
 /-- The posterior distribution is a mixture with one independent component for every observation and one for every different observation. -/
-theorem posterior_cellMixture [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} (hn : 0 < n) (x : Fin n → S) [Nonempty (Fin n ⊕ Fin (distinctCount x))] :
+theorem posterior_cellMixture_eq [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {n : ℕ}
+    (hn : 0 < n) (x : Fin n → S) [Nonempty (Fin n ⊕ Fin (distinctCount x))] :
     speciesPosterior (pitmanYorWeights s) G n x = mixtureLaw (cellShape s x) (cellLaws s G x) := by
   have hK := distinctCount_pos hn x
   have hN := total_pos s hn
   have hb := advance_pos s hK
   have h₀ : ((∑ i, fullShape s x i : ℝ≥0) : ℝ) = s.concentration+n := by
-    have := fullShape_total s hn x
+    have := totalShape_eq_concentration_add s hn x
     rw [NNReal.coe_sum]
     exact this
   have h₁ : ∑ i, fullShape s x i = ∑ i, cellShape s x i := NNReal.coe_injective (h₀.trans (cellShape_sum s hn x).symm)
-  rw [posterior_blockMixture s G hn x]
+  rw [posterior_blockMixture_eq s G hn x]
   refine mixtureLaw_ext _ _ (NNReal.coe_pos.mp (h₀ ▸ hN)) _ _ h₁ fun h hh hB => ?_
   obtain ⟨B,hB⟩ := hB
   rw [Fin.prod_univ_castSucc,Fintype.prod_sum_type]
@@ -272,11 +287,13 @@ theorem posterior_cellMixture [MeasurableEq S] (G : Measure S) [IsProbabilityMea
   · rw [← Finset.prod_fiberwise Finset.univ (labelIndex x)]
     refine Finset.prod_congr rfl fun j _ => ?_
     unfold fullShape blockLaws
-    rw [Fin.snoc_castSucc,Fin.snoc_castSucc,cellSeries_pointMass _ _ hh,← observationShape_fiber,← powerSeriesOf_prod _ _ fun i => NNReal.coe_nonneg _]
+    rw [Fin.snoc_castSucc,Fin.snoc_castSucc,cellSeries_eq_powerSeriesOf _ _ hh,
+        ← sum_filter_eq_eq_dirichletShape,← powerSeriesOf_prod _ _ fun i => NNReal.coe_nonneg _]
     refine Finset.prod_congr rfl fun i hi => ?_
     change _ = cellSeries _ (Measure.dirac (pointMass (x i))) h
-    rw [cellSeries_pointMass _ _ hh]
-    have h₂ : distinctValue x j = x i := by rw [← (Finset.mem_filter.mp hi).2]; exact distinctValue_label x i
+    rw [cellSeries_eq_powerSeriesOf _ _ hh]
+    have h₂ : distinctValue x j =
+        x i := by rw [← (Finset.mem_filter.mp hi).2]; exact distinctValue_eq x i
     rw [h₂]
     rfl
   · have h₂ : advance s (distinctCount x) = withConcentration s (s.concentration+distinctCount x*s.discount) := by
@@ -291,7 +308,7 @@ theorem posterior_cellMixture [MeasurableEq S] (G : Measure S) [IsProbabilityMea
     by_cases hi : (i : ℕ) = 0
     · rw [processShape_zero s hi]
       simp only [processLaw,hi,ite_true,scaledSeries]
-    · rw [processShape_ne s hi]
+    · rw [processShape_eq_discount s hi]
       simp only [processLaw,hi,ite_false,scaledSeries]
 
 end NonparametricBayes.SpeciesSampling

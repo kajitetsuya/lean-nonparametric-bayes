@@ -19,7 +19,7 @@ namespace NonparametricBayes.KieferCoupling
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
     {P : Measure Ω} {Q : Measure Ω'} {T : Type}
 
-theorem gaussian_wave {X : Ω → ℝ} [IsProbabilityMeasure P] (hm : Measurable X)
+theorem integral_wave_eq_spectrum {X : Ω → ℝ} [IsProbabilityMeasure P] (hm : Measurable X)
     (h : HasGaussianLaw X P) (h₀ : P[X] = 0) :
     (∫ ω, wave (X ω) ∂P) = spectrum (variance X P) := by
   have he := charFun_gaussianReal (μ := (0:ℝ)) (v := (variance X P).toNNReal) 1
@@ -40,7 +40,7 @@ theorem centered_of_process [IsProbabilityMeasure P] {X : T → Ω → ℝ}
     simp only [f,integral_const_mul,h₀,mul_zero,Finset.sum_const_zero]
   have hf : Measurable (fun ω => ∑ i, f i ω) :=
     Finset.measurable_sum _ fun i _ => measurable_const.mul (hm _)
-  refine (gaussian_wave hf h hz).trans ?_
+  refine (integral_wave_eq_spectrum hf h hz).trans ?_
   rw [← covariance_self hf.aemeasurable,covariance_fun_sum_fun_sum hi hi]
   simp only [f,covariance_const_mul_left,covariance_const_mul_right,mul_assoc]
   congr 1
@@ -63,7 +63,7 @@ theorem centered_scalar {X : Ω → ℝ} (hm : Measurable X) (h : P.map X = gaus
   simp_rw [h₁,h₂]
   simpa [wave,spectrum,neg_div] using he
 
-theorem centered_equal [Fintype T] [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem centered_equal_eq [Fintype T] [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {X : Ω → T → ℝ} {Y : Ω' → T → ℝ} {C : T → T → ℝ}
     (hx : Measurable X) (hy : Measurable Y) (h₁ : Centered P X C) (h₂ : Centered Q Y C) :
     P.map X = Q.map Y := by

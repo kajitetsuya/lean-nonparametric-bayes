@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set Metric
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem two_leakages {p q : ℝ≥0∞} {t : ℝ}
+theorem two_leakages_le {p q : ℝ≥0∞} {t : ℝ}
     (hp : p ≤ ENNReal.ofReal (exp (-(t+log 2))))
     (hq : q ≤ ENNReal.ofReal (exp (-(t+log 2)))) :
     p+q ≤ ENNReal.ofReal (exp (-t)) := by
@@ -33,7 +33,7 @@ variable {A J E : Type*} [MeasurableSpace A] [Fintype J]
 
 /-- The signal need not belong to the support of every component.
 The comparison laws need not be components of the mixture. -/
-theorem mixed_gaussian_rates (ρ : J → Measure E) [∀ i, IsGaussian (ρ i)]
+theorem exists_mixed_gaussian_rates (ρ : J → Measure E) [∀ i, IsGaussian (ρ i)]
     {r u M b t d v T U : ℝ} (hr : 0 < r) (hu : 0 < u) (hm : 0 < M) (hb : 0 ≤ b)
     (hg : MeasurableSet G) (hh : MeasurableSet H)
     (hcenter : ∀ a ∈ G, IsGaussian (K a) ∧ (∫ x, x ∂K a) = 0 ∧
@@ -52,20 +52,20 @@ theorem mixed_gaussian_rates (ρ : J → Measure E) [∀ i, IsGaussian (ρ i)]
       StrictNet S dist (9*r) F ∧ (F.card:ℝ) ≤ exp U ∧
       (K ∘ₘ ν) Sᶜ ≤ ENNReal.ofReal (exp (-(4*T))) ∧
       ENNReal.ofReal (exp (-T)) ≤ (K ∘ₘ ν) (ball w (2*u)) := by
-  obtain ⟨F,hF,hn,he⟩ := mixture_body_net ρ hc hr hb hp
+  obtain ⟨F,hF,hn,he⟩ := exists_coe_le_mixedBody ρ hc hr hb hp
     (K := K) (G := G) (M := M) (fun a ha =>
       ⟨(hcenter a ha).1,(hcenter a ha).2.1,hclose a ha⟩)
-  obtain ⟨hf,hc'⟩ := mixedTube_cover hr hF hn
+  obtain ⟨hf,hc'⟩ := coe_le_mixedTube_and_strictNet_mixedTube hr hF hn
   refine ⟨mixedTube K G M r,F,mixedTube_open _ _ _ _,hf,?_,he.trans hent,?_,?_⟩
   · rwa [show 9*r = 8*r+r by ring]
-  · refine (mixed_escape ν hg hr hm hcenter).trans (two_leakages ?_ htail)
+  · refine (mixed_escape_le ν hg hr hm hcenter).trans (two_leakages_le ?_ htail)
     exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by linarith))
-  simpa only [sub_add_cancel] using mixed_witness hh hu hw hnear
+  simpa only [sub_add_cancel] using mixed_witness_le hh hu hw hnear
 
 omit [Fintype J] [SecondCountableTopology E] [CompleteSpace E] [IsMarkovKernel K] in
 /-- A deterministic rule for producing comparison laws by covering
 the scale space in any available modulus for the standard deviation. -/
-theorem dual_cover_of_modulus {d : A → A → ℝ} {j : J → A} {r L M : ℝ}
+theorem exists_dualSize_le_dualSize_of_modulus {d : A → A → ℝ} {j : J → A} {r L M : ℝ}
     (hM : 0 < M) (hL : 0 < L)
     (h : ∀ a ∈ G, ∃ i, d a (j i) ≤ r/(M*L))
     (hv : ∀ a ∈ G, ∀ i, ∀ l : StrongDual ℝ E,

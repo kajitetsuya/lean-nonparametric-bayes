@@ -20,13 +20,13 @@ variable {k : Seq} {n a p B : ℝ}
 def major (k : Seq) (n p a : ℝ) (i : ℕ) :=
   4*logScale n*logScale (freq i)^2*multiplier k n a i/effective a p n
 
-theorem velocity_bound (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (i : ℕ) :
+theorem abs_velocity_le_logScale (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (i : ℕ) :
     |velocity k n p a i| ≤ 4*logScale n*logScale (freq i) := by
   have hx := zero_lt_one.trans_le hn
-  have hd := degree_one ha h.1
+  have hd := one_le_degree ha h.1
   have hl := log_nonneg (freq_ge i)
   have hm := log_nonneg hn
-  obtain ⟨hu,hv,_⟩ := shrink_range (odds_pos h.nonzero hx a i).le
+  obtain ⟨hu,hv,_⟩ := shrink_range (odds_pos h.ne_zero hx a i).le
   have hh : |1-2*shrink (odds k n a i)| ≤ 1 := by
     rw [abs_le];constructor <;> linarith
   have hs : 2*log n/(degree a p)^2 ≤ 2*log n :=
@@ -43,10 +43,10 @@ theorem speed_bound (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (i : ℕ) :
     |speed k n p a i| ≤ major k n p a i := by
   have hp := zero_lt_one.trans_le hn
   have hx : 0 < effective a p n := by unfold effective;positivity
-  have hl := logScale_one (freq_ge i)
-  have hs := logScale_one hn
-  obtain ⟨hw,hu⟩ := width_bound h hp a i
-  have hm := (h.multiplier_bounds hp a i).1
+  have hl := one_le_logScale (freq_ge i)
+  have hs := one_le_logScale hn
+  obtain ⟨hw,hu⟩ := logWidth_nonneg_and_logWidth_le_log_freq h hp a i
+  have hm := (h.multiplier_mem_Ioc_zero hp a i).1
   have hb : |unitWeight k n p a i| ≤ logScale (freq i)*multiplier k n a i/effective a p n := by
     rw [unitWeight,abs_of_nonneg (div_nonneg hw hx.le)]
     exact div_le_div_of_nonneg_right (hu.trans (mul_le_mul_of_nonneg_right
@@ -58,6 +58,6 @@ theorem speed_bound (h : mild k p B) (hn : 1 ≤ n) (ha : 0 ≤ a) (i : ℕ) :
     ring
   refine ⟨(le_mul_of_one_le_left (abs_nonneg _) hd).trans he,?_⟩
   rw [speed,abs_mul]
-  exact (mul_le_mul_of_nonneg_right (velocity_bound h hn ha i) (abs_nonneg _)).trans he
+  exact (mul_le_mul_of_nonneg_right (abs_velocity_le_logScale h hn ha i) (abs_nonneg _)).trans he
 
 end NonparametricBayes.AdaptiveCredibleBall

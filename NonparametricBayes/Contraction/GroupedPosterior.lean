@@ -57,7 +57,8 @@ theorem measurable_groupedLikelihood (G : Grid X κ r) (l : ι → κ) : Measura
   Finset.measurable_fun_prod _ fun i _ => (Measure.measurable_coe (G.measurable (l i))).comp measurable_subtypeVal
 
 omit [Fintype κ] in
-theorem sampling_box (G : Grid X κ r) (l : ι → κ) (q : ProbabilityMeasure X) : sampling ι X q (box G l) = groupedLikelihood G l q := by
+theorem measure_sampling_box_eq_groupedLikelihood (G : Grid X κ r) (l : ι → κ)
+    (q : ProbabilityMeasure X) : sampling ι X q (box G l) = groupedLikelihood G l q := by
   rw [sampling_apply,box_eq,Measure.pi_pi]
   rfl
 
@@ -75,11 +76,15 @@ theorem lintegral_grouped (G : Grid X κ r) (D : Measure (ProbabilityMeasure X))
 
 omit [Fintype κ] in
 theorem groupedEvidence_le (G : Grid X κ r) (D : Measure (ProbabilityMeasure X)) [IsProbabilityMeasure D] (l : ι → κ) : groupedEvidence G D l ≤ 1 := by
-  calc _ ≤ ∫⁻ _, 1 ∂D := lintegral_mono fun q => by rw [← sampling_box]; exact prob_le_one
+  calc _ ≤ ∫⁻ _, 1 ∂D :=
+         lintegral_mono fun q => by rw [← measure_sampling_box_eq_groupedLikelihood];
+                                      exact prob_le_one
     _ = 1 := by rw [lintegral_const,measure_univ,mul_one]
 
 omit [Fintype κ] in
-theorem grouped_probability (G : Grid X κ r) (D : Measure (ProbabilityMeasure X)) [IsProbabilityMeasure D] {l : ι → κ} (hl : groupedEvidence G D l ≠ 0) : IsProbabilityMeasure (grouped G D l) := by
+theorem isProbabilityMeasure_grouped (G : Grid X κ r) (D : Measure (ProbabilityMeasure X))
+    [IsProbabilityMeasure D] {l : ι → κ} (hl : groupedEvidence G D l ≠ 0) :
+      IsProbabilityMeasure (grouped G D l) := by
   constructor
   rw [grouped,smul_apply,smul_eq_mul,withDensity_apply _ MeasurableSet.univ,Measure.restrict_univ]
   exact ENNReal.inv_mul_cancel hl (ne_top_of_le_ne_top ENNReal.one_ne_top (groupedEvidence_le G D l))
@@ -109,12 +114,14 @@ theorem lintegral_box (hK : IsPosterior D (sampling ι X) K) (G : Grid X κ r) (
         refine lintegral_congr fun q => ?_
         have m₃ : Measurable fun x : ι → X => (box G l).indicator (fun _ => (1:ℝ≥0∞)) x := measurable_const.indicator hB
         change ∫⁻ x, (box G l).indicator (fun _ => (1:ℝ≥0∞)) x*f q ∂sampling ι X q = _
-        rw [lintegral_mul_const _ m₃,lintegral_indicator hB,lintegral_const,Measure.restrict_apply_univ,one_mul,sampling_box]
+        rw [lintegral_mul_const _ m₃,lintegral_indicator hB,lintegral_const,
+            Measure.restrict_apply_univ,one_mul,measure_sampling_box_eq_groupedLikelihood]
 
 omit [Fintype κ] [IsProbabilityMeasure D] [IsMarkovKernel K] in
-theorem evidence_box (G : Grid X κ r) (l : ι → κ) : (sampling ι X ∘ₘ D) (box G l) = groupedEvidence G D l := by
+theorem measure_bind_sampling_eq_groupedEvidence (G : Grid X κ r) (l : ι → κ) :
+    (sampling ι X ∘ₘ D) (box G l) = groupedEvidence G D l := by
   rw [Measure.bind_apply (measurableSet_box G l) (Kernel.aemeasurable _)]
-  exact lintegral_congr fun q => sampling_box G l q
+  exact lintegral_congr fun q => measure_sampling_box_eq_groupedLikelihood G l q
 
 /-- The empirical law. -/
 def empiricalLaw (x : ι → X) : Measure X := atoms x fun _ => (Fintype.card ι : ℝ≥0∞)⁻¹
@@ -129,13 +136,16 @@ variable [OpensMeasurableSpace X] [SecondCountableTopology X]
 
 omit [Fintype κ] in
 /-- Two samples with the same cells have close empirical laws. -/
-theorem empirical_near [Nonempty ι] (hp : 0 < p) (G : Grid X κ r) {x y : ι → X} (h : ∀ i, G.label (x i) = G.label (y i)) : wasserstein p (empiricalLaw x) (empiricalLaw y) ≤ r := by
+theorem wasserstein_le [Nonempty ι] (hp : 0 < p) (G : Grid X κ r) {x y : ι → X}
+    (h : ∀ i, G.label (x i) = G.label (y i)) : wasserstein p (empiricalLaw x) (empiricalLaw y) ≤
+      r := by
   let _ : MeasurableSpace ι := ⊤
   let P : Measure ι := atoms id fun _ => (Fintype.card ι : ℝ≥0∞)⁻¹
   have hP : IsProbabilityMeasure P := ⟨(atoms_univ _ _).trans (weights_sum ι)⟩
   have e (z : ι → X) : empiricalLaw z = P.map z := (atoms_map (measurable_from_top) id _).symm
   rw [e,e]
-  refine (transport_map measurable_from_top measurable_from_top measurable_edist).trans (le_trans ?_ (root_const (μ := P) hp r).le)
+  refine (transport_le_lintegral_rpow measurable_from_top measurable_from_top
+      measurable_edist).trans (le_trans ?_ (root_const_eq (μ := P) hp r).le)
   exact ENNReal.rpow_le_rpow (lintegral_mono fun i => ENNReal.rpow_le_rpow (G.small _ _ (h i)) hp.le) (by positivity)
 
 omit [Fintype κ] in
@@ -165,7 +175,9 @@ theorem risk_le (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ 
 
 omit [Fintype κ] in
 /-- The first step of the proof of Theorem 3.1. The risk of the posterior law is at most the risk of the posterior law given the grouped data plus a multiple of the size of the cells. -/
-theorem risk_grouped [Nonempty ι] (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (hK : IsPosterior D (sampling ι X) K) {L : ℝ≥0∞}
+theorem risk_le_add_risk [Nonempty ι] (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞}
+    (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (hK : IsPosterior D (sampling ι X) K)
+      {L : ℝ≥0∞}
     (hL : ∀ x y : ι → X, transport p (cost p) (K x) (K y) ≤ L*wasserstein p (empiricalLaw x) (empiricalLaw y)) (G : Grid X κ r) (p₀ : ProbabilityMeasure X) (x : ι → X) (hx : groupedEvidence G D (fun i => G.label (x i)) ≠ 0) :
     risk p (K x) p₀ ≤ L*r+risk p (grouped G D fun i => G.label (x i)) p₀ := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
@@ -176,11 +188,12 @@ theorem risk_grouped [Nonempty ι] (ht : TotallyBounded (univ : Set X)) {C : ℝ
     intro y hy
     have h₂ : risk p (K x) p₀-L*r ≤ risk p (K y) p₀ := by
       refine tsub_le_iff_left.mpr ((risk_le ht hC hC' hp _ (K y) p₀).trans (add_le_add ((hL x y).trans ?_) le_rfl))
-      exact mul_le_mul_right (empirical_near hp₀ G fun i => (hy i).symm) _
+      exact mul_le_mul_right (wasserstein_le hp₀ G fun i => (hy i).symm) _
     calc _ ≤ risk p (K y) p₀^p := ENNReal.rpow_le_rpow h₂ hp₀.le
       _ = _ := by rw [risk,← ENNReal.rpow_mul,one_div_mul_cancel hp₀.ne',ENNReal.rpow_one]
   have h₃ : (risk p (K x) p₀-L*r)^p*groupedEvidence G D l ≤ ∫⁻ q, groupedLikelihood G l q*cost p q p₀^p ∂D := by
-    rw [← lintegral_box hK G l mp,← evidence_box G l,← setLIntegral_const]
+    rw [← lintegral_box hK G l mp,← measure_bind_sampling_eq_groupedEvidence G l,
+        ← setLIntegral_const]
     exact setLIntegral_mono' (measurableSet_box G l) h₁
   have h₄ : (risk p (K x) p₀-L*r)^p ≤ ∫⁻ q, cost p q p₀^p ∂grouped G D l := by
     rw [lintegral_grouped G D l mp]

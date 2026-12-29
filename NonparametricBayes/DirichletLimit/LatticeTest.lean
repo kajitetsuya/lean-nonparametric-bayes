@@ -24,7 +24,7 @@ def corridor (two : Bool) (b : ℕ) :=
 
 def statistic (two : Bool) (z : ℝ) := if two then |z| else z
 
-theorem step_cut (hm : 0 < m) (ht : 0 < t) (k : ℤ) :
+theorem step_cut_iff (hm : 0 < m) (ht : 0 < t) (k : ℤ) :
     t < (√(2*(m:ℝ)))⁻¹*k ↔ (barrier t m:ℤ) ≤ k := by
   rw [inv_mul_eq_div,lt_div_iff₀ (by positivity)]
   have h : 0 ≤ t*√(2*(m:ℝ)) := by positivity
@@ -38,11 +38,11 @@ theorem step_cut (hm : 0 < m) (ht : 0 < t) (k : ℤ) :
 theorem cut_iff (hm : 0 < m) (ht : 0 < t) (two : Bool) (k : ℤ) :
     t < statistic two ((√(2*(m:ℝ)))⁻¹*k) ↔ k ∉ corridor two (barrier t m) := by
   cases two
-  · simpa [statistic,corridor] using step_cut hm ht k
+  · simpa [statistic,corridor] using step_cut_iff hm ht k
   simp only [statistic,ite_true,corridor,mem_Ioo,lt_abs]
-  have he := step_cut hm ht (-k)
+  have he := step_cut_iff hm ht (-k)
   rw [Int.cast_neg,mul_neg] at he
-  rw [step_cut hm ht]
+  rw [step_cut_iff hm ht]
   constructor
   · rintro (h|h) hu
     · omega
@@ -58,7 +58,7 @@ def exceeds {n : ℕ} (two : Bool) (t : ℝ) (x w : Fin n → ℝ) :=
 
 def signed {n : ℕ} (w : Path n) := fun i => (step (w i):ℝ)
 
-theorem signed_prefix {n : ℕ} (w : Path n) (k : ℕ) :
+theorem partialSum_eq_prefixSum {n : ℕ} (w : Path n) (k : ℕ) :
     partialSum (signed w) k = (prefixSum w k:ℝ) := by
   unfold partialSum signed prefixSum
   simp only [Int.cast_sum,Int.cast_ite,Int.cast_zero]
@@ -73,11 +73,11 @@ theorem hit_iff (hm : 0 < m) (ht : 0 < t) (two : Bool)
       t < statistic two ((√(↑(2*m:ℕ):ℝ))⁻¹*rangeSum x (signed w) z) ↔
         prefixSum (w ∘ Tuple.sort x) k ∉ corridor two (barrier t m) := by
     rw [hz,show signed w ∘ Tuple.sort x = signed (w ∘ Tuple.sort x) from rfl,
-      signed_prefix,Nat.cast_mul,Nat.cast_ofNat,cut_iff hm ht]
-  simp only [survives,terminal_perm,hw,zero_add,true_and]
+      partialSum_eq_prefixSum,Nat.cast_mul,Nat.cast_ofNat,cut_iff hm ht]
+  simp only [survives,terminal_perm_eq,hw,zero_add,true_and]
   constructor
   · rintro ⟨z,hz⟩ h
-    obtain ⟨k,hk,hx⟩ := rank_sum x (signed w) z
+    obtain ⟨k,hk,hx⟩ := exists_rangeSum_eq_partialSum x (signed w) z
     exact (he z k hx).mp hz (h k hk)
   intro h
   push Not at h

@@ -16,12 +16,12 @@ namespace NonparametricBayes.KieferCoupling
 
 variable {f : UnitTime → ℝ} {n : ℕ}
 
-theorem GridControl.modulus (hg : GridControl f n) (hn : 256 ≤ n)
+theorem GridControl.modulus_le (hg : GridControl f n) (hn : 256 ≤ n)
     (hc : Continuous f) (s t : UnitTime) {δ : ℝ} (hd : |(s:ℝ)-t| ≤ δ) :
     |f s-f t| ≤ 68*√(log n)*√(δ+2/n) := by
   have hn' : 0 < n := by omega
-  have h₁ := below_gap hn' s
-  have h₂ := below_gap hn' t
+  have h₁ := below_gap_bounds hn' s
+  have h₂ := below_gap_bounds hn' t
   have h₃ : |(below n s:ℝ)-below n t| ≤ δ+2/n := by
     have he : (2:ℝ)/n = 1/n+1/n := by ring
     rw [he]
@@ -36,8 +36,8 @@ theorem GridControl.modulus (hg : GridControl f n) (hn : 256 ≤ n)
     have he := mul_le_mul_of_nonneg_left (sqrt_le_sqrt hu) (sqrt_nonneg (log n))
     rw [sqrt_div zero_le_one,sqrt_one] at he
     simpa [meshRate,div_eq_mul_inv] using he
-  have ha := hg.continuous_bound hn hc s
-  have hb := hg.continuous_bound hn hc t
+  have ha := hg.continuous_bound_le hn hc s
+  have hb := hg.continuous_bound_le hn hc t
   rw [abs_sub_comm] at ha
   have hh : |f (below n s)-f (below n t)| ≤ 4*√(log n)*√(δ+2/n) :=
     (hg n le_rfl (bin n s) (bin n t)).trans

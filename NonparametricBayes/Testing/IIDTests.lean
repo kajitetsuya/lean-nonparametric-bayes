@@ -20,7 +20,7 @@ variable {Θ X : Type*} [MeasurableSpace X]
 /-- A global cell cover gives a testing cover. In squared units, within-cell
 Hellinger diameter s and separation 6(B+1)s suffice for test exponent B n s.
 The reference is fixed before selecting centers, as in GV D.9, p. 540. -/
-theorem iid_test_cover {P M : Measure X} [IsProbabilityMeasure P] [SigmaFinite M]
+theorem hasTestCover_iid {P M : Measure X} [IsProbabilityMeasure P] [SigmaFinite M]
     {n : ℕ} {A S : Set Θ} (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     {K : Θ → Measure (Fin n → X)} (hK : ∀ θ ∈ A ∩ S, K θ = sampleLaw (q θ) n)
     (hp : P ≪ M) (hq : ∀ θ ∈ A ∩ S, q θ ≪ M)
@@ -28,7 +28,7 @@ theorem iid_test_cover {P M : Measure X} [IsProbabilityMeasure P] [SigmaFinite M
     (hc : HasCells S (fun θ η => (hellingerSq (q θ) (q η)).toReal) s (n*s))
     (hd : ∀ θ ∈ A ∩ S, 6 * (B+1) * s ≤ (hellingerSq P (q θ)).toReal) :
     HasTestCover (sampleLaw P n) K (A ∩ S) (n*s) (B*(n*s)) := by
-  apply hc.tests
+  apply hc.hasTestCover_min
   intro θ hθ
   have hsep := mul_le_mul_of_nonneg_left (hd θ hθ) (Nat.cast_nonneg n)
   have hn := mul_nonneg (Nat.cast_nonneg n : (0:ℝ) ≤ n) hs
@@ -85,9 +85,9 @@ theorem contracts_iid [∀ n : ℕ, MeasurableSpace.CountableOrCountablyGenerate
   apply contracts_of_budget_bound (C := D) _ A ha hA hα ht ht
   · filter_upwards [hr, ht.eventually (eventually_gt_atTop 0), hm, hkl, hs, hcov, hd]
       with n h₁ h₂ h₃ h₄ h₅ h₆ h₇
-    exact (hR n).risk_iid q (ha n) h₃.1 (fun θ _ => hK n θ)
+    exact (hR n).risk_iid_le q (ha n) h₃.1 (fun θ _ => hK n θ)
       h₁.2.1 h₂ h₁.2.2 hc h₃.2 h₄ h₅ le_rfl
-      (iid_test_cover q (fun θ _ => hK n θ) hp (fun θ _ => hq θ) (sq_nonneg _) h₆ h₇)
+      (hasTestCover_iid q (fun θ _ => hK n θ) hp (fun θ _ => hq θ) (sq_nonneg _) h₆ h₇)
   · filter_upwards [hr] with n hn
     exact ⟨ENNReal.ofReal_pos.mpr hn.1, ENNReal.ofReal_lt_top⟩
 

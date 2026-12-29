@@ -28,7 +28,7 @@ theorem norming_eq (q : ℝ → ℝ) (w R : ℝ) : norming q w R = ∫ s in Ioo 
   simp only [pow_zero,one_mul,add_sub_cancel_right,failed,weight]
   ring
 
-theorem exponential_ratio {w w' v : ℝ} (hw : 0 < w) (hw' : 0 < w') (hv₀ : 0 < v) :
+theorem exponential_ratio_le {w w' v : ℝ} (hw : 0 < w) (hw' : 0 < w') (hv₀ : 0 < v) :
     (1-Real.exp (-(w*v)))*(w'*Real.exp (-(abs (w'-w)*v))) ≤ w*Real.exp (-((w-w')*v))*(1-Real.exp (-(w'*v))) := by
   rcases le_total w w' with h | h
   · rw [abs_of_nonneg (sub_nonneg.mpr h),show -((w'-w)*v) = (w-w')*v by ring]
@@ -53,7 +53,7 @@ theorem exponential_ratio {w w' v : ℝ} (hw : 0 < w) (hw' : 0 < w') (hv₀ : 0 
     linarith
 
 /-- A lower bound for the logarithm of the ratio of two weights. -/
-theorem weight_ratio {w w' R R' s : ℝ} (hw : 0 < w) (hw' : 0 < w') (hs : s ∈ Ioo (0 : ℝ) 1) :
+theorem weight_ratio_le {w w' R R' s : ℝ} (hw : 0 < w) (hw' : 0 < w') (hs : s ∈ Ioo (0 : ℝ) 1) :
     weight w R s*(w'/w*Real.exp (-((R'-R)*s+abs (w'-w)*s+(|R'-R|+|w'-w|)*(s^2*(1-s)⁻¹)))) ≤ weight w' R' s := by
   have p := sub_pos.mpr hs.2
   obtain ⟨v,hv⟩ : ∃ v, v = -Real.log (1-s) := ⟨_,rfl⟩
@@ -70,7 +70,7 @@ theorem weight_ratio {w w' R R' s : ℝ} (hw : 0 < w) (hw' : 0 < w') (hs : s ∈
     have h₂ : (1-s)⁻¹-1 = s+s^2*(1-s)⁻¹ := by field_simp; ring
     linarith
   have hv₀ : 0 < v := hs.1.trans_le hv₁
-  have h₁ := exponential_ratio hw hw' hv₀
+  have h₁ := exponential_ratio_le hw hw' hv₀
   have h₂ : Real.exp (-((R'-R)*s+abs (w'-w)*s+(|R'-R|+|w'-w|)*(s^2*(1-s)⁻¹))) ≤ Real.exp (-((R'-R)*v))*Real.exp (-(abs (w'-w)*v)) := by
     rw [← Real.exp_add,Real.exp_le_exp]
     have t₁ : (R'-R)*(v-s) ≤ abs (R'-R)*(s^2*(1-s)⁻¹) := mul_le_mul (le_abs_self _) (by linarith) (by linarith) (abs_nonneg _)
@@ -94,14 +94,16 @@ def shift (w w' R R' s : ℝ) : ℝ := (R'-R)*s+abs (w'-w)*s+(abs (R'-R)+abs (w'
 variable {q : ℝ → ℝ} {q₀ C α κ : ℝ}
 
 /-- A lower bound for a norming constant by another norming constant and by the mean of the error under the first jump law. -/
-theorem norming_compare {w w' R R' c : ℝ} (hn : Near (failed q w) (w*q₀) C α κ) (hn' : Near (failed q w') (w'*q₀) C α κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hα : 0 < α) (hκ : 0 ≤ κ) (hw : 0 < w) (hw' : 0 < w')
+theorem norming_compare_le {w w' R R' c : ℝ} (hn : Near (failed q w) (w*q₀) C α κ)
+    (hn' : Near (failed q w') (w'*q₀) C α κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hα : 0 < α)
+      (hκ : 0 ≤ κ) (hw : 0 < w) (hw' : 0 < w')
     (hy : κ < R-w) (hy' : κ < R'-w')
     (hc : (R'-R)*HazardMoments.moment (failed q w) 1 (R-w+1)+abs (w'-w)*HazardMoments.moment (failed q w) 1 (R-w+1)+(abs (R'-R)+abs (w'-w))*HazardMoments.moment (failed q w) 2 (R-w) ≤ c*norming q w R) :
     norming q w R*(w'/w*Real.exp (-c)) ≤ norming q w' R' := by
-  have i₀ := JumpMoments.integrable_moment hn hα hκ 0 (y := R-w+1) (by linarith)
-  have i₁ := JumpMoments.integrable_moment hn hα hκ 1 (y := R-w+1) (by linarith)
-  have i₂ := JumpMoments.integrable_moment hn hα hκ 2 (y := R-w) hy
-  have i₃ := JumpMoments.integrable_moment hn' hα hκ 0 (y := R'-w'+1) (by linarith)
+  have i₀ := JumpMoments.integrableOn_pow_mul_one hn hα hκ 0 (y := R-w+1) (by linarith)
+  have i₁ := JumpMoments.integrableOn_pow_mul_one hn hα hκ 1 (y := R-w+1) (by linarith)
+  have i₂ := JumpMoments.integrableOn_pow_mul_one hn hα hκ 2 (y := R-w) hy
+  have i₃ := JumpMoments.integrableOn_pow_mul_one hn' hα hκ 0 (y := R'-w'+1) (by linarith)
   have j := ((i₀.const_mul (1+c)).sub (((i₁.const_mul (R'-R)).add (i₁.const_mul (abs (w'-w)))).add (i₂.const_mul (abs (R'-R)+abs (w'-w))))).const_mul (w'/w*Real.exp (-c))
   have h₁ : ∫ s in Ioo (0 : ℝ) 1, w'/w*Real.exp (-c)*((1+c)*(s^0*(1-s)^(R-w+1-1)*failed q w s)-((R'-R)*(s^1*(1-s)^(R-w+1-1)*failed q w s)+abs (w'-w)*(s^1*(1-s)^(R-w+1-1)*failed q w s)+(abs (R'-R)+abs (w'-w))*(s^2*(1-s)^(R-w-1)*failed q w s))) =
       w'/w*Real.exp (-c)*((1+c)*norming q w R-((R'-R)*HazardMoments.moment (failed q w) 1 (R-w+1)+abs (w'-w)*HazardMoments.moment (failed q w) 1 (R-w+1)+(abs (R'-R)+abs (w'-w))*HazardMoments.moment (failed q w) 2 (R-w))) := by
@@ -117,7 +119,7 @@ theorem norming_compare {w w' R R' c : ℝ} (hn : Near (failed q w) (w*q₀) C �
     rw [← h₁]
     refine setIntegral_mono_on j i₃ measurableSet_Ioo fun s hs => ?_
     have p := sub_pos.mpr hs.2
-    have hr := weight_ratio (R := R) (R' := R') hw hw' hs
+    have hr := weight_ratio_le (R := R) (R' := R') hw hw' hs
     have e₁ : (1-s)^(R-w-1) = (1-s)^(R-w)*(1-s)⁻¹ := by rw [Real.rpow_sub p,Real.rpow_one,div_eq_mul_inv]
     have hW : 0 ≤ weight w R s*q s := mul_nonneg (mul_nonneg (Real.rpow_nonneg p.le _) (ratio_nonneg hw.le hs)) (hq s hs)
     have h₃ : Real.exp (-c)*(1+c-shift w w' R R' s) ≤ Real.exp (-shift w w' R R' s) := by
@@ -142,16 +144,17 @@ theorem norming_compare {w w' R R' c : ℝ} (hn : Near (failed q w) (w*q₀) C �
   exact mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg (div_pos hw' hw).le (Real.exp_pos _).le)
 
 /-- The logarithm of the norming constant is close to the logarithm of w/R up to a constant: a one-sided bound with an explicit error, uniformly over all functions q that satisfy the condition. -/
-theorem norming_lower {l A W : ℝ} {w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) :
+theorem exists_norming {l A W : ℝ} {w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C) (hα : 0 < α)
+    (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) :
     ∃ D Y : ℝ, 0 ≤ D ∧ 1 ≤ Y ∧ ∀ q q₀, Near q q₀ C α κ → (∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) → l ≤ q₀ → q₀ ≤ A → ∀ w ∈ Icc w₀ W, ∀ w' ∈ Icc w₀ W, ∀ R R', Y ≤ R → Y ≤ R' →
       0 < norming q w R ∧ norming q w R*(w'/w*Real.exp (-((R'-R)/R+D*(abs (R'-R)*(R^(-α)/R)+abs (w'-w)/R)))) ≤ norming q w' R' := by
   have hW₀ := hw₀.trans_le hW
   obtain ⟨C',hC'⟩ : ∃ C', C' = (1+W)*C+A*(W*(1+W)) := ⟨_,rfl⟩
   have hC₀ : 0 ≤ C' := by rw [hC']; positivity
   have hκ' : 0 ≤ κ+1 := by linarith
-  obtain ⟨D₀,hD₀,h₀⟩ := scaled_moment (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 0
-  obtain ⟨D₂,hD₂,h₂⟩ := scaled_moment (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 2
-  obtain ⟨D₁,Y₁,hD₁,hY₁,h₁⟩ := moment_ratio (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 1
+  obtain ⟨D₀,hD₀,h₀⟩ := exists_scaled_moment (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 0
+  obtain ⟨D₂,hD₂,h₂⟩ := exists_scaled_moment (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 2
+  obtain ⟨D₁,Y₁,hD₁,hY₁,h₁⟩ := exists_moment_ratio (a := w₀*l) (by positivity) hC₀ hα hα' hκ' 1
   have ht : Tendsto (fun y : ℝ => D₀*y^(-α)) atTop (𝓝 0) := by
     have := (tendsto_rpow_neg_atTop hα).const_mul D₀
     rwa [mul_zero] at this
@@ -189,7 +192,7 @@ theorem norming_lower {l A W : ℝ} {w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC
     rw [t₂] at t₁
     exact t₁.trans (mul_le_mul_of_nonneg_right t₃ (Real.rpow_nonneg hR₀.le _))
   have hρ : 0 ≤ R^(-α) := Real.rpow_nonneg hR₀.le _
-  refine ⟨hm,norming_compare n₁ n₂ hq hα hκ' hwp hwp' (by linarith) (by linarith) ?_⟩
+  refine ⟨hm,norming_compare_le n₁ n₂ hq hα hκ' hwp hwp' (by linarith) (by linarith) ?_⟩
   obtain ⟨Z,hZ⟩ : ∃ Z, Z = norming q w R := ⟨_,rfl⟩
   obtain ⟨M,hM⟩ : ∃ M, M = HazardMoments.moment (failed q w) 1 (R-w+1) := ⟨_,rfl⟩
   obtain ⟨V,hV⟩ : ∃ V, V = HazardMoments.moment (failed q w) 2 (R-w) := ⟨_,rfl⟩

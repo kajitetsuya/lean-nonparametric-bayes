@@ -25,11 +25,11 @@ variable {J : Type*} {l : Filter J} {Ω : J → Type*} [∀ j, MeasurableSpace (
 def projected {Z : Type*} [MeasurableSpace Z] (K : Kernel Z X) (_ : Measurable χ) :=
   K.map χ
 
-theorem projected_markov {Z : Type*} [MeasurableSpace Z] (K : Kernel Z X)
+theorem isMarkovKernel_projected {Z : Type*} [MeasurableSpace Z] (K : Kernel Z X)
     [IsMarkovKernel K] (hχ : Measurable χ) : IsMarkovKernel (projected K hχ) :=
   Kernel.IsMarkovKernel.map K hχ
 
-attribute [instance] projected_markov
+attribute [instance] isMarkovKernel_projected
 
 theorem functional_bernstein_von_mises
     {μ : ∀ j, Measure (Ω j)} [∀ j, IsProbabilityMeasure (μ j)]
@@ -66,12 +66,12 @@ theorem functional_bernstein_von_mises
   · refine hvalid.mono (.of_forall fun j x hx => ?_)
     obtain ⟨hL,he,hgm,he',hq⟩ := hx
     rw [projected,Kernel.map_apply _ hχ,hq]
-    exact hg.valid hχ hL he hgm he' _ _
+    exact hg.validRow_map_weightedUpdate hχ hL he hgm he' _ _
   intro t ht'
   refine (hvalid.and (hmass t ht')).mono (.of_forall fun j x hx => ?_)
   obtain ⟨⟨hL,he,_,_,hq⟩,hr⟩ := hx
   rw [hq] at hr
-  rw [hg.restriction hχ hL he ρ _ (hA j) (hS j) (hθ j)]
+  rw [hg.restriction_eq hχ hL he ρ _ (hA j) (hS j) (hθ j)]
   exact hr
 
 end NonparametricBayes.LocalAsymptoticNormality

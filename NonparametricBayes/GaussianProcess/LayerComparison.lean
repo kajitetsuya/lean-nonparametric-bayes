@@ -18,7 +18,7 @@ namespace NonparametricBayes.DeepGaussianProcess
 
 variable {α β u v E : ℝ}
 
-theorem local_power (ha : α ∈ Ioc (0:ℝ) 1) (hb : β ≤ α)
+theorem local_power_le (ha : α ∈ Ioc (0:ℝ) 1) (hb : β ≤ α)
     (hu : 0 ≤ u) (hv : v ∈ Icc (0:ℝ) 1)
     (he : u^α ≤ E) (hf : v^β ≤ E) :
     (2*u+5*v)^α ≤ 7*E := by
@@ -37,7 +37,7 @@ theorem local_power (ha : α ∈ Ioc (0:ℝ) 1) (hb : β ≤ α)
   linarith [mul_le_mul h₂ he (rpow_nonneg hu α) (by norm_num),
     mul_le_mul h₅ h₀ (rpow_nonneg hv.1 α) (by norm_num)]
 
-theorem propagate_one {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+theorem propagate_one_le {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     {x y : X} {f g h : X → Y} {K d : ℝ} (hk : 0 ≤ K) (hb : 0 ≤ β)
     (hd : dist x y ≤ d) (hf : dist (f x) (h x) ≤ 2*u)
     (hg : dist (h y) (g y) ≤ 5*v)

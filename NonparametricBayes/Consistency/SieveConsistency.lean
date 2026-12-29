@@ -25,7 +25,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
 /-- The sieve consequence of GV 6.17. Only eventual bounds on a measurable
 sieve are needed. The bad sets need not be fixed in advance across n. -/
-theorem ae_rejects_sieve (hR : ∀ n, IsPosterior π (K n) (R n))
+theorem ae_tendsto_rejects_sieve (hR : ∀ n, IsPosterior π (K n) (R n))
     (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     (hk : ∀ n θ, K n θ = sampleLaw (q θ) n) (hs : HasKLSupport P q π)
     (A S : ℕ → Set Θ) (ha : ∀ n, MeasurableSet (A n)) (hS : ∀ n, MeasurableSet (S n))
@@ -42,9 +42,9 @@ theorem ae_rejects_sieve (hR : ∀ n, IsPosterior π (K n) (R n))
     by_cases hn : N ≤ n
     · simpa only [B, ite_eq_left hn] using hN n hn
     simp [B,hn]
-  have h₁ := ae_rejects_of_tests hR q hk hs (fun n => A n ∩ S n)
+  have h₁ := ae_tendsto_rejects_of_tests hR q hk hs (fun n => A n ∩ S n)
     (fun n => (ha n).inter (hS n)) hc ht
-  have h₂ := ae_rejects_small_prior hR q hk hs B hb hC ho
+  have h₂ := ae_tendsto_rejects_prior hR q hk hs B hb hC ho
   filter_upwards [h₁,h₂] with ω h₁' h₂'
   have h := h₁'.add h₂'
   rw [zero_add] at h
@@ -61,7 +61,7 @@ theorem ae_rejects_sieve (hR : ∀ n, IsPosterior π (K n) (R n))
 /-- Hellinger entropy consistency for alternatives separated in a possibly
 different loss. Only the within-cell Hellinger diameter and the distance to
 the truth are used. Compare GV Theorem 6.23, p. 142. -/
-theorem ae_rejects_entropy [SigmaFinite M]
+theorem ae_tendsto_rejects_entropy [SigmaFinite M]
     (hR : ∀ n, IsPosterior π (K n) (R n))
     (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     (hk : ∀ n θ, K n θ = sampleLaw (q θ) n) (hs : HasKLSupport P q π)
@@ -74,9 +74,9 @@ theorem ae_rejects_entropy [SigmaFinite M]
     (hoff : ∀ᶠ n in atTop, π ((S n)ᶜ) ≤ ENNReal.ofReal (Real.exp (-(n*C)))) :
     ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P),
       Tendsto (fun n => R n (prefixSample n ω) (A n)) atTop (𝓝 0) := by
-  apply ae_rejects_sieve hR q hk hs A S ha hS hs₀ hC _ hoff
+  apply ae_tendsto_rejects_sieve hR q hk hs A S ha hS hs₀ hC _ hoff
   filter_upwards [hcover,hsep] with n hn he
-  have h := iid_test_cover (K := K n) (A := A n) q (fun θ _ => hk n θ)
+  have h := hasTestCover_iid (K := K n) (A := A n) q (fun θ _ => hk n θ)
     hp (fun θ _ => hq θ) hs₀.le hn (B := 2) (fun θ hθ => by norm_num; exact he θ hθ)
   exact h.testable (by linarith) (by linarith [mul_nonneg (Nat.cast_nonneg n) hs₀.le])
 

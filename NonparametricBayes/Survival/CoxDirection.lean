@@ -64,23 +64,29 @@ namespace Smooth
 variable (h : Smooth M K c L)
 include h
 
-theorem inv_bound {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : 0 < (M.zero x)⁻¹ ∧ (M.zero x)⁻¹ ≤ c⁻¹ :=
+theorem inv_zero_pos_and_inv_zero_le_inv {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : 0 < (M.zero x)⁻¹ ∧
+    (M.zero x)⁻¹ ≤ c⁻¹ :=
   ⟨inv_pos.mpr (h.lower_pos.trans_le (h.lower x hx)),inv_anti₀ h.lower_pos (h.lower x hx)⟩
 
-theorem one_quotient (v : V) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |M.one v x/M.zero x| ≤ K*‖v‖*c⁻¹ := by
-  rw [div_eq_mul_inv,abs_mul,abs_of_pos (h.inv_bound hx).1]
-  exact mul_le_mul (h.one_le v x) (h.inv_bound hx).2 (h.inv_bound hx).1.le (mul_nonneg h.bound_nonneg (norm_nonneg v))
+theorem one_quotient_le (v : V) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |M.one v x/M.zero x| ≤
+    K*‖v‖*c⁻¹ := by
+  rw [div_eq_mul_inv,abs_mul,abs_of_pos (h.inv_zero_pos_and_inv_zero_le_inv hx).1]
+  exact mul_le_mul (h.one_le v x) (h.inv_zero_pos_and_inv_zero_le_inv hx).2
+      (h.inv_zero_pos_and_inv_zero_le_inv hx).1.le (mul_nonneg h.bound_nonneg (norm_nonneg v))
 
 theorem measurable_quotient (v : V) : Measurable fun x => M.one v x/M.zero x := (h.one_measurable v).div h.zero_measurable
 
 theorem measurable_slope (hb : Measurable b) (a : V) : Measurable (slope M a b) := (hb.sub (h.one_measurable a)).div h.zero_measurable
 
-theorem slope_bound {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |slope M a b x| ≤ (|b x|+K*‖a‖)*c⁻¹ := by
-  rw [slope,div_eq_mul_inv,abs_mul,abs_of_pos (h.inv_bound hx).1]
-  exact mul_le_mul ((abs_sub _ _).trans (add_le_add le_rfl (h.one_le a x))) (h.inv_bound hx).2 (h.inv_bound hx).1.le (add_nonneg (abs_nonneg _) (mul_nonneg h.bound_nonneg (norm_nonneg a)))
+theorem slope_le {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |slope M a b x| ≤ (|b x|+K*‖a‖)*c⁻¹ := by
+  rw [slope,div_eq_mul_inv,abs_mul,abs_of_pos (h.inv_zero_pos_and_inv_zero_le_inv hx).1]
+  exact mul_le_mul ((abs_sub _ _).trans (add_le_add le_rfl (h.one_le a x)))
+      (h.inv_zero_pos_and_inv_zero_le_inv hx).2 (h.inv_zero_pos_and_inv_zero_le_inv hx).1.le
+        (add_nonneg (abs_nonneg _) (mul_nonneg h.bound_nonneg (norm_nonneg a)))
 
 /-- The change of the function part on a cell where b is constant. -/
-theorem slope_lipschitz {x y : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hy : y ∈ Ioc (0 : ℝ) 1) (hb : b y = b x) : |slope M a b y-slope M a b x| ≤ ((|b x|+K*‖a‖)*(L/c^2)+L*‖a‖*c⁻¹)*|y-x| := by
+theorem slope_lipschitz_le {x y : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hy : y ∈ Ioc (0 : ℝ) 1)
+    (hb : b y = b x) : |slope M a b y-slope M a b x| ≤ ((|b x|+K*‖a‖)*(L/c^2)+L*‖a‖*c⁻¹)*|y-x| := by
   have px := h.lower_pos.trans_le (h.lower x hx)
   have py := h.lower_pos.trans_le (h.lower y hy)
   have hc := h.lower_pos
@@ -90,7 +96,8 @@ theorem slope_lipschitz {x y : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hy : y ∈ Ioc
     ring
   have h₁ : (M.zero y)⁻¹*(M.zero x)⁻¹ ≤ (c^2)⁻¹ := by
     rw [sq,mul_inv]
-    exact mul_le_mul (h.inv_bound hy).2 (h.inv_bound hx).2 (inv_pos.mpr px).le (inv_pos.mpr hc).le
+    exact mul_le_mul (h.inv_zero_pos_and_inv_zero_le_inv hy).2
+        (h.inv_zero_pos_and_inv_zero_le_inv hx).2 (inv_pos.mpr px).le (inv_pos.mpr hc).le
   have h₂ : |(M.zero x-M.zero y)*((M.zero y)⁻¹*(M.zero x)⁻¹)| ≤ L*abs (x-y)*(c^2)⁻¹ := by
     rw [abs_mul,abs_of_pos (mul_pos (inv_pos.mpr py) (inv_pos.mpr px))]
     exact mul_le_mul (h.zero_lipschitz x hx y hy) h₁ (mul_pos (inv_pos.mpr py) (inv_pos.mpr px)).le (mul_nonneg h.constant_nonneg (abs_nonneg _))
@@ -101,46 +108,54 @@ theorem slope_lipschitz {x y : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hy : y ∈ Ioc
   · rw [abs_mul]
     exact mul_le_mul h₃ h₂ (abs_nonneg _) h₄
   · rw [abs_mul,abs_of_pos (inv_pos.mpr py)]
-    exact mul_le_mul (h.one_lipschitz a x hx y hy) (h.inv_bound hy).2 (inv_pos.mpr py).le (mul_nonneg (mul_nonneg h.constant_nonneg (norm_nonneg a)) (abs_nonneg _))
+    exact mul_le_mul (h.one_lipschitz a x hx y hy) (h.inv_zero_pos_and_inv_zero_le_inv hy).2
+        (inv_pos.mpr py).le
+          (mul_nonneg (mul_nonneg h.constant_nonneg (norm_nonneg a)) (abs_nonneg _))
   · rw [abs_sub_comm x y]
     ring
 
 /-- The slope of a step function is integrable on the cells. -/
-theorem slope_integrable (hb : IsStep J b) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : IntegrableOn (slope M a b) (cell J x) := by
+theorem integrableOn_slope (hb : IsStep J b) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
+    IntegrableOn (slope M a b) (cell J x) := by
   refine Measure.integrableOn_of_bounded (volume_cell_ne_top J x) (h.measurable_slope hb.measurable a).aestronglyMeasurable (M := (|b x|+K*‖a‖)*c⁻¹) ?_
   refine (ae_restrict_iff' (measurableSet_cell J x)).mpr (Filter.Eventually.of_forall fun y hy => ?_)
-  have := h.slope_bound (a := a) (b := b) (cell_unit hx hy)
+  have := h.slope_le (a := a) (b := b) (cell_unit_le hx hy)
   rwa [hb x y hy] at this
 
 /-- The projection error. -/
-theorem projection_error (hb : IsStep J b) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |projection J M a b x-slope M a b x| ≤ ((|b x|+K*‖a‖)*(L/c^2)+L*‖a‖*c⁻¹)*((2 : ℝ)^J)⁻¹ := by
+theorem projection_error_le (hb : IsStep J b) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
+    |projection J M a b x-slope M a b x| ≤ ((|b x|+K*‖a‖)*(L/c^2)+L*‖a‖*c⁻¹)*((2 : ℝ)^J)⁻¹ := by
   rw [projection_apply hx]
   have hC : 0 ≤ (|b x|+K*‖a‖)*(L/c^2)+L*‖a‖*c⁻¹ := by
     have := h.bound_nonneg
     have := h.constant_nonneg
     have := h.lower_pos
     positivity
-  refine cellMean_sub_le (h.slope_integrable hb hx) fun y hy => (h.slope_lipschitz hx (cell_unit hx hy) (hb x y hy)).trans (mul_le_mul_of_nonneg_left (dist_cell hy) hC)
+  refine cellMean_sub_le (h.integrableOn_slope hb hx) fun y hy =>
+      (h.slope_lipschitz_le hx (cell_unit_le hx hy) (hb x y hy)).trans
+        (mul_le_mul_of_nonneg_left (dist_cell_le hy) hC)
 
-theorem projection_abs (hb : IsStep J b) (x : ℝ) : |projection J M a b x| ≤ (|b x|+K*‖a‖)*c⁻¹ := by
+theorem projection_abs_le (hb : IsStep J b) (x : ℝ) : |projection J M a b x| ≤
+    (|b x|+K*‖a‖)*c⁻¹ := by
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
   · rw [projection_apply hx]
-    refine cellMean_bound (h.slope_integrable hb hx) fun y hy => ?_
-    have := h.slope_bound (a := a) (b := b) (cell_unit hx hy)
+    refine abs_cellMean_le (h.integrableOn_slope hb hx) fun y hy => ?_
+    have := h.slope_le (a := a) (b := b) (cell_unit_le hx hy)
     rwa [hb x y hy] at this
   · rw [projection,direction_zero hx,abs_zero]
     exact mul_nonneg (add_nonneg (abs_nonneg _) (mul_nonneg h.bound_nonneg (norm_nonneg a))) (inv_pos.mpr h.lower_pos).le
 
 /-- The LAN inner product with the least favorable direction. -/
-theorem pairing_slope (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) :
+theorem pairing_eq (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) :
     pairing unit l₀ M u k a (slope M a b) = ∫ x, k x*b x ∂unit+(efficient l₀ M u a+mixed l₀ M b u) := by
   have i₁ : Integrable (fun x => l₀ x*(M.two u a x-M.one u x*(M.one a x/M.zero x))) unit := integrable_unit hl₀ ((h.two_measurable u a).sub ((h.one_measurable u).mul (h.measurable_quotient a))) (C := K*(‖u‖*‖a‖)+K*‖u‖*(K*‖a‖*c⁻¹)) fun x hx => by
     refine (abs_sub _ _).trans (add_le_add (h.two_le u a x) ?_)
     rw [abs_mul]
-    exact mul_le_mul (h.one_le u x) (h.one_quotient a hx) (abs_nonneg _) (mul_nonneg h.bound_nonneg (norm_nonneg u))
+    exact mul_le_mul (h.one_le u x) (h.one_quotient_le a hx) (abs_nonneg _)
+        (mul_nonneg h.bound_nonneg (norm_nonneg u))
   have i₂ : Integrable (fun x => l₀ x*(b x*(M.one u x/M.zero x))) unit := integrable_unit hl₀ (hb.mul (h.measurable_quotient u)) (C := B*(K*‖u‖*c⁻¹)) fun x hx => by
     rw [abs_mul]
-    exact mul_le_mul (hB x) (h.one_quotient u hx) (abs_nonneg _) ((abs_nonneg _).trans (hB x))
+    exact mul_le_mul (hB x) (h.one_quotient_le u hx) (abs_nonneg _) ((abs_nonneg _).trans (hB x))
   rw [pairing,efficient,mixed,← integral_add i₁ i₂]
   congr 1
   · refine integral_congr_ae (ae_unit fun x hx => ?_)
@@ -153,7 +168,10 @@ theorem pairing_slope (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : �
     ring
 
 /-- The LAN inner products with two functions that are uniformly close. -/
-theorem pairing_close_function (hk : Integrable k unit) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) {g g' : ℝ → ℝ} (hg : Measurable g) (hg' : Measurable g') {G E : ℝ} (hG : ∀ x ∈ Ioc (0 : ℝ) 1, |g x| ≤ G) (hG' : ∀ x ∈ Ioc (0 : ℝ) 1, |g' x| ≤ G) (hE : ∀ x ∈ Ioc (0 : ℝ) 1, |g x-g' x| ≤ E) :
+theorem abs_pairing_le (hk : Integrable k unit) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x)
+    {g g' : ℝ → ℝ} (hg : Measurable g) (hg' : Measurable g') {G E : ℝ}
+      (hG : ∀ x ∈ Ioc (0 : ℝ) 1, |g x| ≤ G) (hG' : ∀ x ∈ Ioc (0 : ℝ) 1, |g' x| ≤ G)
+        (hE : ∀ x ∈ Ioc (0 : ℝ) 1, |g x-g' x| ≤ E) :
     |pairing unit l₀ M u k a g-pairing unit l₀ M u k a g'| ≤ E*K*(∫ x, |k x| ∂unit+‖u‖*∫ x, l₀ x ∂unit) := by
   have hK := h.bound_nonneg
   have hG₀ : 0 ≤ G := (abs_nonneg _).trans (hG 1 ⟨one_pos,le_rfl⟩)
@@ -181,30 +199,36 @@ theorem pairing_close_function (hk : Integrable k unit) (hl₀ : Integrable l₀
   ring
 
 /-- The error of the functional with the projected direction. -/
-theorem projection_pairing (hk : Integrable k unit) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hb : IsStep J b) (hB : ∀ x, |b x| ≤ B) :
+theorem projection_pairing_le (hk : Integrable k unit) (hl₀ : Integrable l₀ unit)
+    (hp₀ : ∀ x, 0 ≤ l₀ x) (hb : IsStep J b) (hB : ∀ x, |b x| ≤ B) :
     |∫ x, k x*b x ∂unit+(efficient l₀ M u a+mixed l₀ M b u)-pairing unit l₀ M u k a (projection J M a b)| ≤ ((B+K*‖a‖)*(L/c^2)+L*‖a‖*c⁻¹)*((2 : ℝ)^J)⁻¹*K*(∫ x, |k x| ∂unit+‖u‖*∫ x, l₀ x ∂unit) := by
   have hK := h.bound_nonneg
   have hL := h.constant_nonneg
   have hc := h.lower_pos
-  rw [← h.pairing_slope hl₀ hb.measurable hB]
-  refine h.pairing_close_function hk hl₀ hp₀ (h.measurable_slope hb.measurable a) measurable_projection (G := (B+K*‖a‖)*c⁻¹) (fun x hx => (h.slope_bound hx).trans ?_) (fun x _ => (h.projection_abs hb x).trans ?_) fun x hx => ?_
+  rw [← h.pairing_eq hl₀ hb.measurable hB]
+  refine h.abs_pairing_le hk hl₀ hp₀ (h.measurable_slope hb.measurable a) measurable_projection
+      (G := (B+K*‖a‖)*c⁻¹) (fun x hx => (h.slope_le hx).trans ?_)
+        (fun x _ => (h.projection_abs_le hb x).trans ?_) fun x hx => ?_
   · have := hB x
     gcongr
   · have := hB x
     gcongr
   · rw [abs_sub_comm]
-    refine (h.projection_error hb hx).trans ?_
+    refine (h.projection_error_le hb hx).trans ?_
     have := hB x
     gcongr
 
 end Smooth
 
 /-- The equation for the vector part of the direction has a solution, with a bound. -/
-theorem exists_vector [FiniteDimensional ℝ V] (h : Smooth M K c L) (hl₀ : Integrable l₀ unit) {κ : ℝ} (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) (f : V →ₗ[ℝ] ℝ) : ∃ a, ∀ u, efficient l₀ M u a = f u := by
+theorem exists_efficient_eq [FiniteDimensional ℝ V] (h : Smooth M K c L) (hl₀ : Integrable l₀ unit)
+    {κ : ℝ} (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) (f : V →ₗ[ℝ] ℝ) : ∃ a, ∀ u,
+      efficient l₀ M u a = f u := by
   have i (u a : V) : Integrable (fun x => l₀ x*(M.two u a x-M.one u x*(M.one a x/M.zero x))) unit := integrable_unit hl₀ ((h.two_measurable u a).sub ((h.one_measurable u).mul (h.measurable_quotient a))) (C := K*(‖u‖*‖a‖)+K*‖u‖*(K*‖a‖*c⁻¹)) fun x hx => by
     refine (abs_sub _ _).trans (add_le_add (h.two_le u a x) ?_)
     rw [abs_mul]
-    exact mul_le_mul (h.one_le u x) (h.one_quotient a hx) (abs_nonneg _) (mul_nonneg h.bound_nonneg (norm_nonneg u))
+    exact mul_le_mul (h.one_le u x) (h.one_quotient_le a hx) (abs_nonneg _)
+        (mul_nonneg h.bound_nonneg (norm_nonneg u))
   have a₁ (u v a : V) : efficient l₀ M (u+v) a = efficient l₀ M u a+efficient l₀ M v a := by
     rw [efficient,efficient,efficient,← integral_add (i u a) (i v a)]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
@@ -244,7 +268,8 @@ theorem exists_vector [FiniteDimensional ℝ V] (h : Smooth M K c L) (hl₀ : In
   exact ⟨a,fun u => LinearMap.congr_fun ha u⟩
 
 /-- The bound for the vector part. -/
-theorem vector_bound {κ : ℝ} (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) {C : ℝ} (ha : efficient l₀ M a a ≤ C*‖a‖) (hC : 0 ≤ C) : ‖a‖ ≤ C/κ := by
+theorem vector_le {κ : ℝ} (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) {C : ℝ}
+    (ha : efficient l₀ M a a ≤ C*‖a‖) (hC : 0 ≤ C) : ‖a‖ ≤ C/κ := by
   rw [le_div_iff₀ hκ]
   rcases (norm_nonneg a).eq_or_lt with h₀ | h₀
   · rw [← h₀,zero_mul]

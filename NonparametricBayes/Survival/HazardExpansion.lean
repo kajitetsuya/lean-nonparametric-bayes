@@ -103,7 +103,8 @@ theorem integrable_tilt (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, 
   exact mul_le_mul_of_nonneg_left (hB x) (abs_nonneg s)
 
 /-- The exact expansion of the log likelihood. -/
-theorem expansion (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (t : ℝ) :
+theorem logLik_sub_logLik_eq_scoreAt (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l x)
+    (hl₀ : Integrable l₀ ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (t : ℝ) :
     logLik ν d l-logLik ν d (tilt l h (t/√(n : ℝ))) = t*scoreAt ν l₀ d h-t*√(n : ℝ)*∫ x, (l x-l₀ x)*h x*atRisk d x ∂ν+n*∫ x, l x*rest (t/√(n : ℝ)*h x)*atRisk d x ∂ν := by
   set s : ℝ := t/√(n : ℝ)
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
@@ -182,7 +183,7 @@ theorem functional_le (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l x) 
       _ = _ := by
           rw [mul_pow,div_pow,hq]
           field_simp
-  have h₄ := expansion (d := d) hn hl hp hl₀ hh hB t
+  have h₄ := logLik_sub_logLik_eq_scoreAt (d := d) hn hl hp hl₀ hh hB t
   have h₅ : t*(√(n : ℝ)*∫ x, (l x-l₀ x)*h x*(m x-atRisk d x) ∂ν) ≤ abs t*(δ*∫ x, abs (l x-l₀ x)*abs (h x) ∂ν) := by
     refine (le_abs_self _).trans ?_
     rw [abs_mul]

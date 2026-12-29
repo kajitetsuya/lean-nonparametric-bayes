@@ -26,7 +26,7 @@ theorem LogWeightBudget.mean_gt {f : X → ℝ≥0∞} {m : ℝ} (hm : 2 ≤ m)
     ENNReal.ofReal (Real.exp (-m)) < ∫⁻ x, f x ∂P := by
   have hm' : 0 < m := by linarith
   by_contra! hb
-  have hu := h.event hm' univ
+  have hu := h.event_le hm' univ
   rw [measure_univ,mul_one,setLIntegral_univ,zero_add] at hu
   have hs := hu.trans (add_le_add le_rfl (mul_le_mul' le_rfl hb))
   rw [← ENNReal.ofReal_mul' (Real.exp_pos _).le,mul_assoc,← Real.exp_add,
@@ -38,7 +38,7 @@ theorem LogWeightBudget.mean_gt {f : X → ℝ≥0∞} {m : ℝ} (hm : 2 ≤ m)
 def smallAffinity (P : Measure X) (w : X → Θ → ℝ≥0∞) (z : ℝ) : Set Θ :=
   {θ | (∫⁻ x, w x θ ∂P) ≤ ENNReal.ofReal (Real.exp (-z))}
 
-theorem affinity_tail [IsProbabilityMeasure π]
+theorem affinity_tail_le [IsProbabilityMeasure π]
     (hw : Measurable (Function.uncurry w)) (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂π) < ∞)
     (hW : MeasurableSet W) {m x y : ℝ} (hm : 2 ≤ m) (hx : 0 < x) (hy : 0 ≤ y)
@@ -53,8 +53,8 @@ theorem affinity_tail [IsProbabilityMeasure π]
     exact ((h θ hθ).mean_gt hm).not_ge (le_trans hθ'
       (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (by linarith))))
   have h0 : π W ≠ 0 := (lt_of_lt_of_le (ENNReal.ofReal_pos.mpr (Real.exp_pos _)) hp).ne'
-  refine weightedUpdate_tail_of_log_budget hw F hf ha hW h0 hd (by positivity)
-    (by linarith) (Real.exp_pos _).le hy h ?_ (fractional_tail_constants hm hx y)
+  refine weightedUpdate_tail_le_of_log_budget hw F hf ha hW h0 hd (by positivity)
+    (by linarith) (Real.exp_pos _).le hy h ?_ (fractional_tail_constants_le hm hx y)
   rw [lintegral_lintegral_swap hw.aemeasurable]
   calc
     _ ≤ ∫⁻ _ in smallAffinity P w (m+x+2*y), ENNReal.ofReal (Real.exp (-(m+x+2*y))) ∂π :=

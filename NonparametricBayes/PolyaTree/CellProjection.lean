@@ -20,7 +20,8 @@ namespace NonparametricBayes
 variable {A Ω : Type*} [MeasurableSpace A] [MeasurableSingletonClass A] [Countable A]
     [MeasurableSpace Ω]
 
-theorem pathCell_joint {Y : Type*} [MeasurableSpace Y] {f : Y → ℕ → A} (hf : Measurable f)
+theorem measurableSet_setOf_mem_pathCell {Y : Type*} [MeasurableSpace Y] {f : Y → ℕ → A}
+    (hf : Measurable f)
     (n : ℕ) : MeasurableSet {z : Y × (ℕ → A) | z.2 ∈ pathCell (f z.1) n} := by
   change MeasurableSet {z : Y × (ℕ → A) | ∀ i, i < n → z.2 i = f z.1 i}
   simp only [Set.ofPred_forall]
@@ -32,17 +33,17 @@ theorem pathCell_joint {Y : Type*} [MeasurableSpace Y] {f : Y → ℕ → A} (hf
 theorem measurable_cell_mass (K : Kernel Ω (ℕ → A)) [IsMarkovKernel K] (n : ℕ) :
     Measurable (fun z : Ω × (ℕ → A) => K z.1 (pathCell z.2 n)) :=
   Kernel.measurable_kernel_prodMk_left (κ := K.comap Prod.fst measurable_fst)
-    (pathCell_joint measurable_snd n)
+    (measurableSet_setOf_mem_pathCell measurable_snd n)
 
 variable {P μ : Measure (ℕ → A)} [IsProbabilityMeasure P] [IsProbabilityMeasure μ]
 
-theorem pathCell_projection (n : ℕ) (c : ℝ≥0∞) (hc : c ≠ ∞)
+theorem pathCell_projection_eq (n : ℕ) (c : ℝ≥0∞) (hc : c ≠ ∞)
     (hcell : ∀ x, c * μ (pathCell x n) = 1)
     {S : Set (ℕ → A)} (hs : MeasurableSet S)
     (hu : ∀ x y, y ∈ pathCell x n → (y ∈ S ↔ x ∈ S)) :
     (∫⁻ x in S, c * P (pathCell x n) ∂μ) = P S := by
   let D := {z : (ℕ → A) × (ℕ → A) | z.2 ∈ pathCell z.1 n}
-  have hd : MeasurableSet D := pathCell_joint measurable_id n
+  have hd : MeasurableSet D := measurableSet_setOf_mem_pathCell measurable_id n
   let f := fun x y => D.indicator (fun _ => (1:ℝ≥0∞)) (x,y)
   have hm : Measurable (Function.uncurry f) := measurable_const.indicator hd
   have he (x) : P (pathCell x n) = ∫⁻ y, f x y ∂P := by

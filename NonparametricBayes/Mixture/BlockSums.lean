@@ -80,7 +80,9 @@ theorem sum_outside {R : Type*} [AddCommMonoid R] (S : Finset ι) (F : ι → Fi
     exact ⟨(subset_erase.mp h₁).1,h₂,(subset_erase.mp h₁).2⟩
 
 /-- One index can be removed at the cost of a constant, if there are more indices than blocks. -/
-theorem blocks_erase {M : ℝ≥0∞} (h₀ : w ∅ = 0) (h : ∀ B : Finset ι, 1 < #B → w B ≤ M*∑ i ∈ B, w (B.erase i)) (s : ℕ) : ∀ S : Finset ι, s < #S → blocks w s S ≤ s*M*∑ i ∈ S, blocks w s (S.erase i) := by
+theorem blocks_le_sum_blocks {M : ℝ≥0∞} (h₀ : w ∅ = 0)
+    (h : ∀ B : Finset ι, 1 < #B → w B ≤ M*∑ i ∈ B, w (B.erase i)) (s : ℕ) : ∀ S : Finset ι, s < #S →
+      blocks w s S ≤ s*M*∑ i ∈ S, blocks w s (S.erase i) := by
   induction s with
   | zero =>
     intro S hS
@@ -137,7 +139,8 @@ theorem singleton_le (s : ℕ) (S : Finset ι) : ∑ i ∈ S, w {i}*blocks w s (
 
 /-- One more block costs at most a constant, if every block of one element has at least the weight u. -/
 theorem blocks_succ_ge {M u : ℝ≥0∞} (h₀ : w ∅ = 0) (h : ∀ B : Finset ι, 1 < #B → w B ≤ M*∑ i ∈ B, w (B.erase i)) {s : ℕ} {S : Finset ι} (hS : s < #S) (hu : ∀ i ∈ S, u ≤ w {i}) : u*blocks w s S ≤ s*M*blocks w (s+1) S := by
-  calc u*blocks w s S ≤ u*(s*M*∑ i ∈ S, blocks w s (S.erase i)) := mul_le_mul' le_rfl (blocks_erase h₀ h s S hS)
+  calc u*blocks w s S ≤ u*(s*M*∑ i ∈ S, blocks w s (S.erase i)) :=
+         mul_le_mul' le_rfl (blocks_le_sum_blocks h₀ h s S hS)
     _ = s*M*∑ i ∈ S, u*blocks w s (S.erase i) := by rw [mul_left_comm,Finset.mul_sum]
     _ ≤ s*M*∑ i ∈ S, w {i}*blocks w s (S.erase i) := mul_le_mul' le_rfl (Finset.sum_le_sum fun i hi => mul_le_mul' (hu i hi) le_rfl)
     _ ≤ _ := mul_le_mul' le_rfl (singleton_le s S)

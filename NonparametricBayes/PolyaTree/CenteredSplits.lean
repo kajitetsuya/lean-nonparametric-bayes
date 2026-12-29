@@ -33,7 +33,7 @@ theorem expectedShape_pos (ha : ∀ j, 0 < a j) (n : ℕ) (P : Measure (ℕ → 
   exact add_pos_of_pos_of_nonneg (by positivity : 0 < 2*(a l.length:ℝ))
     (mul_nonneg (Nat.cast_nonneg _) measureReal_nonneg)
 
-theorem shrinkSplit_bounds (ha : ∀ j, 0 < a j) (n : ℕ) (l : List Bool) :
+theorem shrinkSplit_mem_Icc_zero (ha : ∀ j, 0 < a j) (n : ℕ) (l : List Bool) :
     shrinkSplit a n P l ∈ Icc (0:ℝ) 1 := by
   have hp := expectedShape_pos ha n P l
   have he : binaryMass P (false::l) ≤ binaryMass P l :=
@@ -43,7 +43,7 @@ theorem shrinkSplit_bounds (ha : ∀ j, 0 < a j) (n : ℕ) (l : List Bool) :
   unfold expectedShape
   linarith [mul_le_mul_of_nonneg_left he (Nat.cast_nonneg n : (0:ℝ) ≤ n),(a l.length).coe_nonneg]
 
-theorem centeredSplits_bound {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
+theorem centeredSplits_le {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
     [IsProbabilityMeasure Q] (u : Y → List Bool → ℝ)
     (ha : ∀ j, 0 < a j) (hu : ∀ᵐ y ∂Q, ∀ l, u y l ∈ Icc (0:ℝ) 1)
     (h : ∀ l : List Bool, ∀ t : ℝ, 0 < t → t ≤ 1 →
@@ -56,7 +56,7 @@ theorem centeredSplits_bound {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
     intro y hy
     obtain ⟨l,hl⟩ := not_forall.mp hy
     exact mem_iUnion.mpr ⟨l,lt_of_not_ge hl⟩
-  refine (measure_mono he).trans (tree_union_bound S hd ?_)
+  refine (measure_mono he).trans (tree_union_le S hd ?_)
   intro l
   let t := branchRadius P a n H l
   have hp := expectedShape_pos ha n P l
@@ -73,30 +73,31 @@ theorem centeredSplits_bound {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
   have hz : ∀ᵐ y ∂Q, y ∉ S l := by
     filter_upwards [hu] with y hy
     obtain ⟨h₁,h₂⟩ := hy l
-    obtain ⟨h₃,h₄⟩ := shrinkSplit_bounds (P := P) ha n l
+    obtain ⟨h₃,h₄⟩ := shrinkSplit_mem_Icc_zero (P := P) ha n l
     change ¬ 2*t < |u y l-shrinkSplit a n P l|
     exact not_lt_of_ge (abs_le.mpr ⟨by linarith,by linarith⟩)
   exact le_trans (measure_mono_ae (t := ∅) (hz.mono fun _ h x => (h x).elim)) (by simp)
 
-theorem averaged_centered_splits (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+theorem measure_averagedTree_le (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
     (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:ℝ)⁻¹))
     (hp : P ≪ uniformPaths Bool) (n : ℕ)
     {H : ℝ} (hh : 0 < H) (hd : 2*exp (-(H^2/256)) ≤ 1/2) :
     averagedTree P a n {u | ¬ CenteredSplits P a n H (fun l => u l false)} ≤
       ENNReal.ofReal (16*exp (-(H^2/256))) := by
-  have hi := averagedTree_probability P a n
-  refine centeredSplits_bound (fun (u : SplitArray) l => u l false) ha ?_
-    (fun l _ => averaged_split_deviation P n ha l) hh hd
-  filter_upwards [(averagedTree_ac ha hs hp n).ae_le (tree_flow_ae ha)] with u h
+  have hi := isProbabilityMeasure_averagedTree P a n
+  refine centeredSplits_le (fun (u : SplitArray) l => u l false) ha ?_
+    (fun l _ => measureReal_averagedTree_le_exp P n ha l) hh hd
+  filter_upwards [(absolutelyContinuous_averagedTree ha hs hp n).ae_le (ae_binaryFlow_tree ha)]
+      with u h
   exact fun l => (h.2 l).2.1
 
-theorem sample_centered_splits (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+theorem sample_centered_splits_le (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
     (n : ℕ) (ha : ∀ j, 0 < a j)
     {H : ℝ} (hh : 0 < H) (hd : 2*exp (-(H^2/256)) ≤ 1/2) :
     sampleLaw P n {y | ¬ CenteredSplits P a n H (posteriorSplit a y)} ≤
       ENNReal.ofReal (16*exp (-(H^2/256))) :=
-  centeredSplits_bound (posteriorSplit a) ha
-    (ae_of_all _ fun y l => ((meanPosteriorLaw_flow ha y).2 l).2.1)
-    (fun l _ => split_center_deviation P n ha l) hh hd
+  centeredSplits_le (posteriorSplit a) ha
+    (ae_of_all _ fun y l => ((binaryFlow_meanPosteriorLaw ha y).2 l).2.1)
+    (fun l _ => split_center_deviation_le P n ha l) hh hd
 
 end NonparametricBayes

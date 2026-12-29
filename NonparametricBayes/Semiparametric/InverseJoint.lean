@@ -8,8 +8,8 @@ public import NonparametricBayes.Semiparametric.JointGaussian
 
 /-! # Joint limits for several functionals in linear inverse problems
 The posterior law of finitely many admissible functionals, centered at the efficient estimators and divided by the noise level, converges weakly in outer probability at a fixed truth, along any filter, to a centered normal law. The
-covariance matrix is the Gram matrix of the images of the directions. A generalization of `inverse_normal`, which has one
-functional and the same source and conditions.
+covariance matrix is the Gram matrix of the images of the directions. A generalization of
+`tendsto_inverse_normal`, which has one functional and the same source and conditions.
 -/
 @[expose] public section
 noncomputable section
@@ -28,7 +28,8 @@ omit [Fintype J] [DecidableEq J] in
 theorem gram_posSemidef [Finite J] (A : E →L[ℝ] Coord) (h : J → E) : (gram A h).PosSemidef := Matrix.posSemidef_gram ℝ _
 
 omit [DecidableEq J] in
-theorem gram_quadratic (A : E →L[ℝ] Coord) (h : J → E) (t : J → ℝ) : t ⬝ᵥ (gram A h).mulVec t = ‖A (∑ j, t j • h j)‖^2 := by
+theorem dotProduct_mulVec_gram_eq (A : E →L[ℝ] Coord) (h : J → E) (t : J → ℝ) :
+    t ⬝ᵥ (gram A h).mulVec t = ‖A (∑ j, t j • h j)‖^2 := by
   rw [← real_inner_self_eq_norm_sq,map_sum]
   simp only [map_smul,sum_inner,inner_sum,inner_smul_left,inner_smul_right,dotProduct,Matrix.mulVec,gram,Matrix.gram_apply,Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
@@ -50,11 +51,11 @@ theorem coord_sum (A : E →L[ℝ] Coord) (h : J → E) (t : J → ℝ) (i : ℕ
   rfl
 
 omit [DecidableEq J] in
-theorem series_sum (A : E →L[ℝ] Coord) (h : J → E) (t : J → ℝ) :
+theorem ae_linearSeries_eq_sum (A : E →L[ℝ] Coord) (h : J → E) (t : J → ℝ) :
     ∀ᵐ z ∂noise, linearSeries (A (∑ j, t j • h j)) z = ∑ j, t j*linearSeries (A (h j)) z := by
-  have h₁ (j) := (noise_series (coord_square (A (h j))).summable).1
+  have h₁ (j) := (noise_series (hasSum_sq (A (h j))).summable).1
   filter_upwards [ae_all_iff.mpr h₁] with z hz
-  refine sumsTo.value ?_
+  refine sumsTo.ordered_eq ?_
   have h₂ := tendsto_finsetSum Finset.univ fun j _ => (hz j).const_mul (t j)
   unfold sumsTo prefixSum at *
   convert h₂ using 2 with n
@@ -92,21 +93,22 @@ def jointLaw (P : Measure E) [IsProbabilityMeasure P] (A : E →L[ℝ] Coord) (h
   ⟨P.map (errors A h ε y),(Measure.isProbabilityMeasure_map_iff (errors_measurable ε y).aemeasurable).mpr inferInstance⟩
 
 /-- Joint limit of the posterior law of the scaled errors of finitely many functionals, in outer probability. -/
-theorem inverse_joint (hc : (∫ x, x ∂μ) = 0) (ha : ∀ j, Admissible μ (h j))
+theorem joint_functional_bernstein_von_mises (hc : (∫ x, x ∂μ) = 0) (ha : ∀ j, Admissible μ (h j))
     (he : Tendsto e l (𝓝[>] 0)) (hb : ∀ r : ℝ, 0 < r → μ {x | ‖A (x-θ)‖ < r} ≠ 0)
     (hR : ∀ i, IsPosterior μ (response A (e i)) (R i)) :
     Tendsto (fun q : Σ _ : ι, ℕ → ℝ => jointLaw (R q.1 q.2) A h (e q.1) q.2)
       (outerLimit l fun i => response A (e i) θ) (𝓝 (gaussianLaw (gram A h))) := by
-  refine joint_normal (gram_posSemidef A h) fun t => ?_
-  rw [gram_quadratic]
-  refine (inverse_normal hc (Admissible.sum ha t) he hb hR).congr' ?_
+  refine tendsto_joint_normal (gram_posSemidef A h) fun t => ?_
+  rw [dotProduct_mulVec_gram_eq]
+  refine (tendsto_inverse_normal hc (Admissible.sum ha t) he hb hR).congr' ?_
   have hs : ∀ᶠ q : Σ _ : ι, ℕ → ℝ in outerLimit l fun i => response A (e i) θ,
       linearSeries (A (∑ j, t j • h j)) q.2 = ∑ j, t j*linearSeries (A (h j)) q.2 := by
     refine eventually_outerLimit (((tendsto_nhdsWithin_iff.mp he).2).mono fun i hi => ?_)
     have hall : ∀ᵐ z ∂noise, ∀ k : Option J, -linearSeries (A (k.elim (∑ j, t j • h j) h)) (observe A (e i) θ z) =
-        estimator A θ (e i) (k.elim (∑ j, t j • h j) h) z := ae_all_iff.mpr fun k => estimator_data A θ (e i) _
+        estimator A θ (e i) (k.elim (∑ j, t j • h j) h) z :=
+          ae_all_iff.mpr fun k => ae_neg_linearSeries_eq_estimator A θ (e i) _
     refine ((observeEquiv A θ (ne_of_gt hi)).measurableEmbedding.ae_map_iff).mpr ?_
-    filter_upwards [hall,series_sum A h t] with z hz hz'
+    filter_upwards [hall,ae_linearSeries_eq_sum A h t] with z hz hz'
     have h₁ := hz none
     have h₂ (j) := hz (some j)
     simp only [Option.elim] at h₁ h₂

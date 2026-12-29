@@ -17,7 +17,7 @@ namespace NonparametricBayes.AdaptiveCredibleBall
 open HeavyTailedSeries Finset
 variable {K : ℕ} {z w : Seq} {N : ℝ}
 
-theorem weighted_prefix (hz : z ∈ balanced K) (hw : Antitone w)
+theorem weighted_prefix_le (hz : z ∈ balanced K) (hw : Antitone w)
     (hf : ∀ i < K, w i = w 0) (m : ℕ) :
     ∑ i ∈ range m, w i*z i^2 ≤
       2*(∑ i ∈ range m, w i) + w m*(sums z m-2*m) := by
@@ -42,24 +42,24 @@ theorem decay_anti (hN : 1 ≤ N) : Antitone (decay N) := by
   have hn := zero_lt_one.trans_le hN
   by_cases h : freq i ≤ N
   · rw [show decay N i = 1 by unfold decay;rw [ite_eq_left h]]
-    exact (decay_bounds hN j).2
+    exact (decay_mem_Ioc_zero hN j).2
   have h' : ¬freq j ≤ N := fun he => h (hu.trans he)
   rw [decay,decay,ite_eq_right h',ite_eq_right h]
   exact rpow_le_rpow (div_nonneg hn.le (hi.le.trans hu))
     (div_le_div_of_nonneg_left hn.le hi hu) (by norm_num)
 
-theorem noise_decay (hN : 1 ≤ N) (hK : (K:ℝ) ≤ N) (hz : z ∈ balanced K) (m : ℕ) :
+theorem noise_decay_le (hN : 1 ≤ N) (hK : (K:ℝ) ≤ N) (hz : z ∈ balanced K) (m : ℕ) :
     ∑ i ∈ range m, decay N i*z i^2 ≤ 8*N := by
   have hf (i) (hi : i < K) : decay N i = decay N 0 := by
     have hx : freq i ≤ N := (show freq i ≤ K by unfold freq;exact_mod_cast hi).trans hK
     simp [decay,hx,show freq 0 ≤ N by simpa [freq] using hN]
-  have hp (i : ℕ) := (decay_bounds hN i).1.le
+  have hp (i : ℕ) := (decay_mem_Ioc_zero hN i).1.le
   let r := max m K
   refine (sum_le_sum_of_subset_of_nonneg (range_mono (le_max_left m K))
     (fun i _ _ => mul_nonneg (hp _) (sq_nonneg _))).trans ?_
-  have ht := weighted_prefix hz (decay_anti hN) hf r
+  have ht := weighted_prefix_le hz (decay_anti hN) hf r
   have hh : sums z r-2*r ≤ 0 := by
     linarith [(hz r (le_max_right m K)).2,Nat.cast_nonneg (α := ℝ) r]
-  exact ht.trans (by linarith [decay_sum hN r,mul_nonpos_of_nonneg_of_nonpos (hp r) hh])
+  exact ht.trans (by linarith [decay_sum_le hN r,mul_nonpos_of_nonneg_of_nonpos (hp r) hh])
 
 end NonparametricBayes.AdaptiveCredibleBall

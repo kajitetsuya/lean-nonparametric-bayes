@@ -30,7 +30,7 @@ variable {𝒳 : Type*} [MeasurableSpace 𝒳]
 
 /-- The normalized power-envelope bound on shell `j`:
 `C √n a^{2-β} (√2 s_j)^β / (√n s_j²) = C (√2)^β ρ^j` with `ρ = (√2)^{β-2}`. -/
-theorem powerEnvelope_shell_ratio (C β : ℝ) {a : ℝ} (ha : 0 < a) {m : ℝ} (hm : 0 < m)
+theorem powerEnvelope_shell_ratio_eq (C β : ℝ) {a : ℝ} (ha : 0 < a) {m : ℝ} (hm : 0 < m)
     (j : ℕ) :
     C * m * a ^ (2 - β) * (Real.sqrt 2 * shellScale a j) ^ β / (m * shellScale a j ^ 2) =
       C * Real.sqrt 2 ^ β * (Real.sqrt 2 ^ (β - 2)) ^ j := by
@@ -81,7 +81,7 @@ theorem shellTerm_le_of_powerEnvelope {μ : Measure 𝒳} {p₀ : 𝒳 → ℝ�
         gcongr
         exact (annulusEntropy_le μ p₀ (S n) _).trans (hH n (le_of_max_le_left hn) _ hr)
     _ = ENNReal.ofReal (C * Real.sqrt 2 ^ β * (Real.sqrt 2 ^ (β - 2)) ^ j) := by
-        rw [← ENNReal.ofReal_div_of_pos hden, powerEnvelope_shell_ratio C β ha hm j]
+        rw [← ENNReal.ofReal_div_of_pos hden, powerEnvelope_shell_ratio_eq C β ha hm j]
 
 /-- A geometric tail in `ℝ≥0∞`: `Σ_{j ≥ k} A ρ^j ≤ A σ^k / (1 - σ)` with `σ = √ρ`. -/
 theorem tsum_ite_geometric_le {A ρ : ℝ} (hA : 0 ≤ A) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (k : ℕ) :

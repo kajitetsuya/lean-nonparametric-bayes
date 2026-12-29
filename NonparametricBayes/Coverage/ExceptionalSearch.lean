@@ -21,7 +21,7 @@ variable {Y X : Type*} [MeasurableSpace X]
     {S : Finset ℕ} {E : Set X}
 
 omit [∀ j, IsProbabilityMeasure (ρ j)] in
-theorem winning_label (hj : j ∈ S) (h : best ρ w S y k)
+theorem winning_label_eq (hj : j ∈ S) (h : best ρ w S y k)
     (hg : 1 < portion (ρ j) (w j) E y)
     (ho : ∀ i ∈ S, i ≠ j → evidence (ρ i) (w i) y ≤ 1) :
     k = j := by
@@ -36,20 +36,20 @@ theorem winner_tail {B : ℝ≥0∞}
     (hf : portion (ρ j) (w j) E y < ∞) (hr : portion (ρ j) (w j) Eᶜ y ≤ 1)
     (ho : ∀ i ∈ S, i ≠ j → evidence (ρ i) (w i) y ≤ 1) :
     k = j ∧ weightedUpdate (ρ k) (w k y) (ρ k) Eᶜ ≤ 1/B := by
-  have ht := winning_label hj h (hb.trans_le hg) ho
+  have ht := winning_label_eq hj h (hb.trans_le hg) ho
   subst k
   refine ⟨rfl,?_⟩
-  have hm := residual_ratio (w := w j y) (ρ := ρ j) (F := ρ j)
+  have hm := measure_weightedUpdate_compl_le (w := w j y) (ρ := ρ j) (F := ρ j)
     he ⟨zero_lt_one.trans (hb.trans_le hg),hf⟩ (hr.trans_lt ENNReal.one_lt_top)
   exact hm.trans ((ENNReal.div_le_div_right hr _).trans (ENNReal.div_le_div_left hg 1))
 
 omit [∀ j, IsProbabilityMeasure (ρ j)] in
-theorem constant_leak {B : ℝ≥0∞} (he : MeasurableSet E)
+theorem portion_eq_measure {B : ℝ≥0∞} (he : MeasurableSet E)
     (hg : ∀ x ∈ E, w j y x = B) : portion (ρ j) (w j) E y = B * ρ j E := by
   rw [portion,← setLIntegral_const]
   exact lintegral_congr_ae ((ae_restrict_mem he).mono fun x hx => hg x hx)
 
-theorem ordinary_mass (he : MeasurableSet E) (hg : ∀ x ∈ E, w j y x ≤ 1) :
+theorem portion_le_one (he : MeasurableSet E) (hg : ∀ x ∈ E, w j y x ≤ 1) :
     portion (ρ j) (w j) E y ≤ 1 :=
   (setLIntegral_mono' he hg).trans (by rw [setLIntegral_const,one_mul];exact prob_le_one)
 

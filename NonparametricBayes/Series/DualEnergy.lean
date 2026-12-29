@@ -31,7 +31,8 @@ theorem UnityBasis.integrable_product (h : UnityBasis μ B) (hg : LocalizedFamil
   exact (Finset.single_le_sum (f := fun k => B k x) (fun k _ => hx.1 k)
     (Finset.mem_univ j)).trans_eq hx.2
 
-theorem DualBasis.recover (hd : DualBasis μ B G) (h : UnityBasis μ B)
+theorem DualBasis.integrable_basisSeries_and_integral_basisSeries_eq (hd : DualBasis μ B G)
+    (h : UnityBasis μ B)
     (hg : LocalizedFamily μ G H T) (u : I → ℝ) (i : I) :
     Integrable (fun x => G i x*basisSeries B u x) μ ∧
     (∫ x, G i x*basisSeries B u x ∂μ) = u i := by
@@ -47,7 +48,7 @@ theorem DualBasis.pairing (hd : DualBasis μ B G) (h : UnityBasis μ B)
     Integrable (fun x => basisSeries G u x*basisSeries B u x) μ ∧
     (∫ x, basisSeries G u x*basisSeries B u x ∂μ) = ∑ i, (u i)^2 := by
   have hi (i : I) : Integrable (fun x => u i*(G i x*basisSeries B u x)) μ :=
-    (hd.recover h hg u i).1.const_mul _
+    (hd.integrable_basisSeries_and_integral_basisSeries_eq h hg u i).1.const_mul _
   have he (x : X) : basisSeries G u x*basisSeries B u x =
       ∑ i, u i*(G i x*basisSeries B u x) := by
     rw [basisSeries,Finset.sum_mul]
@@ -55,10 +56,12 @@ theorem DualBasis.pairing (hd : DualBasis μ B G) (h : UnityBasis μ B)
   simp_rw [he]
   refine ⟨integrable_finsetSum _ (fun i _ => hi i),?_⟩
   rw [integral_finsetSum _ (fun i _ => hi i)]
-  exact Finset.sum_congr rfl fun i _ => by rw [integral_const_mul,(hd.recover h hg u i).2,pow_two]
+  exact Finset.sum_congr rfl fun i _
+      => by rw [integral_const_mul,
+        (hd.integrable_basisSeries_and_integral_basisSeries_eq h hg u i).2,pow_two]
 
 omit [IsFiniteMeasure μ] in
-theorem dual_energy_bound {f g : X → ℝ} {s K : ℝ} (hk : 0 < K)
+theorem dual_energy_le {f g : X → ℝ} {s K : ℝ} (hk : 0 < K)
     (hf : Integrable (fun x => f x^2) μ) (hg : Integrable (fun x => g x^2) μ)
     (hi : Integrable (fun x => g x*f x) μ) (he : (∫ x, g x*f x ∂μ) = s)
     (ht : (∫ x, g x^2 ∂μ) ≤ K*s) :
@@ -69,16 +72,16 @@ theorem dual_energy_bound {f g : X → ℝ} {s K : ℝ} (hk : 0 < K)
   rw [integral_const_mul,he,integral_add hg (hf.const_mul _),integral_const_mul] at hm
   exact le_of_mul_le_mul_left (by linarith) hk
 
-theorem DualBasis.stable [Nonempty I] (h : DualBasis μ B G) (hb : UnityBasis μ B)
+theorem DualBasis.stableBasis_stable [Nonempty I] (h : DualBasis μ B G) (hb : UnityBasis μ B)
     (hg : LocalizedFamily μ G H T) (hh : 0 ≤ H) (hd : 0 < D)
     (ht : H*T ≤ D*Fintype.card I)
     (hm : ∀ i, (∫ x, |B i x| ∂μ) ≤ D/Fintype.card I) :
     StableBasis μ B D := by
   intro u
-  obtain ⟨hf,hf'⟩ := (hb.localized hm).sq zero_le_one u
+  obtain ⟨hf,hf'⟩ := (hb.localizedFamily_localized hm).sq zero_le_one u
   obtain ⟨hi,hi'⟩ := hg.sq hh u
   obtain ⟨hp,hp'⟩ := h.pairing hb hg u
-  have hl := dual_energy_bound (by positivity : 0 < D*Fintype.card I) hf hi hp hp'
+  have hl := dual_energy_le (by positivity : 0 < D*Fintype.card I) hf hi hp hp'
     (hi'.trans (mul_le_mul_of_nonneg_right ht (by positivity)))
   rw [squareEnergy_eq_of_integrable hf]
   constructor

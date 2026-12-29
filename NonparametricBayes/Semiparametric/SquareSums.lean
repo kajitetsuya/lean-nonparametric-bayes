@@ -37,24 +37,26 @@ theorem measurable_pattern {X : Type*} [MeasurableSpace X] {J : Type*} [Finite J
 /-- The coordinates with a given sign. -/
 def signPart (e : Fin n → Bool) (b : Bool) : Finset (Fin n) := Finset.univ.filter fun i => e i = b
 
-theorem signed_parts (e : Fin n → Bool) (v : Fin n → ℝ) : signed e v = (∑ i ∈ signPart e true, v i)-∑ i ∈ signPart e false, v i := by
+theorem signed_eq (e : Fin n → Bool) (v : Fin n → ℝ) : signed e v =
+    (∑ i ∈ signPart e true, v i)-∑ i ∈ signPart e false, v i := by
   simp only [signed,signPart,Finset.sum_filter,← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   cases e i <;> simp [sgn]
 
 /-- The sums of squares are uniformly small outside a measurable set. -/
-theorem square_sums (hg : ∀ t, MemLp (g t) 2 F) (h₀ : ∀ t, ∫ z, g t z ∂F = 0) (hK : 0 < K) (hv : ∀ t, n*∫ z, g t z^2 ∂F ≤ K^2/4)
+theorem exists_square_sums (hg : ∀ t, MemLp (g t) 2 F) (h₀ : ∀ t, ∫ z, g t z ∂F = 0) (hK : 0 < K)
+    (hv : ∀ t, n*∫ z, g t z^2 ∂F ≤ K^2/4)
     {G : Set (Fin n → Z)} (hG : MeasurableSet G) (hs : ∀ x ∈ G, ∀ t, |∑ i, g t (x i)| ≤ K) :
     ∃ N : Set (Fin n → Z), MeasurableSet N ∧ (Measure.pi fun _ => F) N ≤ 48*(Measure.pi fun _ => F) Gᶜ ∧
       ∀ x ∉ N, ∀ t, ∑ i, g t (x i)^2 ≤ 32*K^2 := by
   let μ := Measure.pi fun _ : Fin n => F
-  choose B hB hB₁ hB₂ using subset_sums hg h₀ hK hv hG hs
+  choose B hB hB₁ hB₂ using exists_sums hg h₀ hK hv hG hs
   let s : (Fin n → Bool) → Set (Fin n → Z) := fun e => (B (signPart e true) ∪ B (signPart e false))ᶜ
   have hs₁ (e : Fin n → Bool) : MeasurableSet (s e) := ((hB _).union (hB _)).compl
   let c : Set (Fin n → Bool) → ℝ := fun A => mean fun e => if e ∈ A then 0 else 1
   have hm : Measurable fun x => c {e | x ∈ s e} := measurable_pattern hs₁ c
   have hc (A : Set (Fin n → Bool)) (h : c A ≤ 1/12) (v : Fin n → ℝ) (hv : v ∈ smallSums A (4*K)) : ∑ i, v i^2 ≤ 32*K^2 :=
-    (square_bound h hv).trans_eq (by ring)
+    (square_le h hv).trans_eq (by ring)
   refine ⟨{x | 1/12 < c {e | x ∈ s e}},measurableSet_lt measurable_const hm,?_,fun x hx t => ?_⟩
   · have h₁ : ∫⁻ x, ENNReal.ofReal (c {e | x ∈ s e}) ∂μ ≤ 4*μ Gᶜ := by
       have h₂ (x : Fin n → Z) : ENNReal.ofReal (c {e | x ∈ s e}) = ENNReal.ofReal (2^n)⁻¹*∑ e, (s e)ᶜ.indicator (fun _ => (1:ℝ≥0∞)) x := by
@@ -92,7 +94,7 @@ theorem square_sums (hg : ∀ t, MemLp (g t) 2 F) (h₀ : ∀ t, ∫ z, g t z �
       have h₂ : x ∉ B (signPart e true) ∧ x ∉ B (signPart e false) := by
         rw [← not_or]
         exact he
-      rw [signed_parts]
+      rw [signed_eq]
       refine (abs_sub _ _).trans ((add_le_add (hB₂ _ x h₂.1 t) (hB₂ _ x h₂.2 t)).trans_eq (by ring))
     exact hc _ h _ h₁
 

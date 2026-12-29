@@ -18,7 +18,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
     {μ π : Measure E} [Measure.IsAddHaarMeasure μ] {S : Set E}
 
-theorem convex_ball_growth (h : Convex ℝ S) {x : E} (hx : x ∈ S)
+theorem convex_ball_growth_le (h : Convex ℝ S) {x : E} (hx : x ∈ S)
     {r t : ℝ} (ht : 1 ≤ t) :
     μ (S ∩ ball x (t*r)) ≤ ENNReal.ofReal (t^finrank ℝ E) * μ (S ∩ ball x r) := by
   have hp := zero_lt_one.trans_le ht
@@ -45,7 +45,7 @@ theorem ballGrowth_of_convex_bounds (h : Convex ℝ S) {a b : ℝ} (ha : 0 < a) 
   intro x hx r _ t ht
   have ht' := zero_lt_one.trans_le ht
   refine (hh _ measurableSet_ball).2.trans ?_
-  refine (mul_le_mul' le_rfl (convex_ball_growth h hx ht)).trans ?_
+  refine (mul_le_mul' le_rfl (convex_ball_growth_le h hx ht)).trans ?_
   refine le_trans ?_ (mul_le_mul' le_rfl (hh _ measurableSet_ball).1)
   rw [← mul_assoc,← mul_assoc,← ENNReal.ofReal_mul hb,
     ← ENNReal.ofReal_mul' ha.le]

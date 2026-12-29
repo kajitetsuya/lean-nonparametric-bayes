@@ -26,7 +26,7 @@ def scaleFactor (b d c C H : ℝ) :=
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] {a : ℕ → ℝ≥0}
     {b d c C H : ℝ} {n : ℕ} {u v q r : List Bool → ℝ}
 
-theorem shrinkSplit_half (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+theorem abs_shrinkSplit_le (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
     (n : ℕ) (ha : ∀ j, 0 < a j) (l : List Bool) :
     |shrinkSplit a n P l-1/2| ≤ |binaryTransition P l-1/2| := by
   let A := expectedShape a n P l
@@ -34,7 +34,7 @@ theorem shrinkSplit_half (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
   have hn : 0 ≤ (n:ℝ)*binaryMass P l := mul_nonneg (Nat.cast_nonneg _) measureReal_nonneg
   have he : shrinkSplit a n P l-1/2 =
       ((n:ℝ)*binaryMass P l/A)*(binaryTransition P l-1/2) := by
-    rw [shrinkSplit,((binaryMass_flow P).2 l).2.2.1]
+    rw [shrinkSplit,((binaryFlow_binaryMass P).2 l).2.2.1]
     change _ / A - _ = _
     rw [div_mul_eq_mul_div,sub_eq_iff_eq_add,div_eq_iff (show A ≠ 0 from hp.ne'),add_mul,
       div_mul_cancel₀ _ (show A ≠ 0 from hp.ne')]
@@ -44,16 +44,18 @@ theorem shrinkSplit_half (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
   exact mul_le_of_le_one_left (abs_nonneg _) ((div_le_one hp).mpr
     (le_add_of_nonneg_left (by positivity)))
 
-theorem CenteredSplits.half (h : CenteredSplits P a n H u)
+theorem CenteredSplits.abs_sub_half_le_flowEnvelope (h : CenteredSplits P a n H u)
     (hP : ProcessRegular P a b d c C) (hd : 0 < d) (hc : 0 < c) (hh : 0 < H)
     (hn : 0 < n) (ha : ∀ j, 0 < a j) (l : List Bool) :
     |u l-1/2| ≤ flowEnvelope b d c C H l.length := by
-  have he := (hP.radius hd hc hh hn ha l).trans (splitScale_le_prior hd hc hh n l.length)
+  have he :=
+      (hP.branchRadius_le_splitScale hd hc hh hn ha l).trans
+        (splitScale_le_prior hd hc hh n l.length)
   unfold flowEnvelope
-  linarith [abs_sub_le (u l) (shrinkSplit a n P l) (1/2),h l,shrinkSplit_half P n ha l,
+  linarith [abs_sub_le (u l) (shrinkSplit a n P l) (1/2),h l,abs_shrinkSplit_le P n ha l,
     (hP l).2.1]
 
-theorem CenteredSplits.mass_error (hu : CenteredSplits P a n H u)
+theorem CenteredSplits.sqrt_le_scaleFactor (hu : CenteredSplits P a n H u)
     (hv : CenteredSplits P a n H v) (hq : BinaryFlow q u) (hr : BinaryFlow r v)
     (hP : ProcessRegular P a b d c C) (hb : b ∈ Ioo (0:ℝ) 1) (hd : d ∈ Ioo (0:ℝ) 1)
     (hc : 0 < c) (hC : 0 ≤ C) (hh : 0 < H)
@@ -71,25 +73,26 @@ theorem CenteredSplits.mass_error (hu : CenteredSplits P a n H u)
     unfold e D flowEnvelope
     have h₀ := hb.1
     linarith [splitScale_le_prior hd.1 hc hh n i,show 0 ≤ C*b^i by positivity]
-  have hr' := hv.half hP hd.1 hc hh hn ha
+  have hr' := hv.abs_sub_half_le_flowEnvelope hP hd.1 hc hh hn ha
   have hm (j : List Bool) : 2^j.length*r j ≤ exp (2*M) := by
-    refine (hr.scaled_mass hD hr' j).trans (exp_le_exp.mpr ?_)
+    refine (hr.scaled_mass_le hD hr' j).trans (exp_le_exp.mpr ?_)
     rw [← Finset.mul_sum]
     linarith [hsum j.length]
   have hdiff (j : List Bool) : |u j-v j| ≤ e j.length := by
     have hv' := hv j
     rw [abs_sub_comm] at hv'
     unfold e
-    linarith [abs_sub_le (u j) (shrinkSplit a n P j) (v j),hu j,hP.radius hd.1 hc hh hn ha j]
+    linarith [abs_sub_le (u j) (shrinkSplit a n P j) (v j),hu j,
+      hP.branchRadius_le_splitScale hd.1 hc hh hn ha j]
   have hM : ∑ i ∈ range l.length, 2*(D i+e i) ≤ 6*M := by
     refine (sum_le_sum (g := fun i => 6*D i) (fun i _ => by linarith [he' i])).trans ?_
     rw [← Finset.mul_sum]
     linarith [hsum l.length]
-  have h₀ := hr.uniform_bound hq (exp_pos _).le hm hD he hr' hdiff l
+  have h₀ := hr.uniform_le hq (exp_pos _).le hm hD he hr' hdiff l
   let T := ∑ i ∈ range l.length, e i
   have h₁ : 0 ≤ T := sum_nonneg fun i _ => he i
   have h₂ : √(n:ℝ)*T ≤ 12*(H/√c)*√(l.length+1:ℝ)*(√2)^l.length :=
-    splitScale_sum hc hh hn d _
+    splitScale_sum_le hc hh hn d _
   refine (mul_le_mul_of_nonneg_left (h₀.trans
     (mul_le_mul_of_nonneg_left (exp_le_exp.mpr hM) (by positivity))) (sqrt_nonneg _)).trans ?_
   have h₃ := mul_le_mul_of_nonneg_left h₂ (show 0 ≤ 2*exp (2*M)*exp (6*M) by positivity)

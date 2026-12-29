@@ -7,7 +7,8 @@ public import NonparametricBayes.Series.SharpSeries
 
 /-! # Sharp adaptation uniformly over Sobolev balls
 Agapiou, Castillo, and Egels, arXiv:2505.15543v2, Theorem 1, PDF pp. 6–7, with the supremum over the truths in a Sobolev
-ball inside the limit. A generalization of `sharp_series`. The error bounds depend on the truth through the ball only.
+ball inside the limit. A generalization of `tendsto_sharp_series`. The error bounds depend on the
+truth through the ball only.
 -/
 @[expose] public section
 noncomputable section
@@ -16,13 +17,16 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability observe_markov reverse_markov productPrior_prob
-  product_markov data_markov direct_markov direct_update_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isMarkovKernel_observe
+    isMarkovKernel_reverseLaw isProbabilityMeasure_productPrior
+  isMarkovKernel_productUpdate isMarkovKernel_dataLaw isMarkovKernel_directData
+      isMarkovKernel_directUpdate
 
 variable {β C p D d A G E : ℝ} {H : Measure ℝ} [IsProbabilityMeasure H] {s : ℕ → ℕ → ℝ}
 
 /-- The low frequency error for all truths with a common bound on the coefficients. -/
-theorem sharp_low_uniform (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C)
+theorem eventually_lintegral_directData_le_ofReal_rpow (hb : 0 < β) (hf : IntervalFloor H C p)
+    (hc : 0 ≤ C)
     (hp : 1 ≤ p) (hD : 0 ≤ D) (hd : 1 ≤ d) (hs : HeadFloor s D d) (G : ℝ) :
     ∀ᶠ n : ℕ in atTop, ∀ g : ℕ → ℝ, (∀ i, |g i| ≤ G) →
       (∫⁻ y, directUpdate H s n y (lowBad β C p D d n g) ∂directData n g) ≤ ENNReal.ofReal (3*(n:ℝ)^(-(1/4:ℝ))) := by
@@ -31,7 +35,7 @@ theorem sharp_low_uniform (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C
     sobWindow_bounds hb (by positivity : 0 < d*p),eventually_gt_atTop (0:ℕ)] with n hn hl he hu h g hg
   have hi : 1 ≤ (n:ℝ) := by exact_mod_cast show 1 ≤ n from h
   have hj := hu.2.1
-  refine le_trans (low_window (H := H) (s := s n) (t := fun _ => √(n:ℝ)) (g := g)
+  refine le_trans (lintegral_dataLaw_le_card (H := H) (s := s n) (t := fun _ => √(n:ℝ)) (g := g)
     (R := sharpRadius C p D d n) hi (Finset.range (sobWindow β (d*p) n)) ?_) ?_
   · intro i hh
     have hk := hn i ((Finset.mem_range.mp hh).trans_le hj)
@@ -46,7 +50,7 @@ theorem sharp_low_uniform (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C
     mul_div_cancel₀ _ (by positivity)]
 
 /-- The high frequency error for all truths. -/
-theorem weak_high_uniform (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s β d) :
+theorem eventually_weak_high_uniform_le (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s β d) :
     ∀ᶠ n : ℕ in atTop, ∀ g : ℕ → ℝ,
       (∫⁻ y, productUpdate (productPrior H (s n)) (fun _ => √(n:ℝ)) y (highBad β d n g)
         ∂dataLaw (fun _ => √(n:ℝ)) g) ≤
@@ -55,10 +59,11 @@ theorem weak_high_uniform (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s �
   let v := fun i => highError H A * ENNReal.ofReal (weakPrice (slack β) (max n (freq i)))
   have hp : 1 ≤ (n:ℝ) := by exact_mod_cast show 1 ≤ n from hu
   have hδ := slack_pos hb
-  refine le_trans (coordinate_tail _ _ (fun _ => exceed_measurable _) v ?_) ?_
+  refine le_trans (lintegral_dataLaw_le_tsum_indicator _ _ (fun _ => measurableSet_exceed _) v ?_)
+      ?_
   · intro i hi
     have hx := hp.trans (le_max_left (n:ℝ) (freq i))
-    refine weak_expected hδ hx (tolerance_pos β n i) hh (hn i hi) ?_ (g i)
+    refine lintegral_observe_le_highError hδ hx (tolerance_pos β n i) hh (hn i hi) ?_ (g i)
     have hz := zero_lt_one.trans_le hx
     have he : |s n i| ≤ (max (n:ℝ) (freq i))⁻¹ := by
       refine (hn i hi).trans ((mul_le_of_le_one_left (by positivity) (tolerance_le hb hu i)).trans ?_)
@@ -73,7 +78,7 @@ theorem weak_high_uniform (hb : 0 < β) (hh : WeakTail H A) (hs : TailWindow s �
     by_cases h : i ∈ Ici (sobWindow β d n) <;> simp [h,v]
 
 /-- Adaptation with a sharp logarithmic factor, uniformly over a Sobolev ball. -/
-theorem sharp_uniform (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C)
+theorem tendsto_iSup_lintegral_directData (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C)
     (hp : 1 ≤ p) (hD : 0 ≤ D) (hd : 1 ≤ d) (hs : HeadFloor s D d)
     (hh : WeakTail H A) (hu : TailWindow s β (d*p)) (hE : 0 ≤ E)
     {R : ℕ → Kernel (ℕ → ℝ) (ℕ → ℝ)} [∀ n, IsMarkovKernel (R n)]
@@ -85,9 +90,9 @@ theorem sharp_uniform (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C)
     simpa using ENNReal.tendsto_ofReal (((tendsto_rpow_neg_atTop
       (by norm_num : (0:ℝ) < 1/4)).comp tendsto_natCast_atTop_atTop).const_mul 3)
   have he : highError H A ≠ ∞ := ENNReal.add_ne_top.mpr ⟨by norm_num,
-    ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (hf.reserve _).ne') ENNReal.ofReal_ne_top⟩
-  have h₂ := ENNReal.Tendsto.const_mul (weak_price_zero (slack_pos hb) freq
-    freq_ge (weak_freq_sum (slack_pos hb))) (Or.inr he)
+    ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (hf.reserve_pos _).ne') ENNReal.ofReal_ne_top⟩
+  have h₂ := ENNReal.Tendsto.const_mul (tendsto_tsum_ofReal_weakPrice (slack_pos hb) freq
+    freq_ge (summable_weakPrice (slack_pos hb))) (Or.inr he)
   rw [mul_zero] at h₂
   have hz := h₁.add h₂
   rw [zero_add] at hz
@@ -97,15 +102,17 @@ theorem sharp_uniform (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C)
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [weak_support hb hh hu,hr,hB,eventually_gt_atTop (0:ℕ),
     ht.eventually (eventually_ge_atTop 1),logDimension_bounds hb hdp,
-    sobWindow_bounds hb hdp,sharp_low_uniform hb hf hc hp hD hd hs (|E|+1),weak_high_uniform hb hh hu]
+    sobWindow_bounds hb hdp,eventually_lintegral_directData_le_ofReal_rpow hb hf hc hp hD hd hs
+      (|E|+1),eventually_weak_high_uniform_le hb hh hu]
     with n hn₁ hp₁ hB' hn hl hx hw hlo hhi
   refine iSup₂_le fun g hg => ?_
   have hv (i : ℕ) : |(fun _ : ℕ => √(n:ℝ)) i| ≤ √(n:ℝ) := (abs_of_nonneg (sqrt_nonneg _)).le
   have hy₁ : R n =ᵐ[directData n g] directUpdate H s n :=
-    product_versions _ _ hp₁ (hn₁.mono fun _ h => energy_finite (by norm_num) le_rfl h hv)
-      (energy_finite (by norm_num) le_rfl (sobolev_energy hb hg).1 hv)
-  have hm : MeasurableSet (lowBad β C p D d n g) := exceptions_measurable _ (fun _ => miss_measurable _ _ _)
-  refine le_trans ?_ (add_le_add (hlo g (sobolev_energy hb hg).2) (hhi g))
+    product_versions_ae_eq _ _ hp₁ (hn₁.mono fun _ h => energy_ne_top (by norm_num) le_rfl h hv)
+      (energy_ne_top (by norm_num) le_rfl (seriesPower_ne_top_and_abs_le hb hg).1 hv)
+  have hm : MeasurableSet (lowBad β C p D d n g) :=
+      measurableSet_exceptions _ (fun _ => measurableSet_miss _ _ _)
+  refine le_trans ?_ (add_le_add (hlo g (seriesPower_ne_top_and_abs_le hb hg).2) (hhi g))
   change _ ≤ (∫⁻ y, directUpdate H s n y (lowBad β C p D d n g) ∂directData n g)+
     ∫⁻ y, directUpdate H s n y (highBad β (d*p) n g) ∂directData n g
   rw [← lintegral_add_left ((directUpdate H s n).measurable_coe hm)]
@@ -119,7 +126,7 @@ theorem sharp_uniform (hb : 0 < β) (hf : IntervalFloor H C p) (hc : 0 ≤ C)
   have hq : 0 ≤ sharpRate β (d*p) n := by
     have := zero_le_one.trans hL
     unfold sharpRate;positivity
-  exact (not_le_of_gt h) ((sharp_loss hb hc hD hE hg hn hL hdp hx.1 hw.2.2.2 hf').trans
+  exact (not_le_of_gt h) ((sharp_loss_le hb hc hD hE hg hn hL hdp hx.1 hw.2.2.2 hf').trans
     (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hB' hq)))
 
 end NonparametricBayes.HeavyTailedSeries

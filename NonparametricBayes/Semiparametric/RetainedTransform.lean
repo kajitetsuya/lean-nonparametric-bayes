@@ -20,7 +20,7 @@ variable {I : Type*} {l : Filter I} {X : I → Type*} [∀ i, MeasurableSpace (X
     {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)]
     {S : ∀ i, Set (X i)} {f h : ∀ i, X i → ℝ} {Q : ProbabilityMeasure ℝ}
 
-theorem transfer_weak (hf : ∀ i, Measurable (f i)) (hh : ∀ i, Measurable (h i))
+theorem tendsto_transfer_weak (hf : ∀ i, Measurable (f i)) (hh : ∀ i, Measurable (h i))
     (hm : ∀ i, MeasurableSet (S i)) (he : ∀ i, EqOn (f i) (h i) (S i))
     (hs : Tendsto (fun i => P i (S i)ᶜ) l (𝓝 0))
     (ht : Tendsto (fun i => law (P i) (hh i)) l (𝓝 Q)) :
@@ -36,18 +36,18 @@ theorem transfer_weak (hf : ∀ i, Measurable (f i)) (hh : ∀ i, Measurable (h 
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hd
     (fun _ => dist_nonneg) (fun i => ?_)
   exact (dist_triangle _ (∫ y, g y ∂(law (P i) (hh i) : Measure ℝ)) _).trans
-    (add_le_add (transfer_error (hf i) (hh i) (hm i) (he i) g) le_rfl)
+    (add_le_add (transfer_error_le (hf i) (hh i) (hm i) (he i) g) le_rfl)
 
-theorem retained_gaussian {v : ℝ≥0}
+theorem tendsto_retained_gaussian {v : ℝ≥0}
     (hf : ∀ i, Measurable (f i)) (hm : ∀ i, MeasurableSet (S i))
     (hs : Tendsto (fun i => P i (S i)ᶜ) l (𝓝 0))
     (ht : ∀ t : ℝ, Tendsto (fun i => ∫⁻ x in S i, expo t (f i x) ∂P i)
       l (𝓝 (ENNReal.ofReal (exp ((v:ℝ)*t^2/2))))) :
     Tendsto (fun i => law (P i) (hf i)) l (𝓝 (centered v)) := by
-  refine transfer_weak hf (fun i => (hf i).indicator (hm i)) hm
-    (fun i x hx => (indicator_of_mem hx _).symm) hs (weak_gaussian fun t => ?_)
+  refine tendsto_transfer_weak hf (fun i => (hf i).indicator (hm i)) hm
+    (fun i x hx => (indicator_of_mem hx _).symm) hs (tendsto_weak_gaussian fun t => ?_)
   have he := (ht t).add hs
   rw [add_zero] at he
-  exact he.congr (fun i => (truncated_transform (P := P i) (hf i) (hm i) t).symm)
+  exact he.congr (fun i => (truncated_transform_eq (P := P i) (hf i) (hm i) t).symm)
 
 end NonparametricBayes.FractionalPosterior

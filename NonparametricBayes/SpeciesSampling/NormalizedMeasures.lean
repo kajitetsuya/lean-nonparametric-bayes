@@ -35,10 +35,12 @@ theorem lintegral_jumpMeasure (N : Measure (S × ℝ≥0)) {f : S → ℝ≥0∞
   rfl
 
 /-- The Laplace functional of a completely random measure without fixed atoms and without a deterministic part, GV (2017), display (J.6), p. 599. -/
-theorem crm_laplace (ν : Measure (S × ℝ≥0)) [SFinite ν] {f : S → ℝ≥0∞} (hf : Measurable f) :
+theorem lintegral_law_eq_expNeg (ν : Measure (S × ℝ≥0)) [SFinite ν] {f : S → ℝ≥0∞}
+    (hf : Measurable f) :
     ∫⁻ N, FinitePoisson.expNeg (∫⁻ x, f x ∂jumpMeasure N) ∂PoissonProcess.law ν = FinitePoisson.expNeg (∫⁻ z, 1-FinitePoisson.expNeg (z.2*f z.1) ∂ν) := by
   simp_rw [lintegral_jumpMeasure _ hf]
-  exact PoissonProcess.laplace ν (measurable_snd.coe_nnreal_ennreal.mul (hf.comp measurable_fst))
+  exact PoissonProcess.lintegral_law_eq_expNeg ν
+      (measurable_snd.coe_nnreal_ennreal.mul (hf.comp measurable_fst))
 
 theorem measurable_jumpMeasure : Measurable (jumpMeasure (S := S)) := (Measure.measurable_map _ measurable_fst).comp (measurable_weighted measurable_jump)
 
@@ -90,7 +92,8 @@ theorem lintegral_pi_snoc (P : Measure S) [IsProbabilityMeasure P] {n : ℕ} {F 
   exact lintegral_prod_symm' _ (hF.comp ((measurable_snoc n).comp measurable_swap))
 
 /-- Independent draws from the normalized measure are picks with weights equal to the jump sizes. -/
-theorem sample_picks {N : Measure (S × ℝ≥0)} (h₀ : total N ≠ 0) (h₁ : total N ≠ ⊤) {n : ℕ} {F : (Fin n → S) → ℝ≥0∞} (hF : Measurable F) :
+theorem lintegral_pi_normalize_eq {N : Measure (S × ℝ≥0)} (h₀ : total N ≠ 0) (h₁ : total N ≠ ⊤)
+    {n : ℕ} {F : (Fin n → S) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ x, F x ∂(Measure.pi fun _ : Fin n => (normalize N : Measure S)) = (total N)⁻¹^n*picks measurable_jump (fun z => F fun i => (z i).1) N := by
   induction n with
   | zero =>
@@ -112,16 +115,22 @@ def ncrmLaw (ν : Measure (S × ℝ≥0)) [SFinite ν] : Measure (ProbabilityMea
 instance (ν : Measure (S × ℝ≥0)) [SFinite ν] : IsProbabilityMeasure (ncrmLaw ν) := (Measure.isProbabilityMeasure_map_iff measurable_normalize.aemeasurable).mpr inferInstance
 
 /-- The joint mean of the random measure and an independent sample, as a sum over the ties in the sample. -/
-theorem joint_sum {ν : Measure (S × ℝ≥0)} [SigmaFinite ν] (h₀ : ∀ᵐ N ∂PoissonProcess.law ν, total N ≠ 0) (h₁ : ∀ᵐ N ∂PoissonProcess.law ν, total N ≠ ⊤) {n : ℕ} {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) (hm : Measurable fun P : ProbabilityMeasure S => ∫⁻ x, F (x,P) ∂(Measure.pi fun _ : Fin n => (P : Measure S))) :
+theorem lintegral_ncrmLaw_eq {ν : Measure (S × ℝ≥0)} [SigmaFinite ν]
+    (h₀ : ∀ᵐ N ∂PoissonProcess.law ν, total N ≠ 0) (h₁ : ∀ᵐ N ∂PoissonProcess.law ν, total N ≠ ⊤)
+      {n : ℕ} {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F)
+        (hm : Measurable fun P : ProbabilityMeasure S => ∫⁻ x,
+          F (x,P) ∂(Measure.pi fun _ : Fin n => (P : Measure S))) :
     ∫⁻ P, ∫⁻ x, F (x,P) ∂(Measure.pi fun _ : Fin n => (P : Measure S)) ∂ncrmLaw ν =
       ∑' c : Fin n → ℕ, {c | IsPath c}.indicator (fun c => part jump ν (fun p => (total p.2)⁻¹^n*F (fun i => (p.1 i).1,normalize p.2)) (height c) c) c := by
   have hG : Measurable fun p : (Fin n → S × ℝ≥0) × Measure (S × ℝ≥0) => (total p.2)⁻¹^n*F (fun i => (p.1 i).1,normalize p.2) := by
     refine Measurable.mul (((measurable_size measurable_jump).comp measurable_snd).inv.pow_const n) (hF.comp (Measurable.prodMk ?_ (measurable_normalize.comp measurable_snd)))
     exact Measurable.of_eval fun i => measurable_fst.comp ((measurable_pi_apply i).comp measurable_fst)
-  rw [← picks_sum measurable_jump (h₁.mono fun N hN => hN.lt_top) hG,ncrmLaw,lintegral_map hm measurable_normalize]
+  rw [← picks_sum_eq measurable_jump (h₁.mono fun N hN => hN.lt_top) hG,ncrmLaw,
+      lintegral_map hm measurable_normalize]
   refine lintegral_congr_ae ?_
   filter_upwards [h₀,h₁] with N hN hN'
   have h₂ : Measurable fun x : Fin n → S => F (x,normalize N) := hF.comp measurable_prodMk_right
-  rw [sample_picks hN hN' h₂,picks_const _ (ENNReal.pow_ne_top (ENNReal.inv_ne_top.mpr hN))]
+  rw [lintegral_pi_normalize_eq hN hN' h₂,
+      picks_const _ (ENNReal.pow_ne_top (ENNReal.inv_ne_top.mpr hN))]
 
 end NonparametricBayes.NormalizedMeasures

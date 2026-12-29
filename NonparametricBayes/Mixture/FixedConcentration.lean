@@ -20,7 +20,8 @@ section general
 variable {ι Θ : Type*} [Fintype ι] [MeasurableSpace Θ] {r : ι → Θ → ℝ≥0∞} {Q : Measure Θ}
 
 omit [Fintype ι] in
-theorem weight_erase {M : ℝ≥0∞} (hr : ∀ i, Measurable (r i)) (hM : ∀ i θ, r i θ ≤ M) (B : Finset ι) (hB : 1 < #B) : weight r Q B ≤ M*∑ i ∈ B, weight r Q (B.erase i) := by
+theorem weight_erase_le {M : ℝ≥0∞} (hr : ∀ i, Measurable (r i)) (hM : ∀ i θ, r i θ ≤ M)
+    (B : Finset ι) (hB : 1 < #B) : weight r Q B ≤ M*∑ i ∈ B, weight r Q (B.erase i) := by
   set I := ∫⁻ θ, ∏ i ∈ B, r i θ ∂Q
   have hB₀ : B ≠ ∅ := fun h => by simp [h] at hB
   have h₁ (i : ι) (hi : i ∈ B) : ((#B-2)! : ℝ≥0∞)*I ≤ M*weight r Q (B.erase i) := by
@@ -48,13 +49,16 @@ theorem weight_erase {M : ℝ≥0∞} (hr : ∀ i, Measurable (r i)) (hM : ∀ i
     _ = _ := (mul_sum _ _ _).symm
 
 /-- One more cluster has at least a fixed share of the evidence. -/
-theorem evidence_next {M u : ℝ≥0∞} (hr : ∀ i, Measurable (r i)) (hM : ∀ i θ, r i θ ≤ M) (hu : ∀ i, u ≤ ∫⁻ θ, r i θ ∂Q) {α : ℝ} (hα : 0 < α) {s : ℕ} (hs : s < Fintype.card ι) :
+theorem evidence_next_le {M u : ℝ≥0∞} (hr : ∀ i, Measurable (r i)) (hM : ∀ i θ, r i θ ≤ M)
+    (hu : ∀ i, u ≤ ∫⁻ θ, r i θ ∂Q) {α : ℝ} (hα : 0 < α) {s : ℕ} (hs : s < Fintype.card ι) :
     ENNReal.ofReal α*u*evidence (Measure.dirac α) r Q s ≤ s*M*((s+1 : ℕ) : ℝ≥0∞)*evidence (Measure.dirac α) r Q (s+1) := by
   have hone (i : ι) : u ≤ weight r Q {i} := by
     refine (hu i).trans (le_of_eq ?_)
     rw [weight,ite_eq_right (singleton_nonempty i).ne_empty]
     simp
-  have h₁ := blocks_succ_ge (weight_empty r Q) (weight_erase (Q := Q) hr hM) (S := univ) (s := s) (by rwa [card_univ]) fun i _ => hone i
+  have h₁ :=
+      blocks_succ_ge (weight_empty r Q) (weight_erase_le (Q := Q) hr hM) (S := univ) (s := s)
+        (by rwa [card_univ]) fun i _ => hone i
   have hc : concentration (Measure.dirac α) (Fintype.card ι) (s+1) = ENNReal.ofReal α*concentration (Measure.dirac α) (Fintype.card ι) s := by
     unfold concentration
     rw [lintegral_dirac,lintegral_dirac,← ENNReal.ofReal_mul hα.le]
@@ -87,7 +91,7 @@ theorem posterior_le {M u : ℝ≥0∞} (hr : ∀ i, Measurable (r i)) (hM : ∀
   set ρ := ENNReal.ofReal α*u/D
   have hρ : ρ ≠ ∞ := ENNReal.div_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hu') hD
   have h₁ : ρ*evidence (Measure.dirac α) r Q s ≤ evidence (Measure.dirac α) r Q (s+1) := by
-    have h₂ := evidence_next (Q := Q) hr hM hu hα hs
+    have h₂ := evidence_next_le (Q := Q) hr hM hu hα hs
     calc _ = (ENNReal.ofReal α*u*evidence (Measure.dirac α) r Q s)/D := by simp only [ρ,div_eq_mul_inv]; ring
       _ ≤ _ := ENNReal.div_le_of_le_mul' h₂
   have h₃ : (1+ρ)*evidence (Measure.dirac α) r Q s ≤ ∑ k ∈ range (Fintype.card ι+1), evidence (Measure.dirac α) r Q k := by
@@ -113,7 +117,8 @@ theorem open_pos {x : ℝ} (hx : x ∈ interior Q.support) {V : Set ℝ} (hV : I
   exact (Measure.mem_support_iff_forall y).mp (interior_subset hy) V (hV.mem_nhds hy')
 
 /-- The evidence of a single observation has a positive lower bound. -/
-theorem evidence_lower (h : ShiftKernel.Kernel g a b m M H) [IsProbabilityMeasure Q] {x : ℝ} (hx : x ∈ interior Q.support) :
+theorem exists_evidence (h : ShiftKernel.Kernel g a b m M H) [IsProbabilityMeasure Q] {x : ℝ}
+    (hx : x ∈ interior Q.support) :
     ∃ u : ℝ≥0∞, u ≠ 0 ∧ ∀ y ∈ support a b x, u ≤ ∫⁻ θ, ENNReal.ofReal (g (y-θ)) ∂Q := by
   set d := (b-a)/2
   have hd : 0 < d := by have := h.lt; simp only [d]; linarith
@@ -140,9 +145,9 @@ theorem mixture_support (h : ShiftKernel.Kernel g a b m M H) : ∀ᵐ y ∂mixtu
 theorem inconsistency [IsProbabilityMeasure Q] [Nonempty κ] (hw : Weights w) (h : ShiftKernel.Kernel g a b m M H) (hQ : ∀ j, τ j ∈ interior Q.support) {α : ℝ} (hα : 0 < α) {s : ℕ} (hs : 0 < s) :
     ∃ q : ℝ≥0∞, q < 1 ∧ ∀ n : ℕ, s ≤ n → ∀ᵐ x ∂Measure.pi (fun _ : Fin (n+1) => mixture w fun j => law g (τ j)), posterior (Measure.dirac α) (likelihood g x) Q s ≤ q := by
   have hM : 0 < M := h.pos.trans_le ((h.lower a ⟨le_rfl,h.lt.le⟩).trans (h.upper a ⟨le_rfl,h.lt.le⟩))
-  have hl (j : κ) : IsProbabilityMeasure (law g (τ j)) := h.law_probability _
-  have hP := hw.mixture_probability fun j => law g (τ j)
-  choose u hu hu' using fun j => evidence_lower h (hQ j)
+  have hl (j : κ) : IsProbabilityMeasure (law g (τ j)) := h.isProbabilityMeasure_law _
+  have hP := hw.isProbabilityMeasure_mixture fun j => law g (τ j)
+  choose u hu hu' using fun j => exists_evidence h (hQ j)
   obtain ⟨j₀,hj₀⟩ := Finite.exists_min u
   refine ⟨ceiling (ENNReal.ofReal M) (min (u j₀) 1) α s,ceiling_lt ENNReal.ofReal_ne_top (lt_min (pos_iff_ne_zero.mpr (hu j₀)) zero_lt_one).ne' hα s,fun n hn => ?_⟩
   have hx : ∀ᵐ x ∂Measure.pi (fun _ : Fin (n+1) => mixture w fun j => law g (τ j)), ∀ i, ∃ j, x i ∈ support a b (τ j) :=

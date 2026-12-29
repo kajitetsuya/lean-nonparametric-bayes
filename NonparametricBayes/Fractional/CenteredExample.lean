@@ -19,10 +19,10 @@ namespace NonparametricBayes.CenteredExample
 open NonparametricBayes.Hellinger NonparametricBayes.ResidualExample
 
 def remote : Measure (Fin 3) :=
-  ENNReal.ofReal (Real.exp (-150)) • truth +
+  ENNReal.ofReal (Real.exp (-150)) • trueLaw +
     ENNReal.ofReal (1 - Real.exp (-150)) • Measure.dirac 2
 
-instance remote_probability : IsProbabilityMeasure remote := by
+instance isProbabilityMeasure_remote : IsProbabilityMeasure remote := by
   have h := Real.exp_le_one_iff.mpr (by norm_num : (-150:ℝ) ≤ 0)
   constructor
   simp only [remote,add_apply,smul_apply,smul_eq_mul,measure_univ,mul_one]
@@ -30,9 +30,9 @@ instance remote_probability : IsProbabilityMeasure remote := by
 
 /-- The three laws of the example: the truth, the moment witness, and a remote alternative. -/
 def model (θ : Fin 3) : Measure (Fin 3) :=
-  if θ = 0 then truth else if θ = 1 then alternative 8 else remote
+  if θ = 0 then trueLaw else if θ = 1 then alternative 8 else remote
 
-instance model_probability (θ : Fin 3) : IsProbabilityMeasure (model θ) := by
+instance isProbabilityMeasure_model (θ : Fin 3) : IsProbabilityMeasure (model θ) := by
   unfold model
   split_ifs <;> infer_instance
 
@@ -42,7 +42,7 @@ def prior : Measure (Fin 3) :=
   ENNReal.ofReal (Real.exp (-72)) • Measure.dirac 1 +
   ENNReal.ofReal (1 - Real.exp (-72)) • Measure.dirac 2
 
-instance prior_probability : IsProbabilityMeasure prior := by
+instance isProbabilityMeasure_prior : IsProbabilityMeasure prior := by
   have h := Real.exp_le_one_iff.mpr (by norm_num : (-72:ℝ) ≤ 0)
   constructor
   simp only [prior,add_apply,smul_apply,smul_eq_mul,measure_univ,mul_one]
@@ -51,14 +51,14 @@ instance prior_probability : IsProbabilityMeasure prior := by
 /-- The parameters whose Kullback–Leibler divergence and centered second log moment are both at
 most `72`. -/
 def centeredBall : Set (Fin 3) :=
-  {θ | ∃ h : FiniteKL truth (model θ), (kl truth (model θ)).toReal ≤ 72 ∧
-    centeredLogMoment truth (model θ) 2 h ≤ ENNReal.ofReal 72}
+  {θ | ∃ h : FiniteKL trueLaw (model θ), (kl trueLaw (model θ)).toReal ≤ 72 ∧
+    centeredLogMoment trueLaw (model θ) 2 h ≤ ENNReal.ofReal 72}
 
-theorem centered_mass : ENNReal.ofReal (Real.exp (-72)) ≤ prior centeredBall := by
+theorem le_centered_mass : ENNReal.ofReal (Real.exp (-72)) ≤ prior centeredBall := by
   have he : (1 : Fin 3) ∈ centeredBall := by
-    change ∃ h : FiniteKL truth (alternative 8), (kl truth (alternative 8)).toReal ≤ 72 ∧
-      centeredLogMoment truth (alternative 8) 2 h ≤ ENNReal.ofReal 72
-    obtain ⟨h,h1,h2⟩ := truth_information 8
+    change ∃ h : FiniteKL trueLaw (alternative 8), (kl trueLaw (alternative 8)).toReal ≤ 72 ∧
+      centeredLogMoment trueLaw (alternative 8) 2 h ≤ ENNReal.ofReal 72
+    obtain ⟨h,h1,h2⟩ := exists_toReal_kl_eq_info 8
     refine ⟨h,?_,?_⟩
     · rw [h1];norm_num [info]
     · rw [h2];apply ENNReal.ofReal_le_ofReal;norm_num
@@ -68,12 +68,12 @@ theorem centered_mass : ENNReal.ofReal (Real.exp (-72)) ≤ prior centeredBall :
 /-- The probability of the point `x` under the parameter `θ`. -/
 def density (x θ : Fin 3) := model θ {x}
 
-def ref (x : Fin 3) := truth {x}
+def ref (x : Fin 3) := trueLaw {x}
 
 /-- The fractional power `71/72`. -/
 def a : ℝ := 71/72
 
-theorem weight_value {i θ : Fin 3} {v : ℝ} (hi : truth {i} = ENNReal.ofReal (1/2))
+theorem weight_eq {i θ : Fin 3} {v : ℝ} (hi : trueLaw {i} = ENNReal.ofReal (1/2))
     (hv : model θ {i} = ENNReal.ofReal (price v)) :
     relativePower density ref a i θ = ENNReal.ofReal (Real.exp (-v*a)) := by
   unfold relativePower powerWeight density ref
@@ -81,9 +81,10 @@ theorem weight_value {i θ : Fin 3} {v : ℝ} (hi : truth {i} = ENNReal.ofReal (
     ENNReal.toReal_ofReal (by norm_num : (0:ℝ) ≤ 1/2),price,
     div_div_div_cancel_right₀ (by norm_num : (2:ℝ) ≠ 0),div_one,Real.exp_mul]
 
-theorem remote_weight {i : Fin 3} (hi : truth {i} = ENNReal.ofReal (1/2)) (hne : (2:Fin 3) ≠ i) :
+theorem remote_weight_eq {i : Fin 3} (hi : trueLaw {i} = ENNReal.ofReal (1/2)) (hne : (2:Fin 3) ≠ i)
+    :
     relativePower density ref a i 2 = ENNReal.ofReal (Real.exp (-150*a)) := by
-  apply weight_value hi
+  apply weight_eq hi
   change remote {i} = _
   simp only [remote,add_apply,smul_apply,smul_eq_mul,hi,Measure.dirac_apply,
     Set.indicator_apply,mem_singleton_iff,hne,ite_false,mul_zero,add_zero]
@@ -92,13 +93,13 @@ theorem remote_weight {i : Fin 3} (hi : truth {i} = ENNReal.ofReal (1/2)) (hne :
 /-- The parameters whose relative divergence from the truth is at least `(2 + 3 * t) * 72 / (1 -
 a)` with `t = 1/72`. -/
 def tail : Set (Fin 3) :=
-  {θ | (↑(((2+3*(1/72))*72)/(1-a)) : EReal) ≤ relativeDivergence truth density ref a θ}
+  {θ | (↑(((2+3*(1/72))*72)/(1-a)) : EReal) ≤ relativeDivergence trueLaw density ref a θ}
 
-theorem remote_in_tail : (2 : Fin 3) ∈ tail := by
-  apply (affinityDivergence_ge (by norm_num [a] : a < 1) _).mpr
-  have h0 := remote_weight truth_zero (by decide)
-  have h1 := remote_weight truth_one (by decide)
-  rw [truth]
+theorem two_mem_tail : (2 : Fin 3) ∈ tail := by
+  apply (one_sub_le_affinityDivergence_iff (by norm_num [a] : a < 1) _).mpr
+  have h0 := remote_weight_eq trueLaw_zero (by decide)
+  have h1 := remote_weight_eq trueLaw_one (by decide)
+  rw [trueLaw]
   rw [lintegral_add_measure,lintegral_smul_measure,lintegral_smul_measure,lintegral_dirac,
     lintegral_dirac,smul_eq_mul,smul_eq_mul,h0,h1,← add_mul,
     ← ENNReal.ofReal_add (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)]

@@ -23,7 +23,7 @@ variable {X : Type*} [MeasurableSpace X] {μ P Q : Measure X} [SigmaFinite μ]
 omit [SigmaFinite μ] in
 /-- Positive finite integral supplies the missing normalizing constant.
 The base need not itself have finite mass. -/
-theorem exponential_normalization {f : X → ℝ}
+theorem isProbabilityMeasure_withDensity_ofReal_exp {f : X → ℝ}
     (hi : Integrable (fun x => Real.exp (f x)) μ)
     (hp : 0 < ∫ x, Real.exp (f x) ∂μ) :
     IsProbabilityMeasure (μ.withDensity (fun x =>
@@ -49,10 +49,12 @@ theorem exponential_link {f g : X → ℝ} (hf : Measurable f) (hg : Measurable 
   have hb : Q ≪ μ := by rw [hq];exact withDensity_absolutelyContinuous _ _
   have hab : P ≪ Q := by
     rw [hq]
-    exact ac_of_positive_density ha hg' (Filter.Eventually.of_forall fun _ => Real.exp_pos _)
+    exact absolutelyContinuous_withDensity_ofReal_of_positive_density ha hg'
+        (Filter.Eventually.of_forall fun _ => Real.exp_pos _)
   have hba : Q ≪ P := by
     rw [hp]
-    exact ac_of_positive_density hb hf' (Filter.Eventually.of_forall fun _ => Real.exp_pos _)
+    exact absolutelyContinuous_withDensity_ofReal_of_positive_density hb hf'
+        (Filter.Eventually.of_forall fun _ => Real.exp_pos _)
   have hfq : P.rnDeriv μ =ᵐ[μ] fun x => ENNReal.ofReal (Real.exp (f x-a)) := by
     rw [hp]
     exact Measure.rnDeriv_withDensity μ hf'.ennreal_ofReal
@@ -91,7 +93,7 @@ theorem log_gap_le {r p q E : ℝ} (hr : 0 < r) (hp : r ≤ p) (hq : r ≤ q)
   exact abs_le.mpr ⟨by linarith, h1.trans h3⟩
 
 omit [MeasurableSpace X] in
-theorem exponential_link_inverse {f g : X → ℝ} {x y : X} {r E a b : ℝ}
+theorem exponential_link_inverse_le {f g : X → ℝ} {x y : X} {r E a b : ℝ}
     (hr : 0 < r)
     (h : ∀ z ∈ ({x,y} : Set X), r ≤ Real.exp (f z-a) ∧ r ≤ Real.exp (g z-b) ∧
       |Real.exp (f z-a) - Real.exp (g z-b)| ≤ E) :

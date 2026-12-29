@@ -72,7 +72,7 @@ theorem product_mixture_kl_support
     have hn' : A ×ˢ B ∈ 𝓝 (F,φ) := (ha.prod hb').mem_nhds ⟨ha',hb''⟩
     exact ⟨A ×ˢ B,ha.measurableSet.prod hb'.measurableSet,
       (Measure.mem_support_iff_forall _).mp ht _ hn',fun _ hθ => hs ⟨hA hθ.1,hB hθ.2⟩⟩
-  refine mixture_kl_near (M := Prod.fst) (w := fun t => ψ t.2) (t := (F,φ))
+  refine eventually_kl_lt (M := Prod.fst) (w := fun t => ψ t.2) (t := (F,φ))
     (fun _ => hw _) (fun _ => hn _) hq continuousAt_fst hkl ?_ hD ?_ hb hi ?_
   · filter_upwards [hc] with x hx
     filter_upwards [hd] with θ hθ

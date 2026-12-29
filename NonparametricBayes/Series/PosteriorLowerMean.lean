@@ -17,9 +17,10 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability productPrior_prob direct_markov direct_update_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_directData isMarkovKernel_directUpdate
 
-theorem small_mean {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
+theorem le_mean {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P : Measure X} [IsProbabilityMeasure P] {R : Kernel X Θ} [IsMarkovKernel R]
     {L : Θ → ℝ≥0∞} (hl : Measurable L) {u : ℝ} (hu : 0 ≤ u)
     (h : (∫⁻ x, R x {θ | L θ ≤ ENNReal.ofReal u} ∂P) ≤ ENNReal.ofReal (1/2)) :
@@ -47,24 +48,24 @@ theorem small_mean {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 
 variable {H : Measure ℝ} [IsProbabilityMeasure H] {α β : ℝ} {g : ℕ → ℝ}
 
-theorem polynomial_lower_mean (ha : 0 < α) (hb : α < β)
+theorem eventually_ofReal_lowerScale_le_lintegral_directData (ha : 0 < α) (hb : α < β)
     (hg : Summable (fun i => frequencyWeight β i*(g i)^2))
     (h : 0 < H (remote (bandFloor α))) :
     ∀ᶠ n in atTop, ENNReal.ofReal (lowerScale H α n/2) ≤
       ∫⁻ y, ∫⁻ f, sequenceLoss g f ∂directUpdate H (polySequence α) n y ∂directData n g := by
-  filter_upwards [(polynomial_lower_limit ha hb hg h).eventually
+  filter_upwards [(tendsto_polynomial ha hb hg h).eventually
     (ge_mem_nhds (by positivity : (0:ℝ≥0∞) < ENNReal.ofReal (1/2)))] with n hn
-  exact small_mean (show Measurable (sequenceLoss g) from Measurable.tsum fun _ => by fun_prop)
+  exact le_mean (show Measurable (sequenceLoss g) from Measurable.tsum fun _ => by fun_prop)
     (by unfold lowerScale lowerConstant;positivity) hn
 
-theorem polynomial_log_limit (ha : 0 < α) (hb : α < β)
+theorem tendsto_polynomial_log (ha : 0 < α) (hb : α < β)
     (hg : Summable (fun i => frequencyWeight β i*(g i)^2))
     (h : 0 < H (remote (bandFloor α))) {δ : ℝ} (hd : 0 < δ) :
     Tendsto (fun n => ∫⁻ y, directUpdate H (polySequence α) n y
       {f | sequenceDistance g f ≤ ENNReal.ofReal (baseRate α 0 n * (log n)^(-δ))}
       ∂directData n g) atTop (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (polynomial_lower_limit ha hb hg h) (.of_forall fun _ => bot_le) ?_
+    (tendsto_polynomial ha hb hg h) (.of_forall fun _ => bot_le) ?_
   filter_upwards [log_lower_subset ha hd h g] with n hu
   exact lintegral_mono fun _ => measure_mono hu
 

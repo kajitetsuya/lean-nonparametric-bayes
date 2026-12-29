@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Set Filter Real
 open scoped NNReal Topology
 namespace NonparametricBayes
 
-theorem finite_dual_coordinates {J : Type*} [Fintype J] (L : StrongDual ℝ (J → ℝ))
+theorem exists_dual_coordinates_eq {J : Type*} [Fintype J] (L : StrongDual ℝ (J → ℝ))
     {k : ℕ} (e : Fin k ≃ J) :
     ∃ t : Fin k → ℝ, ∀ z : J → ℝ, L z = ∑ i, t i*z (e i) := by
   classical
@@ -29,14 +29,14 @@ theorem finite_dual_coordinates {J : Type*} [Fintype J] (L : StrongDual ℝ (J �
   refine h.trans (Finset.sum_congr rfl fun i _ => ?_)
   rw [map_smul,smul_eq_mul,mul_comm]
 
-theorem gridVariance_scale {k : ℕ} (K : Fin k → Fin k → ℝ) (t : Fin k → ℝ) (a : ℝ) :
+theorem gridVariance_scale_eq {k : ℕ} (K : Fin k → Fin k → ℝ) (t : Fin k → ℝ) (a : ℝ) :
     gridVariance K (fun i => a*t i) = gridVariance K t*a^2 := by
   simp only [gridVariance,Finset.sum_mul]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 theorem squaredExp_positive {k : ℕ} (x t : Fin k → ℝ) :
     0 ≤ gridVariance (fun i j => squaredExp (x i) (x j)) t :=
-  ge_of_tendsto (featureContrast_energy x t)
+  ge_of_tendsto (tendsto_rowEnergy x t)
     (.of_forall fun _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
 
 theorem SquaredExpField.isGaussianProcess {Ω : Type*} [MeasurableSpace Ω]
@@ -50,7 +50,7 @@ theorem SquaredExpField.isGaussianProcess {Ω : Type*} [MeasurableSpace Ω]
   refine ⟨hf.aemeasurable,isGaussian_of_map_eq_gaussianReal (μ := P.map f) ?_⟩
   intro L
   let e := (Fintype.equivFin (↥S)).symm
-  obtain ⟨t,he⟩ := finite_dual_coordinates L e
+  obtain ⟨t,he⟩ := exists_dual_coordinates_eq L e
   let x := fun i => (e i).val
   let v : ℝ≥0 := ⟨_,squaredExp_positive x t⟩
   refine ⟨0,v,Measure.ext_of_charFun ?_⟩
@@ -64,14 +64,14 @@ theorem SquaredExpField.isGaussianProcess {Ω : Type*} [MeasurableSpace Ω]
       push_cast
       unfold f x
       simp [Finset.mul_sum,mul_comm,mul_left_comm])
-  rw [gridVariance_scale,Complex.ofReal_exp]
+  rw [gridVariance_scale_eq,Complex.ofReal_exp]
   push_cast
   change Complex.exp _ = Complex.exp (_ - (↑(gridVariance _ t) : ℂ) * _ / _)
   congr 1
   ring
 
-theorem stationaryDraw_gaussian : IsGaussianProcess stationaryDraw featureLaw := by
-  have := featureLaw_probability
-  exact stationaryDraw_law.isGaussianProcess
+theorem isGaussianProcess_stationaryDraw : IsGaussianProcess stationaryDraw featureLaw := by
+  have := isProbabilityMeasure_featureLaw
+  exact squaredExpField_featureLaw.isGaussianProcess
 
 end NonparametricBayes

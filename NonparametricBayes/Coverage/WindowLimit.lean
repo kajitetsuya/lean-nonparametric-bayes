@@ -23,7 +23,8 @@ variable {I : Type*} {l : Filter I} {n A : I → ℝ} {C p : ℝ}
 def allowed (l : Filter I) (n A : I → ℝ) (C : ℝ) :=
   ∀ᶠ i in l, A i ∈ Icc (0:ℝ) (C*√(log (n i)))
 
-theorem dimension_min (hp : 0 ≤ p) (hc : 0 < C) (hn : Tendsto n l atTop) (ha : allowed l n A C) :
+theorem tendsto_effective (hp : 0 ≤ p) (hc : 0 < C) (hn : Tendsto n l atTop) (ha : allowed l n A C)
+    :
     Tendsto (fun i => effective (A i) p (n i)) l atTop := by
   have hk : 0 < capScale C p := by unfold capScale;positivity
   have ht := tendsto_exp_atTop.comp
@@ -31,12 +32,12 @@ theorem dimension_min (hp : 0 ≤ p) (hc : 0 < C) (hn : Tendsto n l atTop) (ha :
   refine tendsto_atTop_mono' l ?_ ht
   filter_upwards [ha,hn.eventually (eventually_gt_atTop 0),
     (tendsto_log_atTop.comp hn).eventually (eventually_ge_atTop 1)] with i hi hu hl
-  exact scale_lower hp hc hl hu hi
+  exact exp_le_effective hp hc hl hu hi
 
-theorem window_small (B : ℝ) (hp : 0 ≤ p) (hc : 0 < C)
+theorem tendsto_window (B : ℝ) (hp : 0 ≤ p) (hc : 0 < C)
     (hn : Tendsto n l atTop) (ha : allowed l n A C) :
     Tendsto (fun i => (1+A i)*√(38*(budget B (n i)/effective (A i) p (n i)))) l (𝓝 0) := by
-  have ht := (penalty_limit p B C hp hc).comp hn
+  have ht := (tendsto_penalty p B C hp hc).comp hn
   have hs := ht.sqrt
   rw [sqrt_zero] at hs
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hs ?_ ?_
@@ -45,7 +46,7 @@ theorem window_small (B : ℝ) (hp : 0 ≤ p) (hc : 0 < C)
   filter_upwards [ha,hn.eventually (eventually_gt_atTop 0),
     (tendsto_log_atTop.comp hn).eventually (eventually_ge_atTop 1)] with i hi hu hl
   apply Real.le_sqrt_of_sq_le
-  have he := scale_lower hp hc hl hu hi
+  have he := exp_le_effective hp hc hl hu hi
   have hb := budget_nonneg B (n i)
   rw [mul_pow,sq_sqrt (mul_nonneg (by norm_num)
     (div_nonneg hb ((exp_pos _).le.trans he))),← mul_div_assoc,← mul_div_assoc,← mul_assoc]
@@ -54,10 +55,10 @@ theorem window_small (B : ℝ) (hp : 0 ≤ p) (hc : 0 < C)
       (pow_le_pow_left₀ (add_nonneg zero_le_one hi.1)
         (add_le_add le_rfl hi.2) 2) (by norm_num)) hb) (exp_pos _).le)
 
-theorem error_limit (B : ℝ) (hp : 0 ≤ p) (hc : 0 < C)
+theorem tendsto_errorProb (B : ℝ) (hp : 0 ≤ p) (hc : 0 < C)
     (hn : Tendsto n l atTop) (ha : allowed l n A C) {ε : ℝ} (he : 0 < ε) :
     Tendsto (fun i => errorProb B (n i) p (A i) ε) l (𝓝 0) := by
-  have ht := ENNReal.tendsto_ofReal ((window_small B hp hc hn ha).div_const ε)
+  have ht := ENNReal.tendsto_ofReal ((tendsto_window B hp hc hn ha).div_const ε)
   rw [zero_div,ENNReal.ofReal_zero] at ht
   refine ht.congr' ?_
   filter_upwards [ha] with i hi

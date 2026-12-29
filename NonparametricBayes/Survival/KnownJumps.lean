@@ -46,7 +46,8 @@ theorem sum_pick (K : Finset J) (f : J → ℝ≥0∞) : ∑ k, f (pick K k) = �
   (Equiv.sum_comp K.equivFin.symm fun j : K => f j).trans (Finset.sum_coe_sort K f)
 
 omit [Countable J] in
-theorem tsum_split (K : Finset J) (f : J → ℝ≥0∞) : ∑' j, f j = ∑' j : ((K : Set J)ᶜ : Set J), f j+∑ k, f (pick K k) := by
+theorem tsum_eq (K : Finset J) (f : J → ℝ≥0∞) : ∑' j, f j = ∑' j : ((K : Set J)ᶜ : Set J), f j+∑ k,
+    f (pick K k) := by
   rw [sum_pick K f,add_comm]
   exact (sum_add_tsum_compl K f).symm
 
@@ -65,7 +66,7 @@ theorem jumps_eq (K : Finset J) (s : J → Y) : jumps τ s = tail τ K s+points 
   refine Measure.ext_of_lintegral _ fun f hf => ?_
   have h₁ := lintegral_points (fun k : Fin K.card => (τ (pick K k),s (pick K k))) hf
   rw [lintegral_add_measure,h₁,lintegral_jumps τ s hf,lintegral_tail τ K s hf]
-  exact tsum_split K fun j => f (τ j,s j)
+  exact tsum_eq K fun j => f (τ j,s j)
 
 omit [Countable J] in
 theorem lintegral_tail_zero {K : Finset J} (s : J → Y) {f : ℝ × Y → ℝ≥0∞} (hf : Measurable f) (h : ∀ j ∉ K, f (τ j,s j) = 0) : ∫⁻ z, f z ∂tail τ K s = 0 := by
@@ -74,7 +75,9 @@ theorem lintegral_tail_zero {K : Finset J} (s : J → Y) {f : ℝ × Y → ℝ�
 
 omit [Countable J] in
 /-- Points after time c do not change the sums up to time c. -/
-theorem through_tail {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j) (s : J → Y) {b : ℝ × Y → ℝ≥0∞} (hb : Measurable b) {t : ℝ} (ht : t ≤ c) (N : Measure (ℝ × Y)) : through b (tail τ K s+N) t = through b N t := by
+theorem through_tail_eq {K : Finset J} {c : ℝ} (hK : ∀ j ∉ K, c < τ j) (s : J → Y)
+    {b : ℝ × Y → ℝ≥0∞} (hb : Measurable b) {t : ℝ} (ht : t ≤ c) (N : Measure (ℝ × Y)) :
+      through b (tail τ K s+N) t = through b N t := by
   have h₁ : ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator b z ∂tail τ K s = 0 := lintegral_tail_zero τ s (hb.indicator (measurableSet_upto t)) fun j hj => by
     have h₂ : (τ j,s j) ∉ {z : ℝ × Y | z.1 ≤ t} := not_le.mpr (lt_of_le_of_lt ht (hK j hj))
     exact indicator_of_notMem h₂ b
@@ -116,7 +119,8 @@ theorem lintegral_known (y₀ : Y) (ha : ∀ i, Measurable (a i)) (j : J) (p : I
 
 omit [MeasurableSpace Θ] [MeasurableSpace Y] in
 /-- A point after all recorded times has no effect on the likelihood. -/
-theorem markWeight_after {d : Fin n → ℝ × Bool} {c : ℝ} (hd : ∀ i, (d i).1 ≤ c) (θ : Θ) {z : ℝ × Y} (hz : c < z.1) : markWeight a ((d,θ),z) = 1 := by
+theorem markWeight_eq_one {d : Fin n → ℝ × Bool} {c : ℝ} (hd : ∀ i, (d i).1 ≤ c) (θ : Θ) {z : ℝ × Y}
+    (hz : c < z.1) : markWeight a ((d,θ),z) = 1 := by
   classical
   have h₁ : riskSum a ((d,θ),z) = 0 := Finset.sum_eq_zero fun i _ => ite_eq_right fun h => by
     rcases h with h | h
@@ -130,8 +134,10 @@ theorem markWeight_after {d : Fin n → ℝ × Bool} {c : ℝ} (hd : ∀ i, (d i
 
 omit [Countable J] in
 /-- The law of a mark after all recorded times does not change. -/
-theorem known_after (y₀ : Y) (ha : ∀ i, Measurable (a i)) {d : Fin n → ℝ × Bool} {c : ℝ} (hd : ∀ i, (d i).1 ≤ c) (θ : Θ) {j : J} (hj : c < τ j) : knownMass τ B a j (d,θ) = 1 ∧ knownMark τ B y₀ ha j (d,θ) = B j := by
-  have h₁ (y : Y) : markWeight a ((d,θ),(τ j,y)) = 1 := markWeight_after hd θ hj
+theorem knownMass_eq_one_and_knownMark_eq (y₀ : Y) (ha : ∀ i, Measurable (a i))
+    {d : Fin n → ℝ × Bool} {c : ℝ} (hd : ∀ i, (d i).1 ≤ c) (θ : Θ) {j : J} (hj : c < τ j) :
+      knownMass τ B a j (d,θ) = 1 ∧ knownMark τ B y₀ ha j (d,θ) = B j := by
+  have h₁ (y : Y) : markWeight a ((d,θ),(τ j,y)) = 1 := markWeight_eq_one hd θ hj
   have h₂ : knownMass τ B a j (d,θ) = 1 := by
     change ∫⁻ y, markWeight a ((d,θ),(τ j,y)) ∂B j = 1
     simp_rw [h₁]
@@ -152,7 +158,7 @@ theorem knownFactor_eq {d : Fin n → ℝ × Bool} {c : ℝ} (hd : ∀ i, (d i).
   classical
   have h₁ (j : J) (hj : j ∉ K) : knownMass τ B a j (d,θ) = 1 := by
     change ∫⁻ y, markWeight a ((d,θ),(τ j,y)) ∂B j = 1
-    simp_rw [fun y : Y => markWeight_after (a := a) hd θ (z := (τ j,y)) (hK j hj)]
+    simp_rw [fun y : Y => markWeight_eq_one (a := a) hd θ (z := (τ j,y)) (hK j hj)]
     rw [lintegral_one,measure_univ]
   refine le_antisymm (iInf_le _ K) (le_iInf fun L => ?_)
   have h₂ : ∏ j ∈ K, knownMass τ B a j (d,θ) = ∏ j ∈ K ∪ L, knownMass τ B a j (d,θ) := Finset.prod_subset Finset.subset_union_left fun j _ hj => h₁ j hj

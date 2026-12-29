@@ -23,10 +23,10 @@ abbrev discreteOption (A : Type*) : MeasurableSpace (Option A) := ⊤
 
 attribute [local instance] discreteOption
 
-theorem optionPoints (A : Type*) : MeasurableSingletonClass (Option A) :=
+theorem measurableSingletonClass_option (A : Type*) : MeasurableSingletonClass (Option A) :=
   ⟨fun _ => trivial⟩
 
-attribute [local instance] optionPoints
+attribute [local instance] measurableSingletonClass_option
 
 /-- The space of square-summable sequences indexed by a sign and a natural number. -/
 abbrev Space := lp (fun _ : Bool × ℕ => ℝ) 2
@@ -45,12 +45,12 @@ theorem location_norm (hr : 0 < r) (p : Bool × Fin k) :
     ‖location r p‖ = size r p.1 := by
   rw [location,lp.norm_single (by norm_num),Real.norm_eq_abs,abs_of_pos (size_pos hr _)]
 
-theorem location_lower (hr : 0 < r) (hu : 3*r < 1) (p : Bool × Fin k) :
+theorem le_location (hr : 0 < r) (hu : 3*r < 1) (p : Bool × Fin k) :
     2*r ≤ ‖location r p‖ := by
   rw [location_norm hr,size]
   split <;> linarith
 
-theorem location_sep (p q : Bool × Fin k) (h : p ≠ q) :
+theorem location_sep_le (p q : Bool × Fin k) (h : p ≠ q) :
     ‖location r p‖ ≤ dist (location r p) (location r q) := by
   have he : (p.1,p.2.val) ≠ (q.1,q.2.val) := by
     intro he
@@ -65,7 +65,7 @@ theorem location_sep (p q : Bool × Fin k) (h : p ≠ q) :
 
 def patch (r : ℝ) (p : Bool × Fin k) := closedBall (location r p) (‖location r p‖/4)
 
-theorem patch_contains (r : ℝ) (p : Bool × Fin k) : location r p ∈ patch r p :=
+theorem location_mem_patch (r : ℝ) (p : Bool × Fin k) : location r p ∈ patch r p :=
   mem_closedBall_self (by positivity)
 
 theorem patch_unique (hr : 0 < r) {p q : Bool × Fin k} {x : Space}
@@ -73,31 +73,31 @@ theorem patch_unique (hr : 0 < r) {p q : Bool × Fin k} {x : Space}
   by_contra h
   have hd := dist_triangle (location r p) x (location r q)
   rw [dist_comm (location r p) x] at hd
-  have hu := location_sep (r := r) q p (Ne.symm h)
+  have hu := location_sep_le (r := r) q p (Ne.symm h)
   rw [dist_comm] at hu
   have hv := (size_pos hr p.1).trans_eq (location_norm hr p).symm
-  linarith [location_sep (r := r) p q h,mem_closedBall.mp hp,mem_closedBall.mp hq]
+  linarith [location_sep_le (r := r) p q h,mem_closedBall.mp hp,mem_closedBall.mp hq]
 
-theorem patch_away (hr : 0 < r) (hu : 3*r < 1)
+theorem lt_norm_of_mem_patch (hr : 0 < r) (hu : 3*r < 1)
     {p : Bool × Fin k} {x : Space} (hx : x ∈ patch r p) : r < ‖x‖ := by
   have hh := norm_sub_norm_le (location r p) x
   rw [← dist_eq_norm,dist_comm] at hh
-  linarith [location_lower hr hu p,mem_closedBall.mp hx]
+  linarith [le_location hr hu p,mem_closedBall.mp hx]
 
 open Classical in
 def decode (k : ℕ) (r : ℝ) (x : Space) : Option (Bool × Fin k) :=
   if h : ∃ p : Bool × Fin k, x ∈ patch r p then some h.choose else none
 
-theorem decode_patch (hr : 0 < r) {p : Bool × Fin k} {x : Space}
+theorem decode_eq_some (hr : 0 < r) {p : Bool × Fin k} {x : Space}
     (h : x ∈ patch r p) : decode k r x = some p := by
   have he : ∃ i : Bool × Fin k, x ∈ patch r i := ⟨p,h⟩
   rw [decode,dite_eq_left he]
   exact congrArg some (patch_unique hr he.choose_spec h)
 
-theorem decode_small (k : ℕ) (hr : 0 < r) (hu : 3*r < 1)
+theorem decode_eq_none (k : ℕ) (hr : 0 < r) (hu : 3*r < 1)
     {x : Space} (hx : ‖x‖ ≤ r) : decode k r x = none := by
   rw [decode,dite_eq_right]
-  exact fun ⟨_,h⟩ => (patch_away hr hu h).not_ge hx
+  exact fun ⟨_,h⟩ => (lt_norm_of_mem_patch hr hu h).not_ge hx
 
 variable [MeasurableSpace Space] [BorelSpace Space]
 
@@ -108,7 +108,7 @@ theorem decode_measurable (k : ℕ) (hr : 0 < r) : Measurable (decode k r) := by
     have he : decode k r ⁻¹' {some p} = patch r p := by
       ext x
       rw [mem_preimage,mem_singleton_iff]
-      refine ⟨?_,decode_patch hr⟩
+      refine ⟨?_,decode_eq_some hr⟩
       intro h
       unfold decode at h
       split at h

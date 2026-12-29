@@ -17,7 +17,8 @@ namespace NonparametricBayes.RandomPartition
 /-- Leaving out the largest number of each partition gives the previous partition. -/
 def Consistent (q : ∀ n, Setoid (Fin n)) : Prop := ∀ n, Setoid.comap Fin.castSucc (q (n+1)) = q n
 
-theorem Consistent.related {q : ∀ n, Setoid (Fin n)} (h : Consistent q) {m n i j : ℕ} (hmn : m ≤ n) (hi : i < m) (hj : j < m) :
+theorem Consistent.trans_le_iff_rel {q : ∀ n, Setoid (Fin n)} (h : Consistent q) {m n i j : ℕ}
+    (hmn : m ≤ n) (hi : i < m) (hj : j < m) :
     q n ⟨i,hi.trans_le hmn⟩ ⟨j,hj.trans_le hmn⟩ ↔ q m ⟨i,hi⟩ ⟨j,hj⟩ := by
   induction n,hmn using Nat.le_induction with
   | base => exact Iff.rfl
@@ -35,15 +36,18 @@ def joinPartitions (q : ∀ n, Setoid (Fin n)) : Setoid ℕ :=
         symm := fun ⟨n,hi,hj,hr⟩ => ⟨n,hj,hi,(q n).symm hr⟩
         trans := fun ⟨m,hi,hj,hr⟩ ⟨n,hj',hk,hr'⟩ =>
           ⟨max m n,hi.trans_le (le_max_left _ _),hk.trans_le (le_max_right _ _),
-            (q (max m n)).trans ((h.related (le_max_left m n) hi hj).mpr hr) ((h.related (le_max_right m n) hj' hk).mpr hr')⟩ } }
+            (q (max m n)).trans ((h.trans_le_iff_rel (le_max_left m n) hi hj).mpr hr)
+              ((h.trans_le_iff_rel (le_max_right m n) hj' hk).mpr hr')⟩ } }
   else ⊤
 
-theorem restrict_joinPartitions {q : ∀ n, Setoid (Fin n)} (h : Consistent q) (n : ℕ) : restrictPartition n (joinPartitions q) = q n := by
+theorem restrictPartition_eq {q : ∀ n, Setoid (Fin n)} (h : Consistent q) (n : ℕ) :
+    restrictPartition n (joinPartitions q) = q n := by
   refine Setoid.ext fun i j => ?_
   rw [restrictPartition,Setoid.comap_rel,joinPartitions,dite_eq_left h]
   constructor
   · rintro ⟨m,hi,hj,hr⟩
-    exact (h.related (le_max_left n m) i.2 j.2).mp ((h.related (le_max_right n m) hi hj).mpr hr)
+    exact (h.trans_le_iff_rel (le_max_left n m) i.2 j.2).mp
+        ((h.trans_le_iff_rel (le_max_right n m) hi hj).mpr hr)
   · exact fun hr => ⟨n,i.2,j.2,hr⟩
 
 theorem measurableSet_consistent : MeasurableSet {q : ∀ n, Setoid (Fin n) | Consistent q} := by
@@ -73,7 +77,7 @@ theorem measurable_joinPartitions : Measurable joinPartitions := by
   rw [h]
   refine (measurableSet_consistent.inter (.iUnion fun n => .iUnion fun hi => .iUnion fun hj => ?_)).union measurableSet_consistent.compl
   have h₁ : Measurable fun q : ∀ n, Setoid (Fin n) => q n := measurable_pi_apply n
-  exact h₁ (measurable_related (⟨i,hi⟩ : Fin n) ⟨j,hj⟩)
+  exact h₁ (measurableSet_setOf_rel (⟨i,hi⟩ : Fin n) ⟨j,hj⟩)
 
 /-- Definition 14.6. An infinite exchangeable partition consists of exchangeable random partitions of the first `n` numbers, for all `n`, that are consistent almost surely. -/
 structure IsInfinitePartition {Ω : Type*} [MeasurableSpace Ω] (Q : Measure Ω) (p : ∀ n, Ω → Setoid (Fin n)) : Prop where
@@ -82,10 +86,11 @@ structure IsInfinitePartition {Ω : Type*} [MeasurableSpace Ω] (Q : Measure Ω)
   consistent : ∀ᵐ ω ∂Q, Consistent fun n => p n ω
 
 /-- One function of the block sizes gives the probabilities of the partitions for all `n`. This is the exchangeable partition probability function of Definition 14.6. -/
-theorem IsInfinitePartition.partition_function {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q] {p : ∀ n, Ω → Setoid (Fin n)}
+theorem IsInfinitePartition.exists_partition_function {Ω : Type*} [MeasurableSpace Ω]
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {p : ∀ n, Ω → Setoid (Fin n)}
     (h : IsInfinitePartition Q p) : ∃ f : Multiset ℕ → ℝ≥0∞, (∀ m, f m ≤ 1) ∧ ∀ n s, Q.map (p n) {s} = f (blockType s) := by
   have hP (n : ℕ) : IsProbabilityMeasure (Q.map (p n)) := (Measure.isProbabilityMeasure_map_iff (h.measurable n).aemeasurable).mpr inferInstance
-  choose f hf₁ hf using fun n => exists_partition_function (h.exchangeable n)
+  choose f hf₁ hf using fun n => RandomPartition.exists_partition_function (h.exchangeable n)
   refine ⟨fun m => f m.sum m,fun m => hf₁ _ m,fun n s => ?_⟩
   have h₁ : (blockType s).sum = n := (blockType_sum s).trans (Fintype.card_fin n)
   rw [hf n s]
@@ -94,7 +99,8 @@ theorem IsInfinitePartition.partition_function {Ω : Type*} [MeasurableSpace Ω]
 variable {S : Type*} [MeasurableSpace S] [StandardBorelSpace S]
 
 /-- The ranked block sizes of the ties of a finite sample, divided by the sample size, are the ranked frequencies of its values. -/
-theorem ranked_blocks (x : ℕ → S) (N : ℕ) (r : Setoid (Fin (N+1))) (h : ∀ i j : Fin (N+1), r i j ↔ x i = x j) (j : ℕ) :
+theorem ranked_blocks_eq (x : ℕ → S) (N : ℕ) (r : Setoid (Fin (N+1)))
+    (h : ∀ i j : Fin (N+1), r i j ↔ x i = x j) (j : ℕ) :
     RankedMasses.ranked (fun q => (blockSize r q : ℝ)) j/((N+1 : ℕ) : ℝ) =
       RankedMasses.ranked (fun s => (Exchangeable.pointAverage N x : Measure S).real {s}) j := by
   have hN : (0 : ℝ) < ((N+1 : ℕ) : ℝ) := Nat.cast_pos.mpr N.succ_pos
@@ -103,7 +109,8 @@ theorem ranked_blocks (x : ℕ → S) (N : ℕ) (r : Setoid (Fin (N+1))) (h : �
     rintro ⟨i⟩ ⟨k⟩ hk
     exact Quotient.sound ((h i k).mpr hk)
   have hs (s : S) : (Exchangeable.pointAverage N x : Measure S).real {s} = ((N+1 : ℕ) : ℝ)⁻¹*(Finset.univ.filter fun i : Fin (N+1) => x i = s).card := by
-    rw [Exchangeable.pointAverage_real (measurableSet_singleton s),BridgeLimit.empirical,Finset.card_filter,Nat.cast_sum]
+    rw [Exchangeable.measureReal_pointAverage_eq_empirical (measurableSet_singleton s),
+        BridgeLimit.empirical,Finset.card_filter,Nat.cast_sum]
     congr 1
     refine Finset.sum_congr rfl fun i _ => ?_
     by_cases hi : x i = s
@@ -111,7 +118,9 @@ theorem ranked_blocks (x : ℕ → S) (N : ℕ) (r : Setoid (Fin (N+1))) (h : �
       exact (indicator_of_mem (s := ({s} : Set S)) (a := x i) hi _).trans Nat.cast_one.symm
     · rw [ite_eq_right hi]
       exact (indicator_of_notMem (s := ({s} : Set S)) (a := x i) hi _).trans Nat.cast_zero.symm
-  have h₁ := RankedMasses.ranked_embedding (C := 1) he (v := fun s => (Exchangeable.pointAverage N x : Measure S).real {s})
+  have h₁ :=
+      RankedMasses.ranked_embedding_eq (C := 1) he
+        (v := fun s => (Exchangeable.pointAverage N x : Measure S).real {s})
     (fun _ => measureReal_nonneg) (fun _ => measureReal_le_one) (fun s hn => by
       have h₂ : (Finset.univ.filter fun i : Fin (N+1) => x i = s) = ∅ := Finset.filter_eq_empty_iff.mpr fun i _ hi => hn ⟨Quotient.mk r i,hi⟩
       rw [hs,h₂,Finset.card_empty,Nat.cast_zero,mul_zero]) j
@@ -137,7 +146,7 @@ theorem measurable_frequencies (N j : ℕ) :
   have h₁ : Measurable fun r : Setoid (Fin (N+1)) => RankedMasses.ranked (fun q => (blockSize r q : ℝ)) j/((N+1 : ℕ) : ℝ) := .of_discrete
   have h₂ : (fun x : ℕ → S => RankedMasses.ranked (fun s => (Exchangeable.pointAverage N x : Measure S).real {s}) j) =
       (fun r : Setoid (Fin (N+1)) => RankedMasses.ranked (fun q => (blockSize r q : ℝ)) j/((N+1 : ℕ) : ℝ)) ∘ r :=
-    funext fun x => (ranked_blocks x N (r x) (fun _ _ => Iff.rfl) j).symm
+    funext fun x => (ranked_blocks_eq x N (r x) (fun _ _ => Iff.rfl) j).symm
   rw [h₂]
   exact h₁.comp hr
 
@@ -149,7 +158,7 @@ theorem measurable_rankedAtoms (j : ℕ) : Measurable fun P : ProbabilityMeasure
       fun P => (∫⁻ x, L x ∂independentKernel (fun _ : ℕ => sampleOnce S) P).toReal := by
     funext P
     have h₁ : ∀ᵐ x ∂independentKernel (fun _ : ℕ => sampleOnce S) P, L x = ENNReal.ofReal (RankedMasses.ranked (fun s => (P : Measure S).real {s}) j) := by
-      have h₂ := Exchangeable.ranked_frequencies (P : Measure S)
+      have h₂ := Exchangeable.ae_tendsto_ranked (P : Measure S)
       filter_upwards [h₂] with x hx
       exact ((ENNReal.continuous_ofReal.tendsto _).comp (hx j)).limsup_eq
     rw [lintegral_congr_ae h₁,lintegral_const,measure_univ,mul_one,ENNReal.toReal_ofReal (RankedMasses.ranked_nonneg (fun _ => measureReal_nonneg) j)]
@@ -185,7 +194,7 @@ theorem kingman_representation {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω
       rw [Measure.map_map (measurable_restrictPartition n) hs]
       refine Measure.map_congr ?_
       filter_upwards [hc] with ω hω
-      exact restrict_joinPartitions hω n
+      exact restrictPartition_eq hω n
     rw [h]
     exact he n
   let Y (ω : Ω) : ℕ → S := labelBlocks (s ω,ζ ω)
@@ -195,29 +204,30 @@ theorem kingman_representation {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω
     rw [← hsζ,Measure.map_map measurable_labelBlocks hsm]
     rfl
   have : IsProbabilityMeasure (Q.map Y) := (Measure.isProbabilityMeasure_map_iff hY.aemeasurable).mpr inferInstance
-  obtain ⟨T,hT,h⟩ := Exchangeable.de_finetti (μ := Q.map Y) (by rw [hYl]; exact labels_exchangeable G hr)
+  obtain ⟨T,hT,h⟩ :=
+      Exchangeable.exists_de_finetti (μ := Q.map Y) (by rw [hYl]; exact labels_exchangeable G hr)
   have hT₁ : Measurable fun x : ℕ → S => (T x,x) := hT.prodMk measurable_id
   have hl : Q.map (fun ω => (T (Y ω),Y ω)) = Exchangeable.jointLaw (Q.map fun ω => T (Y ω)) := by
     rw [Measure.map_map hT₁ hY,Measure.map_map hT hY] at h
     exact h
   have ht : ∀ᵐ ω ∂Q, ∀ n (i j : Fin n), p n ω i j ↔ Y ω i = Y ω j := by
-    have h₁ := labels_ties G
+    have h₁ := ae_labelBlocks_eq_iff_rel G
     rw [← hζl] at h₁
     filter_upwards [hc,ae_of_ae_map hζ.aemeasurable h₁] with ω hω h₁ n i j
     rw [h₁ (s ω) i j]
-    conv_lhs => rw [← restrict_joinPartitions hω n]
+    conv_lhs => rw [← restrictPartition_eq hω n]
     exact Iff.rfl
   refine ⟨fun ω => T (Y ω),fun i ω => Y ω i,hT.comp hY,fun i => (measurable_pi_apply i).comp hY,hl,ht,?_⟩
   have hf : ∀ᵐ z ∂Exchangeable.jointLaw (Q.map fun ω => T (Y ω)), ∀ j,
       Tendsto (fun N => RankedMasses.ranked (fun s => (Exchangeable.pointAverage N z.2 : Measure S).real {s}) j) atTop (𝓝 (RankedMasses.ranked (fun s => (z.1 : Measure S).real {s}) j)) := by
     refine ae_all_iff.mpr fun j => ?_
     refine Exchangeable.ae_jointLaw (measurableSet_tendsto_fun (fun N => (measurable_frequencies N j).comp measurable_snd) ((measurable_rankedAtoms j).comp measurable_fst)) fun P => ?_
-    filter_upwards [Exchangeable.ranked_frequencies (P : Measure S)] with x hx
+    filter_upwards [Exchangeable.ae_tendsto_ranked (P : Measure S)] with x hx
     exact hx j
   rw [← hl] at hf
   have hm : Measurable fun ω => (T (Y ω),Y ω) := hT₁.comp hY
   filter_upwards [ae_of_ae_map hm.aemeasurable hf,ht] with ω hω ht j
   refine (tendsto_add_atTop_iff_nat 1).mp ((hω j).congr fun N => ?_)
-  exact (ranked_blocks (Y ω) N (p (N+1) ω) (ht (N+1)) j).symm
+  exact (ranked_blocks_eq (Y ω) N (p (N+1) ω) (ht (N+1)) j).symm
 
 end NonparametricBayes.RandomPartition

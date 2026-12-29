@@ -46,12 +46,12 @@ theorem rejects_of_individual_moment_ratio (hR : ∀ i, IsPosterior (π i) (K i)
   filter_upwards [h,h₂.eventually (gt_mem_nhds h₁)] with i hi hi'
   obtain ⟨ht,hk,hw,hw',hm,hs⟩ := hi
   have hd : 0 < t i + a^2 := by positivity
-  refine lt_of_le_of_lt ((hR i).risk_individual (hb i) hw hw'.ne'
+  refine lt_of_le_of_lt ((hR i).risk_individual_le (hb i) hw hw'.ne'
     (z := ENNReal.ofReal (Real.exp (-(t i+(t i+a^2)))))
     (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top ?_ ?_) hi'
   · intro θ hθ
     obtain ⟨hf,hk',hv⟩ := hm θ hθ
-    refine (likelihood_lower_tail hf hk' hd (by linarith : 0 < k i)).trans
+    refine (measure_setOf_lt_le_centeredLogMoment hf hk' hd (by linarith : 0 < k i)).trans
       ((ENNReal.div_le_div_right hv _).trans ?_)
     rw [← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hd _),
       ← Real.div_rpow (Real.sqrt_nonneg _) hd.le]

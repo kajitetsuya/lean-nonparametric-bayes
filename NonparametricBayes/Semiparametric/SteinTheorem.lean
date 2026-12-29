@@ -76,7 +76,8 @@ theorem Setting.corrected (h : Setting P₀ V δ l Φ χ) (hδ : ContMDiff I �
 variable [OpensMeasurableSpace M]
 
 /-- **Integration by parts under the posterior law** for a function of the scaled functional. The function may be unbounded, since the cutoff has compact support. -/
-theorem Setting.parts (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (ψ : ℝ) {f f' : ℝ → ℝ} (hf : ∀ x, HasDerivAt f (f' x) x) (hc : Continuous f') :
+theorem Setting.parts_eq_zero (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (ψ : ℝ) {f f' : ℝ → ℝ}
+    (hf : ∀ x, HasDerivAt f (f' x) x) (hc : Continuous f') :
     ∫ x, (χ x*(f' (√N*(Φ x-ψ))*along V Φ x+f (√N*(Φ x-ψ))*((√N)⁻¹*(δ x+along V l x)))+f (√N*(Φ x-ψ))*((√N)⁻¹*along V χ x)) ∂posterior P₀ l = 0 := by
   have hs : 0 < √N := Real.sqrt_pos.mpr hN
   have hd : IsDivergence (posterior P₀ l) V fun x => δ x+along V l x := (h.divergence.tilt h.likelihood (continuous_along h.field h.likelihood)).smul _
@@ -109,10 +110,14 @@ theorem Setting.identity (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (ψ : ℝ)
   have cZ : Continuous fun x => √N*(Φ x-ψ) := continuous_const.mul (h.functional.continuous.sub continuous_const)
   have hi {g : M → ℝ} (hg : Continuous g) : Integrable (fun x => χ x*g x) (posterior P₀ l) := (h.cutoff.continuous.mul hg).integrable_of_hasCompactSupport h.compact.mul_right
   have hb : HasCompactSupport (along V χ) := h.compact.mono' fun x hx => by_contra fun h₁ => hx (along_support x h₁)
-  refine ⟨cZ.measurable,h.cutoff.continuous.measurable,h.nonneg,h.le_one,hi c₂,hi (cZ.add (continuous_const.mul hd.continuous)),hi cZ,(c₃.integrable_of_hasCompactSupport hb).const_mul _,fun f f' hf hc _ _ => h.parts hN ψ hf hc⟩
+  refine ⟨cZ.measurable,h.cutoff.continuous.measurable,h.nonneg,h.le_one,hi c₂,
+      hi (cZ.add (continuous_const.mul hd.continuous)),hi
+        cZ,(c₃.integrable_of_hasCompactSupport hb).const_mul _,fun f f' hf hc _ _ => h.parts_eq_zero
+          hN ψ hf hc⟩
 
 /-- **Lemma 1 of the paper** for measurable functions that are bounded by one. -/
-theorem Setting.lemma_one (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (hσ : 0 < σ) (ψ : ℝ) :
+theorem Setting.gap_posterior_gaussian_le_integral (h : Setting P₀ V δ l Φ χ) (hN : 0 < N)
+    (hσ : 0 < σ) (ψ : ℝ) :
     gap ((posterior P₀ l).map fun x => √N*(Φ x-ψ)) (gaussianReal 0 (Real.toNNReal (σ^2))) ≤
       σ⁻¹*√(2*Real.pi*N)*∫ x, χ x*abs (Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x) ∂posterior P₀ l+4*(σ^2)⁻¹*∫ x, χ x*abs (σ^2-along V Φ x) ∂posterior P₀ l
         +σ⁻¹*√(2*Real.pi/N)*boundary P₀ V l χ+2*outside P₀ l χ := by
@@ -138,14 +143,15 @@ theorem Setting.lemma_one (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (hσ : 0 
     simp only [abs_mul,abs_of_pos (inv_pos.mpr hs)]
   have e₃ : √(2*Real.pi*N) = √(2*Real.pi)*√N := Real.sqrt_mul (by positivity) N
   have e₄ : √(2*Real.pi/N) = √(2*Real.pi)*(√N)⁻¹ := by rw [Real.sqrt_div (by positivity),div_eq_mul_inv]
-  have hc (φ : ℝ → ℝ) (hφ : Continuous φ) (hb : ∀ x, abs (φ x) ≤ 1) := hi.bound hσ hφ hb
+  have hc (φ : ℝ → ℝ) (hφ : Continuous φ) (hb : ∀ x, abs (φ x) ≤ 1) := hi.bound_le hσ hφ hb
   rw [e₁,e₂] at hc
   have hr : σ⁻¹*√(2*Real.pi)*(√N*∫ x, χ x*abs (Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x) ∂posterior P₀ l)+4*(σ^2)⁻¹*∫ x, χ x*abs (σ^2-along V Φ x) ∂posterior P₀ l+σ⁻¹*√(2*Real.pi)*((√N)⁻¹*boundary P₀ V l χ)+2*(1-∫ x, χ x ∂posterior P₀ l)
       = σ⁻¹*√(2*Real.pi*N)*∫ x, χ x*abs (Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x) ∂posterior P₀ l+4*(σ^2)⁻¹*∫ x, χ x*abs (σ^2-along V Φ x) ∂posterior P₀ l+σ⁻¹*√(2*Real.pi/N)*boundary P₀ V l χ+2*outside P₀ l χ := by
     rw [e₃,e₄,outside]
     ring
   rw [hr] at hc
-  refine gap_le ((abs_nonneg _).trans (hc 0 continuous_zero (by simp))) fun φ hφ hb => of_continuous (fun φ hφ hb => ?_) hφ hb
+  refine gap_le ((abs_nonneg _).trans (hc 0 continuous_zero (by simp))) fun φ hφ hb => of_le
+      (fun φ hφ hb => ?_) hφ hb
   rw [integral_map hi.measurable.aemeasurable hφ.aestronglyMeasurable]
   exact hc φ hφ hb
 
@@ -164,7 +170,8 @@ theorem Setting.mean_le (h : Setting P₀ V δ l Φ χ) {g : M → ℝ} (hg : Co
   simpa using h₁
 
 /-- **Theorem 1 of the paper**, first part. -/
-theorem Setting.theorem_one (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (hσ : 0 < σ) (ψ : ℝ) :
+theorem Setting.gap_posterior_gaussian_le (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (hσ : 0 < σ)
+    (ψ : ℝ) :
     gap ((posterior P₀ l).map fun x => √N*(Φ x-ψ)) (gaussianReal 0 (Real.toNNReal (σ^2))) ≤
       4*(outside P₀ l χ+σ⁻¹*(boundary P₀ V l χ/√N)+σ⁻¹*√N*supOn χ (fun x => Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x)+(σ^2)⁻¹*supOn χ fun x => σ^2-along V Φ x) := by
   have hs : 0 < √N := Real.sqrt_pos.mpr hN
@@ -175,7 +182,7 @@ theorem Setting.theorem_one (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (hσ : 
   have hπ : √(2*Real.pi) ≤ 4 := (Real.sqrt_le_left (by norm_num)).mpr (by linarith [Real.pi_le_four])
   have e₃ : √(2*Real.pi*N) = √(2*Real.pi)*√N := Real.sqrt_mul (by positivity) N
   have e₄ : √(2*Real.pi/N) = √(2*Real.pi)/√N := Real.sqrt_div (by positivity) N
-  refine (h.lemma_one hN hσ ψ).trans ?_
+  refine (h.gap_posterior_gaussian_le_integral hN hσ ψ).trans ?_
   rw [e₃,e₄]
   set A₂ := supOn χ fun x => Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x
   have k₂ : 0 ≤ A₂ := supOn_nonneg _ _
@@ -189,10 +196,11 @@ theorem Setting.theorem_one (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (hσ : 
     _ = _ := by ring
 
 /-- **Theorem 1 of the paper**, second part, for the functional minus the scaled divergence. -/
-theorem Setting.theorem_one_corrected (h : Setting P₀ V δ l Φ χ) (hδ : ContMDiff I 𝓘(ℝ,ℝ) 1 δ) (hN : 0 < N) (hσ : 0 < σ) (ψ : ℝ) :
+theorem Setting.gap_corrected_posterior_gaussian_le (h : Setting P₀ V δ l Φ χ)
+    (hδ : ContMDiff I 𝓘(ℝ,ℝ) 1 δ) (hN : 0 < N) (hσ : 0 < σ) (ψ : ℝ) :
     gap ((posterior P₀ l).map fun x => √N*(Φ x-N⁻¹*δ x-ψ)) (gaussianReal 0 (Real.toNNReal (σ^2))) ≤
       4*(outside P₀ l χ+σ⁻¹*(boundary P₀ V l χ/√N)+σ⁻¹*√N*supOn χ (fun x => Φ x+N⁻¹*along V l x-ψ)+(σ^2)⁻¹*supOn χ fun x => σ^2-along V Φ x+N⁻¹*along V δ x) := by
-  have h₁ := (h.corrected hδ N).theorem_one hN hσ ψ
+  have h₁ := (h.corrected hδ N).gap_posterior_gaussian_le hN hσ ψ
   have h₂ : (fun x => Φ x-N⁻¹*δ x+N⁻¹*along V l x-ψ+N⁻¹*δ x) = fun x => Φ x+N⁻¹*along V l x-ψ := funext fun x => by ring
   have h₃ : (fun x => σ^2-along V (fun x => Φ x-N⁻¹*δ x) x) = fun x => σ^2-along V Φ x+N⁻¹*along V δ x := funext fun x => by
     rw [along_sub_mul h.functional hδ]
@@ -204,15 +212,19 @@ def IsGradient (G : ∀ x : M, TangentSpace I x → TangentSpace I x → ℝ) (�
   ∀ x w, G x (V x) w = (mfderiv I 𝓘(ℝ,ℝ) Φ x : TangentSpace I x → ℝ) w
 
 /-- **Corollary 1 of the paper.** The field is the gradient of the functional, and its divergence with respect to the prior measure is the weighted Laplacian of the functional. -/
-theorem Setting.corollary_one {G : ∀ x : M, TangentSpace I x → TangentSpace I x → ℝ} (h : Setting P₀ V δ l Φ χ) (hV : IsGradient G Φ V) (hN : 0 < N) (hσ : 0 < σ) (ψ : ℝ) :
+theorem Setting.gap_posterior_gaussian_le_of_isGradient
+    {G : ∀ x : M, TangentSpace I x → TangentSpace I x → ℝ} (h : Setting P₀ V δ l Φ χ)
+      (hV : IsGradient G Φ V) (hN : 0 < N) (hσ : 0 < σ) (ψ : ℝ) :
     gap ((posterior P₀ l).map fun x => √N*(Φ x-ψ)) (gaussianReal 0 (Real.toNNReal (σ^2))) ≤
       4*(outside P₀ l χ+σ⁻¹*(boundary P₀ V l χ/√N)+σ⁻¹*√N*supOn χ (fun x => Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x)+(σ^2)⁻¹*supOn χ fun x => σ^2-G x (V x) (V x)) := by
   have h₁ : (fun x => σ^2-G x (V x) (V x)) = fun x => σ^2-along V Φ x := funext fun x => by rw [hV x (V x),along]
   rw [h₁]
-  exact h.theorem_one hN hσ ψ
+  exact h.gap_posterior_gaussian_le hN hσ ψ
 
 /-- The bound with the printed factor for the boundary term. -/
-theorem Setting.printed_factor (h : Setting P₀ V δ l Φ χ) (h₁ : outside P₀ l χ < 1) (hN : 0 < N) : boundary P₀ V l χ/√N ≤ boundary P₀ V l χ/(√N*(1-outside P₀ l χ)) :=
+theorem Setting.boundary_div_le_div_one_sub_outside (h : Setting P₀ V δ l Φ χ)
+    (h₁ : outside P₀ l χ < 1) (hN : 0 < N) : boundary P₀ V l χ/√N ≤
+      boundary P₀ V l χ/(√N*(1-outside P₀ l χ)) :=
   div_le_div_of_nonneg_left boundary_nonneg (mul_pos (Real.sqrt_pos.mpr hN) (sub_pos.mpr h₁)) (mul_le_of_le_one_right (Real.sqrt_nonneg N) (by linarith [h.outside_nonneg.1]))
 
 omit [MeasurableSpace M] [IsManifold I 1 M] [OpensMeasurableSpace M] [TopologicalSpace M] [ChartedSpace H M] in
@@ -254,7 +266,7 @@ theorem bernstein_von_mises (h : ∀ n, ∀ᵐ x ∂Q n, Setting (P₀ n) (V n x
   refine tendsto_of_terms (inv_pos.mpr hσ) ?_ h₀ h₁ h₂ h₃ hε
   filter_upwards [eventually_gt_atTop 0] with n hn
   filter_upwards [h n] with x hx
-  refine (hx.theorem_one (Nat.cast_pos.mpr hn) hσ (ψ n x)).trans (le_of_eq ?_)
+  refine (hx.gap_posterior_gaussian_le (Nat.cast_pos.mpr hn) hσ (ψ n x)).trans (le_of_eq ?_)
   rw [inv_pow]
   ring
 
@@ -268,7 +280,8 @@ theorem bernstein_von_mises_corrected (h : ∀ n, ∀ᵐ x ∂Q n, Setting (P₀
   refine tendsto_of_terms (inv_pos.mpr hσ) ?_ h₀ h₁ h₂ h₃ hε
   filter_upwards [eventually_gt_atTop 0] with n hn
   filter_upwards [h n,hδ n] with x hx hx'
-  refine (hx.theorem_one_corrected hx' (Nat.cast_pos.mpr hn) hσ (ψ n x)).trans (le_of_eq ?_)
+  refine (hx.gap_corrected_posterior_gaussian_le hx' (Nat.cast_pos.mpr hn) hσ (ψ n x)).trans
+      (le_of_eq ?_)
   rw [inv_pow]
   ring
 
@@ -282,7 +295,8 @@ theorem bernstein_von_mises_gradient {G : ∀ n, X n → ∀ x : M n, TangentSpa
   refine tendsto_of_terms (inv_pos.mpr hσ) ?_ h₀ h₁ h₂ h₃ hε
   filter_upwards [eventually_gt_atTop 0] with n hn
   filter_upwards [h n,hV n] with x hx hx'
-  refine (hx.corollary_one hx' (Nat.cast_pos.mpr hn) hσ (ψ n x)).trans (le_of_eq ?_)
+  refine (hx.gap_posterior_gaussian_le_of_isGradient hx' (Nat.cast_pos.mpr hn) hσ (ψ n x)).trans
+      (le_of_eq ?_)
   rw [inv_pow]
   ring
 

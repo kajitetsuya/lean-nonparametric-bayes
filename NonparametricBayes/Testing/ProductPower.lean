@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 variable {J : Type*} [Fintype J]
 
-theorem powerIntegral_fin {n : ℕ} {X : Fin n → Type*} [∀ i, MeasurableSpace (X i)]
+theorem powerIntegral_fin_le {n : ℕ} {X : Fin n → Type*} [∀ i, MeasurableSpace (X i)]
     (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
     {p : ∀ i, X i → ℝ} {q : J → ∀ i, X i → ℝ}
     {a b : ℝ} {U : Fin n → ℝ≥0∞}
@@ -53,10 +53,11 @@ theorem powerIntegral_fin {n : ℕ} {X : Fin n → Type*} [∀ i, MeasurableSpac
     simp only [Fin.zero_succAbove]
     have : ∀ j : Fin n, SigmaFinite (μ j.succ) := fun j => inferInstanceAs (SigmaFinite (μ (Fin.succ j)))
     rw [← mul_assoc]
-    exact powerIntegral_binary (ν := Measure.pi (fun j : Fin n => μ j.succ)) (hp 0) hr (fun j => hq j 0) hs
+    exact powerIntegral_binary_le (ν := Measure.pi (fun j : Fin n => μ j.succ)) (hp 0) hr
+        (fun j => hq j 0) hs
       (hp' 0) hr' (fun j => hq' j 0) hw (h 0 w hw) ht
 
-theorem powerIntegral_product {ι : Type*} [Fintype ι] {X : ι → Type*}
+theorem powerIntegral_product_le {ι : Type*} [Fintype ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
     {p : ∀ i, X i → ℝ} {q : J → ∀ i, X i → ℝ}
     {a b : ℝ} {U : ι → ℝ≥0∞}
@@ -74,7 +75,7 @@ theorem powerIntegral_product {ι : Type*} [Fintype ι] {X : ι → Type*}
     (MeasurableEquiv.measurableEmbedding _)]
   simp_rw [← e.prod_comp,MeasurableEquiv.coe_piCongrLeft,
     Equiv.piCongrLeft_apply_apply]
-  exact powerIntegral_fin (fun i => μ (e i)) (fun i => hp (e i))
+  exact powerIntegral_fin_le (fun i => μ (e i)) (fun i => hp (e i))
     (fun j i => hq j (e i)) (fun i => hp' (e i)) (fun j i => hq' j (e i))
     (fun i => h (e i)) w hw
 

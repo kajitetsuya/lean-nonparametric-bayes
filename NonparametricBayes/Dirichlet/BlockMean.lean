@@ -27,7 +27,7 @@ theorem blockFactor_measurable (hf : ∀ i, Measurable (f i)) (p : ClassPlan n) 
   simp only [he,ite_false]
   exact measurable_const
 
-theorem scaled_block_ratio {u v a : ℝ≥0∞} (h : u*a ≠ ∞) (hz : u = 0 → v = 0) :
+theorem scaled_block_ratio_eq {u v a : ℝ≥0∞} (h : u*a ≠ ∞) (hz : u = 0 → v = 0) :
     v*a = (u*a)*(v/u) := by
   by_cases h0 : u = 0
   · simp [h0,hz h0]
@@ -42,7 +42,7 @@ def blockMean (α : Measure X) (p : ClassPlan n) (f : Fin n → X → ℝ≥0∞
     (g : X → ℝ≥0∞) (j : Fin n) :=
   (∫⁻ x, g x * blockFactor p f j x ∂α) / (∫⁻ x, blockFactor p f j x ∂α)
 
-theorem price_mark (hf : ∀ i, Measurable (f i)) {p : ClassPlan n}
+theorem price_mark_eq (hf : ∀ i, Measurable (f i)) {p : ClassPlan n}
     (hp : planPrice α p f ≠ ∞) (g : X → ℝ≥0∞) (j : p.Label) :
     planPrice α p (joinFactor g f j) = planPrice α p f * blockMean α p f g j := by
   let a := ((classSize p j - 1).factorial : ℝ≥0∞) *
@@ -63,7 +63,7 @@ theorem price_mark (hf : ∀ i, Measurable (f i)) {p : ClassPlan n}
     unfold a
     ac_rfl
   rw [hu,he,blockMean]
-  refine scaled_block_ratio (he ▸ hp) ?_
+  refine scaled_block_ratio_eq (he ▸ hp) ?_
   intro hz
   have hn := (lintegral_eq_zero_iff (blockFactor_measurable hf p j)).mp hz
   apply lintegral_eq_zero_of_ae_eq_zero
@@ -92,6 +92,6 @@ theorem clusterSum_weighted (hf : ∀ i, Measurable (f i)) (g : X → ℝ≥0∞
   rw [← planPrice_sum_attach, mul_right_comm (mixturePartitionWeight α f p),mixturePartitionWeight,
     ENNReal.div_mul_cancel hz.1.ne' hz.2.ne,Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ => by
-    rw [planPrice_attach,price_mark hf (ht p),mul_left_comm]
+    rw [planPrice_eq_classSize,price_mark_eq hf (ht p),mul_left_comm]
 
 end NonparametricBayes

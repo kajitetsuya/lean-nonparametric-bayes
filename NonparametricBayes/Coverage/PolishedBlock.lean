@@ -64,7 +64,7 @@ theorem ready_frequency (hr : 2 ≤ ρ) (h : ready N ρ M)
   norm_num at he
   exact ⟨hz,hy,he⟩
 
-theorem ready_head (hr : 2 ≤ ρ) (h : ready N ρ M)
+theorem ready_head_le (hr : 2 ≤ ρ) (h : ready N ρ M)
     {i : ℕ} (hi : i < start N ρ-1) : freq i ≤ N := by
   have hp : 0 < ρ := by linarith
   have hn : 0 < N := by linarith [h.1]

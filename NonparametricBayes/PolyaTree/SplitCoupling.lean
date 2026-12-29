@@ -17,49 +17,51 @@ open MeasureTheory ProbabilityTheory Set
 open scoped NNReal
 namespace NonparametricBayes
 
-abbrev SplitSource := List Bool → Bool → ℝ × ℝ
+abbrev SplitInput := List Bool → Bool → ℝ × ℝ
 
-attribute [local instance] gammaSource_probability
+attribute [local instance] isProbabilityMeasure_gammaUniformLaw
 
-def splitSourceLaw (a : ℕ → ℝ≥0) : Measure SplitSource :=
-  Measure.infinitePi (fun l => Measure.pi (fun _ : Bool => gammaSource (a l.length)))
+def splitInputLaw (a : ℕ → ℝ≥0) : Measure SplitInput :=
+  Measure.infinitePi (fun l => Measure.pi (fun _ : Bool => gammaUniformLaw (a l.length)))
 
-theorem splitSource_probability (a : ℕ → ℝ≥0) : IsProbabilityMeasure (splitSourceLaw a) := by
-  unfold splitSourceLaw
+theorem isProbabilityMeasure_splitInputLaw (a : ℕ → ℝ≥0) :
+    IsProbabilityMeasure (splitInputLaw a) := by
+  unfold splitInputLaw
   infer_instance
 
 /-- The standard normal array computed from the source of randomness for the splits. -/
-def normalArray (u : SplitSource) (l : List Bool) (b : Bool) := normalCoordinate (u l b)
+def normalArray (u : SplitInput) (l : List Bool) (b : Bool) := normalCoordinate (u l b)
 
 theorem measurable_normalArray : Measurable normalArray := by
   exact Measurable.of_eval fun l => Measurable.of_eval fun b => measurable_normalCoordinate.comp
     ((measurable_pi_apply b).comp (measurable_pi_apply l))
 
-theorem normalArray_law (a : ℕ → ℝ≥0) :
-    (splitSourceLaw a).map normalArray =
+theorem normalArray_law_eq (a : ℕ → ℝ≥0) :
+    (splitInputLaw a).map normalArray =
       Measure.infinitePi (fun _ : List Bool => Measure.pi (fun _ : Bool => gaussianReal 0 1)) := by
   let f := fun _ : List Bool => fun z : Bool → ℝ × ℝ => fun i => normalCoordinate (z i)
   have hm (l) : Measurable (f l) :=
     Measurable.of_eval fun i => measurable_normalCoordinate.comp (measurable_pi_apply _)
-  have he (l : List Bool) : (Measure.pi (fun _ : Bool => gammaSource (a l.length))).map (f l) =
+  have he (l : List Bool) : (Measure.pi (fun _ : Bool => gammaUniformLaw (a l.length))).map (f l) =
       Measure.pi (fun _ : Bool => gaussianReal 0 1) := by
     rw [show f l = (fun z : Bool → ℝ × ℝ => fun i => normalCoordinate (z i)) from rfl,
       Measure.pi_map_pi (f := fun _ => normalCoordinate)
         (fun _ => measurable_normalCoordinate.aemeasurable)]
-    simp_rw [normalCoordinate_law]
+    simp_rw [map_normalCoordinate_eq_gaussianReal_zero]
   exact (Measure.infinitePi_map_pi _ (f := f) hm).trans (congrArg Measure.infinitePi (funext he))
 
-def GoodSource (u : SplitSource) := ∀ l i, (u l i).2 ∈ Ioo (0:ℝ) 1
+def GoodInput (u : SplitInput) := ∀ l i, (u l i).2 ∈ Ioo (0:ℝ) 1
 
-theorem splitSource_good (a : ℕ → ℝ≥0) : ∀ᵐ u ∂splitSourceLaw a, GoodSource u := by
-  unfold splitSourceLaw GoodSource
+theorem ae_goodInput_splitInput (a : ℕ → ℝ≥0) : ∀ᵐ u ∂splitInputLaw a, GoodInput u := by
+  unfold splitInputLaw GoodInput
   refine ae_all_iff.mpr fun l => ?_
   have he := measurePreserving_eval_infinitePi
-    (fun l : List Bool => Measure.pi (fun _ : Bool => gammaSource (a l.length))) l
+    (fun l : List Bool => Measure.pi (fun _ : Bool => gammaUniformLaw (a l.length))) l
   apply he.quasiMeasurePreserving.ae (p := fun z => ∀ i : Bool, (z i).2 ∈ Ioo (0:ℝ) 1)
   refine ae_all_iff.mpr fun i => ?_
-  exact (measurePreserving_eval (fun _ : Bool => gammaSource (a l.length)) i).quasiMeasurePreserving.ae
-    (gammaSource_good _)
+  exact (measurePreserving_eval (fun _ : Bool => gammaUniformLaw (a l.length))
+      i).quasiMeasurePreserving.ae
+    (ae_gammaUniformLaw_good_mem_Ioo _)
 
 variable {n : ℕ}
 
@@ -68,13 +70,13 @@ def nodeCounts (y : TreeData n) (l : List Bool) (i : Bool) := (routedLabels y l)
 def coupledNode (k : Bool → ℕ) (z : Bool → ℝ × ℝ) :=
   proportions (fun i => countDraw (k i) (z i))
 
-def coupledSplits (y : TreeData n) (u : SplitSource) (l : List Bool) :=
+def coupledSplits (y : TreeData n) (u : SplitInput) (l : List Bool) :=
   coupledNode (nodeCounts y l) (u l)
 
 theorem measurable_nodeCounts (n : ℕ) (l : List Bool) (i : Bool) :
     Measurable (fun y : TreeData n => nodeCounts y l i) :=
   measurable_of_window (k := l.length+1) fun _ _ hy => by
-    rw [nodeCounts,nodeCounts,routedLabels_window hy (Nat.lt_succ_self l.length)]
+    rw [nodeCounts,nodeCounts,routedLabels_window_eq hy (Nat.lt_succ_self l.length)]
 
 theorem measurable_coupledNode (k : Bool → ℕ) : Measurable (coupledNode k) := by
   apply measurable_proportions.comp
@@ -87,28 +89,28 @@ theorem measurable_coupledSplits (n : ℕ) :
   exact measurable_countDraw.comp (((measurable_nodeCounts n l i).comp measurable_fst).prodMk
     ((measurable_pi_apply i).comp ((measurable_pi_apply l).comp measurable_snd)))
 
-theorem coupledNode_law (a : ℝ≥0) (k : Bool → ℕ) :
-    (Measure.pi (fun _ : Bool => gammaSource a)).map (coupledNode k) =
+theorem coupledNode_law_eq (a : ℝ≥0) (k : Bool → ℕ) :
+    (Measure.pi (fun _ : Bool => gammaUniformLaw a)).map (coupledNode k) =
       dirichletLaw (fun i => a+k i) := by
   let g := fun i => countDraw (k i)
   have hm (i) : Measurable (g i) :=
     measurable_countDraw.comp (measurable_const.prodMk measurable_id)
-  have he := Measure.pi_map_pi (μ := fun _ : Bool => gammaSource a) (f := g)
+  have he := Measure.pi_map_pi (μ := fun _ : Bool => gammaUniformLaw a) (f := g)
     (fun i => (hm i).aemeasurable)
   unfold g at he
-  simp_rw [countDraw_law] at he
+  simp_rw [map_countDraw_eq_gammaCell] at he
   have hT : Measurable (fun x : Bool → ℝ × ℝ => fun i => countDraw (k i) (x i)) :=
     Measurable.of_eval fun i => (hm i).comp (measurable_pi_apply i)
   rw [dirichletLaw,← he,Measure.map_map measurable_proportions hT]
   rfl
 
-theorem coupledSplits_law (a : ℕ → ℝ≥0) (y : TreeData n) :
-    (splitSourceLaw a).map (coupledSplits y) = updatedTree (symmetricShapes a) n y := by
+theorem map_coupledSplits_eq_updatedTree (a : ℕ → ℝ≥0) (y : TreeData n) :
+    (splitInputLaw a).map (coupledSplits y) = updatedTree (symmetricShapes a) n y := by
   let f := fun l => coupledNode (nodeCounts y l)
   have hm (l) : Measurable (f l) := measurable_coupledNode _
-  have he (l : List Bool) : (Measure.pi (fun _ : Bool => gammaSource (a l.length))).map (f l) =
+  have he (l : List Bool) : (Measure.pi (fun _ : Bool => gammaUniformLaw (a l.length))).map (f l) =
       dirichletLaw (updatedNodeShape (symmetricShapes a) y l) :=
-    coupledNode_law _ _
+    coupledNode_law_eq _ _
   exact (Measure.infinitePi_map_pi _ (f := f) hm).trans (congrArg Measure.infinitePi (funext he))
 
 end NonparametricBayes

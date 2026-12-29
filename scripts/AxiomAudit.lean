@@ -16,7 +16,7 @@ follows every constant their types and values mention, through Mathlib and core 
 succeeds only if
 
 * none of these modules declares an axiom, and
-* the axioms reached are among `propext`, `Classical.choice` and `Quot.sound`.
+* the axioms reached are among `propext`, `Classical.choice`, and `Quot.sound`.
 
 A proof that uses `sorry` reaches `sorryAx`, and `native_decide` reaches `Lean.ofReduceBool`, so
 both are rejected. Set the environment variable `AUDIT_NAMES` to a file path to write the

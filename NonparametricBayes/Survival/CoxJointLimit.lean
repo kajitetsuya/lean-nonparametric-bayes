@@ -25,7 +25,9 @@ theorem values_apply {T : Type*} [Finite T] {n : ℕ} (θ₀ : V) (l₀ : ℝ �
 variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] {Pi : ∀ n, Measure (Θ n)} {th : ∀ n, Θ n → V} {lam : ∀ n, Θ n → ℝ → ℝ} {A : ∀ n, Set (Θ n)} {K : ℕ → ℕ} {θ₀ : V} {l₀ : ℝ → ℝ} {C m L c κ R ρ : ℝ} {ε : ℕ → ℝ} {P : Measure (ℝ × Bool × V)} [IsProbabilityMeasure P]
 
 /-- Ning and Castillo, Theorem 1, for a finite family of functionals. -/
-theorem theorem_one {T : Type*} [Finite T] [Nonempty T] (hD : Design P c R ρ) (hP : Compensated P unit θ₀ l₀) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ P) C m L c κ ε) {x : T → Index V} (hx : ∀ t, Admissible K l₀ (population θ₀ P) ε (x t).1 (x t).2.1 (x t).2.2)
+theorem bernstein_von_mises_finite {T : Type*} [Finite T] [Nonempty T] (hD : Design P c R ρ)
+    (hP : Compensated P unit θ₀ l₀) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ P) C m L c κ ε)
+      {x : T → Index V} (hx : ∀ t, Admissible K l₀ (population θ₀ P) ε (x t).1 (x t).2.1 (x t).2.2)
     (hc : Conditions P Pi th lam A K (population θ₀ P) (univ : Set T) x) :
     ∃ Q : Measure (LInf T), GaussianLimit (fun s t => covariance l₀ (population θ₀ P) (x s) (x t)) Q ∧
       ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | η < distance (TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n))) (fun θ => values θ₀ l₀ (population θ₀ P) d x (th n θ) (lam n θ)) Q}) atTop (𝓝 0) := by
@@ -44,10 +46,17 @@ theorem theorem_one {T : Type*} [Finite T] [Nonempty T] (hD : Design P c R ρ) (
     have h₃ := Int.abs_lt_one_iff.mp h₂
     change (((Fintype.equivFin T s : ℕ)) : ℝ) = ((Fintype.equivFin T t : ℕ) : ℝ)
     exact_mod_cast sub_eq_zero.mp h₃
-  refine in_probability (C := fun k n => good Pi th lam A K θ₀ l₀ (population θ₀ P) c x n k) (U := fun r n => closeData θ₀ P r n) (good_likely h hP hD.covariate (fun t _ => hx t) hc) (fun η hη => close_likely hD θ₀ hη) fun r N hN d hd hu => ?_
+  refine exists_in (C := fun k n => good Pi th lam A K θ₀ l₀ (population θ₀ P) c x n k)
+      (U := fun r n => closeData θ₀ P r n)
+        (tendsto_measure_pi_compl_good h hP hD.covariate (fun t _ => hx t) hc)
+          (fun η hη => exists_eventually_close_likely_le hD θ₀ hη) fun r N hN d hd hu => ?_
   obtain ⟨a,ha,h₁,h₂⟩ := typical h hN hd (by positivity) hu
-  have hp := posterior_isProbability h ha
-  obtain ⟨Q,q₁,q₂,q₃,q₄⟩ := family_limit h ha (T := T) finite_univ.totallyBounded (D := univ) dense_univ (x := x) (fun t _ => hx t) continuous_of_discreteTopology (X := fun j θ => values θ₀ l₀ (population θ₀ P) (d (j+a)) x (th (N (j+a)) θ) (lam (N (j+a)) θ))
+  have hp := isProbabilityMeasure_posterior h ha
+  obtain ⟨Q,q₁,q₂,q₃,q₄⟩ :=
+      exists_family h ha (T := T) finite_univ.totallyBounded (D := univ) dense_univ (x := x)
+        (fun t _ => hx t) continuous_of_discreteTopology
+          (X := fun j θ => values θ₀ l₀ (population θ₀ P) (d (j+a)) x (th (N (j+a)) θ)
+            (lam (N (j+a)) θ))
     (fun j t => by
       simp only [values_apply]
       exact measurable_scaled (h.measurable_vector _) (h.measurable _) h.measurable_true (hx t).measurable θ₀ _ _ _ _)

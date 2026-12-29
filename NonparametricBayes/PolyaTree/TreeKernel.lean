@@ -32,14 +32,14 @@ def followTree (u : List A → A) (n : ℕ) : A := u (visitedNode u n)
 
 def pathCell (x : ℕ → A) (n : ℕ) := {y : ℕ → A | ∀ i < n, y i = x i}
 
-theorem pathNode_length (x : ℕ → A) (n : ℕ) : (pathNode x n).length = n := by
+theorem length_pathNode_eq (x : ℕ → A) (n : ℕ) : (pathNode x n).length = n := by
   induction n with
   | zero => rfl
   | succ n ih => simp [pathNode,ih]
 
 theorem pathNode_injective (x : ℕ → A) : Function.Injective (pathNode x) := by
   intro i j h
-  simpa only [pathNode_length] using congrArg List.length h
+  simpa only [length_pathNode_eq] using congrArg List.length h
 
 theorem pathCell_iff (x y : ℕ → A) (n : ℕ) :
     y ∈ pathCell x n ↔ pathNode y n = pathNode x n := by
@@ -60,7 +60,7 @@ theorem visited_eq (u : List A → A) (n : ℕ) :
   | zero => rfl
   | succ n ih => rw [visitedNode,pathNode,followTree,← ih]
 
-theorem followTree_cell (x : ℕ → A) (n : ℕ) :
+theorem preimage_followTree_eq_pi_image (x : ℕ → A) (n : ℕ) :
     followTree ⁻¹' pathCell x n =
       Set.pi (pathNode x '' (Finset.range n : Set ℕ)) (fun l => {x l.length}) := by
   ext u
@@ -71,14 +71,14 @@ theorem followTree_cell (x : ℕ → A) (n : ℕ) :
   · rintro h l ⟨i,hi,rfl⟩
     have ht := Finset.mem_range.mp hi
     change u (pathNode x i) = x (pathNode x i).length
-    rw [pathNode_length,← he i (fun j hj => h j (hj.trans ht))]
+    rw [length_pathNode_eq,← he i (fun j hj => h j (hj.trans ht))]
     exact h i ht
   intro h i hi
   induction i using Nat.strong_induction_on with
   | ind i ih =>
     have hu := h (pathNode x i) ⟨i,Finset.mem_range.mpr hi,rfl⟩
     change u (pathNode x i) = x (pathNode x i).length at hu
-    rw [pathNode_length] at hu
+    rw [length_pathNode_eq] at hu
     rw [followTree,he i (fun j hj => ih j hj (hj.trans hi))]
     exact hu
 
@@ -114,18 +114,20 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 def treeKernel (K : List A → Kernel Ω A) [∀ l, IsMarkovKernel (K l)] : Kernel Ω (ℕ → A) :=
   (independentKernel K).map followTree
 
-instance treeKernel_markov (K : List A → Kernel Ω A) [∀ l, IsMarkovKernel (K l)] :
+instance isMarkovKernel_treeKernel (K : List A → Kernel Ω A) [∀ l, IsMarkovKernel (K l)] :
     IsMarkovKernel (treeKernel K) := Kernel.IsMarkovKernel.map _ measurable_followTree
 
-theorem treeKernel_cell (K : List A → Kernel Ω A) [∀ l, IsMarkovKernel (K l)]
+theorem measure_treeKernel_pathCell_eq_prod_range (K : List A → Kernel Ω A)
+    [∀ l, IsMarkovKernel (K l)]
     (ω : Ω) (x : ℕ → A) (n : ℕ) :
     treeKernel K ω (pathCell x n) = ∏ i ∈ Finset.range n, K (pathNode x i) ω {x i} := by
   classical
-  rw [treeKernel,Kernel.map_apply' _ measurable_followTree _ (measurableSet_pathCell x n),followTree_cell]
+  rw [treeKernel,Kernel.map_apply' _ measurable_followTree _ (measurableSet_pathCell x n),
+      preimage_followTree_eq_pi_image]
   rw [← Finset.coe_image]
   change Measure.infinitePi (fun l => K l ω) _ = _
   rw [Measure.infinitePi_pi _ (fun _ _ => measurableSet_singleton _),
     Finset.prod_image (pathNode_injective x).injOn]
-  simp only [pathNode_length]
+  simp only [length_pathNode_eq]
 
 end NonparametricBayes

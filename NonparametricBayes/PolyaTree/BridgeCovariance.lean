@@ -22,7 +22,7 @@ variable {J : Type*} [Fintype J] {P : Measure I} [IsProbabilityMeasure P]
 def haarBridgeKernel (P : Measure I) (x y : I) :=
   intervalCdf P (min x y) - intervalCdf P x*intervalCdf P y
 
-theorem bridgeQuadratic_covariance (P : Measure I) [IsProbabilityMeasure P]
+theorem bridgeQuadratic_eq_sum (P : Measure I) [IsProbabilityMeasure P]
     (x : J → I) (w : J → ℝ) :
     bridgeQuadratic P x w =
       ∑ i, ∑ j, w i*w j*haarBridgeKernel P (x i) (x j) := by
@@ -62,14 +62,14 @@ theorem bridgeSupported_of_regular {a : ℕ → ℝ≥0} {b d c C : ℝ}
     (h : ProcessRegular (P.map dyadicCode) a b d c C)
     (hb : b ∈ Ioo (0:ℝ) 1) (hd : d ∈ Ioo (0:ℝ) 1) (hc : 0 < c) (hC : 0 ≤ C) :
     BridgeSupported P := by
-  have := map_dyadic_probability P
-  exact (h.support_laws hb hd hc hC primitiveWeight_pos primitiveWeight_admissible
+  have := isProbabilityMeasure_map_dyadicCode P
+  exact (h.support_laws hb hd hc hC primitiveWeight_pos weightedNull_primitiveWeight
     (n := 1) zero_lt_one).2
 
-theorem BridgeSupported.brownian (h : BridgeSupported P) (hp : P ≪ volume)
+theorem BridgeSupported.brownian_eq (h : BridgeSupported P) (hp : P ≪ volume)
     (x : J → I) (w : J → ℝ) (t : ℝ) :
     charFun ((normalRows (List Bool)).map (fun z => ∑ i, w i*bridgeCdf P z (x i))) t =
       Complex.exp (-((↑(∑ i, ∑ j, w i*w j*haarBridgeKernel P (x i) (x j)) : ℂ)*t^2/2)) := by
-  rw [h.contrast hp,bridgeQuadratic_covariance]
+  rw [h.contrast_eq hp,bridgeQuadratic_eq_sum]
 
 end NonparametricBayes

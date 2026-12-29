@@ -71,6 +71,6 @@ theorem rejects_of_layers (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [h, ht.eventually (eventually_gt_atTop 0)] with i hi hti
   obtain ⟨W,U,hW,hw,hm,hU,hc,hT,hp⟩ := hi
-  exact (hR i).risk_layers (hA i) hW hw hti hm hU hc hT hp
+  exact (hR i).risk_layers_le (hA i) hW hw hti hm hU hc hT hp
 
 end NonparametricBayes

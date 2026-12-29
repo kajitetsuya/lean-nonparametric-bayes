@@ -28,7 +28,7 @@ theorem envelope_open (ψ : Wave → X → ℝ) (g : Wave → ℝ) (r : ℝ) :
   exact isOpen_iUnion fun z => isOpen_iUnion fun m =>
     isOpen_lt continuous_const (by unfold row;fun_prop)
 
-theorem envelope_control (hg : ∀ z, Summable (row ψ g z))
+theorem summable_row_and_abs_synthesize_le (hg : ∀ z, Summable (row ψ g z))
     (hf : f ∉ waveEnvelope ψ g r) (z : X) :
     Summable (row ψ f z) ∧ |synthesize ψ f z-synthesize ψ g z| ≤ r := by
   have he (m) : (∑ l ∈ Finset.range m, |row ψ (f-g) z l|) ≤ r :=
@@ -47,7 +47,7 @@ theorem envelope_control (hg : ∀ z, Summable (row ψ g z))
   simp only [Real.norm_eq_abs]
   exact Real.tsum_le_of_sum_range_le (fun _ => abs_nonneg _) he
 
-theorem envelope_bound (hψ : Localized ψ C) (hg : RegularWave g β M)
+theorem notMem_waveEnvelope (hψ : Localized ψ C) (hg : RegularWave g β M)
     {n : ℕ} (hn : 0 < n) (hl : 1 ≤ log n) {p : ℝ} (hp : 1 ≤ p)
     (hb : 0 < β) (hm : M ≤ (log n)^3) (hu : waveSlack β C ≤ log n)
     (hf : f ∈ waveRegion g β p n) :
@@ -56,12 +56,12 @@ theorem envelope_bound (hψ : Localized ψ C) (hg : RegularWave g β M)
   have hx := (effective_bounds hb (le_refl 0)
     (by exact_mod_cast show 1 ≤ n from hn : 1 ≤ (n:ℝ))).1
   have hL : 0 < log n := by linarith
-  obtain ⟨hh,he⟩ := wave_absolute hψ hx (by positivity : 0 < √(n:ℝ))
+  obtain ⟨hh,he⟩ := summable_row_and_tsum_abs_row_le_sqrt hψ hx (by positivity : 0 < √(n:ℝ))
     (by unfold headRadius;positivity : 0 ≤ headRadius p (log n)) hb hl hm hg hf z
   have hs : Summable (row ψ (f-g) z) := by
-    exact (hh.sub (hψ.regular hb hg z)).congr fun l => (row_sub _ _ _ _ _).symm
+    exact (hh.sub (hψ.summable_row hb hg z)).congr fun l => (row_sub _ _ _ _ _).symm
   refine (not_le_of_gt h) ((hs.abs.sum_le_tsum _ (fun i _ => abs_nonneg _)).trans (he.trans ?_))
   rw [radius,show p+1+2 = p+3 by ring]
-  exact wave_radius (by positivity : 0 < (n:ℝ)) hl hp hb hψ.1 hu
+  exact headRadius_le_log (by positivity : 0 < (n:ℝ)) hl hp hb hψ.1 hu
 
 end NonparametricBayes.HeavyTailedSeries

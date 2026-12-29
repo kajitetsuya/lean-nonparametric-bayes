@@ -46,7 +46,7 @@ theorem rejects_partition_iid {I Θ X Y : Type*} [Countable I]
   · filter_upwards [hm] with n h
     intro θ hθ
     obtain ⟨he,hkl⟩ := h θ hθ
-    have hi := iid_information (sq_nonneg (ε n)) n hkl
+    have hi := exists_iid_information (sq_nonneg (ε n)) n hkl
     unfold centeredLogMoment at hi ⊢
     rw [he]
     exact hi

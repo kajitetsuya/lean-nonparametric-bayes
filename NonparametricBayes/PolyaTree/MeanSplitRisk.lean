@@ -20,15 +20,15 @@ namespace NonparametricBayes
 theorem binaryGap_bounds {t u : ℝ} (ht : t ∈ Icc (0:ℝ) 1) (hu : u ∈ Icc (0:ℝ) 1) :
     0 ≤ binaryGap t u ∧ binaryGap t u ≤ 2*|t-u| ∧
     binaryGap t u ≤ 8*(t-1/2)^2 + 8*(t-u)^2 := by
-  have h1 := splitGap_bounds ht.1 hu.1
-  have h2 := splitGap_bounds (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2)
+  have h1 := splitGap_mem_Icc_zero ht.1 hu.1
+  have h2 := splitGap_mem_Icc_zero (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2)
   refine ⟨add_nonneg h1.1 h2.1,?_,?_⟩
   · unfold binaryGap
     rw [two_mul]
     exact add_le_add h1.2 (h2.2.trans_eq (by rw [sub_sub_sub_cancel_left,abs_sub_comm]))
   unfold binaryGap
-  linarith [splitGap_midpoint ht.1 hu.1,
-    splitGap_midpoint (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2)]
+  linarith [splitGap_midpoint_le ht.1 hu.1,
+    splitGap_midpoint_le (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2)]
 
 theorem measurable_binaryGap (t : ℝ) : Measurable (binaryGap t) := by
   unfold binaryGap splitGap

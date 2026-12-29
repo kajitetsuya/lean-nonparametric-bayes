@@ -45,7 +45,7 @@ private theorem miss_error {t L b m : ℝ} (hm : Real.exp (-L) ≤ m) :
 at least exp(-L), a test and sieve with remaining exponent b cost at most
 4 exp(-b) in posterior risk. No ordering between L, t, and b is assumed.
 The factor two in the moment term is the price of the reserve proof. -/
-theorem IsPosterior.risk_of_budgets {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem IsPosterior.risk_le_of_budgets {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     {P : Measure X} [IsProbabilityMeasure P] {K : Kernel Θ X} [IsMarkovKernel K]
     {π : Measure Θ} [IsProbabilityMeasure π] {R : Kernel X Θ} [IsMarkovKernel R]
@@ -67,7 +67,7 @@ theorem IsPosterior.risk_of_budgets {Θ X : Type*} [MeasurableSpace Θ] [Measura
   have hr' : r + r ≤ π W := by
     unfold r
     rw [← ENNReal.ofReal_add (half_pos hm0).le (half_pos hm0).le, add_halves, he]
-  have h := hR.risk_of_test hA hW hr ENNReal.ofReal_ne_top hr ENNReal.ofReal_ne_top
+  have h := hR.risk_le_of_test hA hW hr ENNReal.ofReal_ne_top hr ENNReal.ofReal_ne_top
     hr' ht (by norm_num : (0:ℝ) < 2) hw htest
   rw [← he, show r = ENNReal.ofReal (m/2) from rfl, reserve_error ht hm0] at h
   refine h.trans (add_le_add le_rfl (le_trans (mul_le_mul' le_rfl

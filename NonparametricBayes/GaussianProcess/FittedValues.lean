@@ -70,14 +70,14 @@ theorem regressionDraw_measurable (hq : Measurable q) :
 def fittedExperiment (hq : Measurable q) : Kernel (E × ℝ) (Fin n → ℝ) where
   toFun x := (singleNoise n).map (regressionDraw q x)
   measurable' := by
-    have : IsProbabilityMeasure (singleNoise n) := singleNoise_probability n
+    have : IsProbabilityMeasure (singleNoise n) := isProbabilityMeasure_singleNoise n
     refine Measure.measurable_of_measurable_coe _ fun A hA => ?_
     have hm (x) : Measurable (regressionDraw q x) :=
       (regressionDraw_measurable hq).comp measurable_prodMk_left
     simp_rw [Measure.map_apply (hm _) hA]
     exact measurable_measure_prodMk_left ((regressionDraw_measurable hq) hA)
 
-theorem fittedExperiment_law (hq : Measurable q) (x : E × ℝ) :
+theorem fittedExperiment_eq_fixedRegressionLaw (hq : Measurable q) (x : E × ℝ) :
     fittedExperiment hq x = fixedRegressionLaw (q x.1) x.2 := by
   let g := fun (i : Fin n) (y : ℝ) => x.2*y + q x.1 i
   have he (i) : (gaussianReal 0 1).map (g i) = gaussianReal (q x.1 i) (fixedNoiseVariance x.2) := by
@@ -91,10 +91,11 @@ theorem fittedExperiment_law (hq : Measurable q) (x : E × ℝ) :
   rw [Measure.pi_map_pi (f := g) (fun i => (show Measurable (g i) by unfold g;fun_prop).aemeasurable)]
   simp_rw [he]
 
-theorem fittedExperiment_markov (hq : Measurable q) : IsMarkovKernel (fittedExperiment hq) := by
+theorem isMarkovKernel_fittedExperiment (hq : Measurable q) :
+    IsMarkovKernel (fittedExperiment hq) := by
   constructor
   intro x
-  rw [fittedExperiment_law]
-  exact regressionLaw_probability _ _
+  rw [fittedExperiment_eq_fixedRegressionLaw]
+  exact isProbabilityMeasure_fixedRegressionLaw _ _
 
 end NonparametricBayes

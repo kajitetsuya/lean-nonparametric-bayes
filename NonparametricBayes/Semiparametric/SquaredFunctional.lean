@@ -20,29 +20,30 @@ variable {s a : ℝ}
 def squarePosterior (s a : ℝ) := scalarKernel (narrow s⁻¹) (normal_weight_measurable s)
   (a^2) (show Measurable (fun x : ℝ => x^2) by fun_prop)
 
-theorem square_markov (s a : ℝ) : IsMarkovKernel (squarePosterior s a) := by
+theorem isMarkovKernel_squarePosterior (s a : ℝ) : IsMarkovKernel (squarePosterior s a) := by
   unfold squarePosterior; infer_instance
-attribute [instance] square_markov
+attribute [instance] isMarkovKernel_squarePosterior
 
-theorem square_law (s a y : ℝ) :
+theorem squarePosterior_eq_map_sq (s a y : ℝ) :
     squarePosterior s a y =
       (posterior (narrow s⁻¹) (normalWeight s y) (a^2) (narrow s⁻¹)).map (fun x => x^2) :=
   scalarKernel_apply _ _ _ _ _
 
 theorem square_support (hs : 0 < s) (ha : 0 < a) (y : ℝ) :
     ∀ᵐ z ∂squarePosterior s a y, z ∈ Ioo 0 (s⁻¹^2) := by
-  rw [square_law]
+  rw [squarePosterior_eq_map_sq]
   refine (ae_map_iff (by fun_prop) measurableSet_Ioo).mpr ?_
-  have he := gaussian_evidence hs (sq_pos_of_pos ha) y (narrow s⁻¹)
-  apply (weightedUpdate_ac he).ae_le
+  have he := gaussian_evidence_mem_Ioo hs (sq_pos_of_pos ha) y (narrow s⁻¹)
+  apply (absolutelyContinuous_weightedUpdate he).ae_le
   filter_upwards [narrow_support (inv_pos.mpr hs)] with x hx
   exact ⟨sq_pos_of_pos hx.1,pow_lt_pow_left₀ hx.2 hx.1.le (by decide)⟩
 
-theorem square_atomless (hs : 0 < s) (ha : 0 < a) (y z : ℝ) :
+theorem measure_squarePosterior_singleton_eq_zero (hs : 0 < s) (ha : 0 < a) (y z : ℝ) :
     squarePosterior s a y {z} = 0 := by
-  rw [square_law,Measure.map_apply (by fun_prop) (measurableSet_singleton z)]
-  have he := gaussian_evidence hs (sq_pos_of_pos ha) y (narrow s⁻¹)
-  apply (weightedUpdate_ac he).trans (narrow_ac (inv_pos.mpr hs))
+  rw [squarePosterior_eq_map_sq,Measure.map_apply (by fun_prop) (measurableSet_singleton z)]
+  have he := gaussian_evidence_mem_Ioo hs (sq_pos_of_pos ha) y (narrow s⁻¹)
+  apply (absolutelyContinuous_weightedUpdate he).trans
+      (absolutelyContinuous_narrow (inv_pos.mpr hs))
   refine measure_mono_null (t := ({√z,-√z} : Set ℝ)) ?_
     (((Set.finite_singleton _).insert _).measure_zero volume)
   intro x hx
@@ -52,7 +53,7 @@ theorem square_atomless (hs : 0 < s) (ha : 0 < a) (y z : ℝ) :
   · exact Or.inl (abs_of_nonneg h).symm
   exact Or.inr (by rw [abs_of_nonpos h,neg_neg];rfl)
 
-theorem square_quantile (hs : 0 < s) (ha : 0 < a) (y : ℝ)
+theorem inverseCDF_mem_Ioc_zero (hs : 0 < s) (ha : 0 < a) (y : ℝ)
     {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
     inverseCDF (squarePosterior s a y) p ∈ Ioc (0:ℝ) (s⁻¹^2) := by
   have hl : squarePosterior s a y (Iic 0) = 0 :=
@@ -62,10 +63,10 @@ theorem square_quantile (hs : 0 < s) (ha : 0 < a) (y : ℝ)
       notMem_compl_iff.mpr hx.2.le)
   constructor
   · by_contra! hh
-    have ht := (inverseCDF_le _ hp 0).mp hh
+    have ht := (inverseCDF_le_iff_le_cdf _ hp 0).mp hh
     rw [cdf_eq_real,measureReal_def,hl,ENNReal.toReal_zero] at ht
     exact hp.1.not_ge ht
-  rw [inverseCDF_le _ hp,cdf_eq_real,← compl_compl (Iic (s⁻¹^2)),measureReal_compl
+  rw [inverseCDF_le_iff_le_cdf _ hp,cdf_eq_real,← compl_compl (Iic (s⁻¹^2)),measureReal_compl
     measurableSet_Iic.compl,probReal_univ,measureReal_def,hu,ENNReal.toReal_zero,sub_zero]
   exact hp.2.le
 

@@ -34,7 +34,8 @@ theorem seriesMixture_apply (p : ℕ → ℝ≥0∞) (Q : ∀ j, Measure (Fin j 
   simp only [seriesMixture,Measure.sum_apply _ hS,smul_apply,smul_eq_mul]
   exact tsum_congr fun j => congrArg (fun r => p j*r) (Measure.map_apply (hf j) hS)
 
-theorem seriesMixture_witness [SFinite G] (hf : ∀ j, Measurable (Function.uncurry (f j)))
+theorem measure_mul_measure_le_measure_seriesMixture [SFinite G]
+    (hf : ∀ j, Measurable (Function.uncurry (f j)))
     {W : Set Θ} (hW : MeasurableSet W) {j : ℕ} {C : Set (Fin j → ℝ)} {V : Set Z}
     (hw : ∀ x ∈ C, ∀ z ∈ V, f j x z ∈ W) :
     p j * (Q j C * G V) ≤ seriesMixture p Q G f W := by
@@ -44,7 +45,7 @@ theorem seriesMixture_witness [SFinite G] (hf : ∀ j, Measurable (Function.uncu
 
 variable [∀ j, IsProbabilityMeasure (Q j)] [IsProbabilityMeasure G]
 
-theorem seriesMixture_probability (hp : ∑' j, p j = 1) (Q : ∀ j, Measure (Fin j → ℝ))
+theorem isProbabilityMeasure_seriesMixture (hp : ∑' j, p j = 1) (Q : ∀ j, Measure (Fin j → ℝ))
     [∀ j, IsProbabilityMeasure (Q j)] (G : Measure Z) [IsProbabilityMeasure G]
     (hf : ∀ j, Measurable (Function.uncurry (f j))) :
     IsProbabilityMeasure (seriesMixture p Q G f) := by
@@ -52,7 +53,7 @@ theorem seriesMixture_probability (hp : ∑' j, p j = 1) (Q : ∀ j, Measure (Fi
   rw [seriesMixture_apply p Q G hf MeasurableSet.univ]
   simpa only [preimage_univ,measure_univ,mul_one] using hp
 
-theorem seriesMixture_escape (hp : ∑' j, p j = 1)
+theorem measure_seriesMixture_compl_le_dimensionTail (hp : ∑' j, p j = 1)
     (hf : ∀ j, Measurable (Function.uncurry (f j))) {T : Set Z} {M : ℝ} {J : ℕ}
     {S : Set Θ} (hS : MeasurableSet S) (hsub : seriesSieve f J M T ⊆ S)
     {u : ℝ≥0∞}

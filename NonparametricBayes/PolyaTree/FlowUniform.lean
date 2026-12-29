@@ -18,7 +18,7 @@ open Finset Real Set
 namespace NonparametricBayes
 variable {p q t u : List Bool → ℝ} {C : ℝ} {d e : ℕ → ℝ}
 
-theorem binary_step_bound {x y v w d e C : ℝ} (hx : 0 ≤ x) (hc : x ≤ C)
+theorem binary_step_le {x y v w d e C : ℝ} (hx : 0 ≤ x) (hc : x ≤ C)
     (hw : 0 ≤ w) (he : |w-v| ≤ e) (hd : v-1/2 ≤ d) :
     |2*(y*w)-2*(x*v)| ≤ (1+2*(d+e))*|y-x|+2*C*e := by
   have h₀ := (abs_nonneg _).trans he
@@ -30,7 +30,7 @@ theorem binary_step_bound {x y v w d e C : ℝ} (hx : 0 ≤ x) (hc : x ≤ C)
   exact add_le_add (mul_le_mul_of_nonneg_right hh (abs_nonneg _))
     (mul_le_mul (by linarith) he (abs_nonneg _) (by linarith))
 
-theorem BinaryFlow.uniform_step (hp : BinaryFlow p t) (hq : BinaryFlow q u)
+theorem BinaryFlow.uniform_step_le (hp : BinaryFlow p t) (hq : BinaryFlow q u)
     (l : List Bool) (b : Bool) (hc : 2^l.length*p l ≤ C)
     (hd : |t l-1/2| ≤ d l.length) (he : |u l-t l| ≤ e l.length) :
     |2^(l.length+1)*q (b::l)-2^(l.length+1)*p (b::l)| ≤
@@ -43,7 +43,7 @@ theorem BinaryFlow.uniform_step (hp : BinaryFlow p t) (hq : BinaryFlow q u)
         (1+2*(d l.length+e l.length))*|2^l.length*q l-2^l.length*p l|+2*C*e l.length := by
     rw [pow_succ',mul_assoc,mul_assoc 2 (2^l.length),← mul_assoc (2^l.length) (q l),
       ← mul_assoc (2^l.length) (p l)]
-    exact binary_step_bound hx hc hw' he' hv
+    exact binary_step_le hx hc hw' he' hv
   cases b
   · rw [hq₀,hp₀]
     exact h _ _ (abs_le.mp hd).2 hw.1 he
@@ -51,7 +51,7 @@ theorem BinaryFlow.uniform_step (hp : BinaryFlow p t) (hq : BinaryFlow q u)
   exact h _ _ (by linarith [(abs_le.mp hd).1]) (sub_nonneg.mpr hw.2)
     (by rw [sub_sub_sub_cancel_left,abs_sub_comm];exact he)
 
-theorem BinaryFlow.uniform_bound (hp : BinaryFlow p t) (hq : BinaryFlow q u)
+theorem BinaryFlow.uniform_le (hp : BinaryFlow p t) (hq : BinaryFlow q u)
     (hc : 0 ≤ C) (h : ∀ l : List Bool, 2^l.length*p l ≤ C)
     (hd : ∀ i, 0 ≤ d i) (he : ∀ i, 0 ≤ e i)
     (ht : ∀ l, |t l-1/2| ≤ d l.length) (hu : ∀ l, |u l-t l| ≤ e l.length)
@@ -62,7 +62,7 @@ theorem BinaryFlow.uniform_bound (hp : BinaryFlow p t) (hq : BinaryFlow q u)
   | nil => simp [hp.1,hq.1]
   | cons b l ih =>
     rw [List.length_cons]
-    refine (hp.uniform_step hq l b (h l) (ht l) (hu l)).trans ?_
+    refine (hp.uniform_step_le hq l b (h l) (ht l) (hu l)).trans ?_
     let S := ∑ i ∈ range l.length, 2*(d i+e i)
     let T := ∑ i ∈ range l.length, e i
     let r := 2*(d l.length+e l.length)

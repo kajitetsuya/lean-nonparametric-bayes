@@ -18,16 +18,17 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability productPrior_prob direct_markov horse_probability
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_directData isProbabilityMeasure_horse
 
-theorem scaled_cauchy_interval {x w B z : ℝ} (hw : 0 < w) (hb : |x|+w ≤ B)
+theorem le_scaled_cauchy_interval {x w B z : ℝ} (hw : 0 < w) (hb : |x|+w ≤ B)
     (hz : z ∈ Icc (1:ℝ) 2) :
     ENNReal.ofReal (π⁻¹/(1+B)^2*(w/2)) ≤ scaleLaw cauchy z (Icc x (x+w)) := by
   have hp := zero_lt_one.trans_le hz.1
   have he : |x/z|+w/z ≤ B := by
     rw [abs_div,abs_of_pos hp,← add_div]
     exact (div_le_self (by positivity) hz.1).trans hb
-  have hh := cauchy_interval (div_pos hw hp) he
+  have hh := le_cauchy_interval (div_pos hw hp) he
   rw [scaleLaw,Measure.map_apply (by fun_prop) measurableSet_Icc]
   refine le_trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
     (div_le_div_of_nonneg_left hw.le hp hz.2) (by positivity))) (hh.trans (measure_mono ?_))
@@ -48,19 +49,19 @@ theorem horseConstant_pos : 0 < horseConstant := by
   rw [horseConstant,measureReal_def]
   exact mul_pos (by positivity) (ENNReal.toReal_pos he.ne' (measure_ne_top _ _))
 
-theorem horse_floor : IntervalFloor horse (|log horseConstant|+2) 1 := by
-  refine interval_polynomial horseConstant_pos fun x w B hw hb => ?_
-  rw [horse_event measurableSet_Icc]
+theorem intervalFloor_horse : IntervalFloor horse (|log horseConstant|+2) 1 := by
+  refine intervalFloor_abs_log_add_two horseConstant_pos fun x w B hw hb => ?_
+  rw [measure_horse_eq measurableSet_Icc]
   refine le_trans (b := ∫⁻ _z in Icc (1:ℝ) 2, ENNReal.ofReal (π⁻¹/(1+B)^2*(w/2))
       ∂gaussianReal 0 1) ?_ ((setLIntegral_mono' measurableSet_Icc fun _ hz =>
-    scaled_cauchy_interval hw hb hz).trans (setLIntegral_le_lintegral _ _))
+    le_scaled_cauchy_interval hw hb hz).trans (setLIntegral_le_lintegral _ _))
   rw [setLIntegral_const,horseConstant,measureReal_def]
   have he : 0 < B := by linarith [abs_nonneg x]
   conv_rhs => rhs;rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
   rw [← ENNReal.ofReal_mul (by positivity)]
   exact le_of_eq (by congr 1;ring)
 
-theorem horseshoe_flat {a β : ℝ} (ha : 2 ≤ a) (hb : 0 < β)
+theorem tendsto_horseshoe_flat {a β : ℝ} (ha : 2 ≤ a) (hb : 0 < β)
     {g : ℕ → ℝ} (hg : Summable fun i => frequencyWeight β i*(g i)^2)
     {R : ℕ → Kernel (ℕ → ℝ) (ℕ → ℝ)} [∀ n, IsMarkovKernel (R n)]
     (hr : ∀ᶠ n in atTop, IsPosterior (Measure.infinitePi (productPrior horse (flatScale a n)))
@@ -68,6 +69,6 @@ theorem horseshoe_flat {a β : ℝ} (ha : 2 ≤ a) (hb : 0 < β)
     {B : ℕ → ℝ} (hB : Tendsto B atTop atTop) :
     Tendsto (fun n => ∫⁻ y, R n y {f | ENNReal.ofReal (B n*sharpRate β 1 n) < sequenceLoss g f}
       ∂directData n g) atTop (𝓝 0) :=
-  flat_adaptation hb horse_floor (by positivity) ha horse_weak hg hr hB
+  tendsto_flat_adaptation hb intervalFloor_horse (by positivity) ha weakTail_horse hg hr hB
 
 end NonparametricBayes.HeavyTailedSeries

@@ -33,7 +33,7 @@ theorem before_isStep (p : ℕ × ℕ) : IsStep p.1 (before (time p)) := by
   · rw [indicator_of_mem (s := Ioc (0 : ℝ) (time p)) hx,indicator_of_mem (s := Ioc (0 : ℝ) (time p)) (h'.mpr hx),Pi.one_apply,Pi.one_apply]
   · rw [indicator_of_notMem (s := Ioc (0 : ℝ) (time p)) hx,indicator_of_notMem (s := Ioc (0 : ℝ) (time p)) (mt h'.mp hx)]
 
-theorem dense_time : DenseRange time := by
+theorem denseRange_time : DenseRange time := by
   intro x
   rw [Metric.mem_closure_range_iff]
   intro ε hε
@@ -62,7 +62,7 @@ abbrev Index : Type := Σ k : ℕ, (Fin k → ℕ × ℕ) × (Fin k → ℚ)
 /-- The linear combination of indicators. -/
 def combine {k : ℕ} (p : Fin k → ℕ × ℕ) (v : Fin k → ℝ) (x : ℝ) : ℝ := ∑ i, v i*before (time (p i)) x
 
-theorem before_bound (s : I) (x : ℝ) : |before s x| ≤ 1 := by
+theorem abs_before_le_one (s : I) (x : ℝ) : |before s x| ≤ 1 := by
   unfold before
   by_cases h : x ∈ Ioc (0 : ℝ) s <;> simp [h]
 
@@ -76,12 +76,14 @@ theorem combine_isStep : IsStep (∑ i, (p i).1) (combine p v) := fun x y hy =>
 
 theorem combine_zero {x : ℝ} (hx : x ∉ Ioc (0 : ℝ) 1) : combine p v x = 0 := Finset.sum_eq_zero fun i _ => by rw [before_zero _ hx,mul_zero]
 
-theorem combine_bound (x : ℝ) : |combine p v x| ≤ ∑ i, |v i| := (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
+theorem abs_combine_le_sum (x : ℝ) : |combine p v x| ≤ ∑ i, |v i| :=
+    (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
   rw [abs_mul]
-  exact mul_le_of_le_one_right (abs_nonneg _) (before_bound _ x))
+  exact mul_le_of_le_one_right (abs_nonneg _) (abs_before_le_one _ x))
 
 /-- The constant function is a combination. -/
-theorem combine_base (r : ℝ) : combine (k := 1) (fun _ => (0,1)) (fun _ => r) = fun x => r*base x := by
+theorem combine_eq_base (r : ℝ) : combine (k := 1) (fun _ => (0,1)) (fun _ => r) =
+    fun x => r*base x := by
   funext x
   rw [combine,Fin.sum_univ_one,time_one]
   rfl

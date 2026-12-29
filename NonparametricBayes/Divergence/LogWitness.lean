@@ -40,15 +40,15 @@ def InPriorBall (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure
 
 variable {Q : Measure X} [IsProbabilityMeasure Q] {ε : ℝ}
 
-theorem inPriorBall_zero (he : 0 < ε) :
+theorem inPriorBall_zero_iff_kl_lt_ofReal_sq (he : 0 < ε) :
     InPriorBall P Q 0 ε ↔ kl P Q < ENNReal.ofReal (ε^2) := by
   simp [InPriorBall,he]
 
-theorem inPriorBall_two (he : 0 < ε) :
+theorem inPriorBall_two_iff_inKLRegion_ofReal_sq (he : 0 < ε) :
     InPriorBall P Q 2 ε ↔ InKLRegion P Q (ENNReal.ofReal (ε^2)) (ENNReal.ofReal (ε^2)) := by
-  norm_num [InPriorBall,he,Real.rpow_two,inLogRegion_two]
+  norm_num [InPriorBall,he,Real.rpow_two,inLogRegion_two_iff_inKLRegion]
 
-theorem InPriorBall.finite {k : ℝ} (h : InPriorBall P Q k ε) : FiniteKL P Q := by
+theorem InPriorBall.finiteKL_finite {k : ℝ} (h : InPriorBall P Q k ε) : FiniteKL P Q := by
   rcases h.2 with h|h
   · exact h.2.trans_le le_top
   exact h.2.1.trans_le le_top

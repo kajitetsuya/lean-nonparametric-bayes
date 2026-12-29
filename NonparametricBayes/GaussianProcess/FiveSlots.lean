@@ -40,7 +40,7 @@ theorem pattern_rare (p : Picks) : rare (pattern p) := by
 
 def fair : Measure Bits := Measure.pi (fun _ : Slots => (uniformOn univ : Measure Bool))
 
-theorem fair_atom (x : Bits) : fair.real {x} = (1/2:ℝ)^100 := by
+theorem measureReal_fair_eq (x : Bits) : fair.real {x} = (1/2:ℝ)^100 := by
   have h : ({x} : Set Bits) = Set.pi univ (fun i => {x i}) := by
     ext y
     simp [Set.mem_pi,funext_iff]
@@ -50,7 +50,7 @@ theorem fair_atom (x : Bits) : fair.real {x} = (1/2:ℝ)^100 := by
   simp only [he,Finset.prod_const,Finset.card_univ,Fintype.card_prod,Fintype.card_fin,
     ENNReal.toReal_pow,ENNReal.toReal_inv,ENNReal.toReal_ofNat,one_div]
 
-theorem rare_probability : 5^20*(1/2:ℝ)^100 ≤ fair.real {x | rare x} := by
+theorem pow_le_measureReal_fair : 5^20*(1/2:ℝ)^100 ≤ fair.real {x | rare x} := by
   let D := Finset.univ.image pattern
   have hc : D.card = 5^20 := by
     rw [Finset.card_image_of_injective _ pattern_injective,Finset.card_univ,
@@ -66,18 +66,18 @@ theorem rare_probability : 5^20*(1/2:ℝ)^100 ≤ fair.real {x | rare x} := by
   refine le_trans ?_ (measureReal_mono hs)
   rw [measureReal_def,measure_biUnion_finset hd (fun _ _ => measurableSet_singleton _),
     ENNReal.toReal_sum (fun _ _ => measure_ne_top _ _)]
-  simp only [← measureReal_def,fair_atom,Finset.sum_const,nsmul_eq_mul,hc,Nat.cast_pow,
+  simp only [← measureReal_def,measureReal_fair_eq,Finset.sum_const,nsmul_eq_mul,hc,Nat.cast_pow,
     Nat.cast_ofNat]
   exact le_rfl
 
-theorem constant_cap {c : ℝ}
+theorem constant_cap_lt {c : ℝ}
     (h : fair.real {x | rare x} ≤ exp (1-c*100/2)) : c < 0.8 := by
   by_contra! hc
   have he : exp (1-c*100/2) ≤ (exp 1 ^ (39:ℕ))⁻¹ := by
     rw [← exp_natCast_mul,← exp_neg,exp_le_exp]
     push_cast
     linarith
-  have hh := rare_probability.trans (h.trans he)
+  have hh := pow_le_measureReal_fair.trans (h.trans he)
   rw [← one_div (exp 1 ^ (39:ℕ)),le_div_iff₀ (by positivity)] at hh
   have hu := pow_le_pow_left₀ (by norm_num : 0 ≤ (2.7:ℝ))
     (by linarith [exp_one_gt_d9] : (2.7:ℝ) ≤ exp 1) 39

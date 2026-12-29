@@ -38,7 +38,9 @@ theorem halfLine_neg (x y : ℝ) : halfLine (-x) (-y) = if x ≤ y then 1 else 0
 
 variable {P : Measure (ℝ × Bool)} [IsProbabilityMeasure P] {a b : ℝ} {n : ℕ}
 
-theorem outer_bound (hab : a ≤ b) (hn : 0 < n) : outerLIntegral (Measure.pi fun _ : Fin n => P) (empProcSup P (riskClass a b)) ≤ ENNReal.ofReal riskConstant := by
+theorem outerLIntegral_pi_le_ofReal_riskConstant (hab : a ≤ b) (hn : 0 < n) :
+    outerLIntegral (Measure.pi fun _ : Fin n => P) (empProcSup P (riskClass a b)) ≤
+      ENNReal.ofReal riskConstant := by
   have hv : 0 < b-a+1 := by linarith
   have h := outerLIntegral_empProcSup_weight_halfLine_le (Q := P) (T := fun z => -z.1) measurable_fst.neg (w := fun _ => 1) measurable_const zero_lt_one (fun _ => by simp) (t := -b-1) (C := (b-a+1)⁻¹) (v := b-a+1) (inv_pos.mpr hv) hv (by
     rw [inv_mul_cancel₀ hv.ne']
@@ -94,7 +96,7 @@ theorem error_le (hP : ∀ᵐ z ∂P, z.1 ∈ Icc a b) (hn : 0 < n) {d : Fin n �
   exact le_iSup₂ (f := fun g (_ : g ∈ riskClass a b) => ENNReal.ofReal |empProc P g d|) f hf
 
 /-- The largest error of the proportion at risk is of the order 1/√n in probability. The left side is an outer probability. -/
-theorem risk_bound (hab : a ≤ b) (hP : ∀ᵐ z ∂P, z.1 ∈ Icc a b) (hn : 0 < n) {r : ℝ} (hr : 0 < r) :
+theorem risk_le (hab : a ≤ b) (hP : ∀ᵐ z ∂P, z.1 ∈ Icc a b) (hn : 0 < n) {r : ℝ} (hr : 0 < r) :
     (Measure.pi fun _ : Fin n => P) {d | ∃ x, r < √(n : ℝ)*|atRisk d x-riskMean P x|} ≤ ENNReal.ofReal (riskConstant/r) := by
   let μ : Measure (Fin n → ℝ × Bool) := Measure.pi fun _ : Fin n => P
   let U := measurableCover μ (empProcSup P (riskClass a b))
@@ -106,7 +108,7 @@ theorem risk_bound (hab : a ≤ b) (hP : ∀ᵐ z ∂P, z.1 ∈ Icc a b) (hn : 0
     exact (ENNReal.ofReal_le_ofReal hx.le).trans ((error_le hP hn hd x).trans (le_measurableCover μ _ d))
   have h₃ : ∫⁻ d, U d ∂μ ≤ ENNReal.ofReal riskConstant := by
     rw [← outerLIntegral_eq_lintegral_measurableCover]
-    exact outer_bound hab hn
+    exact outerLIntegral_pi_le_ofReal_riskConstant hab hn
   refine h₂.trans ((meas_ge_le_lintegral_div hU.aemeasurable (ENNReal.ofReal_pos.mpr hr).ne' ENNReal.ofReal_ne_top).trans ?_)
   rw [ENNReal.ofReal_div_of_pos hr]
   exact ENNReal.div_le_div_right h₃ _

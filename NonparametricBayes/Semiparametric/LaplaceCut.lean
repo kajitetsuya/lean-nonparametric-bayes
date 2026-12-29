@@ -48,7 +48,7 @@ theorem test_eq (t : ℝ) (N : ℕ) (x : ℝ) :
 def truncated (P : ProbabilityMeasure ℝ) (t : ℝ) (N : ℕ) :=
   ∫⁻ x, min (expo t x) (N:ℝ≥0∞) ∂(P : Measure ℝ)
 
-theorem truncated_limit {A : Type*} {l : Filter A} {P : A → ProbabilityMeasure ℝ}
+theorem tendsto_truncated {A : Type*} {l : Filter A} {P : A → ProbabilityMeasure ℝ}
     {Q : ProbabilityMeasure ℝ} (h : Tendsto P l (𝓝 Q)) (t : ℝ) (N : ℕ) :
     Tendsto (fun i => truncated (P i) t N) l (𝓝 (truncated Q t N)) := by
   have hh := ProbabilityMeasure.tendsto_iff_forall_lintegral_tendsto.mp h (test t N)

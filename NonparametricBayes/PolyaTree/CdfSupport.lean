@@ -24,11 +24,11 @@ abbrev IntervalLaw := ProbabilityMeasure I
 def toPaths := lawCode dyadicCode
 
 theorem measurable_toPaths : Measurable toPaths :=
-  measurable_lawCode dyadicCode_embedding.measurable
+  measurable_lawCode measurableEmbedding_dyadicCode.measurable
 
 def intervalPredictive (D : Measure IntervalLaw) := sampleOnce I ∘ₘ D
 
-theorem intervalPredictive_probability (D : Measure IntervalLaw) [IsProbabilityMeasure D] :
+theorem isProbabilityMeasure_intervalPredictive (D : Measure IntervalLaw) [IsProbabilityMeasure D] :
     IsProbabilityMeasure (intervalPredictive D) := by
   unfold intervalPredictive
   infer_instance
@@ -36,11 +36,12 @@ theorem intervalPredictive_probability (D : Measure IntervalLaw) [IsProbabilityM
 theorem intervalPredictive_map (D : Measure IntervalLaw) :
     (intervalPredictive D).map dyadicCode = sampleOnce (ℕ → Bool) ∘ₘ D.map toPaths := by
   change (D.bind (sampleOnce I)).map dyadicCode = (D.map toPaths).bind (sampleOnce (ℕ → Bool))
-  rw [Measure.map_bind (sampleOnce I).aemeasurable dyadicCode_embedding.measurable.aemeasurable,
+  rw [Measure.map_bind (sampleOnce I).aemeasurable
+      measurableEmbedding_dyadicCode.measurable.aemeasurable,
     Measure.bind_map measurable_toPaths.aemeasurable (sampleOnce _).aemeasurable]
   rfl
 
-theorem intervalPredictive_ac {D : Measure IntervalLaw}
+theorem absolutelyContinuous_intervalPredictive {D : Measure IntervalLaw}
     (h : ∀ᵐ q : IntervalLaw ∂D, (q : Measure I) ≪ volume) : intervalPredictive D ≪ volume := by
   refine Measure.AbsolutelyContinuous.mk fun s hs hv => ?_
   rw [intervalPredictive,Measure.bind_apply hs (sampleOnce I).aemeasurable]
@@ -63,15 +64,16 @@ theorem cdfSupported_of_tree {n : ℕ} {D : Measure IntervalLaw} {a : ℕ → �
   · have hs : MeasurableSet {q : PathLaw | (q : Measure _) ≪ uniformPaths Bool} :=
       (sampleOnce _).measurableSet_absolutelyContinuous (Kernel.const _ (uniformPaths Bool))
     have hp : ∀ᵐ q : PathLaw ∂D.map toPaths, (q : Measure _) ≪ uniformPaths Bool := by
-      rw [he,← (treeLawMap_preserving a y).map_eq]
+      rw [he,← (measurePreserving_treeLawMap a y).map_eq]
       exact (ae_map_iff measurable_treeLawMap.aemeasurable hs).mpr ha
     filter_upwards [ae_of_ae_map measurable_toPaths.aemeasurable hp] with q hq
-    apply ac_of_generating_map dyadicCode_embedding.measurable dyadicCode_embedding.comap_eq.symm
-    rw [dyadic_uniform]
+    apply absolutelyContinuous_of_generating_map measurableEmbedding_dyadicCode.measurable
+        measurableEmbedding_dyadicCode.comap_eq.symm
+    rw [map_dyadicCode_eq_uniformPaths]
     exact hq
-  exact weightedNull_transfer (treeLawMap_preserving a y)
+  exact weightedNull_transfer (measurePreserving_treeLawMap a y)
     (measurable_posteriorField n (treeLawPosterior a n y)) (by
-      simp_rw [posteriorField_tree]
+      simp_rw [posteriorField_eq_posteriorHaar]
       exact hw)
 
 theorem cdfSupported_ae {n : ℕ} {P : Measure I} [IsProbabilityMeasure P]
@@ -83,16 +85,19 @@ theorem cdfSupported_ae {n : ℕ} {P : Measure I} [IsProbabilityMeasure P]
     {R : Kernel (Fin n → I) IntervalLaw} [IsMarkovKernel R]
     (hR : IsPosterior π (sampleIID I n) R) (hn : 0 < n) :
     ∀ᵐ y ∂sampleLaw P n, CdfSupported n (R y) := by
-  have := map_dyadic_probability P
+  have := isProbabilityMeasure_map_dyadicCode P
   have ha := h.positive_shape hc
   have hs := h.summable hd hc
-  have hp := h.ac hb hC
-  have he := coded_posterior_eq ha hs dyadicCode_embedding.measurable
-    dyadicCode_embedding.comap_eq.symm hπ hp hR
-  have hf := (sampleCode_preserving P dyadicCode_embedding.measurable n).quasiMeasurePreserving
-  have ht := hf.ae (updatedTree_dominated ha hs hp n)
-  have hw := hf.ae (h.support_laws hb hd hc hC primitiveWeight_pos primitiveWeight_admissible hn).1
+  have hp := h.absolutelyContinuous_uniformPaths hb hC
+  have he := coded_posterior_eq ha hs measurableEmbedding_dyadicCode.measurable
+    measurableEmbedding_dyadicCode.comap_eq.symm hπ hp hR
+  have hf :=
+      (measurePreserving_sampleCode P measurableEmbedding_dyadicCode.measurable
+        n).quasiMeasurePreserving
+  have ht := hf.ae (ae_absolutelyContinuous_updatedTree ha hs hp n)
+  have hw :=
+      hf.ae (h.support_laws hb hd hc hC primitiveWeight_pos weightedNull_primitiveWeight hn).1
   filter_upwards [he,ht,hw] with y hy hu hv
-  exact cdfSupported_of_tree hy (hu.ae_le (symmetricTree_ac Bool ha hs)) hv
+  exact cdfSupported_of_tree hy (hu.ae_le (ae_absolutelyContinuous_symmetricTree Bool ha hs)) hv
 
 end NonparametricBayes

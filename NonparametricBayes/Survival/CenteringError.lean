@@ -28,7 +28,7 @@ theorem measurable_gap (hm : Measurable m) (hb : Measurable b) : Measurable (gap
 theorem gap_le (h : Regular m c C) (hb : IsStep J b) (hb₀ : ∀ x, x ∉ Ioc (0 : ℝ) 1 → b x = 0) (hB : ∀ x, |b x| ≤ B) (x : ℝ) : |gap J m b x| ≤ B*(C/c^2*((2 : ℝ)^J)⁻¹) := by
   have hc : 0 ≤ C/c^2*((2 : ℝ)^J)⁻¹ := mul_nonneg (div_nonneg h.constant_nonneg (sq_nonneg c)) (by positivity)
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · exact (h.quotient_error hb hx).trans (mul_le_mul_of_nonneg_right (hB x) hc)
+  · exact (h.quotient_error_le hb hx).trans (mul_le_mul_of_nonneg_right (hB x) hc)
   · rw [gap,hb₀ x hx,direction_zero hx,zero_div,sub_zero,abs_zero]
     exact mul_nonneg ((abs_nonneg _).trans (hB 0)) hc
 
@@ -42,26 +42,32 @@ theorem measurable_scoreAt {ν : Measure ℝ} [SFinite ν] {l h : ℝ → ℝ} (
   exact (Finset.measurable_fun_sum _ fun i _ => ht.comp (measurable_pi_apply i)).div_const _
 
 /-- The mean square of a score, as a Lebesgue integral. -/
-theorem score_lintegral {ν : Measure ℝ} [SFinite ν] {l h : ℝ → ℝ} (hP : Compensated P ν l) (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) :
+theorem score_lintegral_le {ν : Measure ℝ} [SFinite ν] {l h : ℝ → ℝ} (hP : Compensated P ν l)
+    (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) :
     ∫⁻ d, ENNReal.ofReal (scoreAt ν l d h^2) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal ((B*(1+∫ x, l x ∂ν))^2) := by
   have hb (d : Fin n → ℝ × Bool) : |scoreAt ν l d h| ≤ (∑ _i : Fin n, B*(1+∫ x, l x ∂ν))/√(n : ℝ) := by
     rw [scoreAt_eq,abs_div,abs_of_nonneg (Real.sqrt_nonneg _)]
-    exact div_le_div_of_nonneg_right ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => term_bound hl hB hp (d i))) (Real.sqrt_nonneg _)
+    exact div_le_div_of_nonneg_right
+        ((Finset.abs_sum_le_sum_abs _ _).trans
+          (Finset.sum_le_sum fun i _ => term_le hl hB hp (d i))) (Real.sqrt_nonneg _)
   have i : Integrable (fun d => scoreAt ν l d h^2) (Measure.pi fun _ : Fin n => P) := by
     refine Integrable.of_bound ((measurable_scoreAt hl hh hB hp).pow_const 2).aestronglyMeasurable (((∑ _i : Fin n, B*(1+∫ x, l x ∂ν))/√(n : ℝ))^2) (ae_of_all _ fun d => ?_)
     rw [Real.norm_eq_abs,abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) (hb d) 2
   rw [← ofReal_integral_eq_lintegral_ofReal i (ae_of_all _ fun d => sq_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal (score_square hP hl hh hB hp n)
+  exact ENNReal.ofReal_le_ofReal (score_square_le hP hl hh hB hp n)
 
 /-- The sum over the levels below K of the largest scores of the gaps, with the weights of the tents. -/
-theorem centering_mean (h : Regular m c C) (hP : Compensated P unit l₀) (hl : Integrable l₀ unit) (hp : ∀ x, 0 ≤ l₀ x) (K : ℕ) :
+theorem centering_mean_le (h : Regular m c C) (hP : Compensated P unit l₀) (hl : Integrable l₀ unit)
+    (hp : ∀ x, 0 ≤ l₀ x) (K : ℕ) :
     ∫⁻ d, ENNReal.ofReal (tailBound (fun w => scoreAt unit l₀ d (gap K m (haar w))) 0 K) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (C/c^2*(1+∫ x, l₀ x ∂unit)*((K : ℝ)*(√2)^K/2^K)) := by
   let μ : Measure (Fin n → ℝ × Bool) := Measure.pi fun _ : Fin n => P
   let D : ℝ := C/c^2*((2 : ℝ)^K)⁻¹*(1+∫ x, l₀ x ∂unit)
   have hI : 0 ≤ ∫ x, l₀ x ∂unit := integral_nonneg hp
   have hD : 0 ≤ D := mul_nonneg (mul_nonneg (div_nonneg h.constant_nonneg (sq_nonneg c)) (by positivity)) (by linarith)
-  have hg (w : List Bool) (hw : w.length < K) : ∀ x, |gap K m (haar w) x| ≤ (√2)^w.length*(C/c^2*((2 : ℝ)^K)⁻¹) := gap_le h ((haar_isStep w).mono hw) (fun x hx => haar_zero w hx) (haar_bound w)
+  have hg (w : List Bool) (hw : w.length < K) : ∀ x, |gap K m (haar w) x| ≤
+      (√2)^w.length*(C/c^2*((2 : ℝ)^K)⁻¹) :=
+        gap_le h ((haar_isStep w).mono hw) (fun x hx => haar_zero w hx) (abs_haar_le_sqrt w)
   have mg (w : List Bool) : Measurable (gap K m (haar w)) := measurable_gap h.measurable (haar_isStep w).measurable
   have mean (k : ℕ) (hk : k < K) : ∫⁻ d, ENNReal.ofReal (levelMax (fun w => scoreAt unit l₀ d (gap K m (haar w))) k/(2*(√2)^k)) ∂μ ≤ ENNReal.ofReal ((√2)^K*D) := by
     have hs : (0 : ℝ) < (√2)^k := by positivity
@@ -74,9 +80,9 @@ theorem centering_mean (h : Regular m c C) (hP : Compensated P unit l₀) (hl : 
     · have hz' : D = 0 := (mul_eq_zero.mp hz).resolve_left hs.ne'
       have e : ∀ d : Fin n → ℝ × Bool, levelMax (fun w => scoreAt unit l₀ d (gap K m (haar w))) k = 0 := fun d => by
         refine le_antisymm ?_ (levelMax_nonneg _ k)
-        obtain ⟨w,hw⟩ := levelMax_attained (fun w => scoreAt unit l₀ d (gap K m (haar w))) k
+        obtain ⟨w,hw⟩ := exists_levelMax_le_abs (fun w => scoreAt unit l₀ d (gap K m (haar w))) k
         refine hw.trans (le_of_eq ?_)
-        have hl' : w.1.length = k := mem_binaryLevel.mp w.2
+        have hl' : w.1.length = k := mem_binaryLevel_iff_length_eq.mp w.2
         have h₀ : C/c^2*((2 : ℝ)^K)⁻¹ = 0 := (mul_eq_zero.mp hz').resolve_right (by linarith)
         have hg₀ : ∀ x, gap K m (haar w.1) x = 0 := fun x => abs_nonpos_iff.mp (by simpa [h₀] using hg w.1 (hl'.trans_lt hk) x)
         simp [scoreAt,hg₀]
@@ -85,7 +91,7 @@ theorem centering_mean (h : Regular m c C) (hP : Compensated P unit l₀) (hl : 
       let a : ℝ := (√2)^k*((√2)^k*D)
       have ha' : 0 < a := mul_pos hs ha
       have b (d : Fin n → ℝ × Bool) : ENNReal.ofReal (levelMax (fun w => scoreAt unit l₀ d (gap K m (haar w))) k/(2*(√2)^k)) ≤ ENNReal.ofReal (4*(√2)^k)⁻¹*(ENNReal.ofReal a+ENNReal.ofReal a⁻¹*∑ w ∈ binaryLevel k, ENNReal.ofReal (scoreAt unit l₀ d (gap K m (haar w))^2)) := by
-        obtain ⟨w,hw⟩ := levelMax_attained (fun w => scoreAt unit l₀ d (gap K m (haar w))) k
+        obtain ⟨w,hw⟩ := exists_levelMax_le_abs (fun w => scoreAt unit l₀ d (gap K m (haar w))) k
         rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _,← ENNReal.ofReal_mul (inv_pos.mpr ha').le,← ENNReal.ofReal_add ha'.le (mul_nonneg (inv_pos.mpr ha').le (Finset.sum_nonneg fun _ _ => sq_nonneg _)),← ENNReal.ofReal_mul (by positivity)]
         refine ENNReal.ofReal_le_ofReal ?_
         have h₁ : scoreAt unit l₀ d (gap K m (haar w.1))^2 ≤ ∑ w ∈ binaryLevel k, scoreAt unit l₀ d (gap K m (haar w))^2 := Finset.single_le_sum (f := fun w => scoreAt unit l₀ d (gap K m (haar w))^2) (fun _ _ => sq_nonneg _) w.2
@@ -101,12 +107,16 @@ theorem centering_mean (h : Regular m c C) (hP : Compensated P unit l₀) (hl : 
         rw [h₆,mul_assoc]
         exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
       refine (lintegral_mono b).trans ?_
-      have m₁ : ∀ w ∈ binaryLevel k, Measurable fun d : Fin n → ℝ × Bool => ENNReal.ofReal (scoreAt unit l₀ d (gap K m (haar w))^2) := fun w hw => ((ms w ((mem_binaryLevel.mp hw).trans_lt hk)).pow_const 2).ennreal_ofReal
+      have m₁ : ∀ w ∈ binaryLevel k, Measurable fun d : Fin n →
+          ℝ × Bool => ENNReal.ofReal (scoreAt unit l₀ d (gap K m (haar w))^2) :=
+            fun w hw =>
+              ((ms w ((mem_binaryLevel_iff_length_eq.mp hw).trans_lt hk)).pow_const
+                2).ennreal_ofReal
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_add_left measurable_const,lintegral_const,measure_univ,mul_one,lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_finsetSum' _ fun w hw => (m₁ w hw).aemeasurable]
       have s₁ : ∑ w ∈ binaryLevel k, ∫⁻ d, ENNReal.ofReal (scoreAt unit l₀ d (gap K m (haar w))^2) ∂μ ≤ ENNReal.ofReal (2^k*((√2)^k*D)^2) := by
         have s₂ : ∀ w ∈ binaryLevel k, ∫⁻ d, ENNReal.ofReal (scoreAt unit l₀ d (gap K m (haar w))^2) ∂μ ≤ ENNReal.ofReal (((√2)^k*D)^2) := fun w hw => by
-          have hw' := mem_binaryLevel.mp hw
-          refine (score_lintegral hP hl (mg w) (hg w (hw'.trans_lt hk)) hp).trans_eq ?_
+          have hw' := mem_binaryLevel_iff_length_eq.mp hw
+          refine (score_lintegral_le hP hl (mg w) (hg w (hw'.trans_lt hk)) hp).trans_eq ?_
           rw [hw']
           congr 2
           change _ = (√2)^k*(C/c^2*((2 : ℝ)^K)⁻¹*(1+∫ x, l₀ x ∂unit))
@@ -135,7 +145,8 @@ theorem centering_mean (h : Regular m c C) (hP : Compensated P unit l₀) (hl : 
     have e : ∀ d : Fin n → ℝ × Bool, levelMax (fun w => scoreAt unit l₀ d (gap K m (haar w))) k = levelMax (fun w => Y w d) k := fun d => by
       unfold levelMax
       refine Finset.sup'_congr _ rfl fun w hw => ?_
-      have hw' : w.length < K := (mem_binaryLevel.mp hw).trans_lt (Finset.mem_Ico.mp hk).2
+      have hw' : w.length < K :=
+          (mem_binaryLevel_iff_length_eq.mp hw).trans_lt (Finset.mem_Ico.mp hk).2
       simp [Y,hw']
     simp only [e]
     exact ((measurable_levelMax hY k).div_const _).ennreal_ofReal.aemeasurable

@@ -56,6 +56,6 @@ theorem contracts_independentArray {I : Type*} {L : Filter I}
     hi hj hn hm⟩
   intro θ hθ
   rw [hK]
-  exact array_kl_witness (by positivity) (hkl θ hθ)
+  exact finiteKL_pi_and_toReal_kl_le (by positivity) (hkl θ hθ)
 
 end NonparametricBayes

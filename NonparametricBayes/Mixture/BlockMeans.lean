@@ -35,7 +35,10 @@ theorem weight_eq (r : ι → Θ → ℝ≥0∞) (Q : Measure Θ) (B : Finset ι
 variable [Fintype ι] {Q : Measure Θ} [IsProbabilityMeasure Q]
 
 /-- The product of the weights of the blocks of a labeling is an integral over the locations of all blocks. -/
-theorem labeling_weight {r : ι → Θ → ℝ≥0∞} (hr : ∀ i, Measurable (r i)) {s : ℕ} (f : ι → Fin s) : ∏ k, weight r Q (univ.filter fun i => f i = k) = (∏ k, factor (univ.filter fun i => f i = k))*∫⁻ θ : Fin s → Θ, ∏ i, r i (θ (f i)) ∂Measure.pi fun _ => Q := by
+theorem labeling_weight_eq {r : ι → Θ → ℝ≥0∞} (hr : ∀ i, Measurable (r i)) {s : ℕ} (f : ι → Fin s) :
+    ∏ k, weight r Q (univ.filter fun i => f i = k) =
+      (∏ k, factor (univ.filter fun i => f i = k))*∫⁻ θ : Fin s → Θ, ∏ i,
+        r i (θ (f i)) ∂Measure.pi fun _ => Q := by
   simp only [weight_eq]
   rw [prod_mul_distrib]
   congr 1
@@ -52,9 +55,10 @@ theorem lintegral_blocks {μ : ι → Measure X} [∀ i, IsProbabilityMeasure (�
     refine Finset.measurable_fun_prod _ fun i _ => ?_
     have : Measurable fun p : (ι → X) × (Fin s → Θ) => (p.1 i,p.2 (f i)) := ((measurable_pi_apply i).comp measurable_fst).prodMk ((measurable_pi_apply (f i)).comp measurable_snd)
     exact (hh i).comp this
-  simp only [blocks_labelings]
-  have e (x : ι → X) (f : ι → Fin s) := labeling_weight (Q := Q) (r := fun i => h i (x i)) (fun i => (hh i).of_uncurry_left) f
-  simp only [e,labeling_weight m₁]
+  simp only [blocks_eq_sum]
+  have e (x : ι → X) (f : ι → Fin s) :=
+      labeling_weight_eq (Q := Q) (r := fun i => h i (x i)) (fun i => (hh i).of_uncurry_left) f
+  simp only [e,labeling_weight_eq m₁]
   rw [lintegral_finsetSum _ fun f _ => ((m₂ f).lintegral_prod_right').const_mul _]
   refine sum_congr rfl fun f _ => ?_
   rw [lintegral_const_mul _ (m₂ f).lintegral_prod_right',lintegral_lintegral_swap (m₂ f).aemeasurable]
@@ -179,7 +183,7 @@ theorem removal_le (hm : ∀ j, Measurable (ρ j)) (h₀ : ∀ j θ, 0 ≤ ρ j 
             rw [mul_inv]
             ring
           rw [h₂]
-          exact mul_le_mul_of_nonneg_right (sum_cost _) hU₀
+          exact mul_le_mul_of_nonneg_right (sum_cost_le _) hU₀
   simp only [e₁]
   rw [← lintegral_finsetSum _ fun B _ => mt B]
   have m₂ (j : κ) : Measurable fun θ => ENNReal.ofReal (∑ a ∈ range (count J S j), b j a*ρ j θ^(a+1)) := (Finset.measurable_fun_sum _ fun a _ => ((hm j).pow_const _).const_mul _).ennreal_ofReal

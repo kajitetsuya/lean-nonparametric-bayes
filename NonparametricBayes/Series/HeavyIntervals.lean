@@ -27,7 +27,8 @@ def IntervalFloor (H : Measure ℝ) (C p : ℝ) :=
 
 variable {H : Measure ℝ} {C p t g s a b u r : ℝ}
 
-theorem density_floor {h : ℝ → ℝ} (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
+theorem intervalFloor_density {h : ℝ → ℝ}
+    (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
     (hc : 0 ≤ C) (hp : 0 ≤ p)
     (hl : ∀ x, exp (-logPrice C p |x|) ≤ h x) :
     IntervalFloor H C p := by
@@ -44,21 +45,22 @@ theorem density_floor {h : ℝ → ℝ} (hh : H = volume.withDensity (fun x => E
   exact mul_le_mul_of_nonneg_left (add_le_add le_rfl (rpow_le_rpow
     (log_nonneg (by simp)) (log_le_log (by positivity) (by linarith)) hp)) hc
 
-theorem log_density_floor {h : ℝ → ℝ} (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
+theorem intervalFloor_log_density {h : ℝ → ℝ}
+    (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
     (hc : 0 ≤ C) (hp : 0 ≤ p) (hs : ∀ x, h |x| = h x)
     (hl : ∀ x, 0 ≤ x → 0 < h x ∧ log (1/h x) ≤ logPrice C p x) :
     IntervalFloor H C p := by
-  refine density_floor hh hc hp fun x => ?_
+  refine intervalFloor_density hh hc hp fun x => ?_
   obtain ⟨he,hb⟩ := hl |x| (abs_nonneg _)
   rw [one_div,log_inv] at hb
   rw [← hs x,← exp_log he]
   exact exp_le_exp.mpr (by linarith)
 
-theorem IntervalFloor.reserve (hf : IntervalFloor H C p) (b : ℝ) :
+theorem IntervalFloor.reserve_pos (hf : IntervalFloor H C p) (b : ℝ) :
     0 < HeavyTailedSeries.reserve H b := by
   have hh (x : ℝ) : 0 < H (Icc x (x+1)) :=
     (ENNReal.ofReal_pos.mpr (by positivity)).trans_le (hf x 1 (|x|+1) zero_lt_one le_rfl)
-  exact reserve_pos (by simpa using hh 0) (by simpa using hh (-1)) b
+  exact HeavyTailedSeries.reserve_pos (by simpa using hh 0) (by simpa using hh (-1)) b
 
 theorem IntervalFloor.resolves (hf : IntervalFloor H C p) (hs : s ≠ 0)
     {B l : ℝ} (hb : |g/s|+exp (-l) ≤ B) (hw : |t*s| *exp (-l) ≤ b)

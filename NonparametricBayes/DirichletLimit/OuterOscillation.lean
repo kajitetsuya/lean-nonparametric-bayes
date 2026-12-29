@@ -19,12 +19,12 @@ variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P
     {G : X → ℝ} {n : ℕ}
 
 omit [IsProbabilityMeasure P] in
-theorem center_identity (x : ℕ → X) (w : Fin n → ℝ) {f g : X → ℝ}
+theorem center_eq (x : ℕ → X) (w : Fin n → ℝ) {f g : X → ℝ}
     (hf : Integrable f P) (hg : Integrable g P) :
-    (√(n:ℝ))⁻¹ * ∑ i, centredWeights w i * (f-g) (x i) =
+    (√(n:ℝ))⁻¹ * ∑ i, centeredWeights w i * (f-g) (x i) =
       (√(n:ℝ))⁻¹ * ∑ i, w i * ((f-g) (x i) - ∫ y, (f-g) y ∂P) -
       ((√(n:ℝ))⁻¹ * ∑ i, w i)*(empDev P canonSample n f x-empDev P canonSample n g x) := by
-  simp only [empDev,canonSample,Pi.sub_apply,centredWeights,
+  simp only [empDev,canonSample,Pi.sub_apply,centeredWeights,
     ← Fin.sum_univ_eq_sum_range,integral_sub hf hg]
   simp only [sub_mul,mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul,← Finset.mul_sum]
   ring
@@ -34,16 +34,16 @@ def covered (P : Measure X) (R : Measure ℝ) (H : Set (X → ℝ)) (n : ℕ) :=
     (fun p => ⨆ h ∈ H, ‖∑ i, p.2 i*h (p.1 i)‖ₑ)
 
 omit [IsProbabilityMeasure P] in
-theorem pointwise_cost (R : Measure ℝ) (hf : ∀ f ∈ F, Integrable f P)
+theorem supAbs_pairDiff_le (R : Measure ℝ) (hf : ∀ f ∈ F, Integrable f P)
     (x : ℕ → X) (w : Fin n → ℝ) (hn : 0 < n) (δ : ℝ) {D : ℝ≥0∞}
     (hd : ∀ f ∈ F, ENNReal.ofReal |empDev P canonSample n f x| ≤ D) :
-    supAbs (pairDiff F P δ) (fun h => (√(n:ℝ))⁻¹ * ∑ i, centredWeights w i * h (x i)) ≤
+    supAbs (pairDiff F P δ) (fun h => (√(n:ℝ))⁻¹ * ∑ i, centeredWeights w i * h (x i)) ≤
       (ENNReal.ofReal √n)⁻¹ * covered P R (centeredPairs P F δ) n ((fun i => x i),w) +
       ENNReal.ofReal |(√(n:ℝ))⁻¹ * ∑ i, w i| * (D+D) := by
   refine iSup₂_le ?_
   rintro _ ⟨f,hf',g,hg',hfg,rfl⟩
   dsimp only
-  rw [center_identity x w (hf f hf') (hf g hg')]
+  rw [center_eq x w (hf f hf') (hf g hg')]
   refine (ENNReal.ofReal_le_ofReal (abs_sub _ _)).trans (ENNReal.ofReal_add_le.trans
     (add_le_add ?_ ?_))
   · rw [abs_mul,ENNReal.ofReal_mul (abs_nonneg _),
@@ -60,7 +60,7 @@ theorem pointwise_cost (R : Measure ℝ) (hf : ∀ f ∈ F, Integrable f P)
     (ENNReal.ofReal_add_le.trans (add_le_add (hd f hf') (hd g hg')))) _
 
 omit [IsProbabilityMeasure P] in
-theorem mean_cost (hf : ∀ f ∈ F, Integrable f P) (x : ℕ → X)
+theorem exchSupMean_pairDiff_le_guardCost (hf : ∀ f ∈ F, Integrable f P) (x : ℕ → X)
     (hR : MemLp id 2 R) (h₀ : ∫ y, y ∂R = 0) (hn : 0 < n)
     (δ : ℝ) {D : ℝ≥0∞} (hd : ∀ f ∈ F, ENNReal.ofReal |empDev P canonSample n f x| ≤ D) :
     exchSupMean (pairDiff F P δ) (Measure.pi fun _ : Fin n => R) (fun i => x i) ≤
@@ -70,14 +70,14 @@ theorem mean_cost (hf : ∀ f ∈ F, Integrable f P) (x : ℕ → X)
   have hb : Measurable B := (measurable_measurableCover _ _).comp measurable_prodMk_left
   let A := fun w : Fin n → ℝ => ENNReal.ofReal |(√(n:ℝ))⁻¹ * ∑ i, w i|
   have ha : Measurable A := by unfold A;fun_prop
-  refine (lintegral_mono (fun w : Fin n → ℝ => pointwise_cost R hf x w hn δ hd)).trans ?_
+  refine (lintegral_mono (fun w : Fin n → ℝ => supAbs_pairDiff_le R hf x w hn δ hd)).trans ?_
   have hm : Measurable (fun w => (ENNReal.ofReal √n)⁻¹*B w) := measurable_const.mul hb
   change (∫⁻ w, (ENNReal.ofReal √n)⁻¹*B w + A w*(D+D) ∂Measure.pi (fun _ : Fin n => R)) ≤ _
   rw [lintegral_add_left hm,lintegral_const_mul _ hb,lintegral_mul_const _ ha,
     guardCost,ENNReal.div_eq_inv_mul]
   exact add_le_add le_rfl (mul_le_mul_left (lintegral_ofReal_abs_inv_sqrt_sum_le R hR h₀ n) _)
 
-theorem gc_class (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
+theorem isGlivenkoCantelli_gc_class (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
     (hG : Integrable G P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) : IsGlivenkoCantelli P F := by
   have h : IsWeakGlivenkoCantelli P F := ⟨fun f h => (hd.1 f h).integrable one_le_two,
     fun _ hx => tendsto_measure_exists_lt_abs_empDev_of_donsker measurable_canonSample
@@ -85,28 +85,31 @@ theorem gc_class (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
       hf hG hg hd.1 hd.2.1 hd.2.2 hx⟩
   exact h.isGlivenkoCantelli_of_integrable hG hg
 
-theorem exists_guard (hd : IsDonskerL2 P F) (hm : AEMeasurable G P) (hG : MemLp G 2 P)
+theorem exists_ae_limsup_guardCost_le (hd : IsDonskerL2 P F) (hm : AEMeasurable G P)
+    (hG : MemLp G 2 P)
     (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (h₀ : ∫ y, y ∂R = 0) (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ} (he : 0 < ε) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ᵐ ω ∂canonLaw P,
       limsup (fun n => guardCost P R (centeredPairs P F δ) n ω) atTop ≤
         ENNReal.ofReal (6*√2)*(2*lorentzNorm R 2*ENNReal.ofReal ε) := by
-  obtain ⟨δ,hδ,h⟩ := centered_mean hd hm hG hg he
+  obtain ⟨δ,hδ,h⟩ := exists_eventually_outerLIntegral_pi_le hd hm hG hg he
   have hi := (memLp_id_two_of_lorentzNorm_ne_top R hL).integrable one_le_two
-  exact ⟨δ,hδ,guard_limit (budget_measurable P hm) (budget_mem hG) (budget_nonneg P G)
+  exact ⟨δ,hδ,
+      ae_limsup_guardCost_le (aemeasurable_budget P hm) (memLp_budget hG) (budget_nonneg P G)
     (centeredPairs_le hG hg) hi h₀ hL h⟩
 
 
-theorem conditional_small (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
+theorem ae_exists_eventually_exchSupMean_pairDiff_le (hd : IsDonskerL2 P F)
+    (hf : ∀ f ∈ F, Measurable f)
     (hm : AEMeasurable G P) (hG : MemLp G 2 P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (h₀ : ∫ y, y ∂R = 0) (hL : lorentzNorm R 2 ≠ ⊤) :
     ∀ᵐ ω ∂canonLaw P, ∀ ε : ℝ, 0 < ε →
       ∃ δ : ℝ, 0 < δ ∧ ∀ᶠ n : ℕ in atTop,
       exchSupMean (pairDiff F P δ) (Measure.pi fun _ : Fin n => R)
         (fun i => ω i) ≤ ENNReal.ofReal ε := by
-  have hc := gc_class hd hf (hG.integrable one_le_two) hg
+  have hc := isGlivenkoCantelli_gc_class hd hf (hG.integrable one_le_two) hg
   obtain ⟨D,_,hD,hD'⟩ := hc.2
-  choose d hd₀ he using fun k : ℕ => exists_guard hd hm hG hg h₀ hL
+  choose d hd₀ he using fun k : ℕ => exists_ae_limsup_guardCost_le hd hm hG hg h₀ hL
     (show 0 < 1/((k:ℝ)+1) by positivity)
   have hs : Tendsto (fun k : ℕ => ENNReal.ofReal (6*√2)*(2*lorentzNorm R 2*
       ENNReal.ofReal (1/((k:ℝ)+1)))) atTop (𝓝 0) := by
@@ -131,7 +134,8 @@ theorem conditional_small (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f
   have hle (f) (h : f ∈ F) : ENNReal.ofReal |empDev P canonSample n f ω| ≤ D n ω :=
     (le_iSup₂ (f := fun f (_ : f ∈ F) => ENNReal.ofReal |empDev P canonSample n f ω|)
       f h).trans (hD n ω)
-  refine (mean_cost hc.1 ω (memLp_id_two_of_lorentzNorm_ne_top R hL) h₀ hn' (d k) hle).trans ?_
+  refine (exchSupMean_pairDiff_le_guardCost hc.1 ω (memLp_id_two_of_lorentzNorm_ne_top R hL) h₀ hn'
+      (d k) hle).trans ?_
   exact (add_le_add hn.le h₁.le).trans_eq (by
     rw [← ENNReal.ofReal_add hhalf.le hhalf.le,add_halves])
 

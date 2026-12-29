@@ -30,27 +30,27 @@ def bridgeHaar (P : Measure (ℕ → Bool)) (z : List Bool → Bool → ℝ) :=
 
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
 
-theorem flow_expansion {u v q r : ℕ → List Bool → ℝ} {z : List Bool → Bool → ℝ}
+theorem rootExpansion_binaryMass {u v q r : ℕ → List Bool → ℝ} {z : List Bool → Bool → ℝ}
     (hq : ∀ n, BinaryFlow (q n) (u n)) (hr : ∀ n, BinaryFlow (r n) (v n))
     (h : ∀ l, RootExpansion (fun n => u n l) (fun n => v n l)
       (binaryTransition P l) (gaussianSplit P z l)) (l : List Bool) :
     RootExpansion (fun n => q n l) (fun n => r n l) (binaryMass P l) (bridgeMass P z l) := by
   induction l with
   | nil =>
-    simp_rw [fun n => (hq n).1,fun n => (hr n).1,(binaryMass_flow P).1,bridgeMass]
+    simp_rw [fun n => (hq n).1,fun n => (hr n).1,(binaryFlow_binaryMass P).1,bridgeMass]
     exact RootExpansion.const _
   | cons i l ih =>
     cases i
     · simp_rw [fun n => ((hq n).2 l).2.2.1,fun n => ((hr n).2 l).2.2.1,
-        ((binaryMass_flow P).2 l).2.2.1,bridgeMass]
+        ((binaryFlow_binaryMass P).2 l).2.2.1,bridgeMass]
       exact ih.mul (h l)
     simp_rw [fun n => ((hq n).2 l).2.2.2,fun n => ((hr n).2 l).2.2.2,
-      ((binaryMass_flow P).2 l).2.2.2,bridgeMass]
+      ((binaryFlow_binaryMass P).2 l).2.2.2,bridgeMass]
     have ht := (RootExpansion.const 1).sub (h l)
     rw [zero_sub] at ht
     exact ih.mul ht
 
-theorem haar_expansion {q r : ℕ → List Bool → ℝ} {p g : List Bool → ℝ}
+theorem rootExpansion_haarMass {q r : ℕ → List Bool → ℝ} {p g : List Bool → ℝ}
     (h : ∀ l, RootExpansion (fun n => q n l) (fun n => r n l) (p l) (g l))
     (l : List Bool) :
     RootExpansion (fun n => haarMass (q n) l) (fun n => haarMass (r n) l)
@@ -59,24 +59,25 @@ theorem haar_expansion {q r : ℕ → List Bool → ℝ} {p g : List Bool → �
   rw [zero_mul,zero_add] at hh
   exact hh
 
-theorem CorrectFrequencies.coupled_haar {x : ℕ → ℕ → Bool} (h : CorrectFrequencies P x)
+theorem CorrectFrequencies.tendsto_posteriorHaar {x : ℕ → ℕ → Bool} (h : CorrectFrequencies P x)
     (hp : ∀ l, 0 < binaryMass P l) {a : ℕ → ℝ≥0} (ha : ∀ j, 0 < a j)
-    {u : SplitSource} (hu : GoodSource u)
+    {u : SplitInput} (hu : GoodInput u)
     (hf : ∀ n, BinaryFlow (binaryMass (dirichletTree Bool (coupledSplits (prefixSample n x) u)))
       (fun l => coupledSplits (prefixSample n x) u l false)) (l : List Bool) :
     Tendsto (fun n => posteriorHaar a (prefixSample n x) (coupledSplits (prefixSample n x) u) l)
       atTop (𝓝 (bridgeHaar P (normalArray u) l)) :=
-  (haar_expansion (flow_expansion hf (fun n => meanPosteriorLaw_flow ha (prefixSample n x))
-    (h.split_limit hp a hu)) l).2
+  (rootExpansion_haarMass
+      (rootExpansion_binaryMass hf (fun n => binaryFlow_meanPosteriorLaw ha (prefixSample n x))
+    (h.rootExpansion_coupledSplits hp a hu)) l).2
 
-theorem binaryPrior_flow {b : List Bool → Bool → ℝ≥0} (hh : ∀ l, ∃ i, 0 < b l i) :
+theorem ae_binaryFlow_binaryPrior {b : List Bool → Bool → ℝ≥0} (hh : ∀ l, ∃ i, 0 < b l i) :
     ∀ᵐ u ∂treePrior b,
       BinaryFlow (binaryMass (dirichletTree Bool u)) (fun l => u l false) := by
-  filter_upwards [treePrior_faces hh,dirichletTree_split hh] with u hu hv
+  filter_upwards [ae_onFace_treePrior hh,ae_measure_dirichletTree_pathCell_eq hh] with u hu hv
   let Q := dirichletTree Bool u
-  refine ⟨(binaryMass_flow Q).1,?_⟩
+  refine ⟨(binaryFlow_binaryMass Q).1,?_⟩
   intro l
-  obtain ⟨hp,_,h1,h2⟩ := (binaryMass_flow Q).2 l
+  obtain ⟨hp,_,h1,h2⟩ := (binaryFlow_binaryMass Q).2 l
   have hs := hu l
   have ht : u l false ∈ Icc (0:ℝ) 1 :=
     ⟨(hs.2 false).1,(Finset.single_le_sum (f := u l) (fun i _ => (hs.2 i).1)
@@ -85,8 +86,8 @@ theorem binaryPrior_flow {b : List Bool → Bool → ℝ≥0} (hh : ∀ l, ∃ i
     obtain ⟨x,hx⟩ := binaryCell_nonempty (false::l)
     have hxl := hx
     rw [binaryCell_cons] at hxl
-    have h0 := binaryCell_path x l.length
-    have h3 := binaryCell_path x (l.length+1)
+    have h0 := binaryCell_eq_pathCell x l.length
+    have h3 := binaryCell_eq_pathCell x (l.length+1)
     rw [show pathNode x l.length = l from hxl.1] at h0
     rw [show pathNode x (l.length+1) = false::l from hx] at h3
     unfold binaryMass Measure.real Q
@@ -96,28 +97,28 @@ theorem binaryPrior_flow {b : List Bool → Bool → ℝ≥0} (hh : ∀ l, ∃ i
   change binaryMass Q (true::l) = binaryMass Q l*(1-u l false)
   linarith
 
-theorem updated_flow {a : ℕ → ℝ≥0} (ha : ∀ j, 0 < a j) {n : ℕ} (y : TreeData n) :
+theorem ae_binaryFlow_updated {a : ℕ → ℝ≥0} (ha : ∀ j, 0 < a j) {n : ℕ} (y : TreeData n) :
     ∀ᵐ u ∂updatedTree (symmetricShapes a) n y,
       BinaryFlow (binaryMass (dirichletTree Bool u)) (fun l => u l false) :=
-  binaryPrior_flow (b := updatedNodeShape (symmetricShapes a) y)
+  ae_binaryFlow_binaryPrior (b := updatedNodeShape (symmetricShapes a) y)
     (fun l => ⟨false,add_pos_of_pos_of_nonneg (ha l.length) (by positivity)⟩)
 
-theorem coupled_haar_ae (hp : ∀ l, 0 < binaryMass P l)
+theorem ae_ae_tendsto_posteriorHaar (hp : ∀ l, 0 < binaryMass P l)
     {a : ℕ → ℝ≥0} (ha : ∀ j, 0 < a j) :
-    ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ᵐ u ∂splitSourceLaw a, ∀ l,
+    ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ᵐ u ∂splitInputLaw a, ∀ l,
       Tendsto (fun n => posteriorHaar a (prefixSample n x) (coupledSplits (prefixSample n x) u) l)
         atTop (𝓝 (bridgeHaar P (normalArray u) l)) := by
   filter_upwards [correctFrequencies_ae P] with x hx'
-  have he : ∀ᵐ u ∂splitSourceLaw a, ∀ n,
+  have he : ∀ᵐ u ∂splitInputLaw a, ∀ n,
       BinaryFlow (binaryMass (dirichletTree Bool (coupledSplits (prefixSample n x) u)))
         (fun l => coupledSplits (prefixSample n x) u l false) := by
     refine ae_all_iff.mpr fun n => ?_
     have hm : Measurable (coupledSplits (prefixSample n x)) :=
       (measurable_coupledSplits n).comp measurable_prodMk_left
-    have hv := updated_flow ha (prefixSample n x)
-    rw [← coupledSplits_law] at hv
+    have hv := ae_binaryFlow_updated ha (prefixSample n x)
+    rw [← map_coupledSplits_eq_updatedTree] at hv
     exact ae_of_ae_map hm.aemeasurable hv
-  filter_upwards [he,splitSource_good a] with u hu hv
-  exact hx'.coupled_haar hp ha hv hu
+  filter_upwards [he,ae_goodInput_splitInput a] with u hu hv
+  exact hx'.tendsto_posteriorHaar hp ha hv hu
 
 end NonparametricBayes

@@ -27,30 +27,30 @@ def binary {w : X → ℝ≥0∞} (hw : Measurable w) (_hu : ∀ x, w x ≤ 1) :
     simp only [add_apply,smul_apply,smul_eq_mul]
     exact (hw.mul measurable_const).add ((measurable_const.sub hw).mul measurable_const)
 
-theorem binary_markov {w : X → ℝ≥0∞} (hw : Measurable w) (hu : ∀ x, w x ≤ 1) :
+theorem isMarkovKernel_binary {w : X → ℝ≥0∞} (hw : Measurable w) (hu : ∀ x, w x ≤ 1) :
     IsMarkovKernel (binary hw hu) where
   isProbabilityMeasure x := by
     constructor
     change (w x • Measure.dirac true + (1-w x) • Measure.dirac false) univ = 1
     simp [add_tsub_cancel_of_le (hu x)]
-attribute [instance] binary_markov
+attribute [instance] isMarkovKernel_binary
 
-theorem binary_true {w : X → ℝ≥0∞} (hw : Measurable w) (hu : ∀ x, w x ≤ 1) (x : X) :
+theorem measure_binary_singleton_eq {w : X → ℝ≥0∞} (hw : Measurable w) (hu : ∀ x, w x ≤ 1) (x : X) :
     binary hw hu x {true} = w x := by
   change (w x • Measure.dirac true + (1-w x) • Measure.dirac false) {true} = _
   simp
 
-theorem binary_posterior {P : Measure X} [IsProbabilityMeasure P] {Q : Kernel Bool X}
+theorem true_eq_weightedUpdate {P : Measure X} [IsProbabilityMeasure P] {Q : Kernel Bool X}
     [IsMarkovKernel Q] {w : X → ℝ≥0∞} {hw : Measurable w} {hu : ∀ x, w x ≤ 1}
     (h : IsPosterior P (binary hw hu) Q)
     (he : (∫⁻ x, w x ∂P) ∈ Ioo (0:ℝ≥0∞) ∞) :
     Q true = weightedUpdate P w P := by
   have hh : (∫⁻ x, binary hw hu x {true} ∂P) ≠ 0 := by
-    simp_rw [binary_true]
+    simp_rw [measure_binary_singleton_eq]
     exact he.1.ne'
   ext A hA
-  rw [h.apply_atom hh hA,weightedUpdate_apply he hA]
-  simp_rw [binary_true]
+  rw [h.apply_atom_eq hh hA,weightedUpdate_apply he hA]
+  simp_rw [measure_binary_singleton_eq]
 
 theorem segment_le_one {n : ℝ} (hn : 1 ≤ n) (z : Point) : segmentWeight n z ≤ 1 := by
   unfold segmentWeight
@@ -62,18 +62,19 @@ theorem segment_le_one {n : ℝ} (hn : 1 ≤ n) (z : Point) : segmentWeight n z 
 def binaryRow {n : ℝ} (hn : 1 ≤ n) :=
   binary (segment_measurable n) (segment_le_one hn)
 
-theorem binaryRow_markov {n : ℝ} (hn : 1 ≤ n) : IsMarkovKernel (binaryRow hn) := by
+theorem isMarkovKernel_binaryRow {n : ℝ} (hn : 1 ≤ n) : IsMarkovKernel (binaryRow hn) := by
   unfold binaryRow;infer_instance
-attribute [instance] binaryRow_markov
+attribute [instance] isMarkovKernel_binaryRow
 
-theorem origin_certain {n : ℝ} (hn : 1 ≤ n) : binaryRow hn origin = Measure.dirac true := by
+theorem binaryRow_origin_eq_dirac_true {n : ℝ} (hn : 1 ≤ n) : binaryRow hn origin =
+    Measure.dirac true := by
   have he : segmentWeight n origin = 1 := by simp [origin,segmentWeight,ordinary]
   change segmentWeight n origin • Measure.dirac true +
     (1-segmentWeight n origin) • Measure.dirac false = _
   rw [he,one_smul,tsub_self,zero_smul,add_zero]
 
-theorem segment_posterior {n : ℝ} {hn : 1 ≤ n} {Q : Kernel Bool Point} [IsMarkovKernel Q]
+theorem true_eq_hyperPosterior {n : ℝ} {hn : 1 ≤ n} {Q : Kernel Bool Point} [IsMarkovKernel Q]
     (h : IsPosterior productPrior (binaryRow hn) Q) : Q true = hyperPosterior n :=
-  binary_posterior h (hyper_valid hn)
+  true_eq_weightedUpdate h (lintegral_productPrior_mem_Ioo_zero hn)
 
 end NonparametricBayes.SieveCoverage

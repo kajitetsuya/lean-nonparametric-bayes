@@ -60,14 +60,14 @@ theorem grid_add (hn : 0 < n) (i j : Rank (n+n)) :
   rw [grid_symm n (leftRank i),grid_symm n (rightRank i),mul_comm,grid_symm (n+n) i]
   exact grid_add_ordered hn j i h
 
-theorem tent_left (hn : 0 < n) (k : Rank (n+n)) (hk : k.val ≤ n) :
+theorem tent_eq_val (hn : 0 < n) (k : Rank (n+n)) (hk : k.val ≤ n) :
     tent k = ((k.val:ℝ)/n)*(√(2*(n:ℝ))/2) := by
   simp only [tent,leftRank,rightRank,min_eq_left hk,Nat.sub_eq_zero_of_le hk,Nat.cast_zero,sub_zero]
   field_simp
   rw [sq_sqrt (by positivity)]
   ring
 
-theorem tent_right (hn : 0 < n) (k : Rank (n+n)) (hk : n ≤ k.val) :
+theorem tent_eq (hn : 0 < n) (k : Rank (n+n)) (hk : n ≤ k.val) :
     tent k = (1-((rightRank k).val:ℝ)/n)*(√(2*(n:ℝ))/2) := by
   simp only [tent,leftRank,min_eq_right hk]
   field_simp

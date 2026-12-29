@@ -46,7 +46,8 @@ structure Conditions {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] (P : M
 variable {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] {Pi : ∀ n, Measure (Θ n)} {lam : ∀ n, Θ n → ℝ → ℝ} {A B : ∀ n, Set (Θ n)} {K : ℕ → ℕ} {l₀ m : ℝ → ℝ} {c C M S : ℝ} {ε ζ : ℕ → ℝ} {R : ℝ} {P : Measure (ℝ × Bool)}
 
 /-- The depth is at most the square of the logarithm of the sample size. -/
-theorem depth_log (hS : ∀ᶠ n in atTop, (K n : ℝ)*2^(K n) ≤ S^2*n) (hK : Tendsto K atTop atTop) : ∀ᶠ n in atTop, √(K n : ℝ) ≤ Real.log n := by
+theorem eventually_depth_log_le (hS : ∀ᶠ n in atTop, (K n : ℝ)*2^(K n) ≤ S^2*n)
+    (hK : Tendsto K atTop atTop) : ∀ᶠ n in atTop, √(K n : ℝ) ≤ Real.log n := by
   have hl : Tendsto (fun n : ℕ => Real.log n) atTop atTop := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   filter_upwards [hS,hK.eventually_ge_atTop 1,hl.eventually_ge_atTop (Real.log (S^2+1)),hl.eventually_ge_atTop 4,eventually_gt_atTop 0] with n h₁ h₂ h₃ h₄ h₅
   have k₁ : (1 : ℝ) ≤ K n := by exact_mod_cast h₂
@@ -62,7 +63,9 @@ theorem depth_log (hS : ∀ᶠ n in atTop, (K n : ℝ)*2^(K n) ≤ S^2*n) (hK : 
   exact (Real.sqrt_le_sqrt e₃).trans_eq (Real.sqrt_sq (by linarith))
 
 /-- The scores of bounded functions that tend to zero uniformly tend to zero in probability. -/
-theorem score_small [IsProbabilityMeasure P] (hP : Compensated P unit l₀) (hl : Integrable l₀ unit) (hp : ∀ x, 0 ≤ l₀ x) {g : ℕ → ℝ → ℝ} (hg : ∀ n, Measurable (g n)) {b : ℕ → ℝ} (hb : ∀ n x, |g n x| ≤ b n) (h₀ : Tendsto b atTop (𝓝 0)) {η : ℝ} (hη : 0 < η) :
+theorem tendsto_score [IsProbabilityMeasure P] (hP : Compensated P unit l₀)
+    (hl : Integrable l₀ unit) (hp : ∀ x, 0 ≤ l₀ x) {g : ℕ → ℝ → ℝ} (hg : ∀ n, Measurable (g n))
+      {b : ℕ → ℝ} (hb : ∀ n x, |g n x| ≤ b n) (h₀ : Tendsto b atTop (𝓝 0)) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | η < |scoreAt unit l₀ d (g n)|}) atTop (𝓝 0) := by
   have t : Tendsto (fun n => ENNReal.ofReal ((b n*(1+∫ x, l₀ x ∂unit))^2)/ENNReal.ofReal (η^2)) atTop (𝓝 0) := by
     have h₁ : Tendsto (fun n => (b n*(1+∫ x, l₀ x ∂unit))^2) atTop (𝓝 0) := by simpa using (h₀.mul_const (1+∫ x, l₀ x ∂unit)).pow 2
@@ -71,28 +74,34 @@ theorem score_small [IsProbabilityMeasure P] (hP : Compensated P unit l₀) (hl 
     exact h₂
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds t (fun _ => zero_le) fun n => ?_
   have ms := CenteringError.measurable_scoreAt (n := n) hl (hg n) (hb n) hp
-  refine le_trans ?_ (ENNReal.div_le_div_right (CenteringError.score_lintegral (n := n) hP hl (hg n) (hb n) hp) _)
+  refine le_trans ?_
+      (ENNReal.div_le_div_right (CenteringError.score_lintegral_le (n := n) hP hl (hg n) (hb n) hp)
+        _)
   refine le_trans (measure_mono fun d hd => ?_) (meas_ge_le_lintegral_div (ms.pow_const 2).ennreal_ofReal.aemeasurable (ENNReal.ofReal_pos.mpr (by positivity : 0 < η^2)).ne' ENNReal.ofReal_ne_top)
   refine ENNReal.ofReal_le_ofReal ?_
   rw [← sq_abs (scoreAt unit l₀ d (g n))]
   exact pow_le_pow_left₀ hη.le (le_of_lt hd) 2
 
 /-- The projected directions are bounded, also when the depth of the projection is smaller than the level. -/
-theorem direction_bound {J : ℕ} (h : Regular m c C) (w : List Bool) (x : ℝ) : |direction J m (haar w) x| ≤ (√2)^w.length*c⁻¹ := by
+theorem abs_direction_le_sqrt {J : ℕ} (h : Regular m c C) (w : List Bool) (x : ℝ) :
+    |direction J m (haar w) x| ≤ (√2)^w.length*c⁻¹ := by
   have hc := h.lower_pos
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
   · rw [direction,indicator_of_mem (s := Ioc (0 : ℝ) 1) hx]
     have hb (y : ℝ) (hy : y ∈ cell J x) : |haar w y*(m y)⁻¹| ≤ (√2)^w.length*c⁻¹ := by
-      have h₁ := h.inv_bound (cell_unit hx hy)
+      have h₁ := h.inv_pos_and_inv_le_inv (cell_unit_le hx hy)
       rw [abs_mul,abs_of_pos h₁.1]
-      exact mul_le_mul (haar_bound w y) h₁.2 h₁.1.le (by positivity)
-    refine cellMean_bound (Measure.integrableOn_of_bounded (volume_cell_ne_top J x) (M := (√2)^w.length*c⁻¹) ((haar_isStep w).measurable.mul h.measurable.inv).aestronglyMeasurable ?_) hb
+      exact mul_le_mul (abs_haar_le_sqrt w y) h₁.2 h₁.1.le (by positivity)
+    refine abs_cellMean_le
+        (Measure.integrableOn_of_bounded (volume_cell_ne_top J x) (M := (√2)^w.length*c⁻¹)
+          ((haar_isStep w).measurable.mul h.measurable.inv).aestronglyMeasurable ?_) hb
     exact (ae_restrict_iff' (measurableSet_cell J x)).mpr (ae_of_all _ hb)
   · rw [direction_zero hx,abs_zero]
     positivity
 
 /-- The projection error of the centering tends to zero in probability. -/
-theorem error_small [IsProbabilityMeasure P] (h : Scheme Pi lam A B K l₀ m c C M S ε ζ) (hP : Compensated P unit l₀) {η : ℝ} (hη : 0 < η) :
+theorem tendsto_error [IsProbabilityMeasure P] (h : Scheme Pi lam A B K l₀ m c C M S ε ζ)
+    (hP : Compensated P unit l₀) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | η < error (K n) l₀ m d}) atTop (𝓝 0) := by
   have h₂ : (1 : ℝ) < √2 := Real.lt_sqrt_of_sq_lt (by norm_num)
   have t₁ : Tendsto (fun k : ℕ => (k : ℝ)*(√2)^k/2^k) atTop (𝓝 0) := by
@@ -109,15 +118,21 @@ theorem error_small [IsProbabilityMeasure P] (h : Scheme Pi lam A B K l₀ m c C
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds t (fun _ => zero_le) fun n => ?_
   have hc := h.regular.lower_pos
   have ms (w : List Bool) : Measurable fun d : Fin n → ℝ × Bool => scoreAt unit l₀ d (CenteringError.gap (K n) m (haar w)) := by
-    have hq (x : ℝ) : |direction (K n) m (haar w) x| ≤ (√2)^w.length*c⁻¹ := direction_bound h.regular w x
+    have hq (x : ℝ) : |direction (K n) m (haar w) x| ≤ (√2)^w.length*c⁻¹ :=
+        abs_direction_le_sqrt h.regular w x
     refine CenteringError.measurable_scoreAt (B := (√2)^w.length*(c⁻¹+c⁻¹)) h.integrable_true (CenteringError.measurable_gap h.regular.measurable (haar_isStep w).measurable) (fun x => ?_) h.nonneg_true
     refine (abs_sub _ _).trans ?_
     rw [mul_add]
-    exact add_le_add (HazardMarginal.quotient_bound h.regular (fun x hx => haar_zero w hx) (haar_bound w) x) (hq x)
+    exact add_le_add
+        (HazardMarginal.quotient_le h.regular (fun x hx => haar_zero w hx) (abs_haar_le_sqrt w) x)
+          (hq x)
   have me : Measurable fun d : Fin n → ℝ × Bool => error (K n) l₀ m d := by
     unfold error tailBound
     exact Finset.measurable_fun_sum _ fun k _ => (measurable_levelMax (X := fun w d => scoreAt unit l₀ d (CenteringError.gap (K n) m (haar w))) ms k).div_const _
-  refine le_trans ?_ (ENNReal.div_le_div_right (CenteringError.centering_mean (n := n) h.regular hP h.integrable_true h.nonneg_true (K n)) _)
+  refine le_trans ?_
+      (ENNReal.div_le_div_right
+        (CenteringError.centering_mean_le (n := n) h.regular hP h.integrable_true h.nonneg_true
+          (K n)) _)
   exact le_trans (measure_mono fun d hd => ENNReal.ofReal_le_ofReal (le_of_lt hd)) (meas_ge_le_lintegral_div me.ennreal_ofReal.aemeasurable (ENNReal.ofReal_pos.mpr hη).ne' ENNReal.ofReal_ne_top)
 
 /-- The kinds of conditions with a tolerance: the two posterior masses, the ratios, the scores, the projection error, and the condition (T). -/
@@ -132,7 +147,9 @@ def good (Pi : ∀ n, Measure (Θ n)) (lam : ∀ n, Θ n → ℝ → ℝ) (A B :
   | .inr (.inr (.inr none)) => {d | ∀ w : List Bool, w.length < K n → ∀ t : ℝ, |t| ≤ Real.log n → fullRatio (Pi n) (A n) unit d (lam n) (direction (K n) m (haar w)) t ≤ ENNReal.ofReal (Real.exp (R*(1+t^2)))}
 
 /-- Every condition holds with probability tending to one. -/
-theorem good_likely [IsProbabilityMeasure P] (h : Scheme Pi lam A B K l₀ m c C M S ε ζ) (hP : Compensated P unit l₀) (hc : Conditions P Pi lam A B K m R) (o : Kind) :
+theorem tendsto_measure_pi_compl_good [IsProbabilityMeasure P]
+    (h : Scheme Pi lam A B K l₀ m c C M S ε ζ) (hP : Compensated P unit l₀)
+      (hc : Conditions P Pi lam A B K m R) (o : Kind) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (good Pi lam A B K l₀ m R n o)ᶜ) atTop (𝓝 0) := by
   have p (k : ℕ) : (0 : ℝ) < 1/((k : ℝ)+1) := by positivity
   rcases o with ⟨s,k⟩ | ⟨i,q,k⟩ | ⟨i,k⟩ | _ | k
@@ -149,7 +166,13 @@ theorem good_likely [IsProbabilityMeasure P] (h : Scheme Pi lam A B K l₀ m c C
       have h₂ : Tendsto (fun n => max (K n) (∑ a, (i.2.1 a).1)) atTop atTop := tendsto_atTop_mono (fun n => le_max_left _ _) h.depth
       simpa using ((h₁.comp h₂).const_mul (C/c^2)).const_mul (∑ a, |(i.2.2 a : ℝ)|)
     have mg (J : ℕ) : Measurable (CenteringError.gap J m (combine i.2.1 fun a => i.2.2 a)) := CenteringError.measurable_gap h.regular.measurable (combine_isStep _ _).measurable
-    have t₂ := score_small (g := fun n => CenteringError.gap (max (K n) (∑ a, (i.2.1 a).1)) m (combine i.2.1 fun a => i.2.2 a)) hP h.integrable_true h.nonneg_true (fun n => mg _) (fun n x => CenteringError.gap_le h.regular ((combine_isStep _ _).mono (le_max_right _ _)) (fun _ hx => combine_zero _ _ hx) (combine_bound _ _) x) t (p k)
+    have t₂ :=
+        tendsto_score
+          (g := fun n => CenteringError.gap (max (K n) (∑ a, (i.2.1 a).1)) m
+            (combine i.2.1 fun a => i.2.2 a)) hP h.integrable_true h.nonneg_true (fun n => mg _)
+              (fun n x => CenteringError.gap_le h.regular
+                ((combine_isStep _ _).mono (le_max_right _ _)) (fun _ hx => combine_zero _ _ hx)
+                  (abs_combine_le_sum _ _) x) t (p k)
     refine t₂.congr' ?_
     filter_upwards [h.depth.eventually_ge_atTop (∑ a, (i.2.1 a).1)] with n hn
     rw [max_eq_left hn]
@@ -159,7 +182,7 @@ theorem good_likely [IsProbabilityMeasure P] (h : Scheme Pi lam A B K l₀ m c C
   · refine hc.shift.congr fun n => congrArg _ ?_
     ext d
     simp [good]
-  · refine (error_small h hP (p k)).congr fun n => congrArg _ ?_
+  · refine (tendsto_error h hP (p k)).congr fun n => congrArg _ ?_
     ext d
     simp [good]
 
@@ -183,7 +206,9 @@ theorem typical (h : Scheme Pi lam A B K l₀ m c C M S ε ζ) (hR : 0 ≤ R) {N
       · obtain ⟨k,hk⟩ := small η.toReal (ENNReal.toReal_pos hη.ne' ht)
         exact ⟨k,ENNReal.ofReal_le_of_le_toReal hk.le⟩
     filter_upwards [shift (hd (.inl (s,k)))] with j hj
-    have hp : IsProbabilityMeasure (posterior (Pi (N (j+a))) unit (d (j+a)) (lam (N (j+a)))) := posterior_probability (total_ne_zero (h.prior_ne_zero _) (h.measurable _) _) (ha (j+a) (Nat.le_add_left a j)).2
+    have hp : IsProbabilityMeasure (posterior (Pi (N (j+a))) unit (d (j+a)) (lam (N (j+a)))) :=
+        isProbabilityMeasure_posterior (total_ne_zero (h.prior_ne_zero _) (h.measurable _) _)
+          (ha (j+a) (Nat.le_add_left a j)).2
     have hs : MeasurableSet (if s then A (N (j+a)) else B (N (j+a))) := by
       cases s
       · exact h.measurable_uniform _
@@ -203,7 +228,11 @@ theorem typical (h : Scheme Pi lam A B K l₀ m c C M S ε ζ) (hR : 0 ≤ R) {N
         exact ⟨k,ENNReal.ofReal_le_of_le_toReal hk.le⟩
     filter_upwards [shift (hd (.inr (.inl (i,q,k))))] with j hj
     exact Icc_subset_Icc (tsub_le_tsub_left hk 1) (add_le_add_right hk 1) hj
-  · filter_upwards [shift (hd (.inr (.inr (.inr none)))),(tendsto_add_atTop_nat a).eventually (hN.tendsto_atTop.eventually (depth_log h.scale h.depth))] with j h₁ h₂ w hw t ht
+  · filter_upwards
+      [shift (hd (.inr (.inr (.inr none)))),
+        (tendsto_add_atTop_nat a).eventually
+          (hN.tendsto_atTop.eventually (eventually_depth_log_le h.scale h.depth))] with j h₁ h₂ w hw
+            t ht
     refine h₁ w hw t (ht.le.trans (le_trans (Real.sqrt_le_sqrt ?_) h₂))
     exact_mod_cast hw
   · refine Metric.tendsto_nhds.mpr fun η hη => ?_
@@ -225,14 +254,16 @@ theorem donsker [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0 : �
   let U (r : ℝ) (n : ℕ) : Set (Fin n → ℝ × Bool) := {d | ∀ x, √(n : ℝ)*|atRisk d x-riskMean P x| ≤ r}
   have hU (r : ℝ) (hr : 0 < r) : ∀ᶠ n in atTop, (Measure.pi fun _ : Fin n => P) (U r n)ᶜ ≤ ENNReal.ofReal (riskConstant/r) := by
     filter_upwards [eventually_gt_atTop 0] with n hn
-    refine le_trans (measure_mono fun d hd => ?_) (risk_bound zero_le_one hs hn hr)
+    refine le_trans (measure_mono fun d hd => ?_) (risk_le zero_le_one hs hn hr)
     change ¬∀ x, _ at hd
     push Not at hd
     exact hd
   -- the transfer to sequences of data
   have key (r : ℝ) (V : ∀ n, Set (Fin n → ℝ × Bool)) (hV : ∀ (N : ℕ → ℕ) (d : ∀ j, Fin (N j) → ℝ × Bool), Typical Pi lam A B K l₀ (riskMean P) r R N d → ∃ j, d j ∉ V (N j)) :
       Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (V n ∩ U r n)) atTop (𝓝 0) := by
-    refine ProbabilityTransfer.tendsto_zero (C := fun n k => good Pi lam A B K l₀ (riskMean P) R n (f k)) (fun k => good_likely h hP hc (f k)) fun N hN d hd => ?_
+    refine ProbabilityTransfer.tendsto_zero
+        (C := fun n k => good Pi lam A B K l₀ (riskMean P) R n (f k))
+          (fun k => tendsto_measure_pi_compl_good h hP hc (f k)) fun N hN d hd => ?_
     by_contra hn
     push Not at hn
     obtain ⟨a,ha⟩ := typical h hc.shift_nonneg hN (fun o => by
@@ -265,7 +296,7 @@ theorem donsker [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0 : �
   have t (r : ℝ) := key r V fun N d hd => by
     obtain ⟨L',hL',hw⟩ := sequence_limit h hd
     rw [hL'.unique hL] at hw
-    have hp := posterior_isProbability h hd
+    have hp := isProbabilityMeasure_posterior h hd
     obtain ⟨j,hj⟩ := ((distance_tendsto hw hL.tight).eventually (gt_mem_nhds hη)).exists
     exact ⟨j,not_lt.mpr hj.le⟩
   refine ENNReal.tendsto_nhds_zero.mpr fun ρ hρ => ?_
@@ -283,11 +314,14 @@ theorem donsker [IsProbabilityMeasure P] (hs : ∀ᵐ z ∂P, z.1 ∈ Icc (0 : �
   exact (measure_mono h₃).trans ((measure_union_le _ _).trans ((add_le_add h₁ (h₂.trans hr')).trans_eq (ENNReal.add_halves ρ)))
 
 /-- Castillo and van der Pas, Theorem 3, in the model (M) with independent censoring. -/
-theorem theorem_three {F G : Measure ℝ} {M' D : ℝ} (hM : SurvivalStudy.Model F G l₀ M' D) (h : Scheme Pi lam A B K l₀ (SurvivalStudy.risk F G) c C M S ε ζ) (hc : Conditions (dataLaw F G) Pi lam A B K (SurvivalStudy.risk F G) R) :
+theorem bernstein_von_mises_cumulativeHazard {F G : Measure ℝ} {M' D : ℝ}
+    (hM : SurvivalStudy.Model F G l₀ M' D)
+      (h : Scheme Pi lam A B K l₀ (SurvivalStudy.risk F G) c C M S ε ζ)
+        (hc : Conditions (dataLaw F G) Pi lam A B K (SurvivalStudy.risk F G) R) :
     ∃ L : Measure (LInf I), HazardLimit.IsLimit (clock l₀ (SurvivalStudy.risk F G)) 0 1 L ∧ ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => dataLaw F G) {d | η < distance (posterior (Pi n) unit d (lam n)) (fun θ => process (K n) l₀ (SurvivalStudy.risk F G) d (lam n θ)) L}) atTop (𝓝 0) := by
   have := hM.survival
   have := hM.censoring
-  have := SurvivalStudy.dataLaw_probability (F := F) (G := G)
+  have := SurvivalStudy.isProbabilityMeasure_dataLaw (F := F) (G := G)
   exact donsker hM.data_support hM.compensated h hc
 
 end NonparametricBayes.HazardDonsker

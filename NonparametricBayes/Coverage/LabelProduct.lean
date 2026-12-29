@@ -16,7 +16,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.SieveCoverage
 
 open scoped Topology
-attribute [local instance] openUniform_probability
+attribute [local instance] isProbabilityMeasure_openUniform
 
 /-- A parameter: a model label together with a real coordinate. -/
 abbrev Point := ℕ × ℝ
@@ -25,13 +25,13 @@ abbrev Point := ℕ × ℝ
 -/
 def productPrior : Measure Point := labels.prod openUniform
 
-theorem product_probability : IsProbabilityMeasure productPrior := by
+theorem isProbabilityMeasure_productPrior : IsProbabilityMeasure productPrior := by
   unfold productPrior;infer_instance
-attribute [instance] product_probability
+attribute [instance] isProbabilityMeasure_productPrior
 
 def exceptional (n : ℝ) : Set Point := Set.Ici (firstOmitted n) ×ˢ (Set.univ : Set ℝ)
 
-theorem exceptional_measurable (n : ℝ) : MeasurableSet (exceptional n) :=
+theorem measurableSet_exceptional (n : ℝ) : MeasurableSet (exceptional n) :=
   measurableSet_Ici.prod MeasurableSet.univ
 
 def stretch (n : ℝ) (j : ℕ) := if j = 0 then 1 else n^(j+1)
@@ -49,15 +49,15 @@ theorem segment_measurable (n : ℝ) : Measurable (segmentWeight n) := by
   refine Measurable.ite (measurableSet_le measurable_const measurable_fst) measurable_const ?_
   unfold ordinary;fun_prop
 
-theorem exceptional_part (n : ℝ) :
+theorem lintegral_restrict_productPrior_eq (n : ℝ) :
     (∫⁻ z in exceptional n, segmentWeight n z ∂productPrior) = labels (Ici (firstOmitted n)) := by
   have he : ∀ᵐ z ∂productPrior.restrict (exceptional n), segmentWeight n z = 1 :=
-    (ae_restrict_mem (exceptional_measurable n)).mono fun _ hz => by
+    (ae_restrict_mem (measurableSet_exceptional n)).mono fun _ hz => by
       rw [segmentWeight,ite_eq_left (show firstOmitted n ≤ _ from hz.1)]
   rw [lintegral_congr_ae he,setLIntegral_const,one_mul,productPrior,exceptional,
     Measure.prod_prod,measure_univ,mul_one]
 
-theorem retained_part {n : ℝ} (hn : 1 ≤ n) :
+theorem retained_part_le {n : ℝ} (hn : 1 ≤ n) :
     (∫⁻ z in (exceptional n)ᶜ, segmentWeight n z ∂productPrior) ≤
       ENNReal.ofReal (2*n^(-(1/4):ℝ)) := by
   let g := fun z : Point => ordinary n (stretch n z.1) z.2
@@ -65,13 +65,13 @@ theorem retained_part {n : ℝ} (hn : 1 ≤ n) :
     have hh : Measurable (stretch n) := measurable_of_countable _
     unfold g ordinary;fun_prop
   have he : ∀ᵐ z ∂productPrior.restrict (exceptional n)ᶜ, segmentWeight n z = g z := by
-    filter_upwards [ae_restrict_mem (exceptional_measurable n).compl] with z hz
+    filter_upwards [ae_restrict_mem (measurableSet_exceptional n).compl] with z hz
     unfold segmentWeight g
     exact ite_eq_right (show ¬firstOmitted n ≤ z.1 from fun h => hz ⟨h,mem_univ _⟩)
   rw [lintegral_congr_ae he]
   refine (setLIntegral_le_lintegral _ _).trans ?_
   rw [productPrior,lintegral_prod _ hm.aemeasurable]
-  exact (lintegral_mono (fun j => ordinary_rate hn (stretch_ge hn j))).trans_eq
+  exact (lintegral_mono (fun j => ordinary_rate_le hn (stretch_ge hn j))).trans_eq
     (by rw [lintegral_const,measure_univ,mul_one])
 
 end NonparametricBayes.SieveCoverage

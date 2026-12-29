@@ -21,7 +21,7 @@ variable {X Y : Type*} [MeasurableSpace Y] [MeasurableSpace X]
 def excessive (K : Kernel Y X) (d : X → X → ℝ) (c : Y → X) (p D : ℝ) :=
   {y | ∃ z ∈ region (K y) d (c y) p 1, ∃ w ∈ region (K y) d (c y) p 1, D < d z w}
 
-theorem concentration_ball {Q : Measure X} [IsProbabilityMeasure Q]
+theorem le_concentration_ball {Q : Measure X} [IsProbabilityMeasure Q]
     (hm : Measurable (fun z => d z x))
     (ht : Q.real {z | r ≤ d z x} < 1-p) :
     p ≤ Q.real {z | d z x ≤ r} := by
@@ -31,7 +31,7 @@ theorem concentration_ball {Q : Measure X} [IsProbabilityMeasure Q]
     measureReal_mono fun z h => (lt_of_not_ge (show ¬d z x ≤ r from h)).le
   linarith
 
-theorem diameter_tail (P : Measure Y) (hm : ∀ y, Measurable (fun z => d z (c y)))
+theorem measure_excessive_le (P : Measure Y) (hm : ∀ y, Measurable (fun z => d z (c y)))
     (ht : Measurable (fun z => d z x)) (hp : p ∈ Ioo (0:ℝ) 1)
     (hd : ∀ y z w, d y w ≤ d y z + d z w) (hs : ∀ y z, d y z = d z y)
     (r b : ℝ) :
@@ -44,7 +44,7 @@ theorem diameter_tail (P : Measure Y) (hm : ∀ y, Measurable (fun z => d z (c y
   right
   change 1-p ≤ (K y).real {z | r ≤ d z x}
   refine le_of_not_gt fun h => hzw.not_ge ?_
-  exact diameter_control (hm y) hp hd (hs _) (le_of_not_gt hc)
-    (concentration_ball ht h) z hz w hw
+  exact diameter_control_le (hm y) hp hd (hs _) (le_of_not_gt hc)
+    (le_concentration_ball ht h) z hz w hw
 
 end NonparametricBayes.SieveCoverage

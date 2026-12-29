@@ -19,13 +19,14 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
-attribute [local instance] data_markov product_markov array_markov direct_markov
-  direct_update_markov posterior_markov
+attribute [local instance] isMarkovKernel_dataLaw isMarkovKernel_productUpdate isMarkovKernel_array
+    isMarkovKernel_directData
+  isMarkovKernel_directUpdate isMarkovKernel_posterior
 
 variable {I : Type*} [Countable I] [DecidableEq I] (M : I → Measure ℝ)
     [∀ i, IsProbabilityMeasure (M i)] (t : I → ℝ)
 
-theorem likelihood_representation
+theorem exists_likelihood
     (hp : ∀ᵐ f ∂Measure.infinitePi M, energy t f ≠ ∞) :
     let μ := Measure.infinitePi M
     let N := dataLaw t 0
@@ -38,20 +39,21 @@ theorem likelihood_representation
   have hz : energy t 0 ≠ ∞ := by simp [energy]
   obtain ⟨w,hmeas,hd⟩ := exists_joint_density (dataLaw t) N
   have hc f (hf : energy t f ≠ ∞) :
-      dataLaw t f = N.withDensity (fun y => w y f) := hd f (data_ac _ hz hf)
+      dataLaw t f = N.withDensity (fun y => w y f) := hd f (absolutelyContinuous_dataLaw _ hz hf)
   have he : ∀ᵐ f ∂μ, dataLaw t f = N.withDensity (fun y => w y f) :=
     hp.mono fun _ hf => hc _ hf
   refine ⟨w,hmeas,hc,fun g hg => ?_⟩
   have ha : dataLaw t g ≪ dataLaw t ∘ₘ μ := by
-    apply ac_predictive_of_mass
+    apply absolutelyContinuous_bind_of_mass
     intro h
     obtain ⟨f,hf,hf'⟩ := (hp.and (measure_eq_zero_iff_ae_notMem.mp h)).exists
-    exact hf' (data_ac _ hf hg)
-  have hi := (isPosterior_updateKernel hmeas he (Kernel.const _ μ)).ae_eq (product_bayes M t) ha
-  filter_upwards [ha.ae_le (predictive_evidence_good hmeas he),hi] with y hZ h
+    exact hf' (absolutelyContinuous_dataLaw _ hf hg)
+  have hi :=
+      (isPosterior_updateKernel hmeas he (Kernel.const _ μ)).ae_eq (isPosterior_infinitePi M t) ha
+  filter_upwards [ha.ae_le (ae_predictive_evidence_good_mem_Ioo hmeas he),hi] with y hZ h
   intro ρ hr hu
   have hw : Measurable (w y) := hmeas.comp measurable_prodMk_left
-  exact ⟨powered_valid hr hu hw hZ,sequence_powers M t y hw hZ hr hu h⟩
+  exact ⟨powered_valid hr hu hw hZ,weightedUpdate_eq_array M t y hw hZ hr hu h⟩
 
 def Represents (M : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)]
     (n : ℕ) (g : ℕ → ℝ) :=
@@ -68,10 +70,10 @@ theorem represents_of_square {M : ℕ → Measure ℝ} [∀ i, IsProbabilityMeas
     {g : ℕ → ℝ} (hg : seriesPower 2 g ≠ ∞) (n : ℕ) : Represents M n g := by
   let T := fun _ : ℕ => √(n:ℝ)
   have ht (i) : |T i| ≤ √(n:ℝ) := (abs_of_nonneg (sqrt_nonneg _)).le
-  have he := hm.mono (fun _ h => energy_finite (by norm_num) le_rfl h ht)
-  obtain ⟨w,hw,hd,hu⟩ := likelihood_representation M T he
+  have he := hm.mono (fun _ h => energy_ne_top (by norm_num) le_rfl h ht)
+  obtain ⟨w,hw,hd,hu⟩ := exists_likelihood M T he
   refine ⟨w,hw,he.mono fun _ h => hd _ h,?_⟩
-  filter_upwards [hu g (energy_finite (by norm_num) le_rfl hg ht)] with y hy
+  filter_upwards [hu g (energy_ne_top (by norm_num) le_rfl hg ht)] with y hy
   intro ρ hρ hr
   obtain ⟨hz,h⟩ := hy ρ hρ hr
   refine ⟨hz,fun A ha => ?_⟩

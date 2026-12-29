@@ -33,7 +33,7 @@ theorem sum_distinctValue (f : S → ℝ) {n : ℕ} (x : Fin n → S) : ∑ j : 
   refine Finset.sum_congr rfl fun j _ => ?_
   have h (i : Fin n) (hi : i ∈ Finset.univ.filter (e · = j)) : f (x i) = f (distinctValue x j) := by
     rw [← (Finset.mem_filter.mp hi).2]
-    exact congrArg f (distinctValue_label x i).symm
+    exact congrArg f (distinctValue_eq x i).symm
   rw [Finset.sum_congr rfl h,Finset.sum_const,nsmul_eq_mul]
   refine congrArg (fun k : ℕ => (k : ℝ)*_) (congrArg Finset.card (Finset.filter_congr fun i _ => ?_))
   exact (Fin.ext_iff (a := e i) (b := j)).symm
@@ -42,7 +42,8 @@ theorem sum_distinctValue (f : S → ℝ) {n : ℕ} (x : Fin n → S) : ∑ j : 
 def fullShape {n : ℕ} (x : Fin n → S) : Fin (distinctCount x+1) → ℝ≥0 := Fin.snoc (dirichletShape s (labels x)) (s.concentration+distinctCount x*s.discount).toNNReal
 
 omit [MeasurableSpace S] in
-theorem fullShape_total {n : ℕ} (hn : 0 < n) (x : Fin n → S) : totalShape (fullShape s x) = s.concentration+n := by
+theorem totalShape_eq_concentration_add {n : ℕ} (hn : 0 < n) (x : Fin n → S) :
+    totalShape (fullShape s x) = s.concentration+n := by
   have hc : IsPath (labels x) := isPath_blockLabels (Setoid.ker x)
   have hK : 0 < distinctCount x := (Nat.zero_le _).trans_lt (lt_height (labels x) ⟨0,hn⟩)
   have h := dirichletShape_sum s hc
@@ -56,11 +57,12 @@ theorem fullShape_total {n : ℕ} (hn : 0 < n) (x : Fin n → S) : totalShape (f
 /-- The values of the function at the different observations, and the mean under the center measure. -/
 def fullValue (G : Measure S) (f : S → ℝ) {n : ℕ} (x : Fin n → S) : Fin (distinctCount x+1) → ℝ := Fin.snoc (fun j => f (distinctValue x j)) (∫ y, f y ∂G)
 
-theorem fullValue_mean (G : Measure S) (f : S → ℝ) {n : ℕ} (hn : 0 < n) (x : Fin n → S) : weightedMean (fullShape s x) (fullValue G f x) = posteriorCenter s G f x := by
+theorem weightedMean_eq_posteriorCenter (G : Measure S) (f : S → ℝ) {n : ℕ} (hn : 0 < n)
+    (x : Fin n → S) : weightedMean (fullShape s x) (fullValue G f x) = posteriorCenter s G f x := by
   have hc : IsPath (labels x) := isPath_blockLabels (Setoid.ker x)
   have hK : 0 < distinctCount x := (Nat.zero_le _).trans_lt (lt_height (labels x) ⟨0,hn⟩)
   unfold weightedMean posteriorCenter
-  rw [fullShape_total s hn x,Fin.sum_univ_castSucc]
+  rw [totalShape_eq_concentration_add s hn x,Fin.sum_univ_castSucc]
   unfold fullShape fullValue
   simp only [Fin.snoc_castSucc,Fin.snoc_last,dirichletShape_coe s hc,sub_mul]
   rw [Finset.sum_sub_distrib,sum_distinctValue,← Finset.mul_sum,Real.coe_toNNReal _ (advance_pos s hK).le]
@@ -70,10 +72,13 @@ theorem abs_mean_le (G : Measure S) [IsProbabilityMeasure G] {f : S → ℝ} {B 
   rwa [probReal_univ,mul_one] at h
 
 /-- The integral under the random measure with a given Dirichlet vector. -/
-theorem atMeasure_headDraw {K : ℕ} (y : Fin K → S) {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ y, abs (f y) ≤ B) {p : Fin (K+1) → ℝ} (h₁ : ∑ i, p i = 1) (h₀ : ∀ i, p i ∈ Icc (0 : ℝ) 1)
+theorem atMeasure_headDraw_eq {K : ℕ} (y : Fin K → S) {f : S → ℝ} (hf : Measurable f) {B : ℝ}
+    (hB : ∀ y, abs (f y) ≤ B) {p : Fin (K+1) → ℝ} (h₁ : ∑ i, p i = 1)
+      (h₀ : ∀ i, p i ∈ Icc (0 : ℝ) 1)
     (Q : ProbabilityMeasure S) : atMeasure f (headDraw y (HeadSticks.splitLast p,Q)) = ∑ j : Fin K, p j.castSucc*f (y j)+p (Fin.last K)*atMeasure f Q := by
   have hi (μ : Measure S) [IsFiniteMeasure μ] : Integrable f μ := Integrable.of_bound hf.aestronglyMeasurable B (ae_of_all _ hB)
-  have ht : atomicMass y (fun j : Fin K => p j.castSucc) univ = ENNReal.ofReal (∑ j : Fin K, p j.castSucc) := atomicMass_total y fun j => (h₀ _).1
+  have ht : atomicMass y (fun j : Fin K => p j.castSucc) univ =
+      ENNReal.ofReal (∑ j : Fin K, p j.castSucc) := measure_atomicMass_univ_eq y fun j => (h₀ _).1
   have hu : headMeasure y (HeadSticks.splitLast p,Q) univ = 1 := by
     change (atomicMass y (fun j : Fin K => p j.castSucc)+ENNReal.ofReal (p (Fin.last K)) • (Q : Measure S)) univ = 1
     rw [add_apply,ht,smul_apply,measure_univ,smul_eq_mul,mul_one,← ENNReal.ofReal_add (Finset.sum_nonneg fun j _ => (h₀ _).1) (h₀ _).1,← Fin.sum_univ_castSucc,h₁,ENNReal.ofReal_one]
@@ -98,13 +103,13 @@ theorem posterior_spread [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure 
   have hb : 0 < s.concentration+distinctCount x*s.discount := advance_pos s hK
   have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hN : 0 < s.concentration+n := by linarith [concentration_pos s]
-  have ha : 0 < totalShape (fullShape s x) := by rwa [fullShape_total s hn x]
+  have ha : 0 < totalShape (fullShape s x) := by rwa [totalShape_eq_concentration_add s hn x]
   have hD : IsProbabilityMeasure D := inferInstanceAs (IsProbabilityMeasure (dirichletLaw _))
   have hT : Measurable T := (measurable_headDraw _).comp ((HeadSticks.measurable_splitLast.comp measurable_fst).prodMk measurable_snd)
   have hlaw : speciesPosterior (pitmanYorWeights s) G n x = (D.prod Q).map T := by
     have h := Measure.map_prod_map D Q (HeadSticks.measurable_splitLast (K := distinctCount x)) measurable_id
     rw [Measure.map_id] at h
-    refine (pitmanYor_posterior_dirichlet s G hn x).trans ?_
+    refine (pitmanYor_posterior_dirichlet_eq s G hn x).trans ?_
     refine (congrArg (Measure.map _) h).trans ?_
     exact Measure.map_map (measurable_headDraw _) (HeadSticks.measurable_splitLast.prodMap measurable_id)
   have hat : Measurable (atMeasure f : ProbabilityMeasure S → ℝ) := measurable_atMeasure hf
@@ -118,18 +123,18 @@ theorem posterior_spread [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure 
   refine ⟨hint _,?_⟩
   let A (p : Fin (distinctCount x+1) → ℝ) : ℝ := (∑ i, p i*u i-weightedMean (fullShape s x) u)^2
   let H (P : ProbabilityMeasure S) : ℝ := (atMeasure f P-g)^2
-  have hA := variance_sum ha u
+  have hA := integrable_sq_sum_and_integral_dirichletLaw_eq ha u
   have hf₂ : MemLp f 2 G := MemLp.of_bound hf.aestronglyMeasurable B (ae_of_all _ hB)
   have hH := pitmanYor_variance (advance s (distinctCount x)) G hf hf₂
   have hl := coordinate_mean ha (Fin.last _)
   have hle : ∀ᵐ z ∂D.prod Q, (atMeasure f (T z)-c)^2 ≤ 2*A z.1+2*(z.1 (Fin.last _)*H z.2) := by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (weights_mem ha)] with z hz
-    have h₁ : atMeasure f (T z) = _ := atMeasure_headDraw (distinctValue x) hf hB hz.1 hz.2 z.2
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_weights_eq_one ha)] with z hz
+    have h₁ : atMeasure f (T z) = _ := atMeasure_headDraw_eq (distinctValue x) hf hB hz.1 hz.2 z.2
     have h₂ : ∑ i, z.1 i*u i = ∑ j : Fin (distinctCount x), z.1 j.castSucc*f (distinctValue x j)+z.1 (Fin.last _)*g := by
       rw [Fin.sum_univ_castSucc]
       simp only [u,fullValue,Fin.snoc_castSucc,Fin.snoc_last]
       rfl
-    have h₃ : weightedMean (fullShape s x) u = c := fullValue_mean s G f hn x
+    have h₃ : weightedMean (fullShape s x) u = c := weightedMean_eq_posteriorCenter s G f hn x
     have h₄ : atMeasure f (T z)-c = (∑ i, z.1 i*u i-c)+z.1 (Fin.last _)*(atMeasure f z.2-g) := by rw [h₁,h₂]; ring
     obtain ⟨h₅,h₆⟩ := hz.2 (Fin.last _)
     simp only [A,H,h₃,h₄]
@@ -147,11 +152,11 @@ theorem posterior_spread [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure 
     · exact (abs_le.mp (hB _)).2
   have e₁ : ∫ p, A p ∂D ≤ B^2/(s.concentration+n) := by
     refine (variance_le ha hu).trans ?_
-    rw [fullShape_total s hn x]
+    rw [totalShape_eq_concentration_add s hn x]
     exact div_le_div_of_nonneg_left (sq_nonneg B) hN (by linarith)
   have e₂ : ∫ p, p (Fin.last _) ∂D = (s.concentration+distinctCount x*s.discount)/(s.concentration+n) := by
     refine hl.2.trans ?_
-    rw [fullShape_total s hn x]
+    rw [totalShape_eq_concentration_add s hn x]
     simp only [fullShape,Fin.snoc_last,Real.coe_toNNReal _ hb.le]
   have e₃ : ∫ P, H P ∂Q ≤ 4*B^2/(s.concentration+distinctCount x*s.discount) := by
     refine hH.2.2.trans_le ?_
@@ -190,7 +195,9 @@ theorem posterior_spread [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure 
   linarith
 
 /-- Chebyshev's inequality for the posterior distribution. -/
-theorem posterior_far [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ y, abs (f y) ≤ B) {n : ℕ} (hn : 0 < n) (x : Fin n → S)
+theorem measure_speciesPosterior_le [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G]
+    {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ y, abs (f y) ≤ B) {n : ℕ} (hn : 0 < n)
+      (x : Fin n → S)
     {ε : ℝ} (hε : 0 < ε) :
     speciesPosterior (pitmanYorWeights s) G n x {P | ε ≤ abs (atMeasure f P-posteriorCenter s G f x)} ≤ ENNReal.ofReal (10*B^2/(s.concentration+n)/ε^2) := by
   obtain ⟨h₁,h₂⟩ := posterior_spread s G hf hB hn x

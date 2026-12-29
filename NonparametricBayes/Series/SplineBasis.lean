@@ -46,12 +46,12 @@ theorem knotBasis_nonneg {K r : ℕ} {x : ℝ} (hx : x ∈ Ico (0:ℝ) K) (i : F
 /-- The B-spline basis of degree `r` with `K` uniform cells on the unit interval. -/
 def splineBasis (K r : ℕ) (i : Fin (K+r)) (x : ℝ) : ℝ := knotBasis K r i (x*K)
 
-theorem knot_units {K : ℕ} [NeZero K] {x : ℝ} (hx : x ∈ Ico (0:ℝ) 1) :
+theorem knot_units_mem_Ico {K : ℕ} [NeZero K] {x : ℝ} (hx : x ∈ Ico (0:ℝ) 1) :
     x*K ∈ Ico (0:ℝ) K := by
   have hk : 0 < (K:ℝ) := by exact_mod_cast NeZero.pos K
   exact ⟨mul_nonneg hx.1 hk.le,by simpa using mul_lt_mul_of_pos_right hx.2 hk⟩
 
-theorem splineBasis_unity (K r : ℕ) [NeZero K] : UnityBasis unitBase (splineBasis K r) := by
+theorem unityBasis_unitBase (K r : ℕ) [NeZero K] : UnityBasis unitBase (splineBasis K r) := by
   constructor
   · intro i
     have hm := measurable_splineValue K r (fun j _ => if i.val = j then 1 else 0)
@@ -60,15 +60,15 @@ theorem splineBasis_unity (K r : ℕ) [NeZero K] : UnityBasis unitBase (splineBa
   unfold unitBase
   filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) (measurableSet_Ico
     (a := (0:ℝ)) (b := 1))] with x hx
-  have ht := knot_units (K := K) hx
+  have ht := knot_units_mem_Ico (K := K) hx
   refine ⟨knotBasis_nonneg ht,?_⟩
   simpa only [splineBasis,one_mul] using
-    ((splineValue_basis K r ht (fun _ => 1)).symm.trans (splineValue_const r ht 1))
+    ((splineValue_eq_sum K r ht (fun _ => 1)).symm.trans (splineValue_const r ht 1))
 
-theorem splineBasis_power {K : ℕ} [NeZero K] (r : ℕ) {x : ℝ} (hx : x ∈ Ico (0:ℝ) 1)
+theorem basisSeries_eq_sub_pow {K : ℕ} [NeZero K] (r : ℕ) {x : ℝ} (hx : x ∈ Ico (0:ℝ) 1)
     (t : ℝ) :
     basisSeries (splineBasis K r) (fun i => knotProduct K r t i.val) x = (t-x*K)^r :=
-  (splineValue_basis K r (knot_units hx) (knotProduct K r t)).symm.trans
-    (splineValue_power r (knot_units hx) t)
+  (splineValue_eq_sum K r (knot_units_mem_Ico hx) (knotProduct K r t)).symm.trans
+    (splineValue_eq_sub_pow r (knot_units_mem_Ico hx) t)
 
 end NonparametricBayes

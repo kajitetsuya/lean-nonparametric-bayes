@@ -36,7 +36,8 @@ theorem breslow_mono (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) : Mo
     · exact (inv_pos.mpr (total_pos d Z β i)).le
     · exact le_rfl
 
-theorem breslow_right (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) (t : ℝ) : ContinuousWithinAt (breslow d Z β) (Ici t) t := by
+theorem continuousWithinAt_breslow (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) (t : ℝ) :
+    ContinuousWithinAt (breslow d Z β) (Ici t) t := by
   refine tendsto_finsetSum _ fun i _ => ?_
   by_cases h : (d i).1 ≤ t
   · refine tendsto_const_nhds.congr' ?_
@@ -47,7 +48,8 @@ theorem breslow_right (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) (t 
     rw [ite_eq_right h,ite_eq_right (not_le.mpr hs)]
 
 /-- The cumulative hazard function is continuous from the right where it is finite. -/
-theorem cumulative_right {N : Measure (ℝ × ℝ)} {b : ℝ} (h : cumulative N b ≠ ⊤) (t : Iic b) : ContinuousWithinAt (fun s : Iic b => (cumulative N s).toReal) (Ici t) t := by
+theorem continuousWithinAt_toReal_cumulative {N : Measure (ℝ × ℝ)} {b : ℝ} (h : cumulative N b ≠ ⊤)
+    (t : Iic b) : ContinuousWithinAt (fun s : Iic b => (cumulative N s).toReal) (Ici t) t := by
   let μ : Measure ℝ := (hazardMeasure N).restrict (Iic b)
   have h₀ : μ univ ≠ ⊤ := by
     rw [Measure.restrict_apply_univ,hazardMeasure_apply]
@@ -70,7 +72,8 @@ theorem cumulative_right {N : Measure (ℝ × ℝ)} {b : ℝ} (h : cumulative N 
 
 variable [MeasurableSpace E] [BorelSpace E] {α : Measure ℝ} [SigmaFinite α] {q : ℝ → ℝ → ℝ} {q₀ : ℝ → ℝ} {a b l A B C γ κ : ℝ}
 
-theorem cumulative_updated (hq : Measurable (Function.uncurry q)) (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) (t : ℝ) :
+theorem cumulative_eq (hq : Measurable (Function.uncurry q)) (d : Fin n → ℝ × Bool) (Z : Fin n → E)
+    (β : E) (t : ℝ) :
     cumulative (updated α q d Z β) t = ∫⁻ x in Iic t, (∫⁻ s, sizeDensity (q x) s*(ENNReal.ofReal ((1-s)^total d Z β x)*ENNReal.ofReal s)) ∂α := by
   have m₀ : Measurable fun z : ℝ × ℝ => (β,z.1) := measurable_const.prodMk measurable_fst
   have m₂ : Measurable fun z : ℝ × ℝ => total d Z β z.1 := Measurable.comp (g := fun p : E × ℝ => total d Z p.1 p.2) (f := fun z : ℝ × ℝ => (β,z.1)) (measurable_total d Z) m₀
@@ -88,8 +91,9 @@ theorem cumulative_updated (hq : Measurable (Function.uncurry q)) (d : Fin n →
     rw [Pi.mul_apply,indicator_of_notMem (s := {z : ℝ × ℝ | z.1 ≤ t}) (a := (x,s)) hx,mul_zero,mul_zero]
 
 /-- The Poisson part has a finite mean. -/
-theorem updated_finite (h : Intensity α q q₀ a b l A B C γ κ) (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) : cumulative (updated α q d Z β) b ≠ ⊤ := by
-  rw [cumulative_updated h.measurable]
+theorem cumulative_ne_top (h : Intensity α q q₀ a b l A B C γ κ) (d : Fin n → ℝ × Bool)
+    (Z : Fin n → E) (β : E) : cumulative (updated α q d Z β) b ≠ ⊤ := by
+  rw [cumulative_eq h.measurable]
   refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := B)) h.mass) ?_
   refine (lintegral_mono_ae (h.ae_mem.mono fun x hx => ?_)).trans_eq (setLIntegral_const _ _)
   have h₁ (s : ℝ) : sizeDensity (q x) s*(ENNReal.ofReal ((1-s)^total d Z β x)*ENNReal.ofReal s) ≤ (Ioo (0 : ℝ) 1).indicator (fun s => ENNReal.ofReal (q x s)) s := by
@@ -109,13 +113,14 @@ theorem updated_finite (h : Intensity α q q₀ a b l A B C γ κ) (d : Fin n �
   exact ENNReal.ofReal_le_ofReal (h.integral_le x hx)
 
 /-- The mean of the Poisson part is of the order 1/R. -/
-theorem updated_mean (h : Intensity α q q₀ a b l A B C γ κ) (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) {y : ℝ} (hy : κ < y) (hy' : ∀ x ≤ b, y ≤ total d Z β x) :
+theorem toReal_cumulative_le_add (h : Intensity α q q₀ a b l A B C γ κ) (d : Fin n → ℝ × Bool)
+    (Z : Fin n → E) (β : E) {y : ℝ} (hy : κ < y) (hy' : ∀ x ≤ b, y ≤ total d Z β x) :
     (cumulative (updated α q d Z β) b).toReal ≤ (A+C)/(y-κ)*(α (Iic b)).toReal := by
   have hA := h.upper_nonneg
   have hC := h.constant_nonneg
   have y₀ : 0 ≤ y := h.singular_nonneg.trans hy.le
   have h₀ : cumulative (updated α q d Z β) b ≤ ENNReal.ofReal ((A+C)/(y-κ))*α (Iic b) := by
-    rw [cumulative_updated h.measurable]
+    rw [cumulative_eq h.measurable]
     refine (lintegral_mono_ae (h.ae_mem.mono fun x hx => ?_)).trans_eq (setLIntegral_const _ _)
     have f₁ := Nat.floor_le y₀
     have f₂ := Nat.lt_floor_add_one y

@@ -28,7 +28,7 @@ theorem path_measurable (hm : Measurable (F 0)) (hd : Measurable (Function.uncur
   hm.eNorm.add hd.eNorm.lintegral_prod_left'
 
 omit [MeasurableSpace Ω] in
-theorem path_bound (h : ∀ t ∈ Icc (0:ℝ) A, ∀ z, HasDerivAt (fun u => F u z) (D t z) t)
+theorem eNorm_le_pathCost (h : ∀ t ∈ Icc (0:ℝ) A, ∀ z, HasDerivAt (fun u => F u z) (D t z) t)
     (hc : ∀ z, ContinuousOn (fun u => D u z) (Icc (0:ℝ) A))
     {x : ℝ} (hx : x ∈ Icc (0:ℝ) A) (z : Ω) :
     ‖F x z‖ₑ ≤ pathCost F D A z := by
@@ -46,7 +46,8 @@ theorem path_bound (h : ∀ t ∈ Icc (0:ℝ) A, ∀ z, HasDerivAt (fun u => F u
   exact (eNorm_add_le _ _).trans (add_le_add le_rfl
     (he.trans (lintegral_mono_set (Ioc_subset_Ioc_right hx.2))))
 
-theorem path_mean (hm : Measurable (F 0)) (hd : Measurable (Function.uncurry D))
+theorem lintegral_pathCost_le_add_ofReal (hm : Measurable (F 0))
+    (hd : Measurable (Function.uncurry D))
     {u v : ℝ≥0∞} (hu : (∫⁻ z, ‖F 0 z‖ₑ ∂P) ≤ u)
     (hv : ∀ t ∈ Icc (0:ℝ) A, (∫⁻ z, ‖D t z‖ₑ ∂P) ≤ v) :
     (∫⁻ z, pathCost F D A z ∂P) ≤ u + v * ENNReal.ofReal A := by

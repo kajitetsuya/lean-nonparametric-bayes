@@ -25,13 +25,14 @@ def splitDivergence (r q : ℝ) : ℝ := r*log (r/q)+(1-r)*log ((1-r)/(1-q))
 
 variable {r q : ℝ}
 
-theorem divergence_lower (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1) : 2*(q-r)^2 ≤ splitDivergence r q := by
+theorem two_le_splitDivergence (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1) : 2*(q-r)^2 ≤
+    splitDivergence r q := by
   have hr₁ : 0 < 1-r := by linarith [hr.2]
   have hq₁ : 0 < 1-q := by linarith [hq.2]
   let t := |q-r|
   have h {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
       2*t*|y-x| ≤ x*log (x/y)+y-x+t^2*((4*y+2*x)/3) := by
-    have h₁ := mul_le_mul_of_nonneg_left (pinsker_linear (div_pos hx hy).le t) hy.le
+    have h₁ := mul_le_mul_of_nonneg_left (two_le_klFun (div_pos hx hy).le t) hy.le
     have h₂ : y*|1-x/y| = |y-x| := by
       rw [← abs_of_pos hy,← abs_mul,abs_of_pos hy]
       congr 1
@@ -53,7 +54,7 @@ theorem divergence_lower (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1) :
   unfold splitDivergence
   nlinarith
 
-theorem divergence_upper (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1) :
+theorem splitDivergence_le (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1) :
     splitDivergence r q ≤ (q-r)^2/(q*(1-q)) := by
   have hr₁ : 0 < 1-r := by linarith [hr.2]
   have hq₁ : 0 < 1-q := by linarith [hq.2]
@@ -68,7 +69,8 @@ theorem divergence_upper (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1) :
   linarith
 
 /-- The binary likelihood, written with the divergence from the empirical split. -/
-theorem binary_likelihood {k j : ℕ} (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1) (hk : (k:ℝ) = (k+j)*r) :
+theorem binary_likelihood_eq {k j : ℕ} (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1)
+    (hk : (k:ℝ) = (k+j)*r) :
     q^k*(1-q)^j = r^k*(1-r)^j*exp (-((k+j)*splitDivergence r q)) := by
   have hr₁ : 0 < 1-r := by linarith [hr.2]
   have hq₁ : 0 < 1-q := by linarith [hq.2]
@@ -80,7 +82,7 @@ theorem binary_likelihood {k j : ℕ} (hr : r ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo
   congr 1
   ring
 
-theorem categorical_counts {p : Bool → ℝ} (hp : ∀ i, 0 < p i) (y : List Bool) :
+theorem categorical_counts_eq {p : Bool → ℝ} (hp : ∀ i, 0 < p i) (y : List Bool) :
     categoricalWeight y p = ENNReal.ofReal (p false^y.count false*p true^y.count true) := by
   induction y with
   | nil => simp [categoricalWeight]
@@ -93,7 +95,8 @@ theorem categorical_counts {p : Bool → ℝ} (hp : ∀ i, 0 < p i) (y : List Bo
 variable {ρ : Measure (Bool → ℝ)} [IsProbabilityMeasure ρ] {η c : ℝ}
 
 /-- The posterior of one split concentrates around the empirical split. -/
-theorem node_concentration (h : ∀ᵐ p ∂ρ, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (hρ : ThickSlab ρ η c) (hη : 0 < η)
+theorem measure_splitUpdate_le (h : ∀ᵐ p ∂ρ, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (hρ : ThickSlab ρ η c)
+    (hη : 0 < η)
     (hc : 0 < c) {y : List Bool} (hy : 0 < y.length) (hr : (y.count false:ℝ)/y.length ∈ Icc η (1-η))
     {t : ℝ} (ht : 0 ≤ t) :
     splitUpdate ρ y {p | t < |p false-(y.count false:ℝ)/y.length|} ≤
@@ -126,10 +129,10 @@ theorem node_concentration (h : ∀ᵐ p ∂ρ, (∀ i, 0 < p i) ∧ ∑ i, p i 
     have h₂ : p true = 1-p false := by linarith
     have hq : p false ∈ Ioo (0:ℝ) 1 := ⟨hp.1 false,by linarith [hp.1 true]⟩
     refine ⟨hq,?_⟩
-    rw [categorical_counts hp.1,h₂,binary_likelihood hr₀ hq hk,hm₁]
+    rw [categorical_counts_eq hp.1,h₂,binary_likelihood_eq hr₀ hq hk,hm₁]
   have hS : MeasurableSet {p : Bool → ℝ | |p false-r| ≤ δ} := measurableSet_le (by fun_prop) measurable_const
   have hT : MeasurableSet {p : Bool → ℝ | t < |p false-r|} := measurableSet_lt measurable_const (by fun_prop)
-  have hz := split_evidence h y
+  have hz := lintegral_categoricalWeight_mem_Ioo_zero h y
   have h₁ : ENNReal.ofReal (A*exp (-1)*(c*δ)) ≤ ∫⁻ p, categoricalWeight y p ∂ρ := by
     have h₂ : ∀ᵐ p ∂ρ, p ∈ {p : Bool → ℝ | |p false-r| ≤ δ} → ENNReal.ofReal (A*exp (-1)) ≤ categoricalWeight y p := by
       filter_upwards [h] with p hp hx
@@ -141,7 +144,7 @@ theorem node_concentration (h : ∀ᵐ p ∂ρ, (∀ i, 0 < p i) ∧ ∑ i, p i 
       have h₄ : (p false-r)^2/(p false*(1-p false)) ≤ 4*δ^2/η := by
         calc _ ≤ δ^2/(η/4) := div_le_div₀ (sq_nonneg _) (sq_le_sq' hx.1 hx.2) (by positivity) h₃
           _ = _ := by field_simp
-      have h₅ := mul_le_mul_of_nonneg_left ((divergence_upper hr₀ hq).trans h₄) hm₀.le
+      have h₅ := mul_le_mul_of_nonneg_left ((splitDivergence_le hr₀ hq).trans h₄) hm₀.le
       rw [he]
       refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) hA.le)
       linarith
@@ -161,7 +164,7 @@ theorem node_concentration (h : ∀ᵐ p ∂ρ, (∀ i, 0 < p i) ∧ ∑ i, p i 
       filter_upwards [h] with p hp hx
       obtain ⟨hq,he⟩ := hl hp
       have h₄ : t^2 ≤ (p false-r)^2 := sq_le_sq.mpr (by rw [abs_of_nonneg ht];exact (show t < |p false-r| from hx).le)
-      have h₅ := mul_le_mul_of_nonneg_left (divergence_lower hr₀ hq) hm₀.le
+      have h₅ := mul_le_mul_of_nonneg_left (two_le_splitDivergence hr₀ hq) hm₀.le
       rw [he]
       refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) hA.le)
       nlinarith
@@ -183,7 +186,7 @@ theorem node_concentration (h : ∀ᵐ p ∂ρ, (∀ i, 0 < p i) ∧ ∑ i, p i 
 
 omit [IsProbabilityMeasure ρ] in
 /-- A spike-and-slab law with a thick slab is thick. -/
-theorem spikeSlab_thick {w : ℝ} (hw : 0 ≤ w) [IsFiniteMeasure ρ] (hρ : ThickSlab ρ η c) :
+theorem thickSlab_spikeSlab {w : ℝ} (hw : 0 ≤ w) [IsFiniteMeasure ρ] (hρ : ThickSlab ρ η c) :
     ThickSlab (spikeSlab w ρ) η (w*c) := by
   intro r hr δ hδ
   have h := mul_le_mul_of_nonneg_left (hρ r hr δ hδ) hw
@@ -203,7 +206,7 @@ theorem spikeSlab_thick {w : ℝ} (hw : 0 ≤ w) [IsFiniteMeasure ρ] (hρ : Thi
 
 omit [IsProbabilityMeasure ρ] in
 /-- Beta slabs with positive shapes are thick. -/
-theorem beta_thick {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hη : 0 < η) (hη₁ : η ≤ 1/2) :
+theorem exists_beta_thick {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hη : 0 < η) (hη₁ : η ≤ 1/2) :
     ∃ c > 0, ThickSlab (dirichletLaw a) η c := by
   have h₀ : (0:ℝ) < a false := ha false
   have h₁ : (0:ℝ) < a true := ha true
@@ -217,7 +220,7 @@ theorem beta_thick {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hη : 0 < η) (
     (rpow_pos_of_pos (hx hz).2 _)
   refine ⟨g z,hp,fun r hr δ hδ => ?_⟩
   have hl : (dirichletLaw a).map (fun p => p false) = betaMeasure (a false) (a true) :=
-    dirichletLaw_marginal a false (ha false) (ha true) (by rw [Fintype.sum_bool,add_comm])
+    map_dirichletLaw_eq_betaMeasure a false (ha false) (ha true) (by rw [Fintype.sum_bool,add_comm])
   have hS : MeasurableSet (Icc (r-δ) (r+δ)) := measurableSet_Icc
   have he : {p : Bool → ℝ | |p false-r| ≤ δ} = (fun p => p false) ⁻¹' Icc (r-δ) (r+δ) := by
     ext p

@@ -26,7 +26,7 @@ theorem ratioEnvelope_bound (hf : ∀ x, |f x| ≤ g x) (ha : 0 < a) (x : ℕ �
       ∀ n, (regularizedAverage f g a n x)^2 ≤ ratioEnvelope f g a x := by
   have h (n : ℕ) : (regularizedAverage f g a n x)^2 ≤ 1 := by
     simpa only [sq_abs,one_pow] using pow_le_pow_left₀ (abs_nonneg _)
-      (regularizedAverage_bound hf ha n x) 2
+      (abs_regularizedAverage_le_one hf ha n x) 2
   exact ⟨ciSup_le h,fun n => le_ciSup (show BddAbove (range (fun m =>
     (regularizedAverage f g a m x)^2)) from ⟨1,by rintro _ ⟨m,rfl⟩;exact h m⟩) n⟩
 
@@ -41,7 +41,7 @@ theorem ratioEnvelope_measurable (hf : Measurable f) (hg : Measurable g) (a : �
   unfold regularizedAverage
   fun_prop
 
-theorem ratioEnvelope_tail (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
+theorem ratioEnvelope_tail_le (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
     (hm : Measurable f) (he : (∫ x, f x ∂P) = 0) (ha : 0 < a)
     {t : ℝ} (ht : 0 < t) :
     Measure.infinitePi (fun _ : ℕ => P) {x | t < ratioEnvelope f g a x} ≤
@@ -52,8 +52,8 @@ theorem ratioEnvelope_tail (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
     exact bot_le
   have hb : Real.sqrt t ∈ Ioc (0:ℝ) 1 :=
     ⟨Real.sqrt_pos.mpr ht,(Real.sqrt_le_sqrt (le_of_not_gt hu)).trans_eq Real.sqrt_one⟩
-  have h1 := regularized_maximal hf hg hm he ha hb
-  have h2 := regularized_maximal (f := fun x => -f x) (P := P)
+  have h1 := regularized_maximal_le hf hg hm he ha hb
+  have h2 := regularized_maximal_le (f := fun x => -f x) (P := P)
     (fun x => (abs_neg _).trans_le (hf x)) hg hm.neg (by rw [integral_neg,he,neg_zero]) ha hb
   rw [Real.sq_sqrt ht.le,← neg_mul] at h1 h2
   refine le_trans (measure_mono ?_) ((measure_union_le _ _).trans (add_le_add h1 h2))
@@ -70,7 +70,7 @@ theorem ratioEnvelope_tail (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
   refine Or.inr ⟨n,?_⟩
   simpa only [regularizedAverage,Finset.sum_neg_distrib,neg_div] using h
 
-theorem ratioEnvelope_mean (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
+theorem ratioEnvelope_mean_le (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
     (hm : Measurable f) (hn : Measurable g) (he : (∫ x, f x ∂P) = 0) (ha : 0 < a) :
     (∫⁻ x, ENNReal.ofReal (ratioEnvelope f g a x) ∂Measure.infinitePi (fun _ : ℕ => P)) ≤
       ENNReal.ofReal (2/a) := by
@@ -84,7 +84,7 @@ theorem ratioEnvelope_mean (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
   rw [lintegral_eq_lintegral_meas_lt _ (ae_of_all _ (ratioEnvelope_nonneg hf ha))
     (ratioEnvelope_measurable hm hn a).aemeasurable]
   refine le_trans (setLIntegral_mono' (g := fun t => k t + k t) measurableSet_Ioi
-    (fun _ ht => ratioEnvelope_tail hf hg hm he ha ht)) ?_
+    (fun _ ht => ratioEnvelope_tail_le hf hg hm he ha ht)) ?_
   rw [lintegral_add_left (show Measurable k by unfold k;fun_prop),hi,
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal (by ring_nf;exact le_rfl)

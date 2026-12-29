@@ -66,7 +66,7 @@ theorem IsRandomCharge.extend_union (h : IsRandomCharge π Z μ) (f : ℕ → Se
       filter_upwards [ih,he n,h.add _ _ (hs n) (hf n) hd'] with ω hi hn ha
       rw [ha,hi,hn,measureReal_union hd' (hf n) (measure_ne_top (R ω) _) (measure_ne_top (R ω) _)]
   rw [← hu]
-  filter_upwards [h.from_below hs hm,ae_all_iff.mpr hfin] with ω hω hh
+  filter_upwards [h.ae_tendsto_from_below hs hm,ae_all_iff.mpr hfin] with ω hω hh
   have hl : Tendsto (fun n => (R ω).real (s n)) atTop (𝓝 ((R ω).real (⋃ n, s n))) :=
     (ENNReal.tendsto_toReal (measure_ne_top (R ω) _)).comp (tendsto_measure_iUnion_atTop hm)
   exact tendsto_nhds_unique (hω.congr' (Eventually.of_forall hh)) hl

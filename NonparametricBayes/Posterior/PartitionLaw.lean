@@ -18,7 +18,7 @@ namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X]
 
 /-- Recover the probabilities of overlapping events from a common refinement. -/
-theorem partition_recovers {I : Type} [Fintype I] [MeasurableSpace I]
+theorem sum_ofReal_partitionVector_eq {I : Type} [Fintype I] [MeasurableSpace I]
     [MeasurableSingletonClass I] {f : X → I} (hf : Measurable f)
     (s : Finset I) (p : ProbabilityMeasure X) :
     (∑ j ∈ s, ENNReal.ofReal (partitionVector f p j)) = (p : Measure X) (f ⁻¹' ↑s) := by
@@ -48,7 +48,7 @@ theorem joint_evaluation_eq {μ ν : Measure (ProbabilityMeasure X)} [IsFiniteMe
       g ∘ partitionVector f := by
     funext p i
     have hi : f ⁻¹' (T i : Set (Fin k → Bool)) = S i := by ext x; simp [T,f]
-    exact ((partition_recovers hf (T i) p).trans (by rw [hi])).symm
+    exact ((sum_ofReal_partitionVector_eq hf (T i) p).trans (by rw [hi])).symm
   rw [he, ← Measure.map_map hg (measurable_partitionVector hf),
     ← Measure.map_map hg (measurable_partitionVector hf), h _ f hf]
 

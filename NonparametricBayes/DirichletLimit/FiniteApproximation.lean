@@ -15,7 +15,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.OuterTest
 
 open BridgeLimit
-attribute [local instance] exponential_probability
+attribute [local instance] isProbabilityMeasure_exponentials
 variable {I Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {m n : ℕ} {E : Ω × (Fin n → ℝ) → ℝ}
     {a : Ω → Fin n → Fin m → ℝ} {b : GoalMean I}
@@ -35,7 +35,7 @@ theorem mean_le_integral {g : Ω → ℝ} (hg : Integrable g P) :
   exact (ENNReal.ofReal_le_ofReal (sub_le_self _ ENNReal.toReal_nonneg)).trans
     ENNReal.ofReal_toReal_le
 
-theorem tab_joint (ι : I → Fin m) (ha : Measurable a) (he : Measurable E)
+theorem jointBound_exponentials (ι : I → Fin m) (ha : Measurable a) (he : Measurable E)
     (hb : ∀ z, |E z| ≤ 2)
     (hd : ∀ᵐ z ∂P.prod (exponentials n), ∀ φ, LipschitzTest φ →
       |φ (Y z) - φ (projected ι (a z.1) z.2)| ≤ E z) (b : GoalMean I) :
@@ -50,7 +50,7 @@ theorem tab_joint (ι : I → Fin m) (ha : Measurable a) (he : Measurable E)
     (add_le_add (fee_le _ _ b hφ) ?_)⟩
   exact mean_le_integral hi
 
-theorem tab_estimate (ι : I → Fin m) {a : Fin n → Fin m → ℝ} {U : (Fin n → ℝ) → I → ℝ}
+theorem tab_le (ι : I → Fin m) {a : Fin n → Fin m → ℝ} {U : (Fin n → ℝ) → I → ℝ}
     {e : (Fin n → ℝ) → ℝ} (hi : Integrable e (exponentials n))
     (hd : ∀ᵐ y ∂exponentials n, ∀ φ, LipschitzTest φ →
       |φ (U y) - φ (projected ι a y)| ≤ e y)

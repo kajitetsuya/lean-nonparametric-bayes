@@ -39,7 +39,7 @@ def Balanced (s p P r a b : ℝ) : Prop :=
 
 variable {s p P : ℝ}
 
-theorem dense_balance (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
+theorem balanced_dense (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
     (he : 0 < residual s p P) (hz : 0 ≤ eta s p P) :
     Balanced s p P (dense s) (1-2*dense s) (dense s/residual s p P) := by
   have hp' : 0 < p := by linarith
@@ -57,7 +57,7 @@ theorem dense_balance (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
   field_simp
   ring
 
-theorem sparse_comparison (_hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
+theorem sparse_le (_hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
     (hz : eta s p P ≤ 0) :
     (1+2*s)*residual s p P ≤ s*(1+2*(s-1/p)) := by
   have hp' : 0 < p := by linarith
@@ -69,13 +69,13 @@ theorem sparse_comparison (_hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
   simp only [one_div] at hu
   linarith
 
-theorem sparse_balance (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
+theorem balanced_sparse (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
     (he : 0 < residual s p P) (hz : eta s p P ≤ 0) :
     Balanced s p P (sparse s p P) (1-2*sparse s p P)
       (sparse s p P/residual s p P) := by
   have hP : 0 < P := by linarith
   have hp' : 0 < p := by linarith
-  have hu := sparse_comparison hs hp hl hz
+  have hu := sparse_le hs hp hl hz
   have hd : 0 < 1+2*(s-1/p) := pos_of_mul_pos_right
     ((by positivity : 0 < (1+2*s)*residual s p P).trans_le hu) hs.le
   have hr : 0 < sparse s p P := div_pos he hd
@@ -99,12 +99,12 @@ theorem sparse_balance (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
   field_simp
   ring
 
-theorem exact_balance (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
+theorem balanced_rate (hs : 0 < s) (hp : 1 ≤ p) (hl : p ≤ P)
     (he : 0 < residual s p P) :
     Balanced s p P (rate s p P) (coarse s p P) (fine s p P) := by
   unfold fine coarse rate
   split
-  · exact dense_balance hs hp hl he (by linarith)
-  exact sparse_balance hs hp hl he (by linarith)
+  · exact balanced_dense hs hp hl he (by linarith)
+  exact balanced_sparse hs hp hl he (by linarith)
 
 end NonparametricBayes.BesovSeries

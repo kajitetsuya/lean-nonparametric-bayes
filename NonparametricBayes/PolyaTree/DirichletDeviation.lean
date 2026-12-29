@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal ENNReal
 namespace NonparametricBayes
 
-theorem fraction_deviation {x y a A t : ℝ}
+theorem fraction_deviation_lt {x y a A t : ℝ}
     (ha : a ∈ Icc (0:ℝ) A) (hA : 0 < A) (ht : 0 < t) (hu : t ≤ 1)
     (hx : |x-a| < A*(t/4)) (hy : |y-A| < A*(t/4)) :
     |x/y-a/A| < t := by
@@ -33,7 +33,7 @@ theorem fraction_deviation {x y a A t : ℝ}
 
 variable {I : Type*} [Fintype I]
 
-theorem dirichlet_deviation (a : I → ℝ≥0) (i : I) {t : ℝ}
+theorem measureReal_dirichletLaw_le_exp (a : I → ℝ≥0) (i : I) {t : ℝ}
     (hA : 0 < (∑ j, a j : ℝ≥0)) (ht : 0 < t) :
     (dirichletLaw a).real {p | t < |p i-(a i:ℝ)/(∑ j, a j : ℝ≥0)|} ≤
       4*exp (-((∑ j, a j : ℝ≥0):ℝ)*t^2/128) := by
@@ -48,8 +48,8 @@ theorem dirichlet_deviation (a : I → ℝ≥0) (i : I) {t : ℝ}
     have he : MeasurableSet {p : I → ℝ | t < |p i-(a i:ℝ)/A|} :=
       measurableSet_lt measurable_const (by fun_prop)
     have hr : t/4 ≤ 1 := by linarith
-    have hi := gamma_cell_deviation (a i) ha (by positivity : 0 < t/4) hr
-    have hs := gamma_cell_deviation (∑ j, a j) (le_refl A) (by positivity : 0 < t/4) hr
+    have hi := measureReal_gammaCell_le (a i) ha (by positivity : 0 < t/4) hr
+    have hs := measureReal_gammaCell_le (∑ j, a j) (le_refl A) (by positivity : 0 < t/4) hr
     have hf : Measurable (fun y : I → ℝ => ∑ j, y j) := by fun_prop
     have h₁ : (Measure.pi P).real ((fun y => y i) ⁻¹' B (a i)) ≤
         2*exp (-(A*(t/4)^2)/8) := by
@@ -58,7 +58,7 @@ theorem dirichlet_deviation (a : I → ℝ≥0) (i : I) {t : ℝ}
       exact hi
     have h₂ : (Measure.pi P).real ((fun y => ∑ j, y j) ⁻¹' B A) ≤
         2*exp (-(A*(t/4)^2)/8) := by
-      rw [measureReal_def,← Measure.map_apply hf (hm _),gammaCell_sum a]
+      rw [measureReal_def,← Measure.map_apply hf (hm _),map_sum_eq_gammaCell a]
       exact hs
     rw [dirichletLaw,measureReal_def,Measure.map_apply measurable_proportions he]
     change (Measure.pi P).real (proportions ⁻¹' {p : I → ℝ | t < |p i-(a i:ℝ)/A|}) ≤ _
@@ -68,7 +68,7 @@ theorem dirichlet_deviation (a : I → ℝ≥0) (i : I) {t : ℝ}
       by_contra h
       have hu' : |y i-(a i:ℝ)| < A*(t/4) := lt_of_not_ge fun hz => h (Or.inl hz)
       have hv : |(∑ j, y j)-A| < A*(t/4) := lt_of_not_ge fun hz => h (Or.inr hz)
-      exact (fraction_deviation ⟨(a i).coe_nonneg,ha⟩ hA' ht hu hu' hv).not_ge
+      exact (fraction_deviation_lt ⟨(a i).coe_nonneg,ha⟩ hA' ht hu hu' hv).not_ge
         (show t < |proportions y i-(a i:ℝ)/A| from hy).le
     change _ = 4*exp (-A*t^2/128)
     rw [show -(A*(t/4)^2)/8 = -A*t^2/128 by ring]

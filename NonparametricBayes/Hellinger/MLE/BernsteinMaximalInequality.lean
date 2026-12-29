@@ -13,9 +13,9 @@ The maximal inequality used in the proof of Theorem 8: van der Vaart and Wellner
 Theorem 2.14.18' (printed p. 339; nonstandardized bracketing integral defined on printed
 p. 338).
 
-`VdW_2_14_18_prime` is the statement, as a `Prop`; it is proved, with `K₀ = 80`, as
-`External.vdw_2_14_18_prime` in `Hellinger/VdW/Main.lean`. Theorems that take it as an
-explicit hypothesis display the dependence in their types; each also has an unconditional
+`BernsteinMaximalInequality` is the statement, as a `Prop`; it is proved, with `K₀ = 80`, as
+`bernsteinMaximalInequality` in `Maximal/BernsteinMaximal.lean`. Theorems that take it as
+an explicit hypothesis display the dependence in their types; each also has an unconditional
 form.
 
 Correspondence with van der Vaart and Wellner, who state the theorem for coordinate
@@ -43,12 +43,12 @@ not part of this statement.
 open MeasureTheory
 open scoped ENNReal NNReal
 
-namespace NonparametricBayes.Hellinger.MLE.External
+namespace NonparametricBayes.Hellinger.MLE
 
 universe u
 
 /-- van der Vaart and Wellner (2023), Theorem 2.14.18', on the canonical product space. -/
-def VdW_2_14_18_prime : Prop :=
+def BernsteinMaximalInequality : Prop :=
   ∃ K₀ : ℝ≥0, ∀ (𝒳 : Type u) [MeasurableSpace 𝒳] (P : Measure 𝒳) [IsProbabilityMeasure P]
     (F : Set (𝒳 → ℝ)) (n : ℕ) (δ : ℝ), 0 < n → 0 < δ →
     (∀ f ∈ F, Measurable f ∧ bernsteinFun P f ≤ ENNReal.ofReal δ) →
@@ -56,4 +56,4 @@ def VdW_2_14_18_prime : Prop :=
       (K₀ : ℝ≥0∞) * bBracketingIntegral P δ F *
         (1 + bBracketingIntegral P δ F / ENNReal.ofReal (δ ^ 2 * Real.sqrt n))
 
-end NonparametricBayes.Hellinger.MLE.External
+end NonparametricBayes.Hellinger.MLE

@@ -24,7 +24,7 @@ def best (ρ : ℕ → Measure X) (w : ℕ → Y → X → ℝ≥0∞) (S : Fins
   k ∈ S ∧ ∀ j ∈ S, evidence (ρ j) (w j) y ≤ evidence (ρ k) (w k) y
 
 omit [MeasurableSpace Y] [∀ j, IsProbabilityMeasure (ρ j)] in
-theorem search_transfer {b p : ℝ≥0∞} {S : Finset ℕ} {j k : ℕ} {y : Y}
+theorem le_portion {b p : ℝ≥0∞} {S : Finset ℕ} {j k : ℕ} {y : Y}
     (h : best ρ w S y k) (hj : j ∈ S) (hb : b ∈ Ioo (0:ℝ≥0∞) ∞)
     (hd : b ≤ evidence (ρ j) (w j) y)
     (hf : evidence (ρ k) (w k) y < ∞) (ha : MeasurableSet (A k))
@@ -35,7 +35,7 @@ theorem search_transfer {b p : ℝ≥0∞} {S : Finset ℕ} {j k : ℕ} {y : Y}
   rw [weightedUpdate_apply he ha,ENNReal.le_div_iff_mul_le (Or.inl he.1.ne') (Or.inl he.2.ne)] at hp
   exact (mul_le_mul' le_rfl hh).trans hp
 
-theorem selected_leakage {b p : ℝ≥0∞} {S : Finset ℕ} {j : ℕ}
+theorem selected_leakage_le {b p : ℝ≥0∞} {S : Finset ℕ} {j : ℕ}
     (hj : j ∈ S) (hb : b ∈ Ioo (0:ℝ≥0∞) ∞) (hp : p ∈ Ioo (0:ℝ≥0∞) ∞)
     (hm : ∀ i ∈ S, Measurable (Function.uncurry (w i)))
     (he : ∀ i ∈ S, ∀ x ∈ A i, (∫⁻ y, w i y x ∂P) ≤ 1)
@@ -45,11 +45,11 @@ theorem selected_leakage {b p : ℝ≥0∞} {S : Finset ℕ} {j : ℕ}
       P {y | evidence (ρ j) (w j) y < b} + (∑ i ∈ S, ρ i (A i))/(p*b) := by
   have ht : p*b ∈ Ioo (0:ℝ≥0∞) ∞ := ⟨ENNReal.mul_pos hp.1.ne' hb.1.ne',ENNReal.mul_lt_top hp.2 hb.2⟩
   refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans
-    (add_le_add le_rfl (search_cost (ρ := ρ) ht hm he ha)))
+    (add_le_add le_rfl (search_cost_le (ρ := ρ) ht hm he ha)))
   filter_upwards [hf] with y hy h
   obtain ⟨k,hk,hu⟩ := h
   rcases lt_or_ge (evidence (ρ j) (w j) y) b with h₀|h₀
   · exact Or.inl h₀
-  exact Or.inr ⟨k,hk.1,search_transfer hk hj hb h₀ (hy k hk.1) (ha k hk.1) hu⟩
+  exact Or.inr ⟨k,hk.1,le_portion hk hj hb h₀ (hy k hk.1) (ha k hk.1) hu⟩
 
 end NonparametricBayes.SieveCoverage

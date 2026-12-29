@@ -22,7 +22,7 @@ def slowReal (S : ℝ → ℝ) := ∀ a : ℝ, 0 < a →
 
 def bad (S : ℝ → ℝ) (x ε : ℝ) := {a | ε ≤ |S (a*x)/S x-1|} ∩ Icc (1:ℝ) 6
 
-theorem bad_vanish {S : ℝ → ℝ} (hm : Measurable S) (hs : slowReal S)
+theorem tendsto_measure_volume_bad {S : ℝ → ℝ} (hm : Measurable S) (hs : slowReal S)
     {x : ℕ → ℝ} (hx : Tendsto x atTop atTop) {ε : ℝ} (he : 0 < ε) :
     Tendsto (fun n => volume (bad S (x n) ε)) atTop (𝓝 0) := by
   let μ := volume.restrict (Icc (1:ℝ) 6)
@@ -37,7 +37,7 @@ theorem bad_vanish {S : ℝ → ℝ} (hm : Measurable S) (hs : slowReal S)
   simp only [Real.norm_eq_abs]
   rw [Measure.restrict_apply (measurableSet_le measurable_const (by fun_prop))]
 
-theorem simultaneous_good {A B : Set ℝ} {u : ℝ} (hu : 1 ≤ u)
+theorem exists_simultaneous_good {A B : Set ℝ} {u : ℝ} (hu : 1 ≤ u)
     (h : volume A + volume B < 1) : ∃ a ∈ Icc (1:ℝ) 2, a ∉ A ∧ u*a ∉ B := by
   have hp : 0 < u := by linarith
   by_contra! ht

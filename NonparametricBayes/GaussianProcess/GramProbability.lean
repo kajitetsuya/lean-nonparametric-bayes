@@ -17,14 +17,14 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.EmpiricalGram
 
 open Matrix
-attribute [local instance] sample_probability
+attribute [local instance] isProbabilityMeasure_sample
 
 variable {X T ι : Type*} [MeasurableSpace X] [TopologicalSpace T] [MeasurableSpace T]
     [SecondCountableTopology T] [BorelSpace T]
     {P : Measure X} [IsProbabilityMeasure P] [Fintype ι] [DecidableEq ι]
     {K : Set T} {n : ℕ} {R s θ : ℝ} {f : X → T} {V : T → Matrix ι ι ℝ}
 
-theorem gram_probability (hn : 0 < n) (ht : θ ∈ Ioc (0:ℝ) 1) (hs : 0 < s) (hr : 0 < R)
+theorem gram_le (hn : 0 < n) (ht : θ ∈ Ioc (0:ℝ) 1) (hs : 0 < s) (hr : 0 < R)
     (hK : IsCompact K) (hf : Measurable f) (hb : ∀ᵐ x ∂P, f x ∈ K) (hv : Continuous V)
     (hV : ∀ᵐ x ∂P, GoodRow R (V (f x)))
     (hS : (s • (1 : Matrix ι ι ℝ)-average P (V ∘ f)).PosSemidef)
@@ -45,10 +45,10 @@ theorem gram_probability (hn : 0 < n) (ht : θ ∈ Ioc (0:ℝ) 1) (hs : 0 < s) (
   have hw (k : ℕ) : Continuous (fun x : (Fin n → T) × T => Y x.1 ^ k) :=
     (hy.comp continuous_fst).pow k
   have h₂ : ∀ i j, Integrable (fun x => (V ∘ f) x i j) P :=
-    fun i j => compact_stat hK hf hb (hv.matrix_elem i j)
+    fun i j => integrable_compact_stat hK hf hb (hv.matrix_elem i j)
   suffices sample P n A ≤ ENNReal.ofReal
       (exp (1-exponent (Fintype.card (Fin n)) θ s R/800)) by simpa using this
-  refine spectral_tail (U := fun i x => V (f (x i))) ht hs hr
+  refine spectral_tail_le (U := fun i x => V (f (x i))) ht hs hr
     (by simpa using hn) hS (centered_hermitian (V := V ∘ f) (hV.mono fun _ h => h.1))
     (fun _ => rfl) ?_ ?_ ?_ (by simpa using hj) (by simpa using ha)
   · intro i k
@@ -59,7 +59,7 @@ theorem gram_probability (hn : 0 < n) (ht : θ ∈ Ioc (0:ℝ) 1) (hs : 0 < s) (
       (((h₁ i).matrix_mul (hy.pow (2*k))).matrix_trace.add
         ((continuous_const (y := S)).matrix_mul (hy.pow (2*k))).matrix_trace)
   intro i k
-  refine row_exchange (V := V ∘ f) hV h₂ i k ?_ ?_
+  refine integral_sample_le_factor (V := V ∘ f) hV h₂ i k ?_ ?_
   · exact augmented_integrable hK hf hb
       (((hu i).sub (hv.comp continuous_snd)).matrix_mul (hw (2*k+1))).matrix_trace
   exact augmented_integrable hK hf hb

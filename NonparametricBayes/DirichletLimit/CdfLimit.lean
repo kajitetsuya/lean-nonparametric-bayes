@@ -18,7 +18,7 @@ open scoped Topology ENNReal
 namespace NonparametricBayes.DirichletDonsker
 open BridgeLimit SignWalk
 
-theorem lower_pointwise : IsPointwiseMeasurable iicIndicatorClass := by
+theorem isPointwiseMeasurable_iicIndicatorClass : IsPointwiseMeasurable iicIndicatorClass := by
   let u := fun t : ℚ => (Iic (t:ℝ)).indicator (fun _ => (1:ℝ))
   refine ⟨fun _ h => measurable_of_mem_iicIndicatorClass h,
     Set.range u,?_,countable_range _,?_⟩
@@ -42,7 +42,7 @@ theorem perm_integral {n : ℕ} (v : Fin n → ℝ) (f : (Fin n → ℝ) → ℝ
     ENNReal.toReal_inv,ENNReal.toReal_natCast,smul_eq_mul,div_eq_inv_mul]
   simp only [integral_dirac]
 
-theorem even_signs {m : ℕ} (hm : 0 < m) :
+theorem withoutReplacementWeights_two_mul_eq_signed {m : ℕ} (hm : 0 < m) :
     withoutReplacementWeights (2*m) m = signed (initialSigns m) := by
   have hp : 0 < (m:ℝ) := by positivity
   funext i
@@ -51,34 +51,34 @@ theorem even_signs {m : ℕ} (hm : 0 < m) :
   rw [show 2*(m:ℝ)-m = m by ring,div_self hp.ne',sqrt_one]
   by_cases hi : i.val < m <;> simp [hi]
 
-theorem sign_coordinate {m : ℕ} (hm : 0 < m)
+theorem exchProc_abs_le_eq {m : ℕ} (hm : 0 < m)
     (x : Fin (2*m) → ℝ) (σ : Equiv.Perm (Fin (2*m))) (t : ℝ) :
     exchProc (fun _ hf => abs_le_one_of_mem_iicIndicatorClass hf) x
       (withoutReplacementWeights (2*m) m ∘ σ) (iicFn t) =
       (√(↑(2*m:ℕ):ℝ))⁻¹*rangeSum x (signed (initialSigns m) ∘ σ) t := by
   rw [exchProc,multProcLInf_apply]
-  simp only [centredWeights_comp_perm,centredWeights_withoutReplacement (show m ≤ 2*m by omega)]
-  rw [even_signs hm,rangeSum]
+  simp only [centeredWeights_comp_perm,centeredWeights_withoutReplacement (show m ≤ 2*m by omega)]
+  rw [withoutReplacementWeights_two_mul_eq_signed hm,rangeSum]
   congr 1
   apply Finset.sum_congr rfl
   intro i _
   by_cases h : x i ≤ t <;> simp [iicFn,h]
 
-theorem permutation_ramps {m : ℕ} (hm : 0 < m) (x : Fin (2*m) → ℝ)
+theorem permutation_ramps_bounds {m : ℕ} (hm : 0 < m) (x : Fin (2*m) → ℝ)
     (two : Bool) (a : ℝ) {d : ℝ} (hd : d ∈ Ioc (0:ℝ) 1) :
     let μ := exchCondLaw (fun _ hf => abs_le_one_of_mem_iicIndicatorClass hf)
       (permWeightLaw (withoutReplacementWeights (2*m) m)) x
     let v := ∫ z, rampTest iicFn two a d (fun i => z i) ∂μ
     d*averageHit x two (a+d) ≤ v ∧ v ≤ d*averageHit x two a := by
   intro μ v
-  have h := restrict_test (ramp_lipschitz iicFn two a hd)
+  have h := mem_BL1_lInf_elem (lipschitzTest_rampTest iicFn two a hd)
   unfold v μ exchCondLaw
   rw [integral_map (continuous_exchProc _ _).measurable.aemeasurable
     h.2.continuous.aestronglyMeasurable,perm_integral]
-  exact finite_ramps (Y := fun σ i => exchProc (fun _ hf => abs_le_one_of_mem_iicIndicatorClass hf)
-    x (withoutReplacementWeights (2*m) m ∘ σ) i) (sign_coordinate hm x) two a hd.1
+  exact ramps_bounds (Y := fun σ i => exchProc (fun _ hf => abs_le_one_of_mem_iicIndicatorClass hf)
+    x (withoutReplacementWeights (2*m) m ∘ σ) i) (exchProc_abs_le_eq hm x) two a hd.1
 
-theorem balanced_ramps (P : Measure ℝ) [IsProbabilityMeasure P]
+theorem ae_rampLimits_averageHit (P : Measure ℝ) [IsProbabilityMeasure P]
     {W : Measure (LInf iicIndicatorClass)} [IsProbabilityMeasure W]
     (hW : WeakConv (fun _ : ℕ => canonLaw P)
       (fun n ω => empProcLInf P (integrable_const 1)
@@ -101,7 +101,7 @@ theorem balanced_ramps (P : Measure ℝ) [IsProbabilityMeasure P]
   obtain ⟨V,hV,_,hw,h⟩ :=
     exists_weakConv_and_prodCondWeakConvOuterAS_exchProc_unconditional
       measurable_canonSample (iIndepFun_canonSample P) (identDistrib_canonSample P)
-      (map_canonSample P 0) lower_pointwise (memLp_const 1) hG hD.2.1 hD.2.2
+      (map_canonSample P 0) isPointwiseMeasurable_iicIndicatorClass (memLp_const 1) hG hD.2.1 hD.2.2
       (fun n => permWeightLaw (b n)) (fun n => isExchangeableLaw_permWeightLaw _)
       (by norm_num) h₁ h₂ h₃
   have he : V = W := hw.unique hW
@@ -127,10 +127,11 @@ theorem balanced_ramps (P : Measure ℝ) [IsProbabilityMeasure P]
     simp only [Function.comp_apply] at hm
     rw [he'] at hm
     exact he.symm.trans_le hm
-  have hlip : g ∈ BL1 (LInf iicIndicatorClass) := restrict_test (ramp_lipschitz iicFn two a hd)
+  have hlip : g ∈ BL1 (LInf iicIndicatorClass) :=
+      mem_BL1_lInf_elem (lipschitzTest_rampTest iicFn two a hd)
   have hii := abs_le.mp ((abs_integral_sub_le_dBL (μ := Q) (ν := W) hlip).trans ht)
   have hp : d*averageHit x two (a+d) ≤ (∫ z, g z ∂Q) ∧
-      (∫ z, g z ∂Q) ≤ d*averageHit x two a := permutation_ramps hm' x two a hd
+      (∫ z, g z ∂Q) ≤ d*averageHit x two a := permutation_ramps_bounds hm' x two a hd
   exact ⟨hp.1.trans (by linarith [hii.2] : (∫ z, g z ∂Q) ≤ (∫ z, g z ∂W)+ε),
     (show (∫ z, g z ∂W)-ε ≤ (∫ z, g z ∂Q) by linarith [hii.1]).trans hp.2⟩
 
@@ -144,9 +145,10 @@ theorem posterior_kolmogorov (P : Measure ℝ) [IsProbabilityMeasure P] [NullSin
         (𝓝 (SignWalk.tail two t)) := by
   have : Nonempty iicIndicatorClass := ⟨iicFn 0⟩
   obtain ⟨W,hW,_,hw,_,hb⟩ := posterior_donskerL2 (isDonskerL2_iicIndicatorClass P)
-    lower_pointwise lower_pointwise.1 (fun _ hf => abs_le_one_of_mem_iicIndicatorClass hf)
+    isPointwiseMeasurable_iicIndicatorClass isPointwiseMeasurable_iicIndicatorClass.1
+      (fun _ hf => abs_le_one_of_mem_iicIndicatorClass hf)
     measurable_const (memLp_const 1) (integrable_const 1) h R hR
-  have hp := balanced_ramps P hw
+  have hp := ae_rampLimits_averageHit P hw
   have hx := ZEstimator.ae_injective_of_noAtoms measurable_canonSample
     (fun _ _ he => (iIndepFun_canonSample P).indepFun he)
     (identDistrib_canonSample P) (fun x => by rw [map_canonSample];exact measure_singleton _)

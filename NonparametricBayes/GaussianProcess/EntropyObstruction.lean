@@ -18,7 +18,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem entropy_price {L t H C p : ℝ} (hl : 1 ≤ L) (ht : 8 ≤ t) (hp : 0 ≤ p)
+theorem entropy_price_le {L t H C p : ℝ} (hl : 1 ≤ L) (ht : 8 ≤ t) (hp : 0 ≤ p)
     (hg : 8192*(C^2+1) ≤ L^(1-2*p)) (hu : H ≤ C^2*t*(L^p)^2) :
     8*(H+log 2) ≤ t*(L/1024) := by
   have hl' := zero_lt_one.trans_le hl
@@ -60,7 +60,7 @@ def MixedSieve (P : Measure Ω) (X : ℝ × Ω → E) (n : ℕ) (r t : ℝ) :=
     (∀ x ∈ S, ∃ y ∈ F, dist y x ≤ r) ∧ (F.card:ℝ) ≤ exp (n*r^2) ∧
     (expMeasure 1).prod P (X ⁻¹' S)ᶜ ≤ ENNReal.ofReal (exp (-(4*t)))
 
-theorem SquaredExpField.no_sieve (h : SquaredExpField P W)
+theorem SquaredExpField.eventually_not_mixedSieve_sieve (h : SquaredExpField P W)
     (u : E → Icc (0:ℝ) 1 → ℝ) (hu : ∀ x y i, |u x i - u y i| ≤ dist y x)
     (X : ℝ × Ω → E) (hx : ∀ a, ∀ᵐ ω ∂P, ∀ t, u (X (a,ω)) t = W (a*(t:ℝ)) ω)
     {r t : ℕ → ℝ} {C p : ℝ} (hp : 0 ≤ p) (hp' : p < 1/2)
@@ -72,13 +72,13 @@ theorem SquaredExpField.no_sieve (h : SquaredExpField P W)
   rintro ⟨S,F,hs,hf,hF,hP⟩
   have hk : 0 < ⌊t n/4⌋₊ := Nat.floor_pos.mpr (by linarith)
   have hkt : 4*(⌊t n/4⌋₊:ℝ) ≤ t n := by linarith [Nat.floor_le (by linarith : 0 ≤ t n/4)]
-  have hv := h.sieve_tradeoff u hu X hx hs hk (by linarith : 1 ≤ t n) hkt hr'.1 F hf hF hP
+  have hv := h.sieve_tradeoff_lt u hu X hx hs hk (by linarith : 1 ≤ t n) hkt hr'.1 F hf hF hP
   obtain ⟨h₁,h₂⟩ := box_resolution hn.1 hr'.1 hr'.2
-  exact (sieve_entropy_lower ht' hr'.1 h₁ hv).not_ge
-    ((entropy_price hn.1 ht' hp hn.2 he').trans
+  exact (neg_log_boxConstant_lt ht' hr'.1 h₁ hv).not_ge
+    ((entropy_price_le hn.1 ht' hp hn.2 he').trans
       (mul_le_mul_of_nonneg_left h₂ (by linarith)))
 
-theorem SquaredExpField.no_log_sieve (h : SquaredExpField P W)
+theorem SquaredExpField.eventually_not_mixedSieve_sq (h : SquaredExpField P W)
     (u : E → Icc (0:ℝ) 1 → ℝ) (hu : ∀ x y i, |u x i - u y i| ≤ dist y x)
     (X : ℝ × Ω → E) (hx : ∀ a, ∀ᵐ ω ∂P, ∀ t, u (X (a,ω)) t = W (a*(t:ℝ)) ω)
     {r w : ℕ → ℝ} {C B p : ℝ} (hc : 0 < C) (_hb : 0 < B) (hp : 0 ≤ p) (hp' : p < 1/2)
@@ -86,9 +86,10 @@ theorem SquaredExpField.no_log_sieve (h : SquaredExpField P W)
     (hr : ∀ᶠ n in atTop, 0 < r n ∧ r n ≤ C*w n*(log n)^p)
     (ht : ∀ᶠ n : ℕ in atTop, 8 ≤ n*(w n)^2) :
     ∀ᶠ n in atTop, ¬MixedSieve P X n (r n) (n*(w n)^2) := by
-  refine h.no_sieve u hu X hx (C := C) hp hp' ?_ ht ?_
+  refine h.eventually_not_mixedSieve_sieve u hu X hx (C := C) hp hp' ?_ ht ?_
   · filter_upwards [hw,hr,eventually_gt_atTop 1,
-      powerLogRate_small (by norm_num : (1:ℝ)/1024 < 1/2) (1+p) (boxConstant*C*B)]
+      eventually_powerLogRate_le_mixingRadius (by norm_num : (1:ℝ)/1024 < 1/2) (1+p)
+        (boxConstant*C*B)]
       with n hn hi hn' he
     have hl := log_pos (show (1:ℝ) < n by exact_mod_cast hn')
     have hu' := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hn.2 hc.le)

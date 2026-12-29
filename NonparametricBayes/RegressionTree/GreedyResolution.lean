@@ -62,7 +62,7 @@ theorem greedy_exists (a : I → ℝ) (ha : ∀ i, a i ∈ Ioc (0:ℝ) 1) (L : �
       Finset.univ_nonempty
     exact ⟨_,h.step ha i (fun j => hi j (Finset.mem_univ _))⟩
 
-theorem Counts.lower {a : I → ℝ} {m : I → ℕ} {L : ℕ} (h : Counts a L m)
+theorem Counts.bandwidth_sub_one_le {a : I → ℝ} {m : I → ℕ} {L : ℕ} (h : Counts a L m)
     (ha : ∀ i, 0 < a i) (i : I) : bandwidth a L - 1 ≤ a i*m i := by
   have hp : 0 < ∑ j, (a j)⁻¹ := Finset.sum_pos (fun j _ => inv_pos.mpr (ha j)) Finset.univ_nonempty
   rw [sub_le_iff_le_add,bandwidth,div_le_iff₀ hp,← h.1,Nat.cast_sum,Finset.mul_sum]
@@ -70,7 +70,7 @@ theorem Counts.lower {a : I → ℝ} {m : I → ℕ} {L : ℕ} (h : Counts a L m
   rw [← div_eq_mul_inv,le_div_iff₀ (ha j),mul_comm]
   exact h.2 j i
 
-theorem Counts.diameter {a : I → ℝ} {m : I → ℕ} {L : ℕ} (h : Counts a L m)
+theorem Counts.diameter_le {a : I → ℝ} {m : I → ℕ} {L : ℕ} (h : Counts a L m)
     (ha : ∀ i, a i ∈ Ioc (0:ℝ) 1) {C : ℝ} (hc : 1 ≤ C)
     {d : I → ℝ} (hd : ∀ i, 0 ≤ d i) (hw : ∀ i, d i ≤ C*(2:ℝ)^(-(m i:ℝ))) :
     (∑ i, d i ^ a i) ≤ Fintype.card I * (2*C*(2:ℝ)^(-bandwidth a L)) := by
@@ -82,7 +82,8 @@ theorem Counts.diameter {a : I → ℝ} {m : I → ℕ} {L : ℕ} (h : Counts a 
       mul_assoc C]
     have hu : C^a i ≤ C := by simpa using rpow_le_rpow_of_exponent_le hc (ha i).2
     refine mul_le_mul hu ?_ (by positivity) hC.le
-    have hx : -(m i:ℝ)*a i ≤ 1+ -bandwidth a L := by linarith [h.lower (fun j => (ha j).1) i]
+    have hx : -(m i:ℝ)*a i ≤ 1+
+        -bandwidth a L := by linarith [h.bandwidth_sub_one_le (fun j => (ha j).1) i]
     exact (rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) hx).trans_eq
       (by rw [rpow_add (by norm_num : (0:ℝ) < 2),rpow_one])
   simpa [nsmul_eq_mul] using Finset.sum_le_sum (s := Finset.univ) (fun i _ => he i)

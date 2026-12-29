@@ -34,7 +34,7 @@ theorem measurable_lawCode (hc : Measurable code) : Measurable (lawCode code) :=
   exact (sampleOnce X).measurable_coe (hc h)
 
 omit [IsProbabilityMeasure μ] in
-theorem coded_posterior_average (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:ℝ)⁻¹))
+theorem map_lawCode_eq_map_treeLawMap (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:ℝ)⁻¹))
     (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code)
     (hμ : μ.map code = uniformPaths Bool)
     (hπ : π.map (lawCode code) = binaryLawPrior a) (hp : P ≪ μ)
@@ -64,21 +64,21 @@ theorem coded_posterior_average (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (
     Measure.pi_map_pi (μ := fun _ : Fin n => P) (f := fun _ => code) (fun _ => hc.aemeasurable)
   have hu : (sampleLaw P n).map E ≪ sampleIID (ℕ → Bool) n ∘ₘ π.map (lawCode code) := by
     rw [hπ,hv]
-    exact treeLaw_predictive_domination ha hs hd n
+    exact absolutelyContinuous_treeLaw_predictive_domination ha hs hd n
   have hy := posterior_generating_map (measurable_lawCode hc) he
-    (generating_map_product hc hg _) hq hR hw hu
-  rw [← averagedTree_identity ha hs hd (treeLawPosterior_isPosterior ha n)]
+    (generating_map_product_eq hc hg _) hq hR hw hu
+  rw [← bind_sampleLaw_eq_map_treeLawMap ha hs hd (treeLawPosterior_isPosterior ha n)]
   change (Measure.bind (sampleLaw P n) R).map (lawCode code) =
     Measure.bind (sampleLaw T n) (treeLawPosterior a n)
   rw [Measure.map_bind R.aemeasurable (measurable_lawCode hc).aemeasurable,← hv,
     Measure.bind_map he.aemeasurable (treeLawPosterior a n).aemeasurable]
   exact Measure.bind_congr_right hy
 
-theorem coded_density_event (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code)
+theorem densityClose_coded_event (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code)
     (hp : P ≪ μ) {Q : Measure X} [IsProbabilityMeasure Q] (hq : Q ≪ μ)
     {δ : ℝ} (h : DensityClose (μ.map code) (P.map code) (Q.map code) δ) :
     DensityClose μ P Q δ := by
-  filter_upwards [rnDeriv_generating_map hc hg hp,rnDeriv_generating_map hc hg hq,
+  filter_upwards [rnDeriv_generating_map_ae_eq hc hg hp,rnDeriv_generating_map_ae_eq hc hg hq,
     ae_of_ae_map hc.aemeasurable h] with x hx hy hz
   rw [hx,hy]
   exact hz

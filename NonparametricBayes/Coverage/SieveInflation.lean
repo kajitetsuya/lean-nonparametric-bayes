@@ -71,7 +71,7 @@ theorem weightedUpdate_factor {μ F : Measure X} {f g : X → ℝ≥0∞} {b : �
       ENNReal.inv_mul_cancel hb.1.ne' hb.2.ne,one_mul]
   rw [ite_eq_right hg,ite_eq_right (mt hm.mp hg)]
 
-theorem evidence_finite {P : Measure Y} [IsProbabilityMeasure P] {ρ : ℕ → Measure X}
+theorem ae_evidence_lt {P : Measure Y} [IsProbabilityMeasure P] {ρ : ℕ → Measure X}
     [∀ i, IsProbabilityMeasure (ρ i)] {w : ℕ → Y → X → ℝ≥0∞}
     (hw : ∀ i, Measurable (Function.uncurry (w i)))
     (hu : ∀ i z, (∫⁻ y, w i y z ∂P) ≤ 1) : ∀ᵐ y ∂P, ∀ i, evidence (ρ i) (w i) y < ∞ := by
@@ -82,7 +82,7 @@ theorem evidence_finite {P : Measure Y} [IsProbabilityMeasure P] {ρ : ℕ → M
   rw [lintegral_lintegral_swap (hw i).aemeasurable]
   exact (lintegral_mono (hu i)).trans_eq (by simp)
 
-theorem small_radius {β α q r a p : ℝ} (hα : 0 < α) (hq : 0 < q) (hr : 0 < r) (ha : 0 < a)
+theorem exists_small_radius {β α q r a p : ℝ} (hα : 0 < α) (hq : 0 < q) (hr : 0 < r) (ha : 0 < a)
     (hp : 0 < p) : ∃ δ ∈ Ioc (0:ℝ) 1, ∃ t ∈ Ioc (0:ℝ) r, 2*δ*√(2/a) ≤ t ∧
       ∀ i : ℝ, 1 ≤ i → exp (β*i+(log q+α*i*log t)) ≤ p := by
   let M := β+|log (q/p)|
@@ -94,7 +94,7 @@ theorem small_radius {β α q r a p : ℝ} (hα : 0 < α) (hq : 0 < q) (hr : 0 <
   · calc
       _ = min 1 (t/(2*√(2/a)))*(2*√(2/a)) := by ring
       _ ≤ _ := (le_div_iff₀ hs).mp (min_le_right _ _)
-  have h := exp_le_exp.mp (small_factor (C := M) hα hi ht (min_le_right _ _))
+  have h := exp_le_exp.mp (factor_le (C := M) hα hi ht (min_le_right _ _))
   have hl := le_abs_self (log (q/p))
   rw [log_div hq.ne' hp.ne'] at hl
   refine (exp_le_exp.mpr ?_).trans_eq (exp_log hp)
@@ -104,7 +104,7 @@ theorem small_radius {β α q r a p : ℝ} (hα : 0 < α) (hq : 0 < q) (hr : 0 <
   rw [he] at h
   linarith
 
-theorem local_inflation {κ v α q r a A C p β : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq : 0 < q)
+theorem exists_local_inflation {κ v α q r a A C p β : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq : 0 < q)
     (hr₀ : 0 < r) (ha : 0 < a) (hA : 0 ≤ A) (hp : 0 < p) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ ∈ Ioc (0:ℝ) 1, ∀ {X : Type u₁} {Y : Type u₂} [MeasurableSpace X] [MeasurableSpace Y]
       {n e K : ℝ} {P : Measure Y} [IsProbabilityMeasure P]
@@ -117,7 +117,7 @@ theorem local_inflation {κ v α q r a A C p β : ℝ} (hv : 0 ≤ v) (hα : 0 <
           (ENNReal.ofReal ε + P (steep l S G d x ((C+1)*e) fun i => β*i)) := by
   let D := √(A*v/(a*ε))+1
   have hD : 0 < D := by positivity
-  obtain ⟨δ,hδ,t,ht,hr,hh⟩ := small_radius (β := β+κ+D) hα hq hr₀ ha (half_pos hp)
+  obtain ⟨δ,hδ,t,ht,hr,hh⟩ := exists_small_radius (β := β+κ+D) hα hq hr₀ ha (half_pos hp)
   refine ⟨δ,hδ,fun {X Y} _ _ {n e K P} _ {ρ} _ {w l S W G d x} c h₀ h => ?_⟩
   have hl := one_le_sqrt.mpr h.row_large
   have hl' := zero_lt_one.trans_le hl
@@ -134,7 +134,8 @@ theorem local_inflation {κ v α q r a A C p β : ℝ} (hv : 0 ≤ v) (hα : 0 <
   have hu : ∀ᵐ y ∂P, ∀ i ∈ G, ∃ b ∈ Ioo (0:ℝ≥0∞) ∞, ∀ z, w i y z = b*l i y z :=
     (ae_ball_iff G.countable_toSet).mpr h.relative
   have hf : ∀ᵐ y ∂P, ∀ i ∈ G, evidence (ρ i) (l i) y < ∞ := by
-    filter_upwards [hu,evidence_finite (ρ := ρ) h₀.weight_measurable h₀.weight_mean] with y hy he i hj
+    filter_upwards [hu,ae_evidence_lt (ρ := ρ) h₀.weight_measurable h₀.weight_mean] with y hy he i
+      hj
     obtain ⟨b,hb,ht⟩ := hy i hj
     refine lt_top_iff_ne_top.mpr fun hx => (he i).ne ?_
     unfold evidence at hx ⊢
@@ -149,13 +150,13 @@ theorem local_inflation {κ v α q r a A C p β : ℝ} (hv : 0 ≤ v) (hα : 0 <
     refine hx.imp_right fun ⟨i,hj,hx⟩ => ⟨i,hj,?_⟩
     obtain ⟨b,hb,ht⟩ := hy i hj
     rwa [weightedUpdate_factor hb ht] at hx
-  have hb := local_budget (P := P) (ρ := ρ) (w := l) (S := S) (W := W) (d := d) (x := x) (c := c)
+  have hb := local_budget_le (P := P) (ρ := ρ) (w := l) (S := S) (W := W) (d := d) (x := x) (c := c)
     (L := C/δ*√(log n)) (R := C*e) (s := δ*e/√(log n)) (p := p) G (κ := κ) (v := v) (D := D)
     (m := a*K) (B := fun i => β*i) (V := fun i => log q+α*i*log t) (r := fun i => t*√(i/n))
     hm hv hD h.good_lower h.relative_measurable
     (fun i _ => h.reference_measurable i) h.reference_ne h.reference_budget
     hf h₀.sieve_measurable h₀.distance_measurable h₀.triangle h₀.symm he.ge
-    (fun i hj => (relative_radius (zero_lt_one.trans_le (hi i hj)) hn ha hδ.1.le h.rate_nonneg
+    (fun i hj => (relative_radius_le (zero_lt_one.trans_le (hi i hj)) hn ha hδ.1.le h.rate_nonneg
       h.rate_le (h.good_lower i hj)).trans (mul_le_mul_of_nonneg_right hr (sqrt_nonneg _)))
     (fun i hj z hz hd => by
       rw [exp_add,exp_log hq]

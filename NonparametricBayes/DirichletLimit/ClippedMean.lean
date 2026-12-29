@@ -48,7 +48,7 @@ theorem clipped_add_le {x y : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c)
   rw [min_eq_right hy]
   exact (min_le_right _ _).trans le_self_add
 
-theorem clipped_control {X : Ω → ℝ≥0∞} (hm : Measurable X)
+theorem clipped_control_le {X : Ω → ℝ≥0∞} (hm : Measurable X)
     {v ε : ℝ} (hv : 0 ≤ v) (he : 0 < ε)
     (hvar : ∀ M, variance (fun ω => clipped M (X ω)) P ≤ v)
     (hp : P {ω | ENNReal.ofReal (ε/8) < X ω} ≤
@@ -67,8 +67,8 @@ theorem clipped_control {X : Ω → ℝ≥0∞} (hm : Measurable X)
         (show 0 < f ω from lt_trans (by positivity : 0 < ε/8) hw)).mpr hw
       exact h'.trans_le ((clipped_eq M (X ω)).trans_le (min_le_left _ _))
     have ht : 0 < ε/(8*(v+1)) := by positivity
-    have ha := mean_one_tail hf hi hn (by positivity : 0 ≤ ε/8) ht
-    have hl := mean_small he hv (integral_nonneg (μ := P) (f := f) hn)
+    have ha := mean_one_tail_le hf hi hn (by positivity : 0 ≤ ε/8) ht
+    have hl := mean_small_le he hv (integral_nonneg (μ := P) (f := f) hn)
       (hh.trans (min_le_left _ _)) (hh.trans (min_le_right _ _))
       (ha.trans (add_le_add (add_le_add le_rfl
         (mul_le_mul_of_nonneg_left (hvar M) ht.le)) le_rfl))

@@ -18,18 +18,21 @@ namespace NonparametricBayes.BesovSeries
 
 open HeavyTailedSeries
 open scoped Topology
-attribute [local instance] scale_probability observe_markov reverse_markov productPrior_prob
-  product_markov data_markov sample_markov posterior_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isMarkovKernel_observe
+    isMarkovKernel_reverseLaw isProbabilityMeasure_productPrior
+  isMarkovKernel_productUpdate isMarkovKernel_dataLaw isMarkovKernel_sample isMarkovKernel_posterior
 
 def tailBad (s a : ℝ) (n : ℕ) (g : Coeff) :=
   exceptions (highSet ((n:ℝ)^a)) (fun i => exceed (stretch 1*|g i|+frequency i^(-(s+1))))
 
-theorem tail_calibration {a : ℝ} (ha : 0 < a) (s : ℝ) :
+theorem eventually_tail_calibration_le {a : ℝ} (ha : 0 < a) (s : ℝ) :
     ∀ᶠ n : ℕ in atTop, ∀ i ∈ highSet ((n:ℝ)^a),
       |scale i| ≤ frequency i^(-(s+1))*frequency i^(-(2+3*(1:ℝ))) ∧
       |√(n:ℝ)*scale i| ≤ 1 := by
   have ht := (tendsto_rpow_atTop ha).comp tendsto_natCast_atTop_atTop
-  filter_upwards [ht.eventually (scale_power (s+6)),ht.eventually (scale_power (1/a)),
+  filter_upwards
+      [ht.eventually (eventually_abs_scale_le_frequency_rpow (s+6)),
+        ht.eventually (eventually_abs_scale_le_frequency_rpow (1/a)),
     eventually_gt_atTop (0:ℕ)] with n hu hv hn
   intro i hi
   have hp : 0 < (n:ℝ) := by positivity
@@ -48,22 +51,22 @@ theorem tail_calibration {a : ℝ} (ha : 0 < a) (s : ℝ) :
 
 variable {C q b s p M a A : ℝ} {g : Coeff} {H : Measure ℝ} [IsProbabilityMeasure H]
 
-theorem tail_limit (hf : IntervalFloor H C q) (hh : WeakTail H A)
+theorem tendsto_tail (hf : IntervalFloor H C q) (hh : WeakTail H A)
     (ha : 0 < a) (s : ℝ) (g : Coeff) :
     Tendsto (fun n => ∫⁻ y, posterior H n y (tailBad s a n g) ∂sample n g)
       atTop (𝓝 0) := by
   have ht := (tendsto_rpow_atTop ha).comp tendsto_natCast_atTop_atTop
-  have hm := (weak_price_zero zero_lt_one frequency freq_ge prices_summable).comp
+  have hm := (tendsto_tsum_ofReal_weakPrice zero_lt_one frequency freq_ge prices_summable).comp
     (tendsto_nat_floor_atTop.comp ht)
   have he : highError H A ≠ ∞ := ENNReal.add_ne_top.mpr ⟨by norm_num,
-    ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (hf.reserve _).ne') ENNReal.ofReal_ne_top⟩
+    ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (hf.reserve_pos _).ne') ENNReal.ofReal_ne_top⟩
   have hz := ENNReal.Tendsto.const_mul hm (Or.inr he)
   rw [mul_zero] at hz
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hz
     (.of_forall fun _ => bot_le) ?_
-  filter_upwards [tail_calibration ha s,eventually_gt_atTop (0:ℕ)] with n h hn
+  filter_upwards [eventually_tail_calibration_le ha s,eventually_gt_atTop (0:ℕ)] with n h hn
   let X (i : Index) := max (⌊(n:ℝ)^a⌋₊:ℝ) (frequency i)
-  refine high_tail (s := scale) (t := fun _ => √(n:ℝ)) (g := g) zero_lt_one hh
+  refine lintegral_dataLaw_le_highError (s := scale) (t := fun _ => √(n:ℝ)) (g := g) zero_lt_one hh
     (highSet ((n:ℝ)^a)) X (fun i => frequency i^(-(s+1)))
     (fun i _ => (freq_ge i).trans (le_max_right _ _))
     (fun i _ => rpow_pos_of_pos (zero_lt_one.trans_le (freq_ge i)) _) ?_ (fun i hi => (h i hi).2)

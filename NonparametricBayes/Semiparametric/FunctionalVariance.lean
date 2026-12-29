@@ -52,14 +52,14 @@ theorem postVar_eq (c : ℕ → ℝ) (v : ℕ → ℝ≥0) (σ : ℝ) :
   apply tsum_congr
   intro i
   change c i^2 * √(gain (v i) σ)^2 = _
-  rw [sq_sqrt (gain_bounds _ _).1]
+  rw [sq_sqrt (gain_mem_Icc_zero _ _).1]
 
 variable {c t : ℕ → ℝ} {v : ℕ → ℝ≥0} {σ : ℝ}
 
 theorem post_summable (hc : compatible c v) (hs : σ ≠ 0) :
     Summable fun i => c i^2 * gain (v i) σ := by
   unfold compatible at hc
-  refine Summable.of_nonneg_of_le (fun i => mul_nonneg (sq_nonneg _) (gain_bounds _ _).1)
+  refine Summable.of_nonneg_of_le (fun i => mul_nonneg (sq_nonneg _) (gain_mem_Icc_zero _ _).1)
     (fun i => ?_) (hc.div_const (σ^2))
   rw [gain_eq,← mul_div_assoc]
   exact div_le_div_of_nonneg_left (by positivity) (by positivity)
@@ -67,7 +67,7 @@ theorem post_summable (hc : compatible c v) (hs : σ ≠ 0) :
 
 theorem var_le (c : ℕ → ℝ) (v : ℕ → ℝ≥0) (σ : ℝ) (i : ℕ) :
     c i^2 * gain (v i) σ ^ 2 ≤ c i^2 * gain (v i) σ := by
-  obtain ⟨h₀,h₁⟩ := gain_bounds (v i) σ
+  obtain ⟨h₀,h₁⟩ := gain_mem_Icc_zero (v i) σ
   exact mul_le_mul_of_nonneg_left (by nlinarith) (sq_nonneg _)
 
 theorem sample_summable (hc : compatible c v) (hs : σ ≠ 0) :
@@ -86,7 +86,7 @@ theorem displacement_compatible (hc : compatible c v) (hs : σ ≠ 0) :
   ((post_summable hc hs).sub (sample_summable hc hs)).congr fun i =>
     (displacement_sq c v hs i).symm
 
-theorem spread_displacement (hc : compatible c v) (hs : σ ≠ 0) :
+theorem spread_eq_postVar (hc : compatible c v) (hs : σ ≠ 0) :
     (spread (displacement c v σ) v:ℝ) = (postVar c v σ:ℝ)-sampleVar c v σ := by
   rw [spread_coe,postVar_eq,sampleVar_eq]
   simp_rw [displacement_sq c v hs]

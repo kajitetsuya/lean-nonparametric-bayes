@@ -33,7 +33,7 @@ def RetainedGrid (P : Measure X) (prior : Λ → Measure Θ) (w : X → Θ → �
       prior b = (prior (a i)).map ψ ∧ (∀ x θ, w x (ψ θ) ≤ g i x θ) ∧
       ∀ θ ∈ S i, d θ ≤ r i → d (ψ θ) < v
 
-theorem RetainedGrid.mesh {P : Measure X} [IsProbabilityMeasure P]
+theorem RetainedGrid.evidenceMesh_restrictedMarginal {P : Measure X} [IsProbabilityMeasure P]
     {prior : Λ → Measure Θ} [∀ i, IsProbabilityMeasure (prior i)]
     {w : X → Θ → ℝ≥0∞} {d : Θ → ℝ} {D : Set Λ} {c W H t v : ℝ}
     (h : RetainedGrid P prior w D d c W H t v)
@@ -53,7 +53,7 @@ end
 /-- The retained sieves may depend on the requested leakage
 exponent L. The data-dependent update uses a common likelihood
 version and a fallback supported off the tail when normalization fails. -/
-theorem mmle_corrected_tail
+theorem tendsto_mmle_corrected_tail
     {X Θ Λ : ℕ → Type*} [∀ n, MeasurableSpace (X n)] [∀ n, MeasurableSpace (Θ n)]
     {P : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)]
     {K : ∀ n, Kernel (Θ n) (X n)} [∀ n, IsMarkovKernel (K n)]
@@ -73,13 +73,13 @@ theorem mmle_corrected_tail
     (hf : ∀ᶠ n in atTop, ∀ x, F n x {θ | v n ≤ d n θ} = 0) :
     Tendsto (fun n => ∫⁻ x, weightedUpdate (prior n (best n x)) (w n x) (F n x)
       {θ | v n ≤ d n θ} ∂P n) atTop (𝓝 0) := by
-  obtain ⟨L,hL,ht,hp⟩ := mmle_good_scale hc zero_lt_one hI hm C B hH
-  refine mmle_posterior (K := K) (B := fun n => {θ | v n ≤ d n θ})
+  obtain ⟨L,hL,ht,hp⟩ := exists_mmle_good_scale hc zero_lt_one hI hm C B hH
+  refine tendsto_mmle_posterior (K := K) (B := fun n => {θ | v n ≤ d n θ})
     hsel ht hw ?_ hl (hd.mono fun _ h => measurableSet_le measurable_const h) ?_ F hf
   · filter_upwards [ha,hp] with n hn h
     obtain ⟨a,hs⟩ := hn
     exact ⟨a,_,h.2.2.1,hs⟩
   filter_upwards [hg L hL,hp,hw,hd] with n hn h hw' hd'
-  exact hn.mesh hw' hd' h.1 h.2.1 (by linarith [h.2.2.2])
+  exact hn.evidenceMesh_restrictedMarginal hw' hd' h.1 h.2.1 (by linarith [h.2.2.2])
 
 end NonparametricBayes

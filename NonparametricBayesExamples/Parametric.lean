@@ -27,8 +27,9 @@ theorem coin_test_band {a p v c : ℝ} (ha : 0 < a) (hp : 2*a ≤ p) (hq : 2*a �
   let t := (j:ℝ)*coinRadius n
   have ht : 0 < t := mul_pos (by positivity) (coinRadius_pos hn')
   have hd := coin_band_cells ha hp hq ht hn he
-  refine iid_band_tests (P := coin p) (M := Measure.count) (n := n) coin
-    (fun _ _ => rfl) (ac_count _) (fun _ _ => ac_count _) (by positivity) ?_ hd ?_
+  refine hasTestCover_iid_band (P := coin p) (M := Measure.count) (n := n) coin
+    (fun _ _ => rfl) (absolutelyContinuous_count _) (fun _ _ => absolutelyContinuous_count _)
+      (by positivity) ?_ hd ?_
   · have hu : (n:ℝ)*t^2 = (j:ℝ)^2 := by
       unfold t
       rw [mul_pow, mul_left_comm, coinRadius_information hn', mul_one]
@@ -77,7 +78,7 @@ theorem coin_parametric_of_posterior {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1)
       ENNReal.ofReal_pos.mpr (coinRadius_pos h.1)) (measure_mono ?_)
     intro θ hθ
     obtain ⟨hf,_⟩ := coin_local_witness ha h₁ h₂ hk hvar h.1 h.2.1 hθ
-    exact finiteKL_ac hf
+    exact absolutelyContinuous_finiteKL hf
   refine contracts_of_local_bands hR (fun _ θ => |p-θ|) (fun _ => by fun_prop)
     (fun _ => Icc 0 1) (fun _ => measurableSet_Icc) hoff hc hv₀
     ((eventually_gt_atTop 0).mono (fun _ h => coinRadius_pos h))

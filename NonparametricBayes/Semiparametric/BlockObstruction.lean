@@ -22,7 +22,7 @@ theorem growth_impossible {A : ℕ → ℝ} (ha : slow A) (hp : ∀ᶠ n in atTo
     (hl : ∀ᶠ M : ℕ in atTop, (M:ℝ)^d ≤ D*A ((2*M)^k)) : False := by
   let δ := d/(2*k)
   have hδ : 0 < δ := by unfold δ;positivity
-  obtain ⟨C,hC,hc⟩ := ha.subpower hp hδ
+  obtain ⟨C,hC,hc⟩ := ha.exists_subpower hp hδ
   have ht := (tendsto_rpow_atTop (show 0 < d/2 by positivity)).comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
   obtain ⟨M,hm,h₁,h₂⟩ := ((eventually_gt_atTop (0:ℕ)).and
@@ -54,9 +54,9 @@ theorem polynomial_obstruction (hr : 0 < r) (hc : compatible c (powerPrior r))
   refine growth_impossible ha hp hd (show 0 < 4*D by positivity) hk' ?_
   obtain ⟨N,hN⟩ := eventually_atTop.1 he
   filter_upwards [eventually_ge_atTop N,eventually_gt_atTop 0] with M hM hm
-  have hl := block_lower (c := c) hm hD hd (fun i hi => hN i (hM.trans hi))
-  have hu := visible_sum (M := M) (n := (2*M)^k) hc (by positivity)
-    (fun i hi => visible_block hk.le hm (Finset.mem_Ico.mp hi).2)
+  have hl := le_block (c := c) hm hD hd (fun i hi => hN i (hM.trans hi))
+  have hu := visible_sum_le (M := M) (n := (2*M)^k) hc (by positivity)
+    (fun i hi => one_div_two_le_gain hk.le hm (Finset.mem_Ico.mp hi).2)
   exact (hl.trans (mul_le_mul_of_nonneg_left hu (by positivity))).trans_eq (by ring)
 
 end NonparametricBayes.WhiteNoise

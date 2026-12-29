@@ -38,16 +38,17 @@ theorem recordMass_nonneg {e : ℝ} (he : e ∈ Icc (0:ℝ) 1) (o : Response) : 
   · exact sub_nonneg.mpr he.2
   · exact he.1
 
-theorem responseMass_factor (e y : ℝ) (o : Response) : responseMass e (sigmoid y) o = recordMass e o*exp (responseScore o y) := by
+theorem responseMass_eq_recordMass (e y : ℝ) (o : Response) : responseMass e (sigmoid y) o =
+    recordMass e o*exp (responseScore o y) := by
   cases o with
   | missing => simp [responseMass,recordMass,responseScore]
-  | recorded s => cases s <;> simp [responseMass,recordMass,responseScore,exp_logitScore]
+  | recorded s => cases s <;> simp [responseMass,recordMass,responseScore,exp_logitScore_eq]
 
 /-- The likelihood factors into a part for the records and a part for the responses. -/
-theorem likelihood_factor {n : ℕ} (x : Fin n → Z × Response) (ξ η : Z → ℝ) :
+theorem likelihood_eq_recordLikelihood {n : ℕ} (x : Fin n → Z × Response) (ξ η : Z → ℝ) :
     likelihood x ξ η = recordLikelihood x ξ*ENNReal.ofReal (exp (responseLog η x)) := by
   have h (z : Z) : sigmoid (ξ z) ∈ Icc (0:ℝ) 1 := ⟨sigmoid_nonneg _,sigmoid_le_one _⟩
-  simp only [likelihood,recordLikelihood,responseMass_factor,responseLog,exp_sum]
+  simp only [likelihood,recordLikelihood,responseMass_eq_recordMass,responseLog,exp_sum]
   rw [ENNReal.ofReal_prod_of_nonneg fun _ _ => (exp_pos _).le,← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ => ENNReal.ofReal_mul (recordMass_nonneg (h _) _)
 
@@ -86,17 +87,18 @@ def logitPosterior {Θ : Type*} [MeasurableSpace Θ] (ρ : Measure Θ) (ξ η : 
   weightedUpdate ρ (fun θ => likelihood x (ξ θ) (η θ)) ρ
 
 omit [MeasurableSpace Z] in
-theorem logitPosterior_probability {Θ : Type*} [MeasurableSpace Θ] (ρ : Measure Θ) [IsProbabilityMeasure ρ] (ξ η : Θ → Z → ℝ) {n : ℕ}
+theorem isProbabilityMeasure_logitPosterior {Θ : Type*} [MeasurableSpace Θ] (ρ : Measure Θ)
+    [IsProbabilityMeasure ρ] (ξ η : Θ → Z → ℝ) {n : ℕ}
     (x : Fin n → Z × Response) : IsProbabilityMeasure (logitPosterior ρ ξ η x) := by
   unfold logitPosterior
   infer_instance
 
-attribute [instance] logitPosterior_probability
+attribute [instance] isProbabilityMeasure_logitPosterior
 
 theorem evidence_mem {Θ : Type*} [MeasurableSpace Θ] {ρ : Measure Θ} [IsProbabilityMeasure ρ] {ξ η : Θ → Z → ℝ} (hξ : Measurable (Function.uncurry ξ))
     (hη : Measurable (Function.uncurry η)) {n : ℕ} (x : Fin n → Z × Response) : (∫⁻ θ, likelihood x (ξ θ) (η θ) ∂ρ) ∈ Ioo (0:ℝ≥0∞) ∞ := by
   have hm : Measurable fun θ => likelihood x (ξ θ) (η θ) := by
-    simp only [likelihood_factor]
+    simp only [likelihood_eq_recordLikelihood]
     exact measurable_causalWeight (measurable_recordLikelihood hξ x) hη x
   refine ⟨?_,((lintegral_mono fun θ => likelihood_le_one x _ _).trans_eq (by simp)).trans_lt ENNReal.one_lt_top⟩
   rw [lintegral_pos_iff_support hm]
@@ -116,9 +118,11 @@ theorem efficientVariance_nonneg (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z
 
 omit [MeasurableSpace Z] in
 /-- A small change of the log likelihood changes the likelihood by a factor close to one. -/
-theorem likelihood_close {n : ℕ} {x : Fin n → Z × Response} {ξ η η' : Z → ℝ} {ε : ℝ} (h : |responseLog η x-responseLog η' x| ≤ ε) :
+theorem likelihood_le {n : ℕ} {x : Fin n → Z × Response} {ξ η η' : Z → ℝ} {ε : ℝ}
+    (h : |responseLog η x-responseLog η' x| ≤ ε) :
     likelihood x ξ η ≤ ENNReal.ofReal (exp ε)*likelihood x ξ η' := by
-  rw [likelihood_factor,likelihood_factor,mul_left_comm,← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
+  rw [likelihood_eq_recordLikelihood,likelihood_eq_recordLikelihood,mul_left_comm,
+      ← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   exact mul_le_mul_right (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by linarith [(abs_le.mp h).2]))) _
 
 section Filter
@@ -127,7 +131,8 @@ variable {I : Type*} {l : Filter I} {α : Measure Z} [IsFiniteMeasure α] {Θ : 
   {Q : I → Measure (ProbabilityMeasure Z)} [∀ i, IsProbabilityMeasure (Q i)] {c : I → ℝ} {d : I → Z → ℝ}
 
 /-- The Bernstein–von Mises theorem along a filter of samples. The invariance condition uses the direction `d i`. For each `t`, the log likelihoods shifted along `d i` and along `a` differ by a uniformly small amount on `H i`. The ratio in the invariance condition divides by the integral over the whole parameter space. The function `a` has to be measurable for `efficientVariance` to have its meaning. -/
-theorem causal_filter (hN : Tendsto N l atTop) (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
+theorem tendsto_causal_filter (hN : Tendsto N l atTop) (ha₁ : ∀ z, a z ∈ Icc 1 A)
+    (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
     (hξ : ∀ i, Measurable (Function.uncurry (ξ i))) (hη : ∀ i, Measurable (Function.uncurry (η i))) (hH : ∀ i, MeasurableSet (H i))
     (hQ : ∀ᶠ i in l, IsDirichletProcess (α+∑ j, Measure.dirac (x i j).1) (Q i))
     (hs : ∀ ε, 0 < ε → ∀ᶠ i in l, CenteredSample F a b ε (∫ z, a z*(b z*(1-b z)) ∂F) (c i) (x i))
@@ -145,13 +150,17 @@ theorem causal_filter (hN : Tendsto N l atTop) (ha₁ : ∀ z, a z ∈ Icc 1 A) 
     (fun ε hε => (hs ε hε).and (hr ε hε))
     (fun p ε ε' h h₁ => ⟨h₁.1.mono h,fun θ hθ => (h₁.2 θ hθ).mono ((abs_nonneg _).trans h₁.1.information) h⟩) hz (.of_forall fun p => by positivity)
   have hw (i : I) (η : Θ i → Z → ℝ) : (fun θ => likelihood (x i) (ξ i θ) (η θ)) = causalWeight (fun θ => recordLikelihood (x i) (ξ i θ)) η (x i) :=
-    funext fun θ => likelihood_factor _ _ _
+    funext fun θ => likelihood_eq_recordLikelihood _ _ _
   have he (i : I) := evidence_mem (ρ := ρ i) (hξ i) (hη i) (x i)
-  have hr' (t : ℝ) := ratio_close (g := fun i θ => likelihood (x i) (ξ i θ) (shiftedLogit a (N i) t (η i θ))) hH (hshift t) fun ε hε => by
+  have hr' (t : ℝ) :=
+      tendsto_ratioMass (g := fun i θ => likelihood (x i) (ξ i θ) (shiftedLogit a (N i) t (η i θ)))
+        hH (hshift t) fun ε hε => by
     filter_upwards [hd t ε hε] with i hi θ hθ
-    exact ⟨likelihood_close (hi θ hθ),likelihood_close (by rw [abs_sub_comm]; exact hi θ hθ)⟩
+    exact ⟨likelihood_le (hi θ hθ),likelihood_le (by rw [abs_sub_comm]; exact hi θ hθ)⟩
   simp only [hw] at he hr'
-  have h := causal_limit (G := ρ) (v := (efficientVariance F a b).toNNReal) hN hQ hη (fun i => measurable_recordLikelihood (hξ i) (x i)) hH
+  have h :=
+      tendsto_causal (G := ρ) (v := (efficientVariance F a b).toNNReal) hN hQ hη
+        (fun i => measurable_recordLikelihood (hξ i) (x i)) hH
     (fun z => abs_le.mpr ⟨by linarith [(ha₁ z).1,(ha₁ z).2],(ha₁ z).2⟩) hb hb₁ hδ
     (hδ₁.mono fun _ h => h.1) (hδ₁.mono fun _ h => h.2) (.of_forall he) (by simpa only [logitPosterior,hw] using hmass) hr'
     (Real.coe_toNNReal _ (efficientVariance_nonneg ha₁ hb₁))
@@ -179,9 +188,10 @@ theorem causal_bernstein_von_mises (ha : Measurable a) (ha₁ : ∀ z, a z ∈ I
       (((measurable_meanResponse (hη p.1)).sub_const (c p)).const_mul √p.1))
       (outerLimit atTop fun n => Measure.pi fun _ : Fin n => truthLaw F ha hb) (𝓝 (centered (efficientVariance F a b).toNNReal)) := by
   set l := outerLimit atTop fun n => Measure.pi fun _ : Fin n => truthLaw F ha hb
-  refine causal_filter (l := l) (N := fun p => p.1) (Θ := fun p => Θ p.1) (x := fun p => p.2) (ρ := fun p => ρ p.1) (ξ := fun p => ξ p.1)
+  refine tendsto_causal_filter (l := l) (N := fun p => p.1) (Θ := fun p => Θ p.1)
+      (x := fun p => p.2) (ρ := fun p => ρ p.1) (ξ := fun p => ξ p.1)
     (η := fun p => η p.1) (H := fun p => H p.1) (d := fun _ => a) OuterMaps.tendsto_index ha₁ hb hb₁ (fun p => hξ p.1) (fun p => hη p.1)
-    (fun p => hH p.1) hQ (fun ε hε => centered_eventually ha₁ hb₁ hc hε)
+    (fun p => hH p.1) hQ (fun ε hε => eventually_centeredSample_centered ha₁ hb₁ hc hε)
     (fun ε hε => retained_eventually (fun n θ _ => (hη n).comp measurable_prodMk_left) ha₁ hb₁ hdist hproc hε) hmass
     (fun t ε hε => .of_forall fun p θ _ => by rw [sub_self,abs_zero]; exact hε.le) fun t => ?_
   have h := ENNReal.Tendsto.mul (hshift t) (Or.inl one_ne_zero) hmass (Or.inl one_ne_zero)

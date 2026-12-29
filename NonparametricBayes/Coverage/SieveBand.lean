@@ -20,13 +20,13 @@ variable {b : ℕ → ℝ} {R k₀ K J : ℕ} {τ v M : ℝ}
 def near (b : ℕ → ℝ) (v M : ℝ) (K j : ℕ) :=
   0 < j ∧ b j+j*v ≤ M^2*(b K+K*v)
 
-theorem near_upper (hc : crossing b v K) (hv : 0 < v)
+theorem near_le (hc : crossing b v K) (hv : 0 < v)
     {j : ℕ} (hb : 0 ≤ b j) (h : near b v M K j) :
     (j:ℝ) ≤ 2*M^2*K := by
   apply le_of_mul_le_mul_right _ hv
   linarith only [hb,h.2,mul_le_mul_of_nonneg_left hc.2.1 (sq_nonneg M)]
 
-theorem near_lower (hc : crossing b v K) (hg : geometric b R k₀ K τ)
+theorem le_near (hc : crossing b v K) (hg : geometric b R k₀ K τ)
     (hv : 0 < v) (hR : 1 < R) (ht : τ ∈ Ioo (0:ℝ) 1) (hk : 0 < k₀)
     (hJ : k₀ ≤ J) (h₀ : ∀ j, 0 < j → j < k₀ → ∃ i ∈ Icc k₀ J, b i ≤ b j)
     {m : ℕ} (hm : 2*R*M^2*τ^m < 1) {j : ℕ} (h : near b v M K j) :
@@ -40,7 +40,7 @@ theorem near_lower (hc : crossing b v K) (hg : geometric b R k₀ K τ)
   obtain ⟨i,hi,hi',hb⟩ := h₁
   by_contra! hu
   rw [mul_assoc] at hu
-  have he := iterated_lower hc hg hv hR ht hk m i hi
+  have he := lt_iterated hc hg hv hR ht hk m i hi
     ((Nat.mul_le_mul_left _ hi').trans_lt hu)
   have hp := ht.1
   have hK := hc.1
@@ -50,7 +50,7 @@ theorem near_lower (hc : crossing b v K) (hg : geometric b R k₀ K τ)
   linarith only [he,mul_le_mul_of_nonneg_left hu' (show 0 ≤ (R:ℝ)*τ^m by positivity),
     mul_lt_mul_of_pos_right hm (show 0 < (K:ℝ)*v by positivity)]
 
-theorem band_size (R : ℕ) (M : ℝ) (ht : τ ∈ Ioo (0:ℝ) 1) :
+theorem exists_band_size_lt (R : ℕ) (M : ℝ) (ht : τ ∈ Ioo (0:ℝ) 1) :
     ∃ m : ℕ, 2*R*M^2*τ^m < 1 := by
   have hh := (tendsto_pow_atTop_nhds_zero_of_lt_one ht.1.le ht.2).const_mul (2*R*M^2)
   rw [mul_zero] at hh

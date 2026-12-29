@@ -112,7 +112,7 @@ theorem tight_cuts (hα : 0 < α) (hC : 0 < C) (hκ : 2*log 2 < κ) (hw : Decayi
       have h := hJ₅.trans (Nat.cast_le.mpr hk)
       gcongr
     have b₃ : (n:ℝ)*(((2:ℝ)^(-α))^J)^2/2^J ≤ log n/G := by
-      have h := mul_le_mul_of_nonneg_left (cut_signal hα hG₀ hz₀ hJ₁) hn₀.le
+      have h := mul_le_mul_of_nonneg_left (cut_signal_le hα hG₀ hz₀ hJ₁) hn₀.le
       rw [mul_div_assoc]
       refine h.trans_eq ?_
       simp only [z]
@@ -127,7 +127,7 @@ theorem tight_cuts (hα : 0 < α) (hC : 0 < C) (hκ : 2*log 2 < κ) (hw : Decayi
         _ ≤ _ := h.trans_eq (by ring)
     have c₂ : q^J ≤ (z n)^(γ*s) := by
       rw [hqs]
-      refine (cut_power hG₀ hz₀ hJ₁ hs.le).trans ?_
+      refine (cut_power_le hG₀ hz₀ hJ₁ hs.le).trans ?_
       rw [show s/(1+2*α) = γ*s by simp only [γ]; ring]
       exact rpow_le_rpow (by positivity) (div_le_self hz₀.le hG) (by positivity)
     have c₃ : (n:ℝ)^(1/2:ℝ)*z n = log n/(n:ℝ)^(1/2:ℝ) := by
@@ -161,7 +161,8 @@ theorem tight_cuts (hα : 0 < α) (hC : 0 < C) (hκ : 2*log 2 < κ) (hw : Decayi
       field_simp
 
 /-- With high posterior probability the splits are accurate above the cutoff and fair below it. -/
-theorem split_selection (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i)
+theorem exists_split_selection (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → ℝ≥0}
+    (ha : ∀ i, 0 < a i)
     {κ₀ : ℝ} (hκ₀ : 0 < κ₀) (ht : ThickSlab (dirichletLaw a) (c/(4*C)) κ₀) (hκ : 2*log 2 < κ) (hw : DecayingWeights w κ)
     (hm : ∀ᶠ n : ℕ in atTop, ∀ k ≤ m n, w n k = 1) :
     ∃ G ≥ (1:ℝ), ∃ K > (0:ℝ), ∃ J : ℕ → ℕ, Tendsto (fun n : ℕ => (2:ℝ)^J n*(log n/n)) atTop (𝓝 0) ∧
@@ -214,7 +215,7 @@ theorem split_selection (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → �
   have hn₁ : (1:ℝ) ≤ n := by exact_mod_cast h₃
   let x := gapLevel (log n) n (m n)
   have hx (k : ℕ) : 1 ≤ x k := by
-    have := gapLevel_lower (log n) n (m n) k
+    have := add_le_gapLevel (log n) n (m n) k
     have : (0:ℝ) ≤ k := Nat.cast_nonneg k
     simp only [x]
     linarith
@@ -244,13 +245,13 @@ theorem split_selection (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → �
   have hω : (0:ℝ) < (n:ℝ)^(-B) := rpow_pos_of_pos hn₀ _
   have hω₁ (k : ℕ) (hk : k < J n) : (n:ℝ)^(-B) ≤ w n k :=
     h₅ k ((pow_le_pow_right₀ one_le_two hk.le).trans h₉)
-  have key := hP.accurate_splits hc ha hκ₀ ht h₃ hm hω hω₁ hx hH hD
+  have key := hP.accurate_splits_le hc ha hκ₀ ht h₃ hm hω hω₁ hx hH hD
     (fun k hk => (hv k hk).trans (pow_le_one₀ hη.le η₁))
     (fun k hk => (mul_le_mul_of_nonneg_left ((hs k hk).trans η₂) hH.le).trans_eq (by field_simp))
     (fun k hk => by
       have h := (le_div_iff₀ (by positivity : 0 < 4*C*H/c)).mp ((hs k hk).trans η₄)
       rwa [mul_comm] at h)
-  have hsum := split_sum hC hc hκ₀ hB h₄ hH₁ hD₁ h₃ (m n) (J n)
+  have hsum := split_sum_le hC hc hκ₀ hB h₄ hH₁ hD₁ h₃ (m n) (J n)
   refine (key.trans ((add_le_add hsum (h₁₁.trans h₈.le)).trans ?_)).trans' (measure_mono fun u hu h => hu fun l => ?_)
   · rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
     exact ENNReal.ofReal_le_ofReal (by linarith)

@@ -18,7 +18,7 @@ namespace NonparametricBayes
 open Hellinger
 variable {X : Type*} [MeasurableSpace X] {P Q R : Measure X}
 
-theorem geometricKernel_scale {p q a : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (ha : 0 ≤ a) (t : ℝ) :
+theorem geometricKernel_scale_eq {p q a : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (ha : 0 ≤ a) (t : ℝ) :
     a * geometricKernel p q t = geometricKernel (p*a) (q*a) t := by
   rcases ha.eq_or_lt with e|ha
   · subst a; simp [geometricKernel]
@@ -58,7 +58,8 @@ theorem integrable_transformDensity (P Q R : Measure X)
   rw [Real.norm_of_nonneg (geometricKernel_nonneg _ _ _)]
   exact geometricKernel_le ENNReal.toReal_nonneg ENNReal.toReal_nonneg ht
 
-theorem transform_reference [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) (t : ℝ) :
+theorem hellingerTransform_eq_integral_transformDensity [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R)
+    (t : ℝ) :
     hellingerTransform P Q t = ∫ x, transformDensity P Q R t x ∂R := by
   have h₁ : P ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right Q
   have h₂ : Q ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right' P
@@ -68,14 +69,14 @@ theorem transform_reference [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) (t : �
     Measure.rnDeriv_mul_rnDeriv (κ := R) h₂] with x hx hy
   simp only [Pi.mul_apply] at hx hy
   rw [transformDensity,transformDensity,
-    geometricKernel_scale ENNReal.toReal_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
+    geometricKernel_scale_eq ENNReal.toReal_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
     ← ENNReal.toReal_mul,← ENNReal.toReal_mul,hx,hy]
 
-theorem transform_integral [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R)
+theorem transform_integral_eq [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R)
     {t : ℝ} (ht : t ∈ Ioo (0:ℝ) 1) :
     hellingerTransform P Q t =
       ∫ x, (P.rnDeriv R x).toReal ^ t * (Q.rnDeriv R x).toReal ^ (1-t) ∂R := by
-  rw [transform_reference hp hq]
+  rw [hellingerTransform_eq_integral_transformDensity hp hq]
   exact integral_congr_ae (Eventually.of_forall fun _ =>
     geometricKernel_eq ENNReal.toReal_nonneg ENNReal.toReal_nonneg ht)
 
@@ -83,7 +84,8 @@ theorem transform_symm (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q]
     hellingerTransform P Q t = hellingerTransform Q P (1-t) := by
   have hp : P ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right Q
   have hq : Q ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right' P
-  rw [transform_reference hp hq,transform_reference hq hp]
+  rw [hellingerTransform_eq_integral_transformDensity hp hq,
+      hellingerTransform_eq_integral_transformDensity hq hp]
   exact integral_congr_ae (Eventually.of_forall fun _ => geometricKernel_symm _ _ _)
 
 theorem transform_nonneg (P Q : Measure X) (t : ℝ) :

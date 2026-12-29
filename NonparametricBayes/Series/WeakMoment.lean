@@ -21,7 +21,7 @@ open scoped Topology
 
 variable {H : Measure ℝ} [IsProbabilityMeasure H] {A q ρ : ℝ}
 
-theorem weak_moment_finite (_ha : 0 ≤ A)
+theorem weak_moment_ne_top (_ha : 0 ≤ A)
     (h : ∀ u : ℝ, 1 ≤ u → H (exceed u) ≤ ENNReal.ofReal (A/u^ρ))
     (hp : 0 < q) (hu : q < ρ) : moment H q ≠ ∞ := by
   let a := fun i : ℕ => ((2:ℝ)^i)^q
@@ -38,7 +38,7 @@ theorem weak_moment_finite (_ha : 0 ≤ A)
     refine le_trans (measure_mono ?_) (h ((2:ℝ)^i) (one_le_pow₀ (by norm_num)))
     intro x hx
     exact lt_of_not_ge (fun he => (not_le_of_gt hx) (rpow_le_rpow (abs_nonneg _) he hp.le))
-  have hb := posterior_levels he hd hh
+  have hb := posterior_levels_le he hd hh
   simp only [R,Kernel.const_apply,lintegral_const,measure_univ,mul_one] at hb
   refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨ENNReal.ofReal_ne_top,?_⟩) hb
   have ht : Summable (fun i : ℕ => (2:ℝ)^q*A*((2:ℝ)^(q-ρ))^i) :=
@@ -57,12 +57,12 @@ theorem weak_moment_finite (_ha : 0 ≤ A)
   simp_rw [hi]
   exact ht.tsum_ofReal_ne_top
 
-theorem WeakTail.moment (h : WeakTail H A) (hp : 0 < q) (hu : q < 1) :
+theorem WeakTail.moment_ne_top (h : WeakTail H A) (hp : 0 < q) (hu : q < 1) :
     HeavyTailedSeries.moment H q ≠ ∞ :=
-  weak_moment_finite (zero_le_one.trans h.1) (fun u h₁ => by
+  weak_moment_ne_top (zero_le_one.trans h.1) (fun u h₁ => by
     rw [rpow_one];exact h.2 _ (zero_lt_one.trans_le h₁)) hp hu
 
-theorem series_square {f : ℕ → ℝ} (hp : 0 < q) (hq : q ≤ 2) (hf : seriesPower q f ≠ ∞) :
+theorem series_square_ne_top {f : ℕ → ℝ} (hp : 0 < q) (hq : q ≤ 2) (hf : seriesPower q f ≠ ∞) :
     seriesPower 2 f ≠ ∞ := by
   have hh := ENNReal.summable_toReal hf
   have hs : Summable (fun i => |f i|^q) := by

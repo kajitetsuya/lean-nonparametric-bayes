@@ -46,7 +46,7 @@ theorem spikeMass_eq (m : ℕ) : spikeMass m = 1/(2*((m:ℝ)+1)^7*(m+2)) := by
   push_cast
   field_simp
 
-theorem blockMass_sum : HasSum blockMass 1 := by
+theorem hasSum_blockMass : HasSum blockMass 1 := by
   have he (n : ℕ) : (∑ i ∈ Finset.range n, blockMass i) = 1-1/((n:ℝ)+1) := by
     induction n with
     | zero => norm_num
@@ -59,7 +59,7 @@ theorem blockMass_sum : HasSum blockMass 1 := by
   simp_rw [he]
   simpa using (tendsto_const_nhds (x := (1:ℝ))).sub tendsto_one_div_add_atTop_nhds_zero_nat
 
-theorem rowLaw_eval (m : ℕ) (S : Set Point) :
+theorem measure_rowLaw_eq (m : ℕ) (S : Set Point) :
     rowLaw m S = ∑ i ∈ Finset.range (blockSize m),
       if (m,i) ∈ S then ENNReal.ofReal (atomMass m) else 0 := by
   classical
@@ -67,37 +67,40 @@ theorem rowLaw_eval (m : ℕ) (S : Set Point) :
   simp only [rowLaw,sum_apply,smul_apply,smul_eq_mul,
     Measure.dirac_apply' _ hs,indicator,Pi.one_apply,mul_ite,mul_one,mul_zero]
 
-theorem rowLaw_mass (m : ℕ) : rowLaw m univ = ENNReal.ofReal (blockMass m) := by
+theorem measure_rowLaw_univ_eq_ofReal_blockMass (m : ℕ) : rowLaw m univ =
+    ENNReal.ofReal (blockMass m) := by
   have hp : 0 < (blockSize m:ℝ) := by exact_mod_cast blockSize_pos m
-  simp only [rowLaw_eval,mem_univ,ite_true,Finset.sum_const,Finset.card_range,nsmul_eq_mul]
+  simp only [measure_rowLaw_eq,mem_univ,ite_true,Finset.sum_const,Finset.card_range,nsmul_eq_mul]
   rw [← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul hp.le,atomMass,mul_div_cancel₀ _ hp.ne']
 
-theorem design_probability : IsProbabilityMeasure design := by
+theorem isProbabilityMeasure_design : IsProbabilityMeasure design := by
   constructor
   rw [design,Measure.sum_apply _ MeasurableSet.univ]
-  simp_rw [rowLaw_mass]
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun i => (blockMass_pos i).le) blockMass_sum.summable,
-    blockMass_sum.tsum_eq,ENNReal.ofReal_one]
+  simp_rw [measure_rowLaw_univ_eq_ofReal_blockMass]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun i => (blockMass_pos i).le) hasSum_blockMass.summable,
+    hasSum_blockMass.tsum_eq,ENNReal.ofReal_one]
 
-theorem design_restrict_block {S : Set Point} {m : ℕ} (h : S ⊆ block m) :
+theorem measure_design_eq_measure_rowLaw {S : Set Point} {m : ℕ} (h : S ⊆ block m) :
     design S = rowLaw m S := by
   rw [design,Measure.sum_apply _ (Set.to_countable S).measurableSet]
   refine tsum_eq_single m fun j hj => ?_
-  rw [rowLaw_eval]
+  rw [measure_rowLaw_eq]
   exact Finset.sum_eq_zero fun i _ => ite_eq_right (fun hx => hj (h hx))
 
-theorem design_block (m : ℕ) : design (block m) = ENNReal.ofReal (blockMass m) := by
-  rw [design_restrict_block (Subset.refl (block m)),← rowLaw_mass,rowLaw_eval,rowLaw_eval]
+theorem measure_design_block_eq_ofReal_blockMass (m : ℕ) : design (block m) =
+    ENNReal.ofReal (blockMass m) := by
+  rw [measure_design_eq_measure_rowLaw (Subset.refl (block m)),
+      ← measure_rowLaw_univ_eq_ofReal_blockMass,measure_rowLaw_eq,measure_rowLaw_eq]
   simp [block]
 
-theorem design_spike {m : ℕ} (S : Label m) :
+theorem measure_design_spikeSet_eq_ofReal_spikeMass {m : ℕ} (S : Label m) :
     design (spikeSet S) = ENNReal.ofReal (spikeMass m) := by
-  rw [design_restrict_block (m := m) (fun _ hx => by exact hx.1),rowLaw_eval]
+  rw [measure_design_eq_measure_rowLaw (m := m) (fun _ hx => by exact hx.1),measure_rowLaw_eq]
   simp only [spikeSet,mem_ofPred_eq,true_and]
   rw [← Finset.sum_filter]
   have he : (Finset.range (blockSize m)).filter (fun i => i ∈ S.val) = S.val := by
     ext i
-    exact Finset.mem_filter.trans ⟨And.right,fun h => ⟨label_blocks S h,h⟩⟩
+    exact Finset.mem_filter.trans ⟨And.right,fun h => ⟨le_range_blockSize S h,h⟩⟩
   rw [he,Finset.sum_const,nsmul_eq_mul,label_card,spikeMass,
     ENNReal.ofReal_mul (by positivity),ENNReal.ofReal_natCast]
 

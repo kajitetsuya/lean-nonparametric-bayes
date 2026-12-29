@@ -21,7 +21,7 @@ def ScaleBracket (d : ℝ) (n k : ℕ) :=
 
 def polyTail (r : ℝ) (p k : ℕ) := (k+1:ℝ)^p*r^k
 
-theorem polyTail_zero {r : ℝ} (hr : r ∈ Ioo (0:ℝ) 1) (p : ℕ) :
+theorem tendsto_polyTail {r : ℝ} (hr : r ∈ Ioo (0:ℝ) 1) (p : ℕ) :
     Tendsto (polyTail r p) atTop (𝓝 0) := by
   have ht := ((tendsto_pow_const_mul_const_pow_of_lt_one p hr.1.le hr.2).comp
     (tendsto_add_atTop_nat 1)).div_const r
@@ -30,12 +30,12 @@ theorem polyTail_zero {r : ℝ} (hr : r ∈ Ioo (0:ℝ) 1) (p : ℕ) :
   simp only [Function.comp_apply,polyTail,Nat.cast_add_one,pow_succ]
   rw [← mul_assoc,mul_div_cancel_right₀ _ hr.1.ne']
 
-theorem cdf_exponent {δ α : ℝ} (h : δ < α+1/2) :
+theorem cdf_exponent_lt {δ α : ℝ} (h : δ < α+1/2) :
     (2:ℝ)^(-α) < √2*(2:ℝ)^(-δ) := by
   rw [Real.sqrt_eq_rpow,← rpow_add zero_lt_two]
   exact rpow_lt_rpow_of_exponent_lt one_lt_two (by linarith)
 
-theorem pureDepth_bracket {δ : ℝ} (hδ : 0 < δ) :
+theorem eventually_scaleBracket_two_rpow {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ n : ℕ in atTop, ScaleBracket ((2:ℝ)^(-δ)) n (pureDepth δ n) := by
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hd := depthBase_gt hδ
@@ -69,7 +69,7 @@ theorem correctionCharge_mono (hd : d ∈ Ioo (0:ℝ) 1) (hm : 0 ≤ M) (b : ℝ
 theorem correctionCharge_nonneg (hm : 0 ≤ M) (b d : ℝ) :
     0 ≤ correctionCharge b d M 0 := by simpa [correctionCharge] using hm
 
-theorem ScaleBracket.charge (hk : ScaleBracket d n k)
+theorem ScaleBracket.add_le_polyTail (hk : ScaleBracket d n k)
     (hd : d ∈ Ioo (0:ℝ) 1) (hm : 0 ≤ M) (b : ℝ) (p : ℕ) :
     (k+1:ℝ)^p*correctionCharge b d M k/√(n:ℝ) ≤
       M*polyTail (correctionRate b d) (p+1) k := by

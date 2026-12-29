@@ -20,7 +20,7 @@ open FractionalPosterior
 variable {I : Type*} {l : Filter I}
 
 /-- Two sequences that agree up to factors close to one have the same limit. The theorem treats the limit one. -/
-theorem limit_close {r r' : I → ℝ≥0∞} (h : Tendsto r' l (𝓝 1))
+theorem tendsto_close {r r' : I → ℝ≥0∞} (h : Tendsto r' l (𝓝 1))
     (h₁ : ∀ ε : ℝ, 0 < ε → ∀ᶠ i in l, r i ≤ ENNReal.ofReal (exp ε)*r' i ∧ r' i ≤ ENNReal.ofReal (exp ε)*r i) : Tendsto r l (𝓝 1) := by
   have h₂ (s : ℝ) : Tendsto (fun ε : ℝ => ENNReal.ofReal (exp (s*ε))) (𝓝[>] 0) (𝓝 1) := by
     have h : Continuous fun ε : ℝ => ENNReal.ofReal (exp (s*ε)) := ENNReal.continuous_ofReal.comp (by fun_prop)
@@ -45,7 +45,8 @@ theorem limit_close {r r' : I → ℝ≥0∞} (h : Tendsto r' l (𝓝 1))
     exact h₇.1.trans_lt h₆
 
 /-- The integral over a set is monotone up to a factor. -/
-theorem setLIntegral_factor {X : Type*} [MeasurableSpace X] {ρ : Measure X} {S : Set X} (hS : MeasurableSet S) {g g' : X → ℝ≥0∞} {ε : ℝ}
+theorem setLIntegral_factor_le {X : Type*} [MeasurableSpace X] {ρ : Measure X} {S : Set X}
+    (hS : MeasurableSet S) {g g' : X → ℝ≥0∞} {ε : ℝ}
     (h : ∀ x ∈ S, g x ≤ ENNReal.ofReal (exp ε)*g' x) : ∫⁻ x in S, g x ∂ρ ≤ ENNReal.ofReal (exp ε)*∫⁻ x in S, g' x ∂ρ := by
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact setLIntegral_mono' hS h
@@ -53,13 +54,14 @@ theorem setLIntegral_factor {X : Type*} [MeasurableSpace X] {ρ : Measure X} {S 
 variable {Θ : I → Type*} [∀ i, MeasurableSpace (Θ i)] {ρ : ∀ i, Measure (Θ i)} {H : ∀ i, Set (Θ i)} {g g' w : ∀ i, Θ i → ℝ≥0∞}
 
 /-- A mass ratio still tends to one if the logarithm of the numerator changes by a uniformly small amount. -/
-theorem ratio_close (hH : ∀ i, MeasurableSet (H i)) (h : Tendsto (fun i => ratioMass (ρ i) (H i) (g' i) (w i)) l (𝓝 1))
+theorem tendsto_ratioMass (hH : ∀ i, MeasurableSet (H i))
+    (h : Tendsto (fun i => ratioMass (ρ i) (H i) (g' i) (w i)) l (𝓝 1))
     (h₁ : ∀ ε : ℝ, 0 < ε → ∀ᶠ i in l, ∀ θ ∈ H i, g i θ ≤ ENNReal.ofReal (exp ε)*g' i θ ∧ g' i θ ≤ ENNReal.ofReal (exp ε)*g i θ) :
     Tendsto (fun i => ratioMass (ρ i) (H i) (g i) (w i)) l (𝓝 1) := by
-  refine limit_close h fun ε hε => ?_
+  refine tendsto_close h fun ε hε => ?_
   filter_upwards [h₁ ε hε] with i hi
   simp only [ratioMass,← mul_div_assoc]
-  exact ⟨ENNReal.div_le_div_right (setLIntegral_factor (hH i) fun θ hθ => (hi θ hθ).1) _,
-    ENNReal.div_le_div_right (setLIntegral_factor (hH i) fun θ hθ => (hi θ hθ).2) _⟩
+  exact ⟨ENNReal.div_le_div_right (setLIntegral_factor_le (hH i) fun θ hθ => (hi θ hθ).1) _,
+    ENNReal.div_le_div_right (setLIntegral_factor_le (hH i) fun θ hθ => (hi θ hθ).2) _⟩
 
 end NonparametricBayes.CausalInference

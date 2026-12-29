@@ -128,13 +128,14 @@ theorem scale_order {A : ℝ} (hA : 0 ≤ A) : Order (scale A) (1/2) := by
   rw [h₄]
   exact h₂
 
-theorem eventually_log : ∀ᶠ n : ℕ in atTop, 1 ≤ Real.log n := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 1
+theorem eventually_one_le_log : ∀ᶠ n : ℕ in atTop, 1 ≤ Real.log n :=
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 1
 
 theorem scale_inv_order {A : ℝ} (hA : 0 < A) : Order (fun n => (scale A n)⁻¹) (-(1/2)) := by
   have h₁ := (order_const (inv_nonneg.mpr hA.le)).mul (order_power (-(1/2)))
   rw [zero_add] at h₁
   refine h₁.of_le (Eventually.of_forall fun n => inv_nonneg.mpr (mul_nonneg hA.le (Real.sqrt_nonneg _))) ?_
-  filter_upwards [eventually_log,eventually_gt_atTop 0] with n hl hn
+  filter_upwards [eventually_one_le_log,eventually_gt_atTop 0] with n hl hn
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   rw [scale,mul_inv,neg_neg]
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hA.le)

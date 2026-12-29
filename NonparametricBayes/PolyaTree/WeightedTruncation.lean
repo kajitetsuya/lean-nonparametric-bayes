@@ -35,7 +35,7 @@ theorem weightedNull_of_bound (hw : ∀ i, 0 < w i) (hr : WeightedNull w r)
 def weightGap (w : I → ℝ) (ε : ℝ) (f g : Ω → I → ℝ) :=
   {ω | ∃ i, ε*w i < |f ω i - g ω i|}
 
-theorem finite_gap [IsFiniteMeasure μ] (hm : ∀ n i, Measurable (fun ω => X n ω i))
+theorem tendsto_gap [IsFiniteMeasure μ] (hm : ∀ n i, Measurable (fun ω => X n ω i))
     (ht : ∀ᵐ ω ∂μ, ∀ i, Tendsto (fun n => X n ω i) atTop (𝓝 (G ω i)))
     (hw : ∀ i, 0 < w i) {ε : ℝ} (he : 0 < ε) (s : Finset I) :
     Tendsto (fun n => μ {ω | ∃ i ∈ s, ε*w i < |X n ω i-G ω i|}) atTop (𝓝 0) := by
@@ -56,7 +56,7 @@ theorem finite_gap [IsFiniteMeasure μ] (hm : ∀ n i, Measurable (fun ω => X n
     · exact Or.inl (by simpa only [Real.dist_eq,mem_ofPred_eq] using h.le)
     exact Or.inr ⟨j,hj,h⟩
 
-theorem EnvelopeTight.uniform [IsFiniteMeasure μ] (hX : EnvelopeTight μ X r)
+theorem EnvelopeTight.tendsto_measure_weightGap [IsFiniteMeasure μ] (hX : EnvelopeTight μ X r)
     (hm : ∀ n i, Measurable (fun ω => X n ω i))
     (ht : ∀ᵐ ω ∂μ, ∀ i, Tendsto (fun n => X n ω i) atTop (𝓝 (G ω i)))
     (hw : ∀ i, 0 < w i) (hr : WeightedNull w r) {ε : ℝ} (he : 0 < ε) :
@@ -68,11 +68,11 @@ theorem EnvelopeTight.uniform [IsFiniteMeasure μ] (hX : EnvelopeTight μ X r)
       Tendsto (fun a : ℝ≥0∞ => a+a+a) (𝓝 0) (𝓝 (0+0+0))).mono_left nhdsWithin_le_nhds
   have hp : ∀ᶠ a : ℝ≥0∞ in 𝓝[>] 0, 0 < a := self_mem_nhdsWithin
   obtain ⟨δ,hδ,hu'⟩ := (hp.and (hz.eventually (gt_mem_nhds hu))).exists
-  obtain ⟨K,hK,hb,hg⟩ := hX.transfer ht (show 0 < δ from hδ)
+  obtain ⟨K,hK,hb,hg⟩ := hX.exists_transfer ht (show 0 < δ from hδ)
   have ha : Tendsto (fun i => 2*K*(r i/w i)) cofinite (𝓝 0) := by
     simpa only [mul_zero] using (tendsto_const_nhds (x := 2*K)).mul hr
   have hs : {i | ¬ 2*K*(r i/w i) < ε}.Finite := ha.eventually (gt_mem_nhds he)
-  have hf := finite_gap hm ht hw he hs.toFinset
+  have hf := tendsto_gap hm ht hw he hs.toFinset
   filter_upwards [eventually_gt_atTop (0:ℕ),hf.eventually (gt_mem_nhds hδ)] with n hn hn'
   refine lt_of_le_of_lt ?_ hu'
   refine (measure_mono ?_).trans ((measure_union_le _ _).trans

@@ -17,9 +17,9 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
-attribute [local instance] scale_probability productPrior_prob
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
 
-theorem prefix_charge {M : ℕ → Measure ℝ} {ρ : ℝ} {g : ℕ → ℝ} {n J : ℕ}
+theorem pays_add {M : ℕ → Measure ℝ} {ρ : ℝ} {g : ℕ → ℝ} {n J : ℕ}
     {h l : ℕ → ℝ} {H L : ℝ}
     (hh : ∀ i < J, 0 ≤ h i ∧ e (-h i) ≤ comparisonMass (M i) ρ (√(n:ℝ)) (g i))
     (hl : ∀ i ≥ J, 0 ≤ l i ∧ e (-l i) ≤ comparisonMass (M i) ρ (√(n:ℝ)) (g i))
@@ -50,19 +50,19 @@ theorem prefix_charge {M : ℕ → Measure ℝ} {ρ : ℝ} {g : ℕ → ℝ} {n 
   · simp only [H₀,L₀,ite_eq_left hi,add_zero];exact (hh i hi).2
   simp only [H₀,L₀,ite_eq_right hi,zero_add];exact (hl i (le_of_not_gt hi)).2
 
-theorem power_prefix {J : ℕ} (hj : 0 < J) {s : ℝ} (hs : 0 < s) (j : ℕ) :
+theorem power_prefix_le {J : ℕ} (hj : 0 < J) {s : ℝ} (hs : 0 < s) (j : ℕ) :
     (∑ i ∈ Finset.range j, if i < J then 0 else freq i ^ (-(2*s)-1)) ≤
       (J:ℝ)^(-(2*s))/(2*s) := by
   let w := fun i => if i < J then 0 else freq i ^ (-(2*s)-1)
   have hn (i) : 0 ≤ w i := by unfold w freq;split <;> positivity
-  have ht := power_tail_sum (by positivity : 0 < 2*s) J hj (fun i => ENNReal.ofReal (w i))
+  have ht := tsum_le (by positivity : 0 < 2*s) J hj (fun i => ENNReal.ofReal (w i))
     (fun i h => by simp [w,h]) (fun i h => by unfold w;rw [ite_eq_right (not_lt.mpr h)];exact le_rfl)
   have he := (sum_le_tsum (f := fun i => ENNReal.ofReal (w i))
     (Finset.range j)).trans ht
   rwa [← ENNReal.ofReal_sum_of_nonneg (fun i _ => hn i),
     ENNReal.ofReal_le_ofReal_iff (by positivity)] at he
 
-theorem second_prefix {J n : ℕ} (hj : 0 < J) {ρ s V : ℝ}
+theorem pays_scaleLaw {J n : ℕ} (hj : 0 < J) {ρ s V : ℝ}
     (hr : 0 < ρ) (hu : ρ < 1) (hs : 0 < s) (hv : 0 ≤ V)
     {H : ℕ → Measure ℝ} [∀ i, IsProbabilityMeasure (H i)]
     {σ g : ℕ → ℝ} {v h : ℕ → ℝ} {B : ℝ}
@@ -74,15 +74,15 @@ theorem second_prefix {J n : ℕ} (hj : 0 < J) {ρ s V : ℝ}
     Pays (fun i => scaleLaw (H i) (σ i)) ρ n g
       (B + price ρ*n*V*((J:ℝ)^(-(2*s))/(2*s))) := by
   have hp := price_pos hr hu
-  refine prefix_charge (l := fun i => price ρ*n*V*freq i^(-(2*s)-1)) hh ?_ hB ?_
+  refine pays_add (l := fun i => price ρ*n*V*freq i^(-(2*s)-1)) hh ?_ hB ?_
   · intro i hi
     have hx := zero_lt_one.trans_le (freq_ge i)
     obtain ⟨ha,hb,hc⟩ := hm i hi
-    refine ⟨by positivity,le_trans (e_mono (neg_le_neg ?_)) (coordinate_mean hr hu hb ha)⟩
+    refine ⟨by positivity,le_trans (e_mono (neg_le_neg ?_)) (coordinate_mean_le hr hu hb ha)⟩
     rw [sq_sqrt (by positivity),mul_assoc (price ρ*n)]
     exact mul_le_mul_of_nonneg_left hc (by positivity)
   intro j
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left (power_prefix hj hs j) (by positivity))
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (power_prefix_le hj hs j) (by positivity))
   rw [Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ => by split <;> simp
 

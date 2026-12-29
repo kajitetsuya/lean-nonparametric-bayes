@@ -21,7 +21,7 @@ def quad (α : I → ℝ≥0) (u : I → ℝ) := ∑ i, (α i : ℝ) * (u i)^2
 theorem quad_nonneg (α : I → ℝ≥0) (u : I → ℝ) : 0 ≤ quad α u :=
   Finset.sum_nonneg fun i _ => by positivity
 
-theorem centered_energy {α : I → ℝ≥0} {u : I → ℝ} {d : ℝ}
+theorem abs_energy_le {α : I → ℝ≥0} {u : I → ℝ} {d : ℝ}
     (hu : ∀ i, |u i| ≤ d) (hd : d ≤ 1/2) (hz : ∑ i, (α i : ℝ)*u i = 0) :
     |energy α u - quad α u / 2| ≤ 2*d*quad α u := by
   unfold energy quad
@@ -30,13 +30,13 @@ theorem centered_energy {α : I → ℝ≥0} {u : I → ℝ} {d : ℝ}
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
   rw [← mul_sub, show (α i : ℝ)*u i^2/2 = (α i : ℝ)*(u i^2/2) by ring,
     ← mul_sub,abs_mul,abs_of_nonneg (α i).coe_nonneg]
-  refine (mul_le_mul_of_nonneg_left (quadratic_error ((hu i).trans hd))
+  refine (mul_le_mul_of_nonneg_left (abs_cumulant_le ((hu i).trans hd))
     (α i).coe_nonneg).trans ?_
   rw [pow_succ,sq_abs]
   nlinarith [mul_le_mul_of_nonneg_left (hu i)
     (show 0 ≤ (α i:ℝ)*u i^2 by positivity)]
 
-theorem scaled_upper {α : I → ℝ≥0} {u : I → ℝ} {c : ℝ}
+theorem energy_le_quad {α : I → ℝ≥0} {u : I → ℝ} {c : ℝ}
     (hu : ∀ i, |u i| ≤ 1/6) (hc : |c| ≤ 3) (hz : ∑ i, (α i : ℝ)*u i = 0) :
     energy α (fun i => c*u i) ≤ 18*quad α u := by
   have hb (i : I) : |c*u i| ≤ 1/2 := by
@@ -48,12 +48,12 @@ theorem scaled_upper {α : I → ℝ≥0} {u : I → ℝ} {c : ℝ}
     unfold quad
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ => by ring
-  have h := (abs_le.mp (centered_energy hb le_rfl he)).2
+  have h := (abs_le.mp (abs_energy_le hb le_rfl he)).2
   rw [hq] at h
   have hs : c^2 ≤ 9 := by nlinarith [sq_abs c,abs_nonneg c]
   nlinarith [mul_le_mul_of_nonneg_right hs (quad_nonneg α u),quad_nonneg α u]
 
-theorem exp_gap {x y b : ℝ} (hx : x ≤ b) (hy : y ≤ b) :
+theorem exp_gap_le {x y b : ℝ} (hx : x ≤ b) (hy : y ≤ b) :
     |exp x-exp y| ≤ |x-y| * exp b := by
   have h (u v : ℝ) (hu : u ≤ b) (h : u-v ≤ |x-y|) :
       exp u - exp v ≤ |x-y| * exp b := by

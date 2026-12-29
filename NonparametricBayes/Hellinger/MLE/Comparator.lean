@@ -46,7 +46,7 @@ noncomputable def comparatorError (μ : Measure 𝒳) (X : ℕ → Ω → 𝒳) 
 
 /-! ### Deterministic bounds on the comparator -/
 
-/-- The coefficient of `logMoment_upper_four` at `k = 2` is at most `8`. -/
+/-- The coefficient of `logMoment_le_of_cutoff_four` at `k = 2` is at most `8`. -/
 theorem logMoment_coeff_two_le :
     4 * max (2 * Real.log 4 ^ ((2 : ℝ) - 2)) ((2 / Real.exp 1) ^ (2 : ℝ)) ≤ 8 := by
   have he : 2 < Real.exp 1 := by
@@ -63,7 +63,7 @@ theorem logMoment_coeff_two_le :
 
 /-- Eventually in `n`: `P₀ ≪ P_n`, `ℓ_n ∈ L²(P₀)`, `P₀ ℓ_n² ≤ (8D² + M) δ_n²` and
 `P₀ ℓ_n ≤ (3D² + 4D√M) δ_n²`. -/
-theorem MLEHypotheses.eventually_comparator_bounds
+theorem MLEHypotheses.exists_comparator
     (h : MLEHypotheses μ Pr X p₀ S pn phat δ D M) :
     ∃ N, ∀ n ≥ N, law μ p₀ ≪ law μ (pn n) ∧
       MemLp (logRatio p₀ (pn n)) 2 (law μ p₀) ∧
@@ -105,7 +105,7 @@ theorem MLEHypotheses.eventually_comparator_bounds
     calc logMoment P Q 2
         ≤ ENNReal.ofReal (4 * max (2 * Real.log 4 ^ ((2 : ℝ) - 2))
             ((2 / Real.exp 1) ^ (2 : ℝ))) * hellingerSq P Q + tailLogMoment P Q 4 2 :=
-          logMoment_upper_four le_rfl
+          logMoment_le_of_cutoff_four le_rfl
       _ ≤ ENNReal.ofReal 8 * ENNReal.ofReal (D ^ 2 * δ n ^ 2) + ENNReal.ofReal (M * δ n ^ 2) := by
           gcongr
           exact logMoment_coeff_two_le
@@ -140,7 +140,7 @@ theorem MLEHypotheses.eventually_comparator_bounds
   have hA₁ : tailLogMoment P Q 4 1 ≤ ENNReal.ofReal (4 * D * Real.sqrt M * δ n ^ 2) := by
     calc tailLogMoment P Q 4 1
         ≤ 4 * hellingerSq P Q ^ (1 - (1 : ℝ) / 2) * tailLogMoment P Q 4 2 ^ ((1 : ℝ) / 2) :=
-          tailLogMoment_interpolation_four one_pos one_le_two
+          tailLogMoment_four_le_hellingerSq one_pos one_le_two
       _ = 4 * hellingerSq P Q ^ (1 / 2 : ℝ) * tailLogMoment P Q 4 2 ^ (1 / 2 : ℝ) := by
           norm_num
       _ ≤ 4 * ENNReal.ofReal (D * δ n) * ENNReal.ofReal (Real.sqrt M * δ n) := by
@@ -150,7 +150,7 @@ theorem MLEHypotheses.eventually_comparator_bounds
             ← ENNReal.ofReal_mul (by positivity)]
           ring_nf
   have hkl : kl P Q ≤ ENNReal.ofReal ((3 * D ^ 2 + 4 * D * Real.sqrt M) * δ n ^ 2) :=
-    calc kl P Q ≤ 3 * hellingerSq P Q + tailLogMoment P Q 4 1 := kl_upper_tailLogMoment_four
+    calc kl P Q ≤ 3 * hellingerSq P Q + tailLogMoment P Q 4 1 := kl_tailLogMoment_four_le
       _ ≤ ENNReal.ofReal 3 * ENNReal.ofReal (D ^ 2 * δ n ^ 2) +
             ENNReal.ofReal (4 * D * Real.sqrt M * δ n ^ 2) := by
           rw [ENNReal.ofReal_ofNat]; gcongr
@@ -171,7 +171,7 @@ theorem comparatorError_opStar (h : MLEHypotheses μ Pr X p₀ S pn phat δ D M)
   classical
   have := h.probability
   have := isProbabilityMeasure_law h.density
-  obtain ⟨N, hN⟩ := h.eventually_comparator_bounds
+  obtain ⟨N, hN⟩ := h.exists_comparator
   have hδa : ∀ n, δ n ≤ rate δ n := fun n ↦ le_max_left _ _
   have ha : ∀ n, 0 ≤ rate δ n := fun n ↦ (h.rate_nonneg n).trans (hδa n)
   have hb : ∀ n, 0 ≤ rate δ n ^ 2 := fun n ↦ sq_nonneg _
@@ -315,7 +315,7 @@ theorem sampleMean_mixLog_ge (h : MLEHypotheses μ Pr X p₀ S pn phat δ D M) :
       comparatorError μ X p₀ pn phat n ω ≠ ⊤ →
         -(comparatorError μ X p₀ pn phat n ω).toReal ≤
           sampleMean X n (mixLog p₀ (phat n ω)) ω := by
-  obtain ⟨N, hN⟩ := h.eventually_comparator_bounds
+  obtain ⟨N, hN⟩ := h.exists_comparator
   refine ⟨max N 1, fun n hn ↦ ?_⟩
   have hac := (hN n (le_of_max_le_left hn)).1
   have hpn : IsProbDensity μ (pn n) := h.sieve_density n _ (h.comparator_mem n)

@@ -22,7 +22,7 @@ def dualCoefficient (μ : Measure X) (G : I → X → ℝ) (f : X → ℝ) (i : 
 
 variable [IsFiniteMeasure μ]
 
-theorem LocalizedFamily.control (hg : LocalizedFamily μ G H T) (i : I) (hl : 0 ≤ L)
+theorem LocalizedFamily.abs_dualCoefficient_le (hg : LocalizedFamily μ G H T) (i : I) (hl : 0 ≤ L)
     (hi : Integrable (fun x => G i x*f x) μ)
     (hf : ∀ᵐ x ∂μ, G i x ≠ 0 → |f x| ≤ L) :
     |dualCoefficient μ G f i| ≤ T*L := by
@@ -36,14 +36,14 @@ theorem LocalizedFamily.control (hg : LocalizedFamily μ G H T) (i : I) (hl : 0 
   rw [integral_mul_const]
   exact mul_le_mul_of_nonneg_right (hg.2.2 i) hl
 
-theorem DualBasis.inverse (hd : DualBasis μ B G) (hb : UnityBasis μ B)
+theorem DualBasis.inverse_le (hd : DualBasis μ B G) (hb : UnityBasis μ B)
     (hg : LocalizedFamily μ G H T) {u : I → ℝ} (hl : 0 ≤ L)
     (hu : ∀ᵐ x ∂μ, |basisSeries B u x| ≤ L) (i : I) : |u i| ≤ T*L := by
-  obtain ⟨hi,he⟩ := hd.recover hb hg u i
+  obtain ⟨hi,he⟩ := hd.integrable_basisSeries_and_integral_basisSeries_eq hb hg u i
   rw [← he]
-  exact hg.control i hl hi (hu.mono fun _ hx _ => hx)
+  exact hg.abs_dualCoefficient_le i hl hi (hu.mono fun _ hx _ => hx)
 
-theorem DualBasis.half_box (hd : DualBasis μ B G) (hb : UnityBasis μ B)
+theorem DualBasis.half_box_le (hd : DualBasis μ B G) (hb : UnityBasis μ B)
     (hg : LocalizedFamily μ G H T) {u : I → ℝ} (hl : 0 ≤ L) (he : 0 ≤ ε)
     (hf : ∀ᵐ x ∂μ, |f x| ≤ L) (hu : ∀ᵐ x ∂μ, |f x-basisSeries B u x| ≤ ε)
     (hm : T*L ≤ M/4) (ht : T*ε ≤ M/4) (i : I) :
@@ -53,6 +53,6 @@ theorem DualBasis.half_box (hd : DualBasis μ B G) (hb : UnityBasis μ B)
     calc
       _ = |f x-(f x-basisSeries B u x)| := by rw [sub_sub_cancel]
       _ ≤ L+ε := (abs_sub _ _).trans (add_le_add hx hy)
-  exact (hd.inverse hb hg (add_nonneg hl he) h i).trans (by linarith)
+  exact (hd.inverse_le hb hg (add_nonneg hl he) h i).trans (by linarith)
 
 end NonparametricBayes

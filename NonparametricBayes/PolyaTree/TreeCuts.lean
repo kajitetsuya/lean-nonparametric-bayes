@@ -112,7 +112,7 @@ theorem exists_cuts (hα : 0 < α) (hC : 0 < C) (hκ : 2*log 2 < κ) (hw : Decay
       have h := hJ₅.trans (Nat.cast_le.mpr hk)
       gcongr
     have b₃ : (n:ℝ)*(((2:ℝ)^(-α))^J)^2/2^J ≤ log n/G := by
-      have h := mul_le_mul_of_nonneg_left (cut_signal hα hG₀ hz₀ hJ₁) hn₀.le
+      have h := mul_le_mul_of_nonneg_left (cut_signal_le hα hG₀ hz₀ hJ₁) hn₀.le
       rw [mul_div_assoc]
       refine h.trans_eq ?_
       simp only [z]
@@ -127,7 +127,7 @@ theorem exists_cuts (hα : 0 < α) (hC : 0 < C) (hκ : 2*log 2 < κ) (hw : Decay
         _ ≤ _ := h.trans_eq (by ring)
     have c₂ : q^J ≤ (z n)^(γ*s) := by
       rw [hqs]
-      refine (cut_power hG₀ hz₀ hJ₁ hs.le).trans ?_
+      refine (cut_power_le hG₀ hz₀ hJ₁ hs.le).trans ?_
       rw [show s/(1+2*α) = γ*s by simp only [γ]; ring]
       exact rpow_le_rpow (by positivity) (div_le_self hz₀.le hG) (by positivity)
     have c₃ : (n:ℝ)^(1/2:ℝ)*z n = log n/(n:ℝ)^(1/2:ℝ) := by
@@ -161,7 +161,8 @@ theorem exists_cuts (hα : 0 < α) (hC : 0 < C) (hκ : 2*log 2 < κ) (hw : Decay
       field_simp
 
 /-- The printed depth is small enough for uniform control of the counts. -/
-theorem printed_shallow : Tendsto (fun n : ℕ => (2:ℝ)^printedDepth n*(log n/n)) atTop (𝓝 0) := by
+theorem tendsto_two_pow_balancedDepth_mul_log :
+    Tendsto (fun n : ℕ => (2:ℝ)^balancedDepth n*(log n/n)) atTop (𝓝 0) := by
   have hn : Tendsto (fun n : ℕ => (n:ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have hlog : Tendsto (fun n : ℕ => log n) atTop atTop := tendsto_log_atTop.comp hn
   have h₁ : Tendsto (fun n : ℕ => 4*(log n)⁻¹) atTop (𝓝 0) := by
@@ -169,23 +170,26 @@ theorem printed_shallow : Tendsto (fun n : ℕ => (2:ℝ)^printedDepth n*(log n/
     rwa [mul_zero] at h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₁ ?_ ?_
   · exact Eventually.of_forall fun n => mul_nonneg (by positivity) (div_nonneg (log_natCast_nonneg n) n.cast_nonneg)
-  · filter_upwards [printed_deep (1/2) (by norm_num),hlog.eventually_ge_atTop 1,eventually_ge_atTop 1] with n h₂ h₃ h₄
+  · filter_upwards
+      [deepEnough_balancedDepth (1/2) (by norm_num),hlog.eventually_ge_atTop 1,
+        eventually_ge_atTop 1] with n h₂ h₃ h₄
     have hn₀ : (0:ℝ) < n := by exact_mod_cast h₄
     have hl : 0 < log n := one_pos.trans_le h₃
-    have h₅ : 2^printedDepth n*printedDepth n^2 ≤ n :=
+    have h₅ : 2^balancedDepth n*balancedDepth n^2 ≤ n :=
       Nat.findGreatest_spec (P := fun l => 2^l*l^2 ≤ n) (m := 0) (Nat.zero_le _) (by simp)
-    have h₆ : (2:ℝ)^printedDepth n*(printedDepth n:ℝ)^2 ≤ n := by exact_mod_cast h₅
+    have h₆ : (2:ℝ)^balancedDepth n*(balancedDepth n:ℝ)^2 ≤ n := by exact_mod_cast h₅
     have h₇ := log_le_log (by positivity) h₂.le
     rw [log_rpow hn₀,log_pow] at h₇
-    have h₈ : log n/2 ≤ printedDepth n := by
-      have h : (printedDepth n:ℝ)*log 2 ≤ printedDepth n :=
+    have h₈ : log n/2 ≤ balancedDepth n := by
+      have h : (balancedDepth n:ℝ)*log 2 ≤ balancedDepth n :=
         mul_le_of_le_one_right (Nat.cast_nonneg _) (by linarith [log_two_lt_d9])
       linarith
-    have h₉ : (2:ℝ)^printedDepth n*(log n/2)^2 ≤ n := by
+    have h₉ : (2:ℝ)^balancedDepth n*(log n/2)^2 ≤ n := by
       refine le_trans ?_ h₆
       gcongr
     rw [mul_div_assoc',div_le_iff₀ hn₀,← sub_nonneg]
-    have ha : 4*(log n)⁻¹*n-2^printedDepth n*log n = 4*(log n)⁻¹*(n-2^printedDepth n*(log n/2)^2) := by
+    have ha : 4*(log n)⁻¹*n-2^balancedDepth n*log n =
+        4*(log n)⁻¹*(n-2^balancedDepth n*(log n/2)^2) := by
       field_simp
       ring
     rw [ha]

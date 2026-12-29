@@ -34,7 +34,7 @@ theorem noiseLevel_le {n k : ℝ} (hn : 4 ≤ log n) (hk : 1 ≤ k) :
   refine mul_le_mul_of_nonneg_left ((exp_le_exp.mpr he).trans_eq ?_) (by norm_num)
   rw [exp_add,exp_neg (log k+log k),exp_add,exp_log (by linarith : 0 < k),sq]
 
-theorem noise_sum_zero {I : Type*} (k : I → ℝ) (hk : ∀ i, 1 ≤ k i)
+theorem tendsto_tsum_noiseCost {I : Type*} (k : I → ℝ) (hk : ∀ i, 1 ≤ k i)
     (hs : Summable fun i => ((k i)^2)⁻¹) :
     Tendsto (fun n : ℕ => ∑' i, noiseCost (noiseLevel n (k i))) atTop (𝓝 0) := by
   have h := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
@@ -49,7 +49,7 @@ theorem noise_sum_zero {I : Type*} (k : I → ℝ) (hk : ∀ i, 1 ≤ k i)
   rw [← ENNReal.tsum_mul_left]
   exact tsum_le_tsum fun i => (noiseLevel_le hn (hk i)).2
 
-theorem high_noise {n k J d : ℝ} (hn : 1 ≤ log n)
+theorem high_noise_le {n k J d : ℝ} (hn : 1 ≤ log n)
     (hj : 0 < J) (hb : J ≤ n) (hk : J ≤ k) (hd : 0 < d) :
     noiseLevel n k ≤ (2+d⁻¹)*log n*(k/J)^d := by
   have hp : 0 < k := hj.trans_le hk
@@ -68,7 +68,7 @@ theorem high_noise {n k J d : ℝ} (hn : 1 ≤ log n)
     mul_le_mul_of_nonneg_right (le_mul_of_one_le_right (by positivity) hn) (by positivity)
   linarith
 
-theorem low_noise {n k : ℝ} (hk : 0 < k) (hu : k ≤ n) : noiseLevel n k ≤ 2*log n := by
+theorem low_noise_le {n k : ℝ} (hk : 0 < k) (hu : k ≤ n) : noiseLevel n k ≤ 2*log n := by
   unfold noiseLevel
   linarith [log_le_log hk hu]
 

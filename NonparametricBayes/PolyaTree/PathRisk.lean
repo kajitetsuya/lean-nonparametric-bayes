@@ -16,18 +16,18 @@ open MeasureTheory ProbabilityTheory Filter Set
 open scoped Topology NNReal ENNReal
 namespace NonparametricBayes
 
-theorem binary_level_envelope {a : ℕ → ℝ} (hs : Summable (fun n => (a n)⁻¹))
+theorem summable_levelCharge {a : ℕ → ℝ} (hs : Summable (fun n => (a n)⁻¹))
     {e : List Bool → ℝ} {p t : List Bool → ℝ} (hp : BinaryFlow p t)
     (he : Summable (levelCharge univ p e)) :
     Summable (levelCharge univ p (fun l => 2*e l + (a l.length)⁻¹)) := by
   refine ((he.mul_left 2).add hs).congr fun n => ?_
   simp only [levelCharge,indicator_univ]
   rw [Finset.mul_sum]
-  conv_lhs => rhs; rw [← one_mul (a n)⁻¹,← hp.total n,Finset.sum_mul]
+  conv_lhs => rhs; rw [← one_mul (a n)⁻¹,← hp.sum_binaryLevel_eq_one n,Finset.sum_mul]
   rw [← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun l hl => by rw [mem_binaryLevel.mp hl];ring
+  exact Finset.sum_congr rfl fun l hl => by rw [mem_binaryLevel_iff_length_eq.mp hl];ring
 
-theorem tv_of_dirichlet_updates {Ω : Type*} [MeasurableSpace Ω]
+theorem ae_tendsto_measure_setOf_le_tvDist_of_dirichlet_updates {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
     (hp : P ≪ uniformPaths Bool)
     (Q : Ω → Measure (ℕ → Bool)) [∀ x, IsProbabilityMeasure (Q x)]
@@ -57,15 +57,15 @@ theorem tv_of_dirichlet_updates {Ω : Type*} [MeasurableSpace Ω]
     add_nonneg (mul_nonneg (by norm_num) (nodeEnvelope_nonneg P hv x l)) (by positivity)
   refine tv_consistency_of_split_risk hp Q (fun n => V n (prefixSample n x)) hu
     (fun n => (hx n).1) ?_ (C := 2) ?_ hen
-    (binary_level_envelope hs (binaryMass_flow P) he)
+    (summable_levelCharge hs (binaryFlow_binaryMass P) he)
   · intro l hl
     obtain ⟨h1,h2⟩ := ht' l hl
     have hh := (((h2.const_mul (2*(a l.length:ℝ)*(binaryTransition P l-1/2))).sub h1).pow 2).add h2
     simp only [mul_zero,sub_zero,zero_pow (by decide : 2 ≠ 0),zero_add] at hh
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hh
       (fun _ => integral_nonneg fun _ => sq_nonneg _) (fun n =>
-        split_risk_decomposition P (ha _) (hm l) ((hx n).2 l))
+        split_risk_decomposition_le P (ha _) (hm l) ((hx n).2 l))
   intro n l _
-  exact split_risk_upper P (ha _) (hm l) ((hx n).2 l)
+  exact split_risk_upper_le P (ha _) (hm l) ((hx n).2 l)
 
 end NonparametricBayes

@@ -22,7 +22,7 @@ def inflatedVariance (c : ℝ) : ℝ≥0 := ⟨(c⁻¹)^2,sq_nonneg _⟩
 theorem inflatedVariance_ne {c : ℝ} (hc : 0 < c) : inflatedVariance c ≠ 0 :=
   NNReal.coe_ne_zero.mp (sq_pos_of_pos (inv_pos.mpr hc)).ne'
 
-theorem inflated_density {c : ℝ} (hc : 0 < c) (hu : c ≤ 1) (x : ℝ) :
+theorem ofReal_mul_gaussianPDF_le_gaussianPDF_zero {c : ℝ} (hc : 0 < c) (hu : c ≤ 1) (x : ℝ) :
     ENNReal.ofReal c * gaussianPDF 0 1 x ≤ gaussianPDF 0 (inflatedVariance c) x := by
   have hv : (inflatedVariance c:ℝ) = (c⁻¹)^2 := rfl
   have he : (√(2*π*(inflatedVariance c:ℝ)))⁻¹ = c*(√(2*π))⁻¹ := by
@@ -37,15 +37,15 @@ theorem inflated_density {c : ℝ} (hc : 0 < c) (hu : c ≤ 1) (x : ℝ) :
 
 variable {J : Type*} [Fintype J]
 
-theorem normal_product_density {v : ℝ≥0} (hv : v ≠ 0) :
+theorem withDensity_pi_volume_eq_normalProduct {v : ℝ≥0} (hv : v ≠ 0) :
     (Measure.pi (fun _ : J => (volume : Measure ℝ))).withDensity
       (fun z => ∏ j, gaussianPDF 0 v (z j)) = normalProduct (fun _ => 0) (fun _ => v) :=
-  pi_withDensity_sigma (P := fun _ : J => gaussianReal 0 v)
+  pi_withDensity_sigma_eq (P := fun _ : J => gaussianReal 0 v)
     (Q := fun _ => volume) (f := fun _ => gaussianPDF 0 v)
     (fun _ => measurable_gaussianPDF _ _)
     (fun _ => (gaussianReal_of_var_ne_zero _ hv).symm)
 
-theorem normal_dilation {c : ℝ} (hc : 0 < c) (hu : c ≤ 1)
+theorem normal_dilation_le {c : ℝ} (hc : 0 < c) (hu : c ≤ 1)
     {A : Set (J → ℝ)} (ha : MeasurableSet A) :
     ENNReal.ofReal (c^Fintype.card J) * standardRows J A ≤
       standardRows J ((fun z i => c⁻¹*z i) ⁻¹' A) := by
@@ -63,11 +63,15 @@ theorem normal_dilation {c : ℝ} (hc : 0 < c) (hu : c ≤ 1)
     rw [Measure.pi_map_pi (f := f) (fun i => (hf i).aemeasurable)]
     simp_rw [he]
   change _ ≤ standardRows J (F ⁻¹' A)
-  rw [← Measure.map_apply hm ha,hl,standardRows,← normal_product_density one_ne_zero,
-    ← normal_product_density (inflatedVariance_ne hc),withDensity_apply _ ha,withDensity_apply _ ha,
+  rw [← Measure.map_apply hm ha,hl,standardRows,
+      ← withDensity_pi_volume_eq_normalProduct one_ne_zero,
+    ← withDensity_pi_volume_eq_normalProduct (inflatedVariance_ne hc),withDensity_apply _
+      ha,withDensity_apply _ ha,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun z => ?_
-  have hh := Finset.prod_le_prod (s := Finset.univ) fun i _ => inflated_density hc hu (z i)
+  have hh :=
+      Finset.prod_le_prod (s := Finset.univ) fun i _ => ofReal_mul_gaussianPDF_le_gaussianPDF_zero
+        hc hu (z i)
   rw [Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,
     ← ENNReal.ofReal_pow hc.le] at hh
   exact hh
@@ -76,16 +80,17 @@ def euclideanMass (J : Type*) [Fintype J] (r : ℝ) :=
   (standardRows J).real {z | √(rowEnergy z) ≤ r}
 
 theorem euclideanMass_mono (J : Type*) [Fintype J] : Monotone (euclideanMass J) := by
-  have := standardRows_probability J
+  have := isProbabilityMeasure_standardRows J
   intro r s hrs
   exact ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono fun _ h => le_trans h hrs)
 
-theorem euclideanMass_dilation (J : Type*) [Fintype J] {c : ℝ} (hc : 0 < c) (hu : c ≤ 1)
+theorem pow_mul_euclideanMass_le_euclideanMass (J : Type*) [Fintype J] {c : ℝ} (hc : 0 < c)
+    (hu : c ≤ 1)
     (r : ℝ) : c^Fintype.card J * euclideanMass J r ≤ euclideanMass J (c*r) := by
-  have := standardRows_probability J
+  have := isProbabilityMeasure_standardRows J
   have ha : MeasurableSet {z : J → ℝ | √(rowEnergy z) ≤ r} :=
     measurableSet_le (by unfold rowEnergy; fun_prop) measurable_const
-  have ht := normal_dilation hc hu ha
+  have ht := normal_dilation_le hc hu ha
   have he (z : J → ℝ) : √(rowEnergy (fun i => c⁻¹*z i)) = c⁻¹*√(rowEnergy z) := by
     simp only [rowEnergy,mul_pow,← Finset.mul_sum]
     rw [sqrt_mul (sq_nonneg _),sqrt_sq (by positivity)]

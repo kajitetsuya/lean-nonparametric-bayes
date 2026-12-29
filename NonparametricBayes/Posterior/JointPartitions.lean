@@ -48,7 +48,7 @@ theorem jointLaw_ext_partition_events {μ ν : Measure (X × ProbabilityMeasure 
   rw [← hm μ t ht, ← hm ν t ht, he]
 
 /-- A binary refinement recovers the original partition by summing pairs. -/
-theorem partitionVector_split {I : Type} [Fintype I] [MeasurableSpace I]
+theorem partitionVector_split_eq {I : Type} [Fintype I] [MeasurableSpace I]
     [MeasurableSingletonClass I] {f : X → I} (hf : Measurable f)
     {b : X → Bool} (hb : Measurable b) (p : ProbabilityMeasure X) (i : I) :
     partitionVector f p i = partitionVector (fun x => (f x, b x)) p (i,true) +
@@ -85,7 +85,7 @@ theorem jointLaw_ext_cells {μ ν : Measure (X × ProbabilityMeasure X)}
   have ht : MeasurableSet T := measurable_partitionVector hg (hl hB)
   have he : partitionVector f ⁻¹' B = T := by
     have heq : partitionVector f = l ∘ partitionVector g :=
-      funext fun p => funext fun i => partitionVector_split hf hb p i
+      funext fun p => funext fun i => partitionVector_split_eq hf hb p i
     rw [heq]
     rfl
   let E := fun i => (g ⁻¹' {(i,true)}) ×ˢ T

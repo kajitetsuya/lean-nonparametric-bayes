@@ -67,20 +67,20 @@ theorem Envelope.reduce (h : Envelope s p M g) (hp : 0 < P) (hl : P ≤ p) :
     unfold decay; ring] at hh
   exact hh
 
-theorem SupEnvelope.reduce (h : SupEnvelope s M g) (hp : 0 < P) : Envelope s P M g := by
+theorem SupEnvelope.envelope_reduce (h : SupEnvelope s M g) (hp : 0 < P) : Envelope s P M g := by
   refine ⟨h.1,h.2.1,fun l => ?_⟩
   have hm := h.1
   have hx := zero_lt_one.trans_le (dyad_ge l)
-  have hh := sup_block hp (by positivity) (h.2.2 l)
+  have hh := blockBound_card_rpow_mul hp (by positivity) (h.2.2 l)
   rw [show (Fintype.card (Fin (2^l)):ℝ) = dyad l by simp [dyad],mul_left_comm,
     ← rpow_add hx,show 1/P + -(s+1/2) = -decay s P by unfold decay;ring] at hh
   exact hh
 
-theorem Envelope.growth (h : Envelope s p M g) (hp : 1 ≤ p) (hs : 0 < s)
+theorem Envelope.abs_block_le_dyad (h : Envelope s p M g) (hp : 1 ≤ p) (hs : 0 < s)
     (l : ℕ) (i : Fin (2^l)) : |block g l i| ≤ M*dyad l := by
   have hx := zero_lt_one.trans_le (dyad_ge l)
   have hm := h.1
-  refine ((h.2.2 l).point (by positivity) (by linarith) i).trans
+  refine ((h.2.2 l).point_le (by positivity) (by linarith) i).trans
     (mul_le_mul_of_nonneg_left ?_ hm)
   have hh : 1/p ≤ 1 := (div_le_one (by linarith)).mpr hp
   simpa using rpow_le_rpow_of_exponent_le (dyad_ge l)

@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical Topology
 namespace NonparametricBayes.SieveCoverage
 
-attribute [local instance] openUniform_probability
+attribute [local instance] isProbabilityMeasure_openUniform
 
 /-- The sieve of label `i`, inside the tagged segment `i-1`. -/
 def taggedSieve (E : Set Point) (i : ℕ) : Set Point :=
@@ -47,11 +47,11 @@ theorem tagged_apply (j : ℕ) {A : Set Point} (h : MeasurableSet A) :
     tagged j openUniform A = openUniform {x | (j,x) ∈ A} :=
   Measure.map_apply measurable_prodMk_left h
 
-theorem tagged_measurable (h : MeasurableSet E) (i : ℕ) : MeasurableSet (taggedSieve E i) :=
+theorem measurableSet_taggedSieve (h : MeasurableSet E) (i : ℕ) : MeasurableSet (taggedSieve E i) :=
   (measurable_fst (measurableSet_singleton _)).inter
     ((measurable_snd measurableSet_Icc).inter h.compl)
 
-theorem tagged_position {z : Point} (hz : z ∈ taggedSieve E i) (h : 0 < i) :
+theorem exists_mem_ordinarySieve {z : Point} (hz : z ∈ taggedSieve E i) (h : 0 < i) :
     ∃ x ∈ ordinarySieve E (i-1), z = (i-1,x) ∧ i-1+1 = i := by
   obtain ⟨j,x⟩ := z
   obtain ⟨rfl,hx⟩ : j = i-1 ∧ x ∈ ordinarySieve E j := hz
@@ -67,21 +67,22 @@ theorem Segment.log_ge (h : Segment E n P w I) : 1 ≤ log n := by
     linarith
   linarith [h.size_large]
 
-theorem Segment.base (h : Segment E n P w I) (b : ℝ) :
+theorem Segment.baseRow_taggedSieve (h : Segment E n P w I) (b : ℝ) :
     BaseRow P (fun _ => w) (taggedSieve E) (separation E n b) where
   weight_measurable _ := h.weight_measurable
   weight_mean _ := h.weight_mean
-  sieve_measurable := tagged_measurable h.exceptional_measurable
+  sieve_measurable := measurableSet_taggedSieve h.exceptional_measurable
   distance_measurable := separation_measurable h.exceptional_measurable n b
   triangle := separation_triangle E n b
   symm := separation_symm E n b
 
-theorem constant_budget {f : Y → ℝ≥0∞} {t u : ℝ} (hf : ∀ᵐ y ∂P, f y = ENNReal.ofReal (exp (-t)))
+theorem logWeightBudget_constant {f : Y → ℝ≥0∞} {t u : ℝ}
+    (hf : ∀ᵐ y ∂P, f y = ENNReal.ofReal (exp (-t)))
     (ht : t ≤ u) (v : ℝ≥0∞) : LogWeightBudget P f u v :=
   ⟨fun _ => t,t,measurable_const,ht,hf,by simp⟩
 
 /-- Nine bins cover a shell by balls of a quarter of its radius. -/
-theorem quarter_bins {X : Type*} {r : ℝ} (hr : 0 < r) (g : X → ℝ) (A : Set X)
+theorem exists_quarter_bins {X : Type*} {r : ℝ} (hr : 0 < r) (g : X → ℝ) (A : Set X)
     (h : ∀ x ∈ A, g x ∈ Icc r (2*r)) :
     ∃ F : Finset X, F.card ≤ 9 ∧ StrictNet A (fun x y => |g x-g y|) (r/4) F := by
   let B := (Finset.range 9).filter fun j => ∃ x ∈ A, bin r (g x) = j
@@ -103,20 +104,20 @@ theorem quarter_bins {X : Type*} {r : ℝ} (hr : 0 < r) (g : X → ℝ) (A : Set
   rw [abs_lt]
   constructor <;> linarith
 
-theorem oracle_square (hn : 1 < n) : (oracleScale n)^2 = log n/n :=
+theorem sq_oracleScale_eq_log_div (hn : 1 < n) : (oracleScale n)^2 = log n/n :=
   sq_sqrt (div_nonneg (log_nonneg hn.le) (zero_le_one.trans hn.le))
 
-theorem oracle_product (hn : 1 < n) : n*(oracleScale n)^2 = log n := by
-  rw [oracle_square hn]
+theorem sq_oracleScale_eq_log (hn : 1 < n) : n*(oracleScale n)^2 = log n := by
+  rw [sq_oracleScale_eq_log_div hn]
   field_simp
 
-theorem first_volume (h : Segment E n P w I) :
+theorem le_first_volume (h : Segment E n P w I) :
     ENNReal.ofReal (exp (-log n)) ≤
       tagged 0 openUniform {z : Point | z.1 = 0 ∧ z.2 ∈ Icc 0 (offset n)} := by
   have hm : MeasurableSet {z : Point | z.1 = 0 ∧ z.2 ∈ Icc 0 (offset n)} :=
     (measurable_fst (measurableSet_singleton _)).inter (measurable_snd measurableSet_Icc)
   rw [tagged_apply 0 hm]
-  refine (first_mass h.size_gt).trans_eq (measure_congr ?_)
+  refine (first_mass_le h.size_gt).trans_eq (measure_congr ?_)
   filter_upwards [show ∀ᵐ x ∂openUniform, x ∈ Ioo (0:ℝ) 1 from
     ae_restrict_mem (μ := volume) measurableSet_Ioo] with x hx
   exact ⟨fun hy => ⟨rfl,hx.1.le,hy⟩,fun hy => hy.2.2⟩
@@ -124,21 +125,21 @@ theorem first_volume (h : Segment E n P w I) :
 /-- The rows of `ModelRow` for A1, A2, and A3 and the oracle rate, with unit constants and the
 printed leakage exponent five. The test is against the part of the model law dominated by the truth,
 and the small mass is at `γ = 2`. SegmentPrinted has the printed forms of both. -/
-theorem Segment.model [IsProbabilityMeasure P] (h : Segment E n P w I) (b : ℝ) :
+theorem Segment.modelRow_one_div [IsProbabilityMeasure P] (h : Segment E n P w I) (b : ℝ) :
     ModelRow (1/4) 1 1 0 (1/2) 1 1 9 5 n (log n/n) (oracleScale n) 1 P
       (fun i => tagged (i-1) openUniform) (fun _ => w) (taggedSieve E) I
       (fun k => segmentBias E n b (k-1)) (separation E n b) origin := by
   have hp := zero_lt_one.trans h.size_gt
   have hl := h.log_ge
   have hv : 0 < log n/n := div_pos (zero_lt_one.trans_le hl) hp
-  have hb (k : ℕ) : segmentBias E n b (k-1) = 0 := bias_vanishes h.zero n b _
+  have hb (k : ℕ) : segmentBias E n b (k-1) = 0 := segmentBias_eq_zero h.zero n b _
   have ho : origin ∉ E := h.first 0
-  have hs := oracle_product h.size_gt
+  have hs := sq_oracleScale_eq_log h.size_gt
   refine
     { size_pos := hp
       penalty_pos := hv
       rate_pos := sqrt_pos.mpr hv
-      rate := by rw [oracle_square h.size_gt,hb,Nat.cast_one,one_mul,zero_add]
+      rate := by rw [sq_oracleScale_eq_log_div h.size_gt,hb,Nat.cast_one,one_mul,zero_add]
       cross := (zero_crossing h.zero h.size_gt.le b 1 1 0).1
       labels_pos := fun i hi => (h.labels i hi).1
       oracle_mem := h.one_mem
@@ -153,47 +154,47 @@ theorem Segment.model [IsProbabilityMeasure P] (h : Segment E n P w I) (b : ℝ)
   · refine ⟨{z : Point | z.1 = 0 ∧ z.2 ∈ Icc 0 (offset n)},
       (measurable_fst (measurableSet_singleton _)).inter (measurable_snd measurableSet_Icc),?_,?_⟩
     · rw [hs,one_mul]
-      exact first_volume h
+      exact le_first_volume h
     rintro ⟨j,x⟩ ⟨rfl,hx⟩
     have hx' : x ∈ ordinarySieve E 0 := by
       refine ⟨⟨hx.1,hx.2.trans (inv_le_one_of_one_le₀ (one_le_sqrt.mpr h.size_gt.le))⟩,h.first x⟩
-    refine constant_budget (t := n*(1*x)^2) (h.quiet.mono fun y hy => ?_) ?_ _
+    refine logWeightBudget_constant (t := n*(1*x)^2) (h.quiet.mono fun y hy => ?_) ?_ _
     · simpa [signal,ordinary,stretch] using hy 1 h.one_mem x hx'
-    have ht := first_log hp hl hx
-    rw [ordinary_log] at ht
+    have ht := first_log_le hp hl hx
+    rw [ordinary_log_eq] at ht
     rw [hs]
     linarith
   · intro i hi
-    rw [hs,tagged_apply _ (tagged_measurable h.exceptional_measurable i).compl]
+    rw [hs,tagged_apply _ (measurableSet_taggedSieve h.exceptional_measurable i).compl]
     refine (measure_mono (show (fun x => (i-1,x)) ⁻¹' (taggedSieve E i)ᶜ ⊆ (ordinarySieve E (i-1))ᶜ from
       fun x hx hy => hx ⟨rfl,hy⟩)).trans (h.leakage i hi)
   · intro i hi y hy
-    obtain ⟨x,hx,rfl,_⟩ := tagged_position hy (h.labels i hi).1
+    obtain ⟨x,hx,rfl,_⟩ := exists_mem_ordinarySieve hy (h.labels i hi).1
     refine ⟨fun _ => 0,measurable_const,fun _ => zero_le_one,by simp,?_⟩
     rintro z ⟨hz,hd⟩
-    obtain ⟨t,ht,rfl,_⟩ := tagged_position hz (h.labels i hi).1
+    obtain ⟨t,ht,rfl,_⟩ := exists_mem_ordinarySieve hz (h.labels i hi).1
     rw [separation_symm E n b _ origin] at hd ⊢
     simp only [tsub_zero,lintegral_const,one_mul,withDensity_apply _ MeasurableSet.univ,
       Measure.restrict_univ]
     rw [lintegral_congr_ae (h.quiet.mono fun y hy => hy i hi t ht),lintegral_const,measure_univ,
       mul_one]
-    refine (sieve_neighbor (b := b) ho h.size_gt.le hx ht (by linarith)).trans_eq ?_
+    refine (signal_le (b := b) ho h.size_gt.le hx ht (by linarith)).trans_eq ?_
     congr 3
     ring
   · intro i hi u hu _
     have hu₀ : 0 < u := (sqrt_pos.mpr hv).trans_le (by simpa [oracleScale] using hu)
-    obtain ⟨F,hF,hN⟩ := quarter_bins hu₀ (project E n b)
+    obtain ⟨F,hF,hN⟩ := exists_quarter_bins hu₀ (project E n b)
       {z | z ∈ taggedSieve E i ∧ u < separation E n b z origin ∧ separation E n b z origin ≤ 2*u} (by
         rintro z ⟨hz,h₁,h₂⟩
-        obtain ⟨x,hx,rfl,_⟩ := tagged_position hz (h.labels i hi).1
+        obtain ⟨x,hx,rfl,_⟩ := exists_mem_ordinarySieve hz (h.labels i hi).1
         have hq := mul_nonneg (zero_le_one.trans (stretch_ge h.size_gt.le (i-1))) hx.1.1
-        rw [separation_symm,ordinary_distance ho hx,abs_of_nonneg hq] at h₁ h₂
-        rw [ordinary_position hx]
+        rw [separation_symm,separation_eq ho hx,abs_of_nonneg hq] at h₁ h₂
+        rw [project_eq_stretch_mul hx]
         exact ⟨h₁.le,h₂⟩)
     refine ⟨F,fun x hx => ?_,?_⟩
     · obtain ⟨y,hy,hd⟩ := hN x hx
       exact ⟨y,hy,hd.trans_eq (by ring)⟩
-    have hc := entropy_cost hp h.size_large (by simpa using hu)
+    have hc := entropy_cost_le hp h.size_large (by simpa using hu)
     calc (F.card:ℝ) ≤ 9 := by exact_mod_cast hF
       _ = exp (log 9) := (exp_log (by norm_num)).symm
       _ ≤ _ := exp_le_exp.mpr (by linarith)
@@ -202,10 +203,10 @@ theorem Segment.model [IsProbabilityMeasure P] (h : Segment E n P w I) (b : ℝ)
     have hj : i-1+1 = i := by omega
     have hm : MeasurableSet {z | z ∈ taggedSieve E i ∧
         separation E n b z origin ≤ 1*√(i*(log n/n))} :=
-      (tagged_measurable h.exceptional_measurable i).inter
+      (measurableSet_taggedSieve h.exceptional_measurable i).inter
         (separation_measurable h.exceptional_measurable n b origin measurableSet_Iic)
     rw [hs,tagged_apply _ hm]
-    have ht := sieve_small (j := i-1) (γ := 2) ho h.size_gt.le (by rwa [hj]) zero_le_two
+    have ht := sieve_le (j := i-1) (γ := 2) ho h.size_gt.le (by rwa [hj]) zero_le_two
       (by rw [hj];linarith [show (9:ℝ)*(1:ℕ) = 9 by norm_num]) b
     refine (measure_mono ?_).trans (ht.trans_eq (by norm_num))
     rintro x ⟨hx,hd⟩

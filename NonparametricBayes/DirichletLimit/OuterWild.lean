@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 import NonparametricBayes.DirichletLimit.OuterOscillation
-import EmpiricalProcess.Statistics.ExchangeableBootstrapExamplesMore
+import EmpiricalProcess.Statistics.ExchangeableBootstrapWeightLaws
 import EmpiricalProcess.Donsker.Characterization
 
 /-! # Almost-sure wild bootstrap limits without a pointwise dense subclass
@@ -19,7 +19,7 @@ variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P
     {F : Set (X → ℝ)} {G : X → ℝ}
     {ν : Measure (LInf F)} [IsProbabilityMeasure ν] {R : Measure ℝ} [IsProbabilityMeasure R]
 
-theorem path_continuity (hd : IsDonskerL2 P F) (hi : Integrable G P)
+theorem ae_exists_gt_zero_and_abs_sub_le (hd : IsDonskerL2 P F) (hi : Integrable G P)
     (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (hw : WeakConv (fun _ : ℕ => canonLaw P)
       (fun n ω => empProcLInf P hi hg (fun i : Fin n => canonSample i ω)) atTop ν) :
@@ -42,7 +42,7 @@ theorem path_continuity (hd : IsDonskerL2 P F) (hi : Integrable G P)
   rw [← ENNReal.ofReal_toReal ((hd.1 s s.2).sub (hd.1 t t.2)).eLpNorm_ne_top]
   exact (ENNReal.ofReal_lt_ofReal_iff hδ).mpr hst
 
-theorem wild_marginal (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
+theorem ae_tendsto_dBL_wild_marginal (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
     (hG : MemLp G 2 P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (hw : WeakConv (fun _ : ℕ => canonLaw P)
       (fun n ω => empProcLInf P (hG.integrable one_le_two) hg
@@ -60,10 +60,10 @@ theorem wild_marginal (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
     (tendsto_measure_exists_sq_gt hmax)
   rw [one_smul]
   exact (hw.map (continuous_coordVec φ)).unique
-    (weakConv_coordVec_empProcLInfOf (isPointwiseCentredBounded_of_envelope
+    (weakConv_coordVec_empProcLInfOf (isPointwiseCenteredBounded_of_envelope
       (hG.integrable one_le_two) hg) hf hd.1 φ)
 
-theorem wild_limit (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
+theorem ae_tendsto_dBL_wildCondLaw (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
     (hm : AEMeasurable G P) (hG : MemLp G 2 P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (hw : WeakConv (fun _ : ℕ => canonLaw P)
       (fun n ω => empProcLInf P (hG.integrable one_le_two) hg
@@ -84,11 +84,12 @@ theorem wild_limit (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
       Tendsto (fun n => dBL
         ((wildCondLaw hg R (fun i : Fin n => ω i)).map (coordVec (atIndex ∘ u.2)))
         (ν.map (coordVec (atIndex ∘ u.2)))) atTop (𝓝 0) :=
-    ae_all_iff.mpr fun u => wild_marginal hd hf hG hg hw h₀ h₁ hL _
-  filter_upwards [hfin,conditional_small hd hf hm hG hg h₀ hL] with ω hω hs
+    ae_all_iff.mpr fun u => ae_tendsto_dBL_wild_marginal hd hf hG hg hw h₀ h₁ hL _
+  filter_upwards [hfin,ae_exists_eventually_exchSupMean_pairDiff_le hd hf hm hG hg h₀ hL] with ω hω
+      hs
   refine tendsto_dBL_of_marginals_of_osc (L := fun n =>
     wildCondLaw hg R (fun i : Fin n => ω i)) hnet
-    (path_continuity hd (hG.integrable one_le_two) hg hw) ?_ ?_
+    (ae_exists_gt_zero_and_abs_sub_le hd (hG.integrable one_le_two) hg hw) ?_ ?_
   · intro m φ hφ
     choose u hu using hφ
     have he : φ = atIndex ∘ u := funext fun i => (hu i).symm

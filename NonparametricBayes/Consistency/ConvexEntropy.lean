@@ -47,7 +47,7 @@ variable {P μ : Measure X} [IsProbabilityMeasure P] [SigmaFinite μ]
 
 include hp hf hq hmem htri hdom hconv
 
-theorem convex_entropy_test {n : ℕ} {K : Θ → Measure (Fin n → X)}
+theorem testable_convex_entropy_test {n : ℕ} {K : Θ → Measure (Fin n → X)}
     (hk : ∀ θ, K θ = sampleLaw (q θ) n) {s : ℝ} (hs : 0 < s)
     {S : Set Θ} (h : HasOpenCells S (fun θ η => d (q θ) (q η)) s (n*s^2)) :
     Testable (sampleLaw P n) K ({θ | 4*s ≤ d P (q θ)} ∩ S)
@@ -59,7 +59,7 @@ theorem convex_entropy_test {n : ℕ} {K : Θ → Measure (Fin n → X)}
     intro j
     by_cases hn : (A ∩ U j).Nonempty
     · obtain ⟨θ,hθ⟩ := hn
-      have hb := convex_ball_test n hp hf hq d (q θ) (ε := 4*s) (c := 1)
+      have hb := testable_convex_ball_test n hp hf hq d (q θ) (ε := 4*s) (c := 1)
         (by positivity) zero_lt_one hθ.1.1 (htri θ) hdom (hconv θ _ (by positivity))
       rw [show -(n*(4*s)^2)/8 = -(2*(n*s^2)) by ring,inv_one,one_mul] at hb
       obtain ⟨φ,hm,hu,hsize,hmiss⟩ := hb
@@ -93,10 +93,10 @@ theorem ae_tendsto_posterior_of_convexEntropy (hR : ∀ n, IsPosterior π (K n) 
     let s := ε/4
     have hs' : 0 < s := by unfold s;positivity
     obtain ⟨C,S,hC,hS,hc⟩ := h s hs'
-    refine ae_rejects_sieve hR q hk hs (fun _ => {θ | ε ≤ d P (q θ)}) S
+    refine ae_tendsto_rejects_sieve hR q hk hs (fun _ => {θ | ε ≤ d P (q θ)}) S
       (fun _ => measurableSet_le measurable_const hd) hS (sq_pos_of_pos hs') hC ?_ (hc.mono fun _ hn => hn.2)
     filter_upwards [hc] with n hn
-    have hu := convex_entropy_test hp hf hq q hmem d htri hdom hconv (hk n) hs' hn.1
+    have hu := testable_convex_entropy_test hp hf hq q hmem d htri hdom hconv (hk n) hs' hn.1
     rwa [show 4*s = ε by unfold s;ring] at hu
   have hu := ae_all_iff.mpr (fun i : ℕ => step (1/((i:ℝ)+1)) (by positivity))
   filter_upwards [hu] with ω hω

@@ -22,13 +22,13 @@ theorem castillo_interval_exists {α : ℝ} (ha : 0 < α) :
       (prior : Measure _).map (lawCode dyadicCode) = binaryLawPrior (castilloShape α) ∧
       ∃ R : ∀ n : ℕ, Kernel (Fin n → I) (ProbabilityMeasure I), ∃ _ : ∀ n, IsMarkovKernel (R n),
         ∀ n, IsPosterior (prior : Measure _) (sampleIID I n) (R n) := by
-  obtain ⟨prior,h⟩ := exists_coded_prior (castilloShape_pos α) (summable_castilloShape ha)
-    dyadicCode_embedding dyadic_uniform
+  obtain ⟨prior,h⟩ := exists_coded_prior_eq (castilloShape_pos α) (summable_castilloShape ha)
+    measurableEmbedding_dyadicCode map_dyadicCode_eq_uniformPaths
   choose R hi hr using fun n => exists_coded_posterior (castilloShape_pos α) (summable_castilloShape ha)
-    dyadicCode_embedding dyadic_uniform h n
+    measurableEmbedding_dyadicCode map_dyadicCode_eq_uniformPaths h n
   exact ⟨prior,h,R,hi,hr⟩
 
-theorem castillo_interval_density {α c H : ℝ} (ha : 0 < α)
+theorem densityPosteriorRate_castillo_interval {α c H : ℝ} (ha : 0 < α)
     {f : I → ℝ} (hf : IsUnitDensity volume f) (hc : 0 < c) (hl : ∀ x, c ≤ f x)
     (hh : 0 ≤ H) (ho : ∀ x y, |f y-f x| ≤ H*dist x y^α)
     {prior : Measure (ProbabilityMeasure I)} [IsProbabilityMeasure prior]
@@ -37,8 +37,9 @@ theorem castillo_interval_density {α c H : ℝ} (ha : 0 < α)
     (hR : ∀ n, IsPosterior prior (sampleIID I n) (R n)) :
     DensityPosteriorRate volume (profileLaw volume f) R (holderSupRate α) := by
   have h₀ : 0 < f 0 := hc.trans_le (hl _)
-  refine castillo_coded_rate (C := f 0+H) (H := H) ha hc (by positivity)
-    dyadicCode_embedding.measurable dyadicCode_embedding.comap_eq.symm dyadic_uniform
+  refine densityPosteriorRate_profileLaw (C := f 0+H) (H := H) ha hc (by positivity)
+    measurableEmbedding_dyadicCode.measurable measurableEmbedding_dyadicCode.comap_eq.symm
+      map_dyadicCode_eq_uniformPaths
     hp hf ?_ ?_ hR
   · intro x
     have hd : dist (0:I) x ≤ 1 := by
@@ -51,7 +52,7 @@ theorem castillo_interval_density {α c H : ℝ} (ha : 0 < α)
     exact ⟨hl x,by linarith [(abs_le.mp ht).2]⟩
   intro l x hx y hy
   refine (ho x y).trans (mul_le_mul_of_nonneg_left
-    ((rpow_le_rpow dist_nonneg (dyadic_distance hx hy) ha.le).trans_eq ?_) hh)
+    ((rpow_le_rpow dist_nonneg (dyadic_distance_le hx hy) ha.le).trans_eq ?_) hh)
   rw [one_div,inv_rpow (by positivity),← rpow_natCast_mul zero_le_two,
     mul_comm (l.length:ℝ),rpow_mul_natCast zero_le_two,rpow_neg zero_le_two,inv_pow]
 

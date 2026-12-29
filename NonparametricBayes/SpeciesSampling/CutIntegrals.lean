@@ -25,9 +25,13 @@ def cutMean (F f : S → ℝ) (P : ProbabilityMeasure S) : ℝ := {P : Probabili
 
 variable {F f : S → ℝ}
 
-theorem cutMean_of {P : ProbabilityMeasure S} (h : Integrable F (P : Measure S)) : cutMean F f P = atMeasure f P := indicator_of_mem (s := {P : ProbabilityMeasure S | Integrable F (P : Measure S)}) h _
+theorem cutMean_eq_atMeasure {P : ProbabilityMeasure S} (h : Integrable F (P : Measure S)) :
+    cutMean F f P = atMeasure f P :=
+      indicator_of_mem (s := {P : ProbabilityMeasure S | Integrable F (P : Measure S)}) h _
 
-theorem cutMean_not {P : ProbabilityMeasure S} (h : ¬Integrable F (P : Measure S)) : cutMean F f P = 0 := indicator_of_notMem (s := {P : ProbabilityMeasure S | Integrable F (P : Measure S)}) h _
+theorem cutMean_eq_zero {P : ProbabilityMeasure S} (h : ¬Integrable F (P : Measure S)) :
+    cutMean F f P = 0 :=
+      indicator_of_notMem (s := {P : ProbabilityMeasure S | Integrable F (P : Measure S)}) h _
 
 theorem measurableSet_integrable (hF : Measurable F) : MeasurableSet {P : ProbabilityMeasure S | Integrable F (P : Measure S)} := by
   have h : {P : ProbabilityMeasure S | Integrable F (P : Measure S)} = {P : ProbabilityMeasure S | total (fun x => ‖F x‖ₑ) P < ∞} := by
@@ -43,25 +47,30 @@ theorem cutMean_nonneg (hF₀ : ∀ x, 0 ≤ F x) (P : ProbabilityMeasure S) : 0
 /-- The integral of the envelope is an envelope of the integrals. -/
 theorem abs_cutMean_le (hf : ∀ x, abs (f x) ≤ F x) (P : ProbabilityMeasure S) : abs (cutMean F f P) ≤ cutMean F F P := by
   by_cases h : Integrable F (P : Measure S)
-  · rw [cutMean_of h,cutMean_of h]
+  · rw [cutMean_eq_atMeasure h,cutMean_eq_atMeasure h]
     exact norm_integral_le_of_norm_le (f := f) h (ae_of_all _ hf)
-  · rw [cutMean_not h,cutMean_not h,abs_zero]
+  · rw [cutMean_eq_zero h,cutMean_eq_zero h,abs_zero]
 
-theorem cutMean_ae {ρ : Measure (ProbabilityMeasure S)} (h : ∀ᵐ P : ProbabilityMeasure S ∂ρ, Integrable F (P : Measure S)) (f : S → ℝ) : cutMean F f =ᵐ[ρ] atMeasure f := h.mono fun _ hP => cutMean_of hP
+theorem cutMean_ae {ρ : Measure (ProbabilityMeasure S)}
+    (h : ∀ᵐ P : ProbabilityMeasure S ∂ρ, Integrable F (P : Measure S)) (f : S → ℝ) :
+      cutMean F f =ᵐ[ρ] atMeasure f := h.mono fun _ hP => cutMean_eq_atMeasure hP
 
-theorem cutMean_pointMass (hF : Measurable F) (hf : Measurable f) (y : S) : cutMean F f (pointMass y) = f y := by
-  rw [cutMean_of (integrable_dirac' hF.stronglyMeasurable (by finiteness))]
+theorem cutMean_eq (hF : Measurable F) (hf : Measurable f) (y : S) : cutMean F f (pointMass y) =
+    f y := by
+  rw [cutMean_eq_atMeasure (integrable_dirac' hF.stronglyMeasurable (by finiteness))]
   exact integral_dirac' f y hf.stronglyMeasurable
 
 /-- The integral under a mixture. The envelope has to be integrable under every component, also under the components with weight zero. -/
-theorem cutMean_mixture {I : Type*} [Fintype I] [Nonempty I] {w : I → ℝ} (hw : ∀ i, 0 ≤ w i) (hs : ∑ i, w i = 1) {P : I → ProbabilityMeasure S} (hP : ∀ i, Integrable F (P i : Measure S)) (hf : Measurable f) (hf₁ : ∀ x, abs (f x) ≤ F x) :
+theorem cutMean_eq_sum {I : Type*} [Fintype I] [Nonempty I] {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
+    (hs : ∑ i, w i = 1) {P : I → ProbabilityMeasure S} (hP : ∀ i, Integrable F (P i : Measure S))
+      (hf : Measurable f) (hf₁ : ∀ x, abs (f x) ≤ F x) :
     cutMean F f (mixture (w,P)) = ∑ i, w i*cutMean F f (P i) := by
   have hi (i : I) : Integrable f (P i : Measure S) := (hP i).mono' hf.aestronglyMeasurable (ae_of_all _ hf₁)
   have h : Integrable F (mixture (w,P) : Measure S) := by
     rw [mixture_coe hw hs]
     exact integrable_finsetSum_measure.mpr fun i _ => (hP i).smul_measure ENNReal.ofReal_ne_top
-  rw [cutMean_of h]
-  simp only [cutMean_of (hP _)]
+  rw [cutMean_eq_atMeasure h]
+  simp only [cutMean_eq_atMeasure (hP _)]
   unfold BridgeLimit.atMeasure
   rw [mixture_coe hw hs,integral_finsetSum_measure fun i _ => (hi i).smul_measure ENNReal.ofReal_ne_top]
   refine Finset.sum_congr rfl fun i _ => ?_

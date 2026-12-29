@@ -45,7 +45,7 @@ theorem conditionalMoment_normal_lt_top (theta : ℝ) :
     conditionalMoment (normalLaw 0) (normalLaw theta) < ∞ :=
   conditionalMoment_lt_top_of_fullRatioMoment_lt_top (fullRatioMoment_normal_lt_top theta)
 
-theorem uniform_conditionalMoment_singleton (theta : ℝ) :
+theorem exists_conditionalMoment_le (theta : ℝ) :
     ∃ M : ℝ≥0, ∀ ν ∈ ({normalLaw theta} : Set (Measure ℝ)),
       conditionalMoment (normalLaw 0) ν ≤ (M : ℝ≥0∞) := by
   have hf := conditionalMoment_normal_lt_top theta

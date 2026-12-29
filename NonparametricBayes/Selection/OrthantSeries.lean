@@ -37,13 +37,13 @@ theorem price_ge {t : ℝ} (ht : 0 ≤ t) (m : Label) : 2*t ≤ price t m := by
   rw [price,mul_comm 2]
   exact mul_le_mul_of_nonneg_left (size_ge _) ht
 
-theorem dilate_price {h : ℕ} (hh : 1 ≤ h) (m : Label) (t : ℝ) :
+theorem dilate_price_eq {h : ℕ} (hh : 1 ≤ h) (m : Label) (t : ℝ) :
     price t (dilate h m) = h * price t m := by
   have aux (i : ℕ) : 1 ≤ (i+1)*h := Nat.mul_pos (by omega) hh
   simp only [dilate,price,size,Nat.cast_sub (aux _),Nat.cast_mul,Nat.cast_add,Nat.cast_one]
   ring
 
-theorem orthant_equiv (m : Label) : Function.Injective (fun k : Label => m+k) ∧
+theorem add_injective_and_range_add_eq_Ici (m : Label) : Function.Injective (fun k : Label => m+k) ∧
     range (fun k : Label => m+k) = Ici m := by
   refine ⟨fun _ _ h => add_left_cancel h,?_⟩
   ext k
@@ -53,7 +53,7 @@ theorem orthant_equiv (m : Label) : Function.Injective (fun k : Label => m+k) �
   intro hk
   exact ⟨k-m,Prod.ext (Nat.add_sub_of_le hk.1) (Nat.add_sub_of_le hk.2)⟩
 
-theorem orthant_series {t : ℝ} (ht : 2 ≤ t) (m : Label) :
+theorem hasSum_exp_neg_price {t : ℝ} (ht : 2 ≤ t) (m : Label) :
     HasSum (fun k : Label => exp (-price t (m+k)))
       (exp (-price t m)*((1-exp (-t))⁻¹)^2) := by
   have hs := hasSum_geometric_of_lt_one (exp_pos (-t)).le (exp_lt_one_iff.mpr (by linarith : -t < 0))
@@ -66,7 +66,7 @@ theorem orthant_series {t : ℝ} (ht : 2 ≤ t) (m : Label) :
   simp only [price,size,Prod.fst_add,Prod.snd_add,Nat.cast_add]
   ring_nf
 
-theorem geometric_factor {t : ℝ} (ht : 2 ≤ t) : ((1-exp (-t))⁻¹)^2 ≤ 2 := by
+theorem geometric_factor_le {t : ℝ} (ht : 2 ≤ t) : ((1-exp (-t))⁻¹)^2 ≤ 2 := by
   have he : 4 ≤ exp t := by
     have h : 2 ≤ exp 1 := by linarith [add_one_le_exp (1:ℝ)]
     calc
@@ -82,13 +82,13 @@ theorem geometric_factor {t : ℝ} (ht : 2 ≤ t) : ((1-exp (-t))⁻¹)^2 ≤ 2 
   have hp : 0 < 1-exp (-t) := by linarith
   nlinarith [inv_pos.mpr hp]
 
-theorem complexity_tail {t α : ℝ} (ht : 2 ≤ α*t) (m : Label) {h : ℕ} (hh : 1 ≤ h) :
+theorem complexity_tail_le {t α : ℝ} (ht : 2 ≤ α*t) (m : Label) {h : ℕ} (hh : 1 ≤ h) :
     (∑' k : Label, exp (-α*price t (dilate h m+k))) ≤ 2*exp (-α*h*price t m) := by
   have he (k) : -α*price t k = -price (α*t) k := by unfold price;ring
   simp_rw [he]
-  rw [(orthant_series ht _).tsum_eq,dilate_price hh]
+  rw [(hasSum_exp_neg_price ht _).tsum_eq,dilate_price_eq hh]
   have hi : -(h*price (α*t) m) = -α*h*price t m := by unfold price;ring
   rw [hi,mul_comm 2]
-  exact mul_le_mul_of_nonneg_left (geometric_factor ht) (exp_pos _).le
+  exact mul_le_mul_of_nonneg_left (geometric_factor_le ht) (exp_pos _).le
 
 end NonparametricBayes.LatticeCounterexample

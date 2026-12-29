@@ -28,13 +28,13 @@ def testFailure (ν : Measure U) (w : I → ℝ) (δ : ℝ) (Y Z : X × U → I 
   {x : X | ∃ f g, CoupledTests ν w (fun u => Y (x,u)) (fun u => Z (x,u)) f g ∧
     δ < |(∫ u, f u ∂ν) - ∫ u, g u ∂ν|}
 
-theorem testFailure_bound (P : Measure X) (ν : Measure U) [IsProbabilityMeasure ν]
+theorem measure_testFailure_le (P : Measure X) (ν : Measure U) [IsProbabilityMeasure ν]
     (w : I → ℝ) {δ : ℝ} (hδ : 0 < δ) (Y Z : X × U → I → ℝ) :
     P (testFailure ν w δ Y Z) ≤
       (P.prod ν) (weightGap w (δ/2) Y Z) / ENNReal.ofReal (δ/4) := by
-  refine (measure_mono ?_).trans (outer_section_error _ (by positivity : 0 < δ/4))
+  refine (measure_mono ?_).trans (outer_section_error_le _ (by positivity : 0 < δ/4))
   rintro x ⟨f,g,⟨hf,hg,hb,hl⟩,he⟩
-  refine integral_error_of_gap hf hg hb hδ ?_ he
+  refine integral_error_le_of_gap hf hg hb hδ ?_ he
   filter_upwards [hl (δ/2) (half_pos hδ)] with u hu hx
   exact hu fun i => le_of_not_gt fun hi => hx ⟨i,hi⟩
 
@@ -51,6 +51,6 @@ theorem testFailure_tendsto {D : ℕ → Type*} [∀ n, MeasurableSpace (D n)]
   rw [zero_mul] at ht
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ => bot_le) ?_
   intro n
-  simpa only [div_eq_mul_inv] using testFailure_bound (P n) ν w hδ (Y n) (Z n)
+  simpa only [div_eq_mul_inv] using measure_testFailure_le (P n) ν w hδ (Y n) (Z n)
 
 end NonparametricBayes

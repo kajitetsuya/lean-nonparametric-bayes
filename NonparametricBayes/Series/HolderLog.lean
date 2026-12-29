@@ -73,7 +73,7 @@ theorem abs_log_sub_le_of_lower_bound {x y : ℝ} (hb : 0 < b) (hx : b ≤ x) (h
 theorem HolderTower.log (h : HolderTower m β f) (hβ : β ≤ 1) (hb : 0 < b)
     (hf : ∀ x ∈ Icc (0:ℝ) 1, b ≤ f x) : HolderTower m β (fun x => Real.log (f x)) := by
   have hl : HolderBound (fun x => Real.log (f x)) := by
-    obtain ⟨L,_,hL⟩ := h.bounded
+    obtain ⟨L,_,hL⟩ := h.holderBound_bounded
     refine ⟨|Real.log b|+|Real.log L|,by positivity,?_⟩
     intro x hx
     have he := Real.log_le_log hb (hf x hx)

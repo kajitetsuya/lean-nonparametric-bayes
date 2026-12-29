@@ -37,12 +37,14 @@ theorem integral_bump {K : ℕ} {u : ℝ} {g : ℝ → ℝ} {S : Set ℝ} (hS : 
   rw [integral_const_mul,setIntegral_indicator (measurableSet_cell K u),inter_eq_self_of_subset_right hS]
   exact hg.cellMean_eq u
 
-theorem integrable_bump (K : ℕ) (u : ℝ) (S : Set ℝ) (hS : volume S ≠ ⊤) : IntegrableOn (bump K u) S :=
+theorem integrableOn_bump (K : ℕ) (u : ℝ) (S : Set ℝ) (hS : volume S ≠ ⊤) :
+    IntegrableOn (bump K u) S :=
   ((integrableOn_const (C := (1 : ℝ)) hS).indicator (measurableSet_cell K u)).const_mul _
 
 /-- The Haar expansion of the indicator of (0,s]. -/
-theorem before_expansion {K : ℕ} {s : I} (hs : IsStep K (before s)) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) : before s u = s+∑ k ∈ Finset.range K, tentLevel (fun l => haar l u) k s := by
-  have hc : cell K u ⊆ Ioc (0 : ℝ) 1 := fun y hy => cell_unit hu hy
+theorem before_eq {K : ℕ} {s : I} (hs : IsStep K (before s)) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) :
+    before s u = s+∑ k ∈ Finset.range K, tentLevel (fun l => haar l u) k s := by
+  have hc : cell K u ⊆ Ioc (0 : ℝ) 1 := fun y hy => cell_unit_le hu hy
   have h₁ : ∫ y in Ioc (0 : ℝ) s, bump K u y = before s u := by
     rw [← integral_bump hc hs]
     have e : ∀ y, bump K u y*before s y = (Ioc (0 : ℝ) s).indicator (bump K u) y := fun y => by
@@ -52,16 +54,16 @@ theorem before_expansion {K : ℕ} {s : I} (hs : IsStep K (before s)) {u : ℝ} 
       · rw [indicator_of_notMem (s := Ioc (0 : ℝ) s) hy,indicator_of_notMem (s := Ioc (0 : ℝ) s) hy,mul_zero]
     simp only [e]
     rw [setIntegral_indicator measurableSet_Ioc,inter_eq_self_of_subset_right (Ioc_subset_Ioc_right s.2.2)]
-  have i := integrable_bump K u (Ioc (0 : ℝ) 1) measure_Ioc_lt_top.ne
+  have i := integrableOn_bump K u (Ioc (0 : ℝ) 1) measure_Ioc_lt_top.ne
   have h₂ : ∫ y in Ioc (0 : ℝ) 1, bump K u y = 1 := by
     have h := integral_bump (g := fun _ => 1) hc fun _ _ _ => rfl
     simpa using h
-  rw [← h₁,primitive_sum (bump_isStep K u) i,h₂,one_mul]
+  rw [← h₁,primitive_sum_eq (bump_isStep K u) i,h₂,one_mul]
   refine congrArg (_+·) (Finset.sum_congr rfl fun k hk => ?_)
   unfold tentLevel
   refine Finset.sum_congr rfl fun l hl => ?_
   have hk' : l.length+1 ≤ K := by
-    rw [mem_binaryLevel.mp hl]
+    rw [mem_binaryLevel_iff_length_eq.mp hl]
     exact Finset.mem_range.mp hk
   rw [haarMass_eq i,integral_bump hc ((haar_isStep l).mono hk')]
 
@@ -121,13 +123,17 @@ def words (K : ℕ) : Finset (List Bool) := (Finset.range K).biUnion binaryLevel
 
 theorem sum_words {M : Type*} [AddCommMonoid M] (K : ℕ) (f : List Bool → M) : ∑ l ∈ words K, f l = ∑ k ∈ Finset.range K, ∑ l ∈ binaryLevel k, f l := by
   refine Finset.sum_biUnion fun i _ j _ hij => Finset.disjoint_left.mpr fun l hi hj => hij ?_
-  exact (mem_binaryLevel.mp hi).symm.trans (mem_binaryLevel.mp hj)
+  exact (mem_binaryLevel_iff_length_eq.mp hi).symm.trans (mem_binaryLevel_iff_length_eq.mp hj)
 
 /-- The basis functions: none is the constant function, and some l is the Haar function of l. -/
 def basis : Option (List Bool) → ℝ → ℝ := fun o => o.elim base haar
 
 /-- The value of the path at a dyadic time. -/
-theorem path_value (hn : 0 < n) (hl' : IsStep K l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) {s : I} (hs : IsStep K (before s)) (hd : ∀ (f : ℝ → ℝ) (o : Option (List Bool)), Integrable f unit → Integrable (fun x => f x*basis o x) unit) (hi : ∀ o, Integrable (fun x => l₀ x*(basis o x/m x)) unit) :
+theorem path_eq_value (hn : 0 < n) (hl' : IsStep K l) (hl : Integrable l unit)
+    (hl₀ : Integrable l₀ unit) {s : I} (hs : IsStep K (before s))
+      (hd : ∀ (f : ℝ → ℝ) (o : Option (List Bool)), Integrable f unit →
+        Integrable (fun x => f x*basis o x) unit)
+          (hi : ∀ o, Integrable (fun x => l₀ x*(basis o x/m x)) unit) :
     path K l₀ m d l s = value l₀ m d (before s) l := by
   classical
   let a : Option (List Bool) → ℝ := fun o => o.elim (s : ℝ) fun w => dyadicTent w s/(2*(√2)^w.length)
@@ -135,18 +141,18 @@ theorem path_value (hn : 0 < n) (hl' : IsStep K l) (hl : Integrable l unit) (hl�
     funext x
     rw [Finset.sum_insertNone,sum_words]
     by_cases hx : x ∈ Ioc (0 : ℝ) 1
-    · rw [before_expansion hs hx]
+    · rw [before_eq hs hx]
       congr 1
       · change (s : ℝ) = s*(Ioc (0 : ℝ) 1).indicator 1 x
         rw [indicator_of_mem (s := Ioc (0 : ℝ) 1) hx,Pi.one_apply,mul_one]
       · refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun w hw => ?_
         change haar w x/(2*(√2)^k)*dyadicTent w s = dyadicTent w s/(2*(√2)^w.length)*haar w x
-        rw [mem_binaryLevel.mp hw]
+        rw [mem_binaryLevel_iff_length_eq.mp hw]
         ring
     · have h₁ : before s x = 0 := indicator_of_notMem (s := Ioc (0 : ℝ) s) (fun h => hx ⟨h.1,h.2.trans s.2.2⟩) _
       have h₂ : basis none x = 0 := indicator_of_notMem (s := Ioc (0 : ℝ) 1) hx _
       have h₃ (w : List Bool) : basis (some w) x = 0 := by
-        have h₄ := haar_abs w x
+        have h₄ := abs_haar_eq_sqrt w x
         rw [indicator_of_notMem (s := wordCell w) fun h => hx (wordCell_subset h),mul_zero] at h₄
         exact abs_eq_zero.mp h₄
       simp [h₁,h₂,h₃]
@@ -155,7 +161,7 @@ theorem path_value (hn : 0 < n) (hl' : IsStep K l) (hl : Integrable l unit) (hl�
   · exact mul_comm _ _
   · refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun w hw => ?_
     change _ = dyadicTent w s/(2*(√2)^w.length)*coefficient unit d l₀ (haar w) (fun x => haar w x/m x) l
-    rw [mem_binaryLevel.mp hw]
+    rw [mem_binaryLevel_iff_length_eq.mp hw]
     ring
 
 end NonparametricBayes.HazardFunctional

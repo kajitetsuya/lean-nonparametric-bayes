@@ -92,23 +92,27 @@ end Measurability
 
 variable {α : Measure ℝ} {q : ℝ → ℝ → ℝ} {q₀ : ℝ → ℝ} {a b l A B C γ κ K : ℝ} {d : Fin n → ℝ × Bool} {Z : Fin n → E}
 
-theorem rel_bounds (hZ : ∀ i, ‖Z i‖ ≤ K) (β : E) (i : Fin n) : rel Z β i ∈ Icc (Real.exp (-(K*‖β‖))) (Real.exp (K*‖β‖)) := by
+theorem rel_mem_Icc_exp_neg (hZ : ∀ i, ‖Z i‖ ≤ K) (β : E) (i : Fin n) :
+    rel Z β i ∈ Icc (Real.exp (-(K*‖β‖))) (Real.exp (K*‖β‖)) := by
   have h := (abs_real_inner_le_norm β (Z i)).trans ((mul_le_mul_of_nonneg_left (hZ i) (norm_nonneg β)).trans_eq (mul_comm _ _))
   exact ⟨Real.exp_le_exp.mpr (abs_le.mp h).1,Real.exp_le_exp.mpr (abs_le.mp h).2⟩
 
-theorem risk_mono (d : Fin n → ℝ × Bool) {x y : ℝ} (hxy : x ≤ y) : risk d y ⊆ risk d x := fun _ hi => (mem_risk d).mpr (hxy.trans ((mem_risk d).mp hi))
+theorem risk_mono (d : Fin n → ℝ × Bool) {x y : ℝ} (hxy : x ≤ y) : risk d y ⊆ risk d x :=
+    fun _ hi => (mem_risk_iff_le_fst d).mpr (hxy.trans ((mem_risk_iff_le_fst d).mp hi))
 
-theorem total_lower (hZ : ∀ i, ‖Z i‖ ≤ K) (β : E) {x : ℝ} (hx : x ≤ b) : ((risk d b).card : ℝ)*Real.exp (-(K*‖β‖)) ≤ total d Z β x := by
+theorem card_risk_le_total (hZ : ∀ i, ‖Z i‖ ≤ K) (β : E) {x : ℝ} (hx : x ≤ b) :
+    ((risk d b).card : ℝ)*Real.exp (-(K*‖β‖)) ≤ total d Z β x := by
   have h₁ : ((risk d b).card : ℝ) ≤ (risk d x).card := by exact_mod_cast Finset.card_le_card (risk_mono d hx)
   refine (mul_le_mul_of_nonneg_right h₁ (Real.exp_pos _).le).trans ?_
   rw [← nsmul_eq_mul]
-  exact Finset.card_nsmul_le_sum _ _ _ fun i _ => (rel_bounds hZ β i).1
+  exact Finset.card_nsmul_le_sum _ _ _ fun i _ => (rel_mem_Icc_exp_neg hZ β i).1
 
-theorem total_upper (hZ : ∀ i, ‖Z i‖ ≤ K) (β : E) (x : ℝ) : total d Z β x ≤ n*Real.exp (K*‖β‖) := by
+theorem total_le_exp_norm (hZ : ∀ i, ‖Z i‖ ≤ K) (β : E) (x : ℝ) : total d Z β x ≤
+    n*Real.exp (K*‖β‖) := by
   have h₁ : ((risk d x).card : ℝ) ≤ n := by exact_mod_cast (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)
   refine le_trans ?_ (mul_le_mul_of_nonneg_right h₁ (Real.exp_pos _).le)
   rw [← nsmul_eq_mul]
-  exact Finset.sum_le_card_nsmul _ _ _ fun i _ => (rel_bounds hZ β i).2
+  exact Finset.sum_le_card_nsmul _ _ _ fun i _ => (rel_mem_Icc_exp_neg hZ β i).2
 
 theorem Intensity.ae_mem (h : Intensity α q q₀ a b l A B C γ κ) : ∀ᵐ x ∂α.restrict (Iic b), x ∈ Icc a b := by
   refine (ae_restrict_iff' measurableSet_Iic).mpr ?_
@@ -120,7 +124,8 @@ theorem Intensity.center_le (h : Intensity α q q₀ a b l A B C γ κ) {x : ℝ
   exact h.upper x hx
 
 /-- The logarithm of the density. -/
-theorem log_density {β : E} (hp : ∀ i ∈ fails d, 0 < norming (q (d i).1) (rel Z β i) (total d Z β (d i).1)) :
+theorem log_density_eq_logPartial {β : E}
+    (hp : ∀ i ∈ fails d, 0 < norming (q (d i).1) (rel Z β i) (total d Z β (d i).1)) :
     Real.log (density α q b d Z β) = logPartial d Z β+(∑ i ∈ fails d, logFactor (q (d i).1) (rel Z β i) (total d Z β (d i).1))-poisson α q b d Z β := by
   rw [density,Real.log_mul (Real.exp_pos _).ne' (Finset.prod_pos hp).ne',Real.log_exp,Real.log_prod fun i hi => (hp i hi).ne',logPartial,← Finset.sum_add_distrib]
   have e : ∑ i ∈ fails d, Real.log (norming (q (d i).1) (rel Z β i) (total d Z β (d i).1)) = ∑ i ∈ fails d, (inner ℝ β (Z i)-Real.log (total d Z β (d i).1)+logFactor (q (d i).1) (rel Z β i) (total d Z β (d i).1)) := by
@@ -149,9 +154,11 @@ theorem Intensity.poisson_le (h : Intensity α q q₀ a b l A B C γ κ) (hZ : �
   have hB := h.integral_nonneg
   have hC := h.constant_nonneg
   have h₁ : ∀ᵐ x ∂α.restrict (Iic b), ‖cost (q x) (total d Z β x)‖ ≤ (4*(A+C*2^κ)+2*B)*√(n*Real.exp (K*‖β‖)) := h.ae_mem.mono fun x hx => by
-    have h₂ := hr.trans (total_lower (d := d) hZ β hx.2)
+    have h₂ := hr.trans (card_risk_le_total (d := d) hZ β hx.2)
     rw [Real.norm_of_nonneg (cost_nonneg (h.nonneg x) (by linarith))]
-    exact (cost_le (h.near x hx) (h.nonneg x) (h.center_le hx) hC h.exponent_pos h.singular_nonneg (h.integrable x hx) (h.integral_le x hx) h₂).trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (total_upper hZ β x)) (by positivity))
+    exact (cost_le (h.near x hx) (h.nonneg x) (h.center_le hx) hC h.exponent_pos h.singular_nonneg
+        (h.integrable x hx) (h.integral_le x hx) h₂).trans
+          (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (total_le_exp_norm hZ β x)) (by positivity))
   refine ⟨h₁,?_⟩
   have : IsFiniteMeasure (α.restrict (Iic b)) := ⟨by rw [Measure.restrict_apply_univ]; exact h.mass.lt_top⟩
   have h₂ := norm_integral_le_of_norm_le_const h₁
@@ -159,7 +166,9 @@ theorem Intensity.poisson_le (h : Intensity α q q₀ a b l A B C γ κ) (hZ : �
   exact (le_abs_self _).trans h₂
 
 omit [MeasurableSpace E] [BorelSpace E] in
-theorem Intensity.cost_change (h : Intensity α q q₀ a b l A B C γ κ) {R R' x z z₀ : ℝ} (hz : 0 ≤ z) (hz' : z ≤ z₀) (hx : x ∈ Icc a b) (hR : 0 < R) (hR' : 0 < R') (h₁ : R' ≤ Real.exp z*R) (h₂ : R ≤ Real.exp z*R') :
+theorem Intensity.abs_cost_le (h : Intensity α q q₀ a b l A B C γ κ) {R R' x z z₀ : ℝ} (hz : 0 ≤ z)
+    (hz' : z ≤ z₀) (hx : x ∈ Icc a b) (hR : 0 < R) (hR' : 0 < R') (h₁ : R' ≤ Real.exp z*R)
+      (h₂ : R ≤ Real.exp z*R') :
     |cost (q x) R'-cost (q x) R| ≤ (2*(A+C*2^κ)+2*B)*(z*Real.exp z₀) := by
   have hA := h.upper_nonneg
   have hB := h.integral_nonneg
@@ -186,7 +195,9 @@ theorem Intensity.integrable_total (h : Intensity α q q₀ a b l A B C γ κ) (
   exact Integrable.of_bound m₃.aestronglyMeasurable _ (h.poisson_le hZ β hr).1
 
 /-- The exponent of the Poisson factor has a bounded Lipschitz constant on a ball. -/
-theorem Intensity.poisson_change (h : Intensity α q q₀ a b l A B C γ κ) (hZ : ∀ i, ‖Z i‖ ≤ K) (β β' : E) {M : ℝ} (hK : 0 ≤ K) (hM : ‖β‖ ≤ M) (hM' : ‖β'‖ ≤ M) (hr : 1 ≤ ((risk d b).card : ℝ)*Real.exp (-(K*M))) :
+theorem Intensity.abs_poisson_le (h : Intensity α q q₀ a b l A B C γ κ) (hZ : ∀ i, ‖Z i‖ ≤ K)
+    (β β' : E) {M : ℝ} (hK : 0 ≤ K) (hM : ‖β‖ ≤ M) (hM' : ‖β'‖ ≤ M)
+      (hr : 1 ≤ ((risk d b).card : ℝ)*Real.exp (-(K*M))) :
     |poisson α q b d Z β'-poisson α q b d Z β| ≤ (2*(A+C*2^κ)+2*B)*(K*‖β'-β‖*Real.exp (2*K*M))*(α (Iic b)).toReal := by
   have hA := h.upper_nonneg
   have hB := h.integral_nonneg
@@ -202,14 +213,16 @@ theorem Intensity.poisson_change (h : Intensity α q q₀ a b l A B C γ κ) (hZ
     rw [hz]
     linarith
   have h₁ : ∀ᵐ x ∂α.restrict (Iic b), ‖cost (q x) (total d Z β' x)-cost (q x) (total d Z β x)‖ ≤ (2*(A+C*2^κ)+2*B)*(z*Real.exp (2*K*M)) := h.ae_mem.mono fun x hx => by
-    have p₁ : 0 < total d Z β x := by linarith [(hr' hM).trans (total_lower (d := d) hZ β hx.2)]
-    have p₂ : 0 < total d Z β' x := by linarith [(hr' hM').trans (total_lower (d := d) hZ β' hx.2)]
-    have c₁ := total_change d hZ β β' x
-    have c₂ := total_change d hZ β' β x
+    have p₁ : 0 <
+        total d Z β x := by linarith [(hr' hM).trans (card_risk_le_total (d := d) hZ β hx.2)]
+    have p₂ : 0 <
+        total d Z β' x := by linarith [(hr' hM').trans (card_risk_le_total (d := d) hZ β' hx.2)]
+    have c₁ := PartialLikelihood.total_le_exp_norm d hZ β β' x
+    have c₂ := PartialLikelihood.total_le_exp_norm d hZ β' β x
     rw [norm_sub_rev] at c₂
     rw [← hz] at c₁ c₂
     rw [Real.norm_eq_abs]
-    exact h.cost_change hz₀ hz₁ hx p₁ p₂ c₁ c₂
+    exact h.abs_cost_le hz₀ hz₁ hx p₁ p₂ c₁ c₂
   have h₂ := norm_integral_le_of_norm_le_const h₁
   rw [measureReal_restrict_apply_univ,integral_sub (h.integrable_total hZ β' (hr' hM')) (h.integrable_total hZ β (hr' hM)),Real.norm_eq_abs] at h₂
   rw [← hz]
@@ -217,7 +230,8 @@ theorem Intensity.poisson_change (h : Intensity α q q₀ a b l A B C γ κ) (hZ
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The change of the logarithm of one factor along a segment in a ball. -/
-theorem factor_change {q : ℝ → ℝ} {w₀ W η₀ D Y M : ℝ} (hK : 0 ≤ K) (hZ : ∀ i, ‖Z i‖ ≤ K) (i : Fin n) (β β' : E) (hβ : ‖β‖ ≤ M) (hβ' : ‖β'‖ ≤ M) (hη : K*‖β'-β‖ ≤ η₀)
+theorem abs_logFactor_le {q : ℝ → ℝ} {w₀ W η₀ D Y M : ℝ} (hK : 0 ≤ K) (hZ : ∀ i, ‖Z i‖ ≤ K)
+    (i : Fin n) (β β' : E) (hβ : ‖β‖ ≤ M) (hβ' : ‖β'‖ ≤ M) (hη : K*‖β'-β‖ ≤ η₀)
     (hw : ∀ β : E, ‖β‖ ≤ M → rel Z β i ∈ Icc w₀ W) (hR : ∀ β : E, ‖β‖ ≤ M → Y ≤ total d Z β (d i).1)
     (h : ∀ (w R : ℝ → ℝ) (η : ℝ), 0 ≤ η → η ≤ η₀ → (∀ t ∈ Icc (0 : ℝ) 1, w t ∈ Icc w₀ W) → (∀ t ∈ Icc (0 : ℝ) 1, Y ≤ R t) →
       (∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, w t ≤ Real.exp (η*abs (t-s))*w s) → (∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, R t ≤ Real.exp (η*abs (t-s))*R s) →
@@ -235,12 +249,14 @@ theorem factor_change {q : ℝ → ℝ} {w₀ W η₀ D Y M : ℝ} (hK : 0 ≤ K
     rw [add_sub_add_left_eq_sub,← sub_smul,norm_smul,Real.norm_eq_abs]
     ring
   have h₅ := h (fun t => rel Z (β+t • (β'-β)) i) (fun t => total d Z (β+t • (β'-β)) (d i).1) (K*‖β'-β‖) (by positivity) hη (fun t ht => hw _ (hpath t ht)) (fun t ht => hR _ (hpath t ht))
-    (fun s _ t _ => by rw [← hdist s t]; exact rel_change hZ _ _ i) (fun s _ t _ => by rw [← hdist s t]; exact total_change d hZ _ _ _)
+    (fun s _ t _ => by rw [← hdist s t]; exact rel_le_exp_norm hZ _ _ i)
+      (fun s _ t _ => by rw [← hdist s t]; exact PartialLikelihood.total_le_exp_norm d hZ _ _ _)
   simp only [one_smul,zero_smul,add_zero,add_sub_cancel] at h₅
   exact h₅
 
 /-- On a ball, the logarithm of the density is the logarithm of the partial likelihood, up to a function with a Lipschitz constant of order n^(1-γ). -/
-theorem Intensity.compact (h : Intensity α q q₀ a b l A B C γ κ) (hK : 0 ≤ K) {r : ℝ} (hr : 0 < r) {M : ℝ} (hM : 0 ≤ M) :
+theorem Intensity.exists_compact (h : Intensity α q q₀ a b l A B C γ κ) (hK : 0 ≤ K) {r : ℝ}
+    (hr : 0 < r) {M : ℝ} (hM : 0 ≤ M) :
     ∃ D N : ℝ, 0 ≤ D ∧ ∀ (n : ℕ) (d : Fin n → ℝ × Bool) (Z : Fin n → E), N ≤ n → (∀ i, (d i).1 ∈ Icc a b) → (∀ i, ‖Z i‖ ≤ K) → r*n ≤ (risk d b).card →
       (∀ β : E, ‖β‖ ≤ M → ∀ i, l/4*(rel Z β i/total d Z β (d i).1) ≤ norming (q (d i).1) (rel Z β i) (total d Z β (d i).1)) ∧
       ∀ β β' : E, ‖β‖ ≤ M → ‖β'‖ ≤ M → |Real.log (density α q b d Z β')-Real.log (density α q b d Z β)-(logPartial d Z β'-logPartial d Z β)| ≤ D*((n : ℝ)^(1-γ)*‖β'-β‖) := by
@@ -249,8 +265,11 @@ theorem Intensity.compact (h : Intensity α q q₀ a b l A B C γ κ) (hK : 0 �
   have hC := h.constant_nonneg
   have hw₀ : 0 < Real.exp (-(K*M)) := Real.exp_pos _
   have hW : Real.exp (-(K*M)) ≤ Real.exp (K*M) := Real.exp_le_exp.mpr (by linarith [mul_nonneg hK hM])
-  obtain ⟨D₁,Y₁,hD₁,hY₁,h₁⟩ := factor_bound (η₀ := 2*K*M) h.lower_pos hA hC h.exponent_pos h.exponent_le h.singular_nonneg hw₀ hW
-  obtain ⟨Y₂,hY₂,h₂⟩ := norming_floor h.lower_pos hA hC h.exponent_pos h.exponent_le h.singular_nonneg hw₀ hW
+  obtain ⟨D₁,Y₁,hD₁,hY₁,h₁⟩ :=
+      exists_factor (η₀ := 2*K*M) h.lower_pos hA hC h.exponent_pos h.exponent_le h.singular_nonneg
+        hw₀ hW
+  obtain ⟨Y₂,hY₂,h₂⟩ :=
+      exists_norming_floor h.lower_pos hA hC h.exponent_pos h.exponent_le h.singular_nonneg hw₀ hW
   obtain ⟨ρ,hρ⟩ : ∃ ρ, ρ = r*Real.exp (-(K*M)) := ⟨_,rfl⟩
   have hρ₀ : 0 < ρ := by rw [hρ]; positivity
   refine ⟨D₁*(K*ρ^(-γ))+(2*(A+C*2^κ)+2*B)*(K*Real.exp (2*K*M))*(α (Iic b)).toReal,max 1 ((Y₁+Y₂)/ρ),by positivity,fun n d Z hN hd hZ hrisk => ?_⟩
@@ -261,11 +280,11 @@ theorem Intensity.compact (h : Intensity α q q₀ a b l A B C γ κ) (hK : 0 �
     rw [div_le_iff₀ hρ₀] at this
     linarith
   have hR {β : E} (hβ : ‖β‖ ≤ M) {x : ℝ} (hx : x ≤ b) : ρ*n ≤ total d Z β x := by
-    refine le_trans ?_ (total_lower (d := d) hZ β hx)
+    refine le_trans ?_ (card_risk_le_total (d := d) hZ β hx)
     calc ρ*n = r*n*Real.exp (-(K*M)) := by rw [hρ]; ring
       _ ≤ _ := mul_le_mul hrisk (Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left hβ hK))) (Real.exp_pos _).le (Nat.cast_nonneg _)
   have hw {β : E} (hβ : ‖β‖ ≤ M) (i : Fin n) : rel Z β i ∈ Icc (Real.exp (-(K*M))) (Real.exp (K*M)) := by
-    have h₃ := rel_bounds hZ β i
+    have h₃ := rel_mem_Icc_exp_neg hZ β i
     have h₄ := mul_le_mul_of_nonneg_left hβ hK
     exact ⟨(Real.exp_le_exp.mpr (neg_le_neg h₄)).trans h₃.1,h₃.2.trans (Real.exp_le_exp.mpr h₄)⟩
   have floor (β : E) (hβ : ‖β‖ ≤ M) (i : Fin n) : l/4*(rel Z β i/total d Z β (d i).1) ≤ norming (q (d i).1) (rel Z β i) (total d Z β (d i).1) :=
@@ -273,14 +292,16 @@ theorem Intensity.compact (h : Intensity α q q₀ a b l A B C γ κ) (hK : 0 �
   have pos (β : E) (hβ : ‖β‖ ≤ M) (i : Fin n) : 0 < norming (q (d i).1) (rel Z β i) (total d Z β (d i).1) :=
     lt_of_lt_of_le (mul_pos (by linarith [h.lower_pos]) (div_pos (rel_pos Z β i) (total_pos d Z β i))) (floor β hβ i)
   refine ⟨floor,fun β β' hβ hβ' => ?_⟩
-  rw [log_density fun i _ => pos β hβ i,log_density fun i _ => pos β' hβ' i]
+  rw [log_density_eq_logPartial fun i _ => pos β hβ i,
+      log_density_eq_logPartial fun i _ => pos β' hβ' i]
   have hη : K*‖β'-β‖ ≤ 2*K*M := by
     have h₁ := norm_sub_le β' β
     have h₂ : ‖β'-β‖ ≤ 2*M := by linarith
     have := mul_le_mul_of_nonneg_left h₂ hK
     linarith
   have f₁ (i : Fin n) : |logFactor (q (d i).1) (rel Z β' i) (total d Z β' (d i).1)-logFactor (q (d i).1) (rel Z β i) (total d Z β (d i).1)| ≤ D₁*(K*‖β'-β‖*(ρ*n)^(-γ)) := by
-    exact factor_change hK hZ i β β' hβ hβ' hη (fun β hβ => hw hβ i) (fun β hβ => hR hβ (hd i).2) fun w R η hη₀ hη₁ hw' hR' c₁ c₂ =>
+    exact abs_logFactor_le hK hZ i β β' hβ hβ' hη (fun β hβ => hw hβ i) (fun β hβ => hR hβ (hd i).2)
+        fun w R η hη₀ hη₁ hw' hR' c₁ c₂ =>
       h₁ (q (d i).1) (q₀ (d i).1) (h.near _ (hd i)) (h.nonneg _) (h.lower _ (hd i)) (h.upper _ (hd i)) w R η (ρ*n) hη₀ hη₁ (by linarith) hw' hR' c₁ c₂
   have f₂ : |∑ i ∈ fails d, (logFactor (q (d i).1) (rel Z β' i) (total d Z β' (d i).1)-logFactor (q (d i).1) (rel Z β i) (total d Z β (d i).1))| ≤ D₁*(K*ρ^(-γ))*((n : ℝ)^(1-γ)*‖β'-β‖) := by
     have g₀ : 0 ≤ D₁*(K*‖β'-β‖*(ρ*n)^(-γ)) := by positivity
@@ -296,7 +317,7 @@ theorem Intensity.compact (h : Intensity α q q₀ a b l A B C γ κ) (hK : 0 �
       have g₂ := mul_le_mul_of_nonneg_right hrisk hw₀.le
       have g₃ : r*n*Real.exp (-(K*M)) = ρ*n := by rw [hρ]; ring
       linarith
-    refine (h.poisson_change hZ β β' hK hβ hβ' g₁).trans ?_
+    refine (h.abs_poisson_le hZ β β' hK hβ hβ' g₁).trans ?_
     have g₄ : 1 ≤ (n : ℝ)^(1-γ) := Real.one_le_rpow n₁ (by linarith [h.exponent_le])
     have g₅ : ‖β'-β‖ ≤ (n : ℝ)^(1-γ)*‖β'-β‖ := le_mul_of_one_le_left (norm_nonneg _) g₄
     calc _ = (2*(A+C*2^κ)+2*B)*(K*Real.exp (2*K*M))*(α (Iic b)).toReal*‖β'-β‖ := by ring

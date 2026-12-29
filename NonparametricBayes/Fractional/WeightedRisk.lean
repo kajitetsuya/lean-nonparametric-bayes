@@ -21,7 +21,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsFiniteMeasure π]
     {w : X → Θ → ℝ≥0∞}
 
-theorem expected_weight_risk (hw : Measurable (Function.uncurry w))
+theorem expected_weight_risk_le (hw : Measurable (Function.uncurry w))
     (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂π) < ∞)
     {A : Set Θ} (ha : MeasurableSet A) {z : ℝ≥0∞} (hz : z ≠ 0)
@@ -50,7 +50,7 @@ theorem expected_weight_risk (hw : Measurable (Function.uncurry w))
   rw [lintegral_withDensity_eq_lintegral_mul P hθ hg]
   exact le_of_eq (lintegral_congr fun _ => mul_comm _ _)
 
-theorem weighted_countable_risk (hw : Measurable (Function.uncurry w))
+theorem weighted_countable_risk_le (hw : Measurable (Function.uncurry w))
     (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂π) < ∞)
     {A : Set Θ} (ha : MeasurableSet A) {z : ℝ≥0∞} (hz : z ≠ 0)
@@ -59,20 +59,22 @@ theorem weighted_countable_risk (hw : Measurable (Function.uncurry w))
     (ht : ∀ j, Testable P (fun θ => P.withDensity (fun x => w x θ)) (U j) (α j) (β j)) :
     (∫⁻ x, updateKernel π w hw F x A ∂P) ≤ (∑' j, α j) +
       P {x | (∫⁻ θ, w x θ ∂π) ≤ z} + z⁻¹ * ∑' j, β j * π (U j) := by
-  obtain ⟨a,hm,hb,hs,he⟩ := simultaneous_tests ht
-  refine (expected_weight_risk hw F hf ha hz hm hb).trans
+  obtain ⟨a,hm,hb,hs,he⟩ := exists_simultaneous_tests ht
+  refine (expected_weight_risk_le hw F hf ha hz hm hb).trans
     (add_le_add (add_le_add hs le_rfl) (mul_le_mul' le_rfl ?_))
-  have h := integrated_cover_miss (f := fun θ => ∫⁻ x, 1-a x ∂P.withDensity (fun x => w x θ)) (hc.trans subset_union_right) MeasurableSet.empty hu
+  have h :=
+      integrated_cover_miss_le (f := fun θ => ∫⁻ x, 1-a x ∂P.withDensity (fun x => w x θ))
+        (hc.trans subset_union_right) MeasurableSet.empty hu
     (fun _ hh => (notMem_empty _ hh).elim) he (π := π)
   rwa [measure_empty,zero_add] at h
 
-theorem weighted_residual_risk (hw : Measurable (Function.uncurry w))
+theorem weighted_residual_risk_le (hw : Measurable (Function.uncurry w))
     (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂π) < ∞)
     {A : Set Θ} (ha : MeasurableSet A) {z : ℝ≥0∞} (hz : z ≠ 0) :
     (∫⁻ x, updateKernel π w hw F x A ∂P) ≤ P {x | (∫⁻ θ, w x θ ∂π) ≤ z} +
       z⁻¹ * ∫⁻ θ in A, ∫⁻ x, w x θ ∂P ∂π := by
-  have h := expected_weight_risk hw F hf ha hz (a := fun _ => 0)
+  have h := expected_weight_risk_le hw F hf ha hz (a := fun _ => 0)
     measurable_const (fun _ => zero_le)
   simpa only [lintegral_zero,zero_add,tsub_zero,lintegral_one,withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] using h

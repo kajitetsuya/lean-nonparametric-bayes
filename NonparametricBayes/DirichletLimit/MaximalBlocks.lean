@@ -37,9 +37,9 @@ def blockException (P : Measure ℝ) (Z : Ω → ℕ → ℝ) (C : ℝ) (d : ℕ
   {ω | ∃ k ≤ 2^d, ∃ q : ℚ,
     √((2^d:ℕ):ℝ)*(C+√(log d)) ≤ |centeredCount P (Z ω) k (upward q)|}
 
-theorem MaximalBound.blocks (h : MaximalBound μ P Z C) :
+theorem MaximalBound.ae_eventually_notMem_blockException (h : MaximalBound μ P Z C) :
     ∀ᵐ ω ∂μ, ∀ᶠ d in atTop, ω ∉ blockException P Z C d := by
-  apply rare_outside (C := 1)
+  apply ae_eventually_notMem_of_rare_outside (C := 1)
   filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt (by norm_num : 1 < (2:ℕ))).eventually h,
     eventually_ge_atTop 1] with d hd hn
   have hs := hd (√(log d)) (sqrt_nonneg _)
@@ -47,11 +47,11 @@ theorem MaximalBound.blocks (h : MaximalBound μ P Z C) :
   rw [one_mul]
   exact hs
 
-theorem MaximalBound.rational (h : MaximalBound μ P Z C) (hc : 0 ≤ C) :
+theorem MaximalBound.ae_eventually_abs_centeredCount_le (h : MaximalBound μ P Z C) (hc : 0 ≤ C) :
     ∀ᵐ ω ∂μ, ∀ᶠ n : ℕ in atTop, ∀ q : ℚ,
       |centeredCount P (Z ω) n (upward q)| ≤ n*(2*(C+2)*frequency n) := by
-  filter_upwards [h.blocks] with ω hω
-  filter_upwards [depth_tendsto.eventually hω,depth_scale hc] with n hn hs
+  filter_upwards [h.ae_eventually_notMem_blockException] with ω hω
+  filter_upwards [depth_tendsto.eventually hω,eventually_depth_scale_le hc] with n hn hs
   intro q
   exact le_of_not_gt fun hx => hn ⟨n,depth_le n,q,hs.trans hx.le⟩
 

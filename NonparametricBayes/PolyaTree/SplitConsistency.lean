@@ -57,7 +57,7 @@ theorem tv_consistency_of_split_risk {P : Measure (ℕ → Bool)} [IsProbability
     exact mul_nonneg measureReal_nonneg (he l)
   let b := ENNReal.ofReal (ε^2/64)
   have hpos : b ≠ 0 := (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-  have hz := expected_splitCost_tendsto (binaryMass_flow P) hm
+  have hz := expected_splitCost_tendsto (binaryFlow_binaryMass P) hm
     (fun n => (hu n).mono fun _ hx l => (hx.2.2 l).2.1) hl hb G hG hsum
   have hlim := ENNReal.Tendsto.mul hz (Or.inr (ENNReal.inv_ne_top.mpr hpos))
     (tendsto_const_nhds (x := b⁻¹)) (Or.inr ENNReal.zero_ne_top)

@@ -20,7 +20,7 @@ open scoped ENNReal NNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem reciprocal_tail_small {r : ℕ → ℝ≥0} (hr : ∀ n, 0 < r n)
+theorem eventually_reciprocal_tail_le {r : ℕ → ℝ≥0} (hr : ∀ n, 0 < r n)
     (hs : Summable (fun n => (r n:ℝ)⁻¹)) {ε : ℝ} (he : 0 < ε) :
     ∀ᶠ m in atTop, (∀ i ≥ m, 2 ≤ r i) ∧
       ∀ n ≥ m, (∑ i ∈ Finset.Ico m n, 2/(r i:ℝ)) ≤ ε := by
@@ -50,10 +50,12 @@ variable {A : Type*} [Fintype A] [Nonempty A] [MeasurableSpace A] [MeasurableSin
 def symmetricTreePrior (A : Type*) [Fintype A] (r : ℕ → ℝ≥0) :=
   treePrior (fun (l : List A) (_ : A) => r l.length)
 
-instance symmetricTreePrior_probability : IsProbabilityMeasure (symmetricTreePrior A r) := by
+instance isProbabilityMeasure_symmetricTreePrior :
+    IsProbabilityMeasure (symmetricTreePrior A r) := by
   unfold symmetricTreePrior;infer_instance
 
-theorem symmetricTree_ac (A : Type*) [Fintype A] [Nonempty A] [MeasurableSpace A]
+theorem ae_absolutelyContinuous_symmetricTree (A : Type*) [Fintype A] [Nonempty A]
+    [MeasurableSpace A]
     [MeasurableSingletonClass A] (hr : ∀ i, 0 < r i)
     (hs : Summable (fun i => (r i:ℝ)⁻¹)) :
     ∀ᵐ u ∂symmetricTreePrior A r, dirichletTree A u ≪ uniformPaths A := by
@@ -67,9 +69,9 @@ theorem symmetricTree_ac (A : Type*) [Fintype A] [Nonempty A] [MeasurableSpace A
 theorem symmetricTree_kl_support (hr : ∀ i, 0 < r i)
     (hs : Summable (fun i => (r i:ℝ)⁻¹)) (hp : FiniteKL P (uniformPaths A)) :
     HasKLSupport P (dirichletTree A) (symmetricTreePrior A r) := by
-  have hk := symmetricTree_ac A hr hs
+  have hk := ae_absolutelyContinuous_symmetricTree A hr hs
   refine path_support_of_inverse hp hk (c := pathScale A)
-    (fun n => (pathScale_valid A n).2.ne) uniformPaths_cell ?_
+    (fun n => (pathScale_mem_Ioo_zero A n).2.ne) uniformPaths_cell_eq_one ?_
   intro δ hd
   let ε := Real.log (1+δ)/3
   have hε : 0 < ε := div_pos (Real.log_pos (by linarith)) (by norm_num)
@@ -79,16 +81,16 @@ theorem symmetricTree_kl_support (hr : ∀ i, 0 < r i)
     unfold ε at *
     linarith
   apply Eventually.frequently
-  filter_upwards [reciprocal_tail_small hr hs hε] with m hm
-  obtain ⟨U,hU,hpos,hlo⟩ := tree_head_event
+  filter_upwards [eventually_reciprocal_tail_le hr hs hε] with m hm
+  obtain ⟨U,hU,hpos,hlo⟩ := exists_tree_head_event
     (a := fun (l : List A) (_ : A) => r l.length) (fun l _ => hr _) P m hε
   have ht : Measurable (fun x => pathScale A m * P (pathCell x m)) :=
     measurable_const.mul ((cell_mass_measurable P m).mono ((pathFiltration A).le _) le_rfl)
   refine ⟨Set.pi (shallowNodes A m : Set (List A)) U,_,MeasurableSet.pi
     (Finset.countable_toSet _) (fun _ _ => hU _),hpos,hb,?_⟩
-  refine tree_reciprocal_bound hr hm.1 hm.2 hU (finiteKL_ac hp)
+  refine tree_reciprocal_le hr hm.1 hm.2 hU (absolutelyContinuous_finiteKL hp)
     (s := fun _ x => pathScale A m * P (pathCell x m)) (ht.comp measurable_snd)
-    (fun _ _ => ENNReal.mul_ne_top (pathScale_valid A m).2.ne (measure_ne_top _ _))
+    (fun _ _ => ENNReal.mul_ne_top (pathScale_mem_Ioo_zero A m).2.ne (measure_ne_top _ _))
     ENNReal.ofReal_ne_top hk ?_
   filter_upwards [hlo] with u hu
   intro hu' x

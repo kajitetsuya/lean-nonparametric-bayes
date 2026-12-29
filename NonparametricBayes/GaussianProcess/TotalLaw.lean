@@ -20,7 +20,7 @@ open UnseenBasis
 
 variable {n : ℕ}
 
-theorem normal_selector (b : Fin n → ℝ≥0) (a : Fin n → ℝ) :
+theorem normal_selector_eq (b : Fin n → ℝ≥0) (a : Fin n → ℝ) :
     (Measure.pi (fun i => gaussianReal 0 (b i))).map (fun y => ∑ i, a i*y i) =
       gaussianReal 0 (∑ i, (a i)^2*(b i:ℝ)).toNNReal := by
   let P := Measure.pi (fun i => gaussianReal 0 (b i))
@@ -46,7 +46,8 @@ theorem normal_selector (b : Fin n → ℝ≥0) (a : Fin n → ℝ) :
   push_cast
   simp only [mul_zero,zero_mul,zero_sub,Finset.sum_neg_distrib,← Finset.sum_div,← Finset.sum_mul]
 
-theorem mean_law (x : Draw n) (j : ℕ) (r : ℕ → ℝ) (hr : ∀ j, 0 ≤ r j) (V : ℝ) :
+theorem map_posteriorMean_eq_gaussianReal_zero (x : Draw n) (j : ℕ) (r : ℕ → ℝ) (hr : ∀ j, 0 ≤ r j)
+    (V : ℝ) :
     let c := hits (cell j) x
     (noises n r x).map (fun y => posteriorMean V (scale j) c (total x y j)) =
       gaussianReal 0 (c*r j/(c+V*scale j)^2).toNNReal := by
@@ -66,10 +67,10 @@ theorem mean_law (x : Draw n) (j : ℕ) (r : ℕ → ℝ) (hr : ∀ j, 0 ≤ r j
     apply Finset.sum_congr rfl
     intro i _
     by_cases h : x i ∈ cell j
-    · simp only [b,a,reading_on h,Real.coe_toNNReal _ (hr j),flag,indicator_of_mem h]
+    · simp only [b,a,reading_eq h,Real.coe_toNNReal _ (hr j),flag,indicator_of_mem h]
       rw [div_pow,one_pow,div_mul_eq_mul_div]
     simp [a,flag,h]
   rw [he]
-  exact (normal_selector b a).trans (by rw [hu])
+  exact (normal_selector_eq b a).trans (by rw [hu])
 
 end NonparametricBayes.RidgeRegression

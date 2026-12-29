@@ -18,7 +18,7 @@ namespace NonparametricBayes.SieveCoverage
 variable {X : Type*} [MeasurableSpace X] {ρ F : Measure X}
     {w : X → ℝ≥0∞} {A W : Set X} {u b v : ℝ}
 
-theorem conditional_ball (hA : MeasurableSet A)
+theorem measure_weightedUpdate_le (hA : MeasurableSet A)
     (hn : (∫⁻ x, w x ∂ρ) ∈ Ioo (0:ℝ≥0∞) ∞)
     (hd : ENNReal.ofReal (exp (-u))*ρ W ≤ ∫⁻ x, w x ∂ρ)
     (hw : ∀ x ∈ A, w x ≤ ENNReal.ofReal (exp b))
@@ -31,7 +31,7 @@ theorem conditional_ball (hA : MeasurableSet A)
   rw [← mul_assoc,← mul_assoc,← ENNReal.ofReal_mul (exp_pos _).le,
     ← ENNReal.ofReal_mul (exp_pos _).le,← exp_add,← exp_add,add_neg_cancel_right]
 
-theorem small_factor {C K η : ℝ} (hη : 0 < η) (hK : 1 ≤ K)
+theorem factor_le {C K η : ℝ} (hη : 0 < η) (hK : 1 ≤ K)
     {δ : ℝ} (hδ : 0 < δ) (hd : δ ≤ exp (-(C+1)/η)) :
     exp (C*K+η*K*log δ) ≤ exp (-K) := by
   have ht := (log_le_iff_le_exp hδ).mpr hd
@@ -39,7 +39,7 @@ theorem small_factor {C K η : ℝ} (hη : 0 < η) (hK : 1 ≤ K)
   apply exp_le_exp.mpr
   linarith only [mul_le_mul_of_nonneg_right hh (zero_le_one.trans hK)]
 
-theorem lost_reference {S : Set X} [IsFiniteMeasure ρ] (hs : MeasurableSet S)
+theorem lost_reference_le {S : Set X} [IsFiniteMeasure ρ] (hs : MeasurableSet S)
     (h : ρ (W ∩ S) ≤ ρ W/2) : ρ W ≤ 2*ρ Sᶜ := by
   have he := measure_inter_add_sdiff W hs (μ := ρ)
   have hh := measure_mono (μ := ρ) (show W \ S ⊆ Sᶜ from fun _ hx => hx.2)

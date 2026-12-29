@@ -17,7 +17,7 @@ open scoped ENNReal NNReal
 namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {μ P Q : Measure X} {S : Set (Measure X)}
 
-theorem finite_law_hull (hf : ∀ R ∈ S, IsFiniteMeasure R)
+theorem isFiniteMeasure_law_hull (hf : ∀ R ∈ S, IsFiniteMeasure R)
     (h : Q ∈ convexHull ℝ≥0 S) : IsFiniteMeasure Q := by
   suffices convexHull ℝ≥0 S ⊆ {R | IsFiniteMeasure R} from this h
   apply convexHull_min (fun R hR => hf R hR)
@@ -27,7 +27,7 @@ theorem finite_law_hull (hf : ∀ R ∈ S, IsFiniteMeasure R)
   change IsFiniteMeasure (a • A + b • B)
   infer_instance
 
-theorem ac_law_hull (hq : ∀ R ∈ S, R ≪ μ) (h : Q ∈ convexHull ℝ≥0 S) : Q ≪ μ := by
+theorem absolutelyContinuous_law_hull (hq : ∀ R ∈ S, R ≪ μ) (h : Q ∈ convexHull ℝ≥0 S) : Q ≪ μ := by
   suffices convexHull ℝ≥0 S ⊆ {R | R ≪ μ} from this h
   apply convexHull_min (fun R hR => hq R hR)
   intro A hA B hB a b _ _ _
@@ -48,7 +48,7 @@ theorem hull_density_representative (hf : ∀ R ∈ S, IsFiniteMeasure R)
   rintro A ⟨hA,g,hg,he⟩ B ⟨hB,k,hk,hh⟩ a b _ _ hab
   have hs : (a:ℝ) + (b:ℝ) = 1 := by exact_mod_cast hab
   refine ⟨inferInstance,_,(convex_convexHull ℝ _) hg hk a.coe_nonneg b.coe_nonneg hs,?_⟩
-  refine (riskDensity_mix A B μ a b).trans ?_
+  refine (riskDensity_ae_eq_riskDensity A B μ a b).trans ?_
   filter_upwards [he,hh] with x hx hy
   simp only [Pi.add_apply,Pi.smul_apply,hx,hy]
 
@@ -63,7 +63,7 @@ theorem powerIntegral_transform [IsFiniteMeasure P] [IsFiniteMeasure Q]
     (hp : P ≪ μ) (hq : Q ≪ μ) {t : ℝ} (ht : t ∈ Ioo (0:ℝ) 1) :
     powerIntegral μ (riskDensity μ P) (riskDensity μ Q) t (1-t) =
       ENNReal.ofReal (hellingerTransform P Q t) := by
-  rw [transform_reference hp hq,ofReal_integral_eq_lintegral_ofReal
+  rw [hellingerTransform_eq_integral_transformDensity hp hq,ofReal_integral_eq_lintegral_ofReal
     (integrable_transformDensity P Q μ (Ioo_subset_Icc_self ht))
     (.of_forall fun _ => geometricKernel_nonneg _ _ _)]
   refine lintegral_congr fun x => ?_

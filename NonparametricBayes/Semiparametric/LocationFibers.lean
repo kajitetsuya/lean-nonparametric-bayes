@@ -22,12 +22,12 @@ theorem prior_regular :
   unfold gaussianPDFReal
   fun_prop
 
-theorem observation_density {s : ℝ} (hs : 0 < s) (θ : ℝ) :
+theorem gaussianObservation_eq_withDensity_volume {s : ℝ} (hs : 0 < s) (θ : ℝ) :
     gaussianObservation (var s 1) θ =
       volume.withDensity (fun y => ENNReal.ofReal (gaussianPDFReal θ (var s 1) y)) :=
   gaussianReal_of_var_ne_zero _ (var_pos hs one_pos).ne'
 
-theorem identity_disintegration (P : Measure ℝ) [IsProbabilityMeasure P] :
+theorem map_eq_compProd_id (P : Measure ℝ) [IsProbabilityMeasure P] :
     P.map (fun θ => (θ,θ)) = P ⊗ₘ (Kernel.id : Kernel ℝ ℝ) :=
   (Measure.compProd_id).symm
 
@@ -39,7 +39,7 @@ theorem singleton_transport (θ : ℝ) :
   rw [he]
   simp [tilt]
 
-theorem on_window {s θ : ℝ} (h : θ ∈ window s) :
+theorem on_window_eq {s θ : ℝ} (h : θ ∈ window s) :
     {t ∈ window s | id t = θ} = {θ} ∧
       (fun _ : ℝ => (0:ℝ)) '' {t ∈ window s | id t = θ} = {0} ∧
       InjOn (fun _ : ℝ => (0:ℝ)) {t ∈ window s | id t = θ} := by
@@ -54,7 +54,7 @@ theorem window_comparison {s : ℝ} (hs : 0 < s) (y : ℝ) :
       Transport (Measure.dirac θ) {θ} (fun _ => 0) (Measure.dirac (0:ℝ)) {0} 0 ∧
       ((Kernel.id : Kernel ℝ ℝ) 0) ((fun _ : ℝ => (0:ℝ)) '' {t ∈ window s | id t = θ}) = 1 := by
   intro θ h
-  rw [(on_window h).2.1,Kernel.id_apply]
-  exact ⟨exact_expansion hs _ _,singleton_transport θ,by simp⟩
+  rw [(on_window_eq h).2.1,Kernel.id_apply]
+  exact ⟨exact_expansion_eq hs _ _,singleton_transport θ,by simp⟩
 
 end NonparametricBayes.LocalAsymptoticNormality

@@ -34,7 +34,8 @@ theorem Identity.cutoff_integrable (h : Identity μ Z χ a d c) : Integrable χ 
   Integrable.of_bound h.cutoff_measurable.aestronglyMeasurable 1 (ae_of_all _ fun x => by rw [Real.norm_eq_abs,abs_of_nonneg (h.nonneg x)]; exact h.le_one x)
 
 /-- The bound for the part of the measure in the cutoff. -/
-theorem Identity.localized (h : Identity μ Z χ a d c) (hσ : 0 < σ) {φ : ℝ → ℝ} (hφ : Continuous φ) (hb : ∀ x, abs (φ x) ≤ 1) :
+theorem Identity.localized_le (h : Identity μ Z χ a d c) (hσ : 0 < σ) {φ : ℝ → ℝ}
+    (hφ : Continuous φ) (hb : ∀ x, abs (φ x) ≤ 1) :
     abs (∫ x, χ x*(φ (Z x)-∫ y, φ y ∂gaussianReal 0 (Real.toNNReal (σ^2))) ∂μ) ≤
       (σ^2)⁻¹*(4*∫ x, χ x*abs (σ^2-a x) ∂μ+σ*√(2*Real.pi)*∫ x, χ x*abs (Z x+d x) ∂μ+σ*√(2*Real.pi)*∫ x, abs (c x) ∂μ) := by
   obtain ⟨f,f',hf,hc,h₁,h₂,h₃⟩ := SteinNormal.exists_solution hσ hφ hb
@@ -85,10 +86,11 @@ theorem Identity.localized (h : Identity μ Z χ a d c) (hσ : 0 < σ) {φ : ℝ
   exact (abs_sub _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add b₁ b₂)) b₃)
 
 /-- **The localized Stein bound.** The distance to the normal law for a continuous function that is bounded by one. -/
-theorem Identity.bound (h : Identity μ Z χ a d c) (hσ : 0 < σ) {φ : ℝ → ℝ} (hφ : Continuous φ) (hb : ∀ x, abs (φ x) ≤ 1) :
+theorem Identity.bound_le (h : Identity μ Z χ a d c) (hσ : 0 < σ) {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hb : ∀ x, abs (φ x) ≤ 1) :
     abs (∫ x, φ (Z x) ∂μ-∫ y, φ y ∂gaussianReal 0 (Real.toNNReal (σ^2))) ≤
       σ⁻¹*√(2*Real.pi)*∫ x, χ x*abs (Z x+d x) ∂μ+4*(σ^2)⁻¹*∫ x, χ x*abs (σ^2-a x) ∂μ+σ⁻¹*√(2*Real.pi)*∫ x, abs (c x) ∂μ+2*(1-∫ x, χ x ∂μ) := by
-  have h₁ := h.localized hσ hφ hb
+  have h₁ := h.localized_le hσ hφ hb
   set m := ∫ y, φ y ∂gaussianReal 0 (Real.toNNReal (σ^2)) with hm
   have hm₁ : abs m ≤ 1 := by
     have h₂ := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 (Real.toNNReal (σ^2))) (f := φ) (C := 1) (ae_of_all _ hb)

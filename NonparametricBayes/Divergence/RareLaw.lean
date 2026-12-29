@@ -30,18 +30,18 @@ def rareLaw (P : Measure X) (s : Set X) := P.withDensity (rareDensity P s)
 theorem measurable_rareDensity (P : Measure X) (hs : MeasurableSet s) :
     Measurable (rareDensity P s) := Measurable.piecewise hs measurable_const measurable_const
 
-theorem splitFactor_bounds {t : ℝ} (ht : t ∈ Icc 0 (1/2)) : splitFactor t ∈ Icc 1 2 := by
+theorem splitFactor_mem_Icc_one {t : ℝ} (ht : t ∈ Icc 0 (1/2)) : splitFactor t ∈ Icc 1 2 := by
   have hp : 0 < 1-t := by linarith [ht.2]
   rw [splitFactor,mem_Icc,le_div_iff₀ hp,div_le_iff₀ hp]
   constructor <;> linarith [ht.1,ht.2]
 
-theorem rareLaw_prob (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
+theorem isProbabilityMeasure_rareLaw (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
     IsProbabilityMeasure (rareLaw P s) := by
   classical
   let t := P.real s
   have hn : 0 ≤ t := measureReal_nonneg
   have hp : 0 < 1-t := by change t ≤ 1/2 at ht; linarith
-  have hb : 0 < splitFactor t := zero_lt_one.trans_le (splitFactor_bounds ⟨hn,ht⟩).1
+  have hb : 0 < splitFactor t := zero_lt_one.trans_le (splitFactor_mem_Icc_one ⟨hn,ht⟩).1
   have hc : P sᶜ = ENNReal.ofReal (1-t) := by
     have he := ofReal_measureReal (measure_ne_top P sᶜ)
     rw [measureReal_compl hs] at he
@@ -59,26 +59,26 @@ theorem rareLaw_prob (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
   rw [splitFactor, div_mul_cancel₀ _ hp.ne', show (1:ℝ)/2*t+(1-t/2) = 1 by ring, ENNReal.ofReal_one]
 
 omit [IsProbabilityMeasure P] in
-theorem rareLaw_ac (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
+theorem absolutelyContinuous_rareLaw (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
     P ≪ rareLaw P s := by
   apply withDensity_absolutelyContinuous' (measurable_rareDensity P hs).aemeasurable
   apply Eventually.of_forall
   intro x
   have hb : 0 < splitFactor (P.real s) :=
-    zero_lt_one.trans_le (splitFactor_bounds ⟨measureReal_nonneg,ht⟩).1
+    zero_lt_one.trans_le (splitFactor_mem_Icc_one ⟨measureReal_nonneg,ht⟩).1
   by_cases h : x ∈ s
   · simp [rareDensity,h]
   simp [rareDensity,h,hb]
 
-theorem rareLaw_log (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
+theorem llr_rareLaw_ae_eq_piecewise (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
     llr P (rareLaw P s) =ᵐ[P]
       s.piecewise (fun _ => Real.log 2) (fun _ => -Real.log (splitFactor (P.real s))) := by
-  have hp := rareLaw_prob hs ht
+  have hp := isProbabilityMeasure_rareLaw hs ht
   have hb : 0 < splitFactor (P.real s) :=
-    zero_lt_one.trans_le (splitFactor_bounds ⟨measureReal_nonneg,ht⟩).1
+    zero_lt_one.trans_le (splitFactor_mem_Icc_one ⟨measureReal_nonneg,ht⟩).1
   have he : (rareLaw P s).rnDeriv P =ᵐ[P] rareDensity P s :=
     Measure.rnDeriv_withDensity _ (measurable_rareDensity P hs)
-  filter_upwards [neg_llr (rareLaw_ac hs ht),he] with x hx hr
+  filter_upwards [neg_llr (absolutelyContinuous_rareLaw hs ht),he] with x hx hr
   simp only [Pi.neg_apply,llr_def (rareLaw P s) P,hr] at hx
   apply neg_injective
   rw [hx]
@@ -88,8 +88,9 @@ theorem rareLaw_log (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
 
 theorem rareLaw_finiteKL (hs : MeasurableSet s) (ht : P.real s ≤ 1/2) :
     FiniteKL P (rareLaw P s) := by
-  have hp := rareLaw_prob hs ht
-  exact (finiteKL_iff _ _).mpr ⟨rareLaw_ac hs ht,
-    (Integrable.piecewise hs.nullMeasurableSet (integrable_const _) (integrable_const _)).congr (rareLaw_log hs ht).symm⟩
+  have hp := isProbabilityMeasure_rareLaw hs ht
+  exact (finiteKL_iff _ _).mpr ⟨absolutelyContinuous_rareLaw hs ht,
+    (Integrable.piecewise hs.nullMeasurableSet (integrable_const _) (integrable_const _)).congr
+      (llr_rareLaw_ae_eq_piecewise hs ht).symm⟩
 
 end NonparametricBayes

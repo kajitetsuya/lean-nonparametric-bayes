@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
 
-theorem sample_average_ae {f : X → ℝ} (hm : Measurable f) (hi : Integrable f P) :
+theorem ae_tendsto_sample_average {f : X → ℝ} (hm : Measurable f) (hi : Integrable f P) :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P),
       Tendsto (fun n : ℕ => (∑ i ∈ Finset.range n, f (x i))/n) atTop (𝓝 (∫ z, f z ∂P)) := by
   let μ := Measure.infinitePi (fun _ : ℕ => P)
@@ -49,7 +49,7 @@ theorem visitError_le {A B : Set X} (h : B ⊆ A) {t : ℝ} (ht : t ∈ Icc (0:�
   · simp [visitError,hz,hu,abs_of_nonneg ht.1,ht.2]
   simp [visitError,hz,hu]
 
-theorem visitError_mean {A B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet B)
+theorem integral_visitError_eq_zero {A B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet B)
     {t : ℝ} (he : P.real B = P.real A*t) :
     (∫ z, visitError A B t z ∂P) = 0 := by
   unfold visitError
@@ -58,16 +58,16 @@ theorem visitError_mean {A B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet
   rw [integral_sub (h B hb) ((h A ha).const_mul _),integral_const_mul,
     integral_indicator_one ha,integral_indicator_one hb,he,mul_comm,sub_self]
 
-theorem visitError_maximal {A B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet B)
+theorem visitError_maximal_le {A B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet B)
     (h : B ⊆ A) {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) (he : P.real B = P.real A*t)
     {a : ℝ} (hp : 0 < a) :
     (∫⁻ x, ENNReal.ofReal (ratioEnvelope (visitError A B t) (A.indicator 1) a x)
         ∂Measure.infinitePi (fun _ : ℕ => P)) ≤ ENNReal.ofReal (2/a) := by
   have hm : Measurable (visitError A B t) :=
     (measurable_const.indicator hb).sub (measurable_const.mul (measurable_const.indicator ha))
-  exact ratioEnvelope_mean (visitError_le h ht) (fun z => by
+  exact ratioEnvelope_mean_le (visitError_le h ht) (fun z => by
     by_cases hz : z ∈ A <;> simp [hz]) hm (measurable_const.indicator ha)
-      (visitError_mean ha hb he) hp
+      (integral_visitError_eq_zero ha hb he) hp
 
 theorem visitError_tendsto {A B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet B)
     {t : ℝ} (he : P.real B = P.real A*t) (hp : 0 < P.real A) (a : ℝ) :
@@ -79,9 +79,11 @@ theorem visitError_tendsto {A B : Set X} (ha : MeasurableSet A) (hb : Measurable
     (measurable_const.indicator hb).sub (measurable_const.mul (measurable_const.indicator ha))
   have h (s : Set X) (hs : MeasurableSet s) : Integrable (s.indicator (1 : X → ℝ)) P :=
     (integrable_const _).indicator hs
-  have ht1 := sample_average_ae hm ((h B hb).sub ((h A ha).const_mul t))
-  have ht2 := sample_average_ae (show Measurable (A.indicator (1 : X → ℝ)) from measurable_const.indicator ha) (h A ha)
-  rw [visitError_mean ha hb he] at ht1
+  have ht1 := ae_tendsto_sample_average hm ((h B hb).sub ((h A ha).const_mul t))
+  have ht2 :=
+      ae_tendsto_sample_average
+        (show Measurable (A.indicator (1 : X → ℝ)) from measurable_const.indicator ha) (h A ha)
+  rw [integral_visitError_eq_zero ha hb he] at ht1
   rw [integral_indicator_one ha] at ht2
   filter_upwards [ht1,ht2] with x hx hy
   have hd := ((tendsto_const_nhds (x := 2*a)).div_atTop tendsto_natCast_atTop_atTop).add hy

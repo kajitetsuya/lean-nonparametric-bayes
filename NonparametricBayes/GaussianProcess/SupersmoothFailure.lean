@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped Topology ENNReal
 namespace NonparametricBayes
 
-theorem nearly_parametric_information {w : ℕ → ℝ} {a : ℝ} (ha : 0 < a)
+theorem tendsto_nearly_parametric_information {w : ℕ → ℝ} {a : ℝ} (ha : 0 < a)
     (h : ∀ᶠ n in atTop, a*powerLogRate (1/2) 1 n ≤ w n) :
     Tendsto (fun n : ℕ => n*(w n)^2) atTop atTop := by
   have hl := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
@@ -38,16 +38,16 @@ theorem nearly_parametric_information {w : ℕ → ℝ} {a : ℝ} (ha : 0 < a)
 scale. -/
 def mixedLaw := ((expMeasure 1).prod featureLaw).map rescaledPath
 
-theorem mixedLaw_probability : IsProbabilityMeasure mixedLaw := by
-  have := featureLaw_probability
+theorem isProbabilityMeasure_mixedLaw : IsProbabilityMeasure mixedLaw := by
+  have := isProbabilityMeasure_featureLaw
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
   exact ⟨by rw [mixedLaw,Measure.map_apply measurable_rescaledPath MeasurableSet.univ];simp⟩
 
 /-- The power of the logarithm in the printed rate: zero for `v ≤ 2` and `1/4` otherwise. -/
-def printedInflation (v : ℝ) : ℝ := if v ≤ 2 then 0 else 1/4
+def logInflationPower (v : ℝ) : ℝ := if v ≤ 2 then 0 else 1/4
 
-theorem printed_inflations :
-    printedInflation 2 = 0 ∧ printedInflation 3 = 1/4 := by norm_num [printedInflation]
+theorem logInflationPower_two_and_three :
+    logInflationPower 2 = 0 ∧ logInflationPower 3 = 1/4 := by norm_num [logInflationPower]
 
 /-- Even allowing centers outside the set and closed covering balls,
 the entropy and escape requirements are eventually incompatible.
@@ -56,18 +56,18 @@ theorem stationary_entropy_escape_incompatible {v b B A : ℝ} (hv : 2 ≤ v)
     (hb : 0 < b) (hB : 0 < B) (hc : 0 < A)
     {r w : ℕ → ℝ}
     (hw : ∀ᶠ n in atTop, b*powerLogRate (1/2) 1 n ≤ w n ∧ w n ≤ B*powerLogRate (1/2) 1 n)
-    (hr : ∀ᶠ n in atTop, 0 < r n ∧ r n ≤ A*w n*(log n)^(printedInflation v)) :
+    (hr : ∀ᶠ n in atTop, 0 < r n ∧ r n ≤ A*w n*(log n)^(logInflationPower v)) :
     (∃ D : ℝ, 0 < D ∧ ∀ x : ℝ, D*exp (-(|x|^v)) ≤ gaussianPDFReal 0 1 x) ∧
     ∀ᶠ n in atTop, ∀ (S : Set C(Icc (0:ℝ) 1,ℝ)), MeasurableSet S →
       ∀ F : Finset C(Icc (0:ℝ) 1,ℝ), (∀ x ∈ S, ∃ y ∈ F, dist y x ≤ r n) →
       (F.card:ℝ) ≤ exp (n*(r n)^2) →
       ENNReal.ofReal (exp (-(4*(n*(w n)^2)))) < mixedLaw Sᶜ := by
-  refine ⟨spectral_lower hv,?_⟩
-  have ht := nearly_parametric_information hb (hw.mono fun _ h => h.1)
-  have hp : 0 ≤ printedInflation v ∧ printedInflation v < 1/2 := by
-    unfold printedInflation
+  refine ⟨exists_exp_le_gaussianPDFReal_zero hv,?_⟩
+  have ht := tendsto_nearly_parametric_information hb (hw.mono fun _ h => h.1)
+  have hp : 0 ≤ logInflationPower v ∧ logInflationPower v < 1/2 := by
+    unfold logInflationPower
     split <;> norm_num
-  have hu := rescaledPath_obstruction hc hB hp.1 hp.2
+  have hu := eventually_not_mixedSieve_featureLaw hc hB hp.1 hp.2
     ((hw.and (powerLogRate_pos (1/2) 1)).mono fun n h =>
       ⟨(mul_pos hb h.2).trans_le h.1.1,h.1.2⟩) hr (ht.eventually (eventually_ge_atTop 8))
   filter_upwards [hu] with n hn

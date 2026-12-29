@@ -24,7 +24,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 def lossSlice (D : Θ → ℝ) (u : ℝ) (k : ℕ) := {θ | ((k:ℝ)+1)*u < D θ}
 
 omit [MeasurableSpace Θ] in
-theorem slice_count (hu : 0 < u) (D : Θ → ℝ) (θ : Θ) :
+theorem slice_count_le (hu : 0 < u) (D : Θ → ℝ) (θ : Θ) :
     ENNReal.ofReal (D θ) ≤ ENNReal.ofReal u *
       (1 + ∑' k : ℕ, (lossSlice D u k).indicator (1 : Θ → ℝ≥0∞) θ) := by
   let n := ⌈D θ / u⌉₊
@@ -48,13 +48,13 @@ theorem slice_count (hu : 0 < u) (D : Θ → ℝ) (θ : Θ) :
     simp
   exact hs.ge.trans (sum_le_tsum _)
 
-theorem posterior_slices (hu : 0 < u) (hd : Measurable D) :
+theorem posterior_slices_le (hu : 0 < u) (hd : Measurable D) :
     (∫⁻ x, ∫⁻ θ, ENNReal.ofReal (D θ) ∂R x ∂P) ≤
       ENNReal.ofReal u * (1 + ∑' k : ℕ, ∫⁻ x, R x (lossSlice D u k) ∂P) := by
   have hm (k) : MeasurableSet (lossSlice D u k) := measurableSet_lt measurable_const hd
   have he (x : X) : (∫⁻ θ, ENNReal.ofReal (D θ) ∂R x) ≤
       ENNReal.ofReal u * (1 + ∑' k : ℕ, R x (lossSlice D u k)) := by
-    refine (lintegral_mono (slice_count hu D)).trans_eq ?_
+    refine (lintegral_mono (slice_count_le hu D)).trans_eq ?_
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_add_left measurable_const,
       lintegral_one,measure_univ,lintegral_tsum (fun k => (show Measurable ((lossSlice D u k).indicator (1 : Θ → ℝ≥0∞)) from
         measurable_const.indicator (hm k)).aemeasurable)]
@@ -63,17 +63,17 @@ theorem posterior_slices (hu : 0 < u) (hd : Measurable D) :
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_add_left measurable_const,
     lintegral_one,measure_univ,lintegral_tsum (fun k => (R.measurable_coe (hm k)).aemeasurable)]
 
-theorem geometric_posterior_loss (hu : 0 < u) (hd : Measurable D) {T : ℝ} (ht : 1 ≤ T)
+theorem geometric_posterior_loss_le (hu : 0 < u) (hd : Measurable D) {T : ℝ} (ht : 1 ≤ T)
     {c : ℝ≥0∞} (h : ∀ k : ℕ, (∫⁻ x, R x (lossSlice D u k) ∂P) ≤ c*layerDecay T^(k+1)) :
     (∫⁻ x, ∫⁻ θ, ENNReal.ofReal (D θ) ∂R x ∂P) ≤
       ENNReal.ofReal u * (1 + c*(2*layerDecay T)) := by
-  refine (posterior_slices hu hd).trans (mul_le_mul' le_rfl (add_le_add le_rfl ?_))
+  refine (posterior_slices_le hu hd).trans (mul_le_mul' le_rfl (add_le_add le_rfl ?_))
   refine (tsum_le_tsum h).trans ?_
   rw [ENNReal.tsum_mul_left,ENNReal.tsum_geometric_add_one]
-  exact mul_le_mul' le_rfl (layerSeries_bound ht)
+  exact mul_le_mul' le_rfl (layerSeries_le ht)
 
 omit [IsProbabilityMeasure P] in
-theorem posterior_mean_jensen {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem posterior_mean_jensen_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {s : Set E} {g : E → ℝ} {f : Θ → E}
     (hg : ConvexOn ℝ s g) (hc : ContinuousOn g s) (hs : IsClosed s) (hn : ∀ y ∈ s, 0 ≤ g y)
     (hi : ∀ᵐ x ∂P, (∀ᵐ θ ∂R x, f θ ∈ s) ∧ Integrable f (R x) ∧ Integrable (g ∘ f) (R x)) :

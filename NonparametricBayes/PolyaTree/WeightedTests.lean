@@ -26,7 +26,7 @@ def WeightedTest (w : I → ℝ) (F : (I → ℝ) → ℝ) :=
 
 def projectTest (s : Finset I) (x : I → ℝ) := (s : Set I).indicator x
 
-theorem projectTest_null (w : I → ℝ) (s : Finset I) (x : I → ℝ) :
+theorem weightedNull_projectTest (w : I → ℝ) (s : Finset I) (x : I → ℝ) :
     WeightedNull w (projectTest s x) := by
   refine (tendsto_const_nhds (x := (0:ℝ))).congr' ?_
   filter_upwards [show ∀ᶠ i in cofinite, i ∉ (s : Set I) from
@@ -43,7 +43,7 @@ theorem WeightedTest.continuous_project (hF : WeightedTest w F)
       (mul_pos (half_pos he) (hw i))
   filter_upwards [h] with y hy
   rw [Real.dist_eq]
-  refine lt_of_le_of_lt (hF.2 _ _ (projectTest_null _ _ _) (projectTest_null _ _ _)
+  refine lt_of_le_of_lt (hF.2 _ _ (weightedNull_projectTest _ _ _) (weightedNull_projectTest _ _ _)
     (ε/2) (half_pos he) ?_) (half_lt_self he)
   intro i
   by_cases hi : i ∈ (s : Set I)
@@ -52,7 +52,7 @@ theorem WeightedTest.continuous_project (hF : WeightedTest w F)
   simp only [projectTest,indicator_of_notMem hi,sub_zero,abs_zero]
   exact (mul_pos (half_pos he) (hw i)).le
 
-theorem WeightedTest.project_limit (hF : WeightedTest w F)
+theorem WeightedTest.tendsto_project (hF : WeightedTest w F)
     (hw : ∀ i, 0 < w i) {x : I → ℝ} (hx : WeightedNull w x) :
     Tendsto (fun s : Finset I => F (projectTest s x)) atTop (𝓝 (F x)) := by
   refine Metric.tendsto_nhds.mpr fun ε he => ?_
@@ -60,7 +60,7 @@ theorem WeightedTest.project_limit (hF : WeightedTest w F)
     Metric.tendsto_nhds.mp hx _ (half_pos he)
   filter_upwards [eventually_ge_atTop hf.toFinset] with s hs
   rw [Real.dist_eq]
-  refine lt_of_le_of_lt (hF.2 _ _ (projectTest_null _ _ _) hx
+  refine lt_of_le_of_lt (hF.2 _ _ (weightedNull_projectTest _ _ _) hx
     (ε/2) (half_pos he) ?_) (half_lt_self he)
   intro i
   by_cases hi : i ∈ (s : Set I)
@@ -82,6 +82,6 @@ theorem WeightedTest.integrable [Countable I] [MeasurableSpace Ω]
     (f := fun s ω => F (projectTest s (Y ω)))
     (fun s => ((hF.continuous_project hw s).measurable.comp
       (Measurable.of_eval hm)).aestronglyMeasurable)
-    (hy.mono fun _ h => hF.project_limit hw h)
+    (hy.mono fun _ h => hF.tendsto_project hw h)
 
 end NonparametricBayes

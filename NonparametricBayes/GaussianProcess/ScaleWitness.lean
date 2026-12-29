@@ -73,15 +73,15 @@ theorem normalScale_information (x y : ℝ) {s t a b : ℝ}
   · linarith [show 0 ≤ (1/a^2)*(s-t)^2 by positivity,show 0 ≤ (2*b^2/a^4)*(x-y)^2 by positivity]
   linarith
 
-attribute [local instance] regressionLaw_probability
+attribute [local instance] isProbabilityMeasure_fixedRegressionLaw
 
-theorem regression_information {ι : Type*} [Fintype ι] (m u : ι → ℝ) {s t a b T : ℝ}
+theorem exists_regression_information {ι : Type*} [Fintype ι] (m u : ι → ℝ) {s t a b T : ℝ}
     (ha : 0 < a) (hs : s ∈ Icc a b) (ht : t ∈ Icc a b)
     (h : scaleCost a b*(designSum m u+Fintype.card ι*(s-t)^2) ≤ T) :
     ∃ hf : FiniteKL (fixedRegressionLaw m s) (fixedRegressionLaw u t),
       (kl (fixedRegressionLaw m s) (fixedRegressionLaw u t)).toReal ≤ T ∧
       centeredLogMoment (fixedRegressionLaw m s) (fixedRegressionLaw u t) 2 hf ≤ ENNReal.ofReal T := by
-  obtain ⟨hf,hk,hv⟩ := normalProduct_information m u
+  obtain ⟨hf,hk,hv⟩ := exists_normalProduct_information m u
     (fun _ => designVariance_ne (ha.trans_le hs.1)) (fun _ => designVariance_ne (ha.trans_le ht.1))
   have he : (∑ i, scaleCost a b*((m i-u i)^2+(s-t)^2)) ≤ T := by
     have hh : (∑ i, (m i-u i)^2) = designSum m u :=

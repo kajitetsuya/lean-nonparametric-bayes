@@ -47,22 +47,23 @@ theorem measurable_stopped (b : ℝ) : Measurable (stopped R b) :=
 
 variable {R} {a b : ℝ}
 
-theorem stopped_bound (hb : 0 < survival R b) (z : ℝ × Bool) : 0 ≤ stopped R b z ∧ stopped R b z ≤ (survival R b^2)⁻¹ := by
+theorem stopped_nonneg_and_stopped_le (hb : 0 < survival R b) (z : ℝ × Bool) : 0 ≤ stopped R b z ∧
+    stopped R b z ≤ (survival R b^2)⁻¹ := by
   have h₁ := survival_antitone R (min_le_right z.1 b)
   exact ⟨by unfold stopped; positivity,inv_anti₀ (by positivity) (pow_le_pow_left₀ hb.le h₁ 2)⟩
 
 theorem integrable_failure (hb : 0 < survival R b) (t : ℝ) : Integrable ({z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}.indicator (stopped R b)) R :=
   (Integrable.of_bound (measurable_stopped R b).aestronglyMeasurable (survival R b^2)⁻¹ (ae_of_all _ fun z => by
-    rw [Real.norm_of_nonneg (stopped_bound hb z).1]
-    exact (stopped_bound hb z).2)).indicator (measurableSet_failure t)
+    rw [Real.norm_of_nonneg (stopped_nonneg_and_stopped_le hb z).1]
+    exact (stopped_nonneg_and_stopped_le hb z).2)).indicator (measurableSet_failure t)
 
 /-- Without atoms in the law of the failure times, the variance function is continuous. -/
 theorem stoppedVariance_continuous (hb : 0 < survival R b) (h : ∀ x : ℝ, R {z | z.2 = true ∧ z.1 = x} = 0) : Continuous (stoppedVariance R b) := by
   refine continuous_iff_continuousAt.mpr fun t => ?_
   refine tendsto_integral_filter_of_dominated_convergence (fun _ => (survival R b^2)⁻¹) (Eventually.of_forall fun s => (integrable_failure hb s).aestronglyMeasurable) (Eventually.of_forall fun s => ae_of_all _ fun z => ?_) (integrable_const _) ?_
   · refine (norm_indicator_le_norm_self _ _).trans ?_
-    rw [Real.norm_of_nonneg (stopped_bound hb z).1]
-    exact (stopped_bound hb z).2
+    rw [Real.norm_of_nonneg (stopped_nonneg_and_stopped_le hb z).1]
+    exact (stopped_nonneg_and_stopped_le hb z).2
   · filter_upwards [measure_eq_zero_iff_ae_notMem.mp (h t)] with z hz
     refine tendsto_const_nhds.congr' ?_
     by_cases hz₁ : z.2 = true
@@ -77,12 +78,17 @@ theorem stoppedVariance_continuous (hb : 0 < survival R b) (h : ∀ x : ℝ, R {
       rw [indicator_of_notMem (s := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}) fun h₁ => hz₁ h₁.1,indicator_of_notMem (s := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ s}) fun h₁ => hz₁ h₁.1]
 
 theorem stoppedVariance_mono (hb : 0 < survival R b) : Monotone (stoppedVariance R b) := fun s t hst =>
-  integral_mono (integrable_failure hb s) (integrable_failure hb t) fun z => indicator_le_indicator_of_subset (s := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ s}) (t := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}) (fun _ hz => ⟨hz.1,hz.2.trans hst⟩) (fun z => (stopped_bound hb z).1) z
+  integral_mono (integrable_failure hb s) (integrable_failure hb t) fun z =>
+      indicator_le_indicator_of_subset (s := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ s})
+        (t := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}) (fun _ hz => ⟨hz.1,hz.2.trans hst⟩)
+          (fun z => (stopped_nonneg_and_stopped_le hb z).1) z
 
 /-- The mean of the first n values of a function of the data. -/
 def average (f : ℝ × Bool → ℝ) (n : ℕ) (ω : ℕ → ℝ × Bool) : ℝ := (∑ i : Fin n, f (ω i))/n
 
-theorem average_limit {f : ℝ × Bool → ℝ} (hf : Measurable f) (hi : Integrable f R) : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, Tendsto (fun n => average f n ω) atTop (𝓝 (∫ z, f z ∂R)) := by
+theorem ae_tendsto_average {f : ℝ × Bool → ℝ} (hf : Measurable f) (hi : Integrable f R) :
+    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R,
+      Tendsto (fun n => average f n ω) atTop (𝓝 (∫ z, f z ∂R)) := by
   have hm (i : ℕ) := measurePreserving_eval_infinitePi (fun _ : ℕ => R) i
   have hind := iIndepFun_infinitePi (P := fun _ : ℕ => R) (X := fun _ => f) fun _ => hf
   have hid (i : ℕ) : IdentDistrib (fun ω : ℕ → ℝ × Bool => f (ω i)) (fun ω => f (ω 0)) (Measure.infinitePi fun _ : ℕ => R) (Measure.infinitePi fun _ : ℕ => R) := by
@@ -100,7 +106,9 @@ theorem average_limit {f : ℝ × Bool → ℝ} (hf : Measurable f) (hi : Integr
   rw [average,Finset.sum_range]
 
 /-- The fraction at risk converges uniformly to the probability to be at risk. -/
-theorem risk_uniform (R : Measure (ℝ × Bool)) [IsProbabilityMeasure R] : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, |(atRisk (fun i : Fin n => ω i) x : ℝ)/n-survival R x| ≤ ε := by
+theorem ae_eventually_abs_atRisk_le (R : Measure (ℝ × Bool)) [IsProbabilityMeasure R] :
+    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in atTop, ∀ x : ℝ,
+      |(atRisk (fun i : Fin n => ω i) x : ℝ)/n-survival R x| ≤ ε := by
   have hm (i : ℕ) := measurePreserving_eval_infinitePi (fun _ : ℕ => R) i
   have hX (i : ℕ) : Measurable fun ω : ℕ → ℝ × Bool => (ω i).1 := measurable_fst.comp (measurable_pi_apply i)
   have hind := iIndepFun_infinitePi (P := fun _ : ℕ => R) (X := fun _ => Prod.fst) fun _ => measurable_fst
@@ -126,7 +134,9 @@ theorem risk_uniform (R : Measure (ℝ × Bool)) [IsProbabilityMeasure R] : ∀�
   rwa [h₅] at h₄
 
 /-- Two failures of independent observations are almost surely at distinct times. -/
-theorem failures_distinct (h : ∀ x : ℝ, R {z | z.2 = true ∧ z.1 = x} = 0) : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ i j : ℕ, (ω i).2 = true → (ω j).2 = true → (ω i).1 = (ω j).1 → i = j := by
+theorem ae_failures_distinct_eq (h : ∀ x : ℝ, R {z | z.2 = true ∧ z.1 = x} = 0) :
+    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ i j : ℕ, (ω i).2 = true → (ω j).2 = true → (ω i).1 =
+      (ω j).1 → i = j := by
   refine ae_all_iff.mpr fun i => ae_all_iff.mpr fun j => ?_
   by_cases hij : i = j
   · exact ae_of_all _ fun _ _ _ _ => hij
@@ -145,7 +155,9 @@ theorem failures_distinct (h : ∀ x : ℝ, R {z | z.2 = true ∧ z.1 = x} = 0) 
   exact absurd ⟨h₄,h₅,h₆⟩ hω
 
 /-- Convergence of monotone functions at all rational points extends to all points if the limit is continuous. -/
-theorem monotone_limit {f : ℕ → ℝ → ℝ} {F : ℝ → ℝ} (hf : ∀ n, Monotone (f n)) (hF : Continuous F) (h : ∀ q : ℚ, Tendsto (fun n => f n q) atTop (𝓝 (F q))) (t : ℝ) : Tendsto (fun n => f n t) atTop (𝓝 (F t)) := by
+theorem tendsto_monotone {f : ℕ → ℝ → ℝ} {F : ℝ → ℝ} (hf : ∀ n, Monotone (f n)) (hF : Continuous F)
+    (h : ∀ q : ℚ, Tendsto (fun n => f n q) atTop (𝓝 (F q))) (t : ℝ) :
+      Tendsto (fun n => f n t) atTop (𝓝 (F t)) := by
   refine tendsto_order.mpr ⟨fun c hc => ?_,fun c hc => ?_⟩
   · obtain ⟨δ,hδ,h₁⟩ := Metric.eventually_nhds_iff.mp ((hF.tendsto t).eventually (lt_mem_nhds hc))
     obtain ⟨q,hq,hq'⟩ := exists_rat_btwn (sub_lt_self t hδ)
@@ -159,7 +171,8 @@ theorem monotone_limit {f : ℕ → ℝ → ℝ} {F : ℝ → ℝ} (hf : ∀ n, 
     exact (hf n hq.le).trans_lt hn
 
 /-- The inverse squares are close if the values are close. -/
-theorem inverse_square {s p u ε : ℝ} (hs : 0 < s) (hu : s ≤ u) (hu' : u ≤ 1) (hp : |p-u| ≤ ε) (hε : ε ≤ s/2) : |(p^2)⁻¹-(u^2)⁻¹| ≤ 12/s^4*ε := by
+theorem inverse_square_le {s p u ε : ℝ} (hs : 0 < s) (hu : s ≤ u) (hu' : u ≤ 1) (hp : |p-u| ≤ ε)
+    (hε : ε ≤ s/2) : |(p^2)⁻¹-(u^2)⁻¹| ≤ 12/s^4*ε := by
   have h₁ := abs_le.mp hp
   have hu₀ := hs.trans_le hu
   have hp₀ : s/2 ≤ p := by linarith
@@ -177,8 +190,9 @@ theorem typical (h₀ : ∀ᵐ z ∂R, a ≤ z.1) (h : ∀ x : ℝ, R {z | z.2 =
     ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, Typical (fun n (i : Fin n) => ω i) a b (survival R b/2) (variance R) := by
   have h₁ : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ i, a ≤ (ω i).1 := ae_all_iff.mpr fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => R) i).quasiMeasurePreserving.ae h₀
   have h₂ : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ q : ℚ, Tendsto (fun n => average ({z : ℝ × Bool | z.2 = true ∧ z.1 ≤ q}.indicator (stopped R b)) n ω) atTop (𝓝 (stoppedVariance R b q)) :=
-    ae_all_iff.mpr fun q => average_limit ((measurable_stopped R b).indicator (measurableSet_failure q)) (integrable_failure hb q)
-  filter_upwards [h₁,h₂,risk_uniform R,failures_distinct h] with ω h₁ h₂ h₃ h₄
+    ae_all_iff.mpr fun q => ae_tendsto_average
+      ((measurable_stopped R b).indicator (measurableSet_failure q)) (integrable_failure hb q)
+  filter_upwards [h₁,h₂,ae_eventually_abs_atRisk_le R,ae_failures_distinct_eq h] with ω h₁ h₂ h₃ h₄
   refine ⟨half_pos hb,fun n i => h₁ i,fun n i j hi hj hij => Fin.ext (h₄ i j hi hj hij),?_,fun t ht => ?_⟩
   · filter_upwards [h₃ _ (half_pos hb),eventually_gt_atTop 0] with n hn hn₀
     have hn₁ : (0 : ℝ) < n := by exact_mod_cast hn₀
@@ -186,8 +200,12 @@ theorem typical (h₀ : ∀ᵐ z ∂R, a ≤ z.1) (h : ∀ x : ℝ, R {z | z.2 =
     have h₆ : survival R b/2 ≤ (atRisk (fun i : Fin n => ω i) b : ℝ)/n := by linarith
     exact (le_div_iff₀ hn₁).mp h₆
   · have hm (n : ℕ) : Monotone fun t => average ({z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}.indicator (stopped R b)) n ω := fun s t hst =>
-      div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => indicator_le_indicator_of_subset (s := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ s}) (t := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}) (fun _ hz => ⟨hz.1,hz.2.trans hst⟩) (fun z => (stopped_bound hb z).1) _) (Nat.cast_nonneg n)
-    have h₅ := monotone_limit hm (stoppedVariance_continuous hb h) h₂ t
+      div_le_div_of_nonneg_right
+        (Finset.sum_le_sum fun i _ => indicator_le_indicator_of_subset
+          (s := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ s}) (t := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t})
+            (fun _ hz => ⟨hz.1,hz.2.trans hst⟩) (fun z => (stopped_nonneg_and_stopped_le hb z).1) _)
+              (Nat.cast_nonneg n)
+    have h₅ := tendsto_monotone hm (stoppedVariance_continuous hb h) h₂ t
     rw [stoppedVariance_eq R ht.2] at h₅
     have h₆ : Tendsto (fun n : ℕ => (∑ i : Fin n, if (ω i).2 = true ∧ (ω i).1 ≤ t then (n : ℝ)/(atRisk (fun i : Fin n => ω i) (ω i).1 : ℝ)^2 else 0)-average ({z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}.indicator (stopped R b)) n ω) atTop (𝓝 0) := by
       refine Metric.tendsto_atTop'.mpr fun ε hε => ?_
@@ -200,7 +218,9 @@ theorem typical (h₀ : ∀ᵐ z ∂R, a ≤ z.1) (h : ∀ x : ℝ, R {z | z.2 =
       refine lt_of_le_of_lt ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_card_nsmul Finset.univ _ (ε/2/n) fun i _ => ?_)) ?_
       · by_cases hi : (ω i).2 = true ∧ (ω i).1 ≤ t
         · rw [ite_eq_left hi,indicator_of_mem (s := {z : ℝ × Bool | z.2 = true ∧ z.1 ≤ t}) hi,stopped,min_eq_left (hi.2.trans ht.2)]
-          have h₇ := inverse_square hb (survival_antitone R (hi.2.trans ht.2)) measureReal_le_one (hn₂ (ω i).1) (min_le_left _ _)
+          have h₇ :=
+              inverse_square_le hb (survival_antitone R (hi.2.trans ht.2)) measureReal_le_one
+                (hn₂ (ω i).1) (min_le_left _ _)
           have h₈ : 12/survival R b^4*min (survival R b/2) (ε/2/(12/survival R b^4)) ≤ ε/2 := (mul_le_mul_of_nonneg_left (min_le_right _ _) hs.le).trans_eq (mul_div_cancel₀ _ hs.ne')
           have h₉ : (n : ℝ)/(atRisk (fun i : Fin n => ω i) (ω i).1 : ℝ)^2 = (((atRisk (fun i : Fin n => ω i) (ω i).1 : ℝ)/n)^2)⁻¹/n := by field_simp
           rw [h₉,← sub_div,abs_div,abs_of_pos hn₁]

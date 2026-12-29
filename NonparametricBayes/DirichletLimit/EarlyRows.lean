@@ -41,7 +41,7 @@ theorem direct_prior (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) 
   change (∫ z, g z ∂(sampleOnce X ∘ₘ Q)) ≤ _
   rw [← predictive_integral Q (dp_integrable hq hj)]
   change center Q g ≤ _
-  rw [mean_formula hq hj,hu,integral_add_measure (he s hs).1 (counts_integrable x hg),
+  rw [center_eq hq hj,hu,integral_add_measure (he s hs).1 (counts_integrable x hg),
     integral_finsetSum_measure (fun j _ => integrable_dirac' hg.stronglyMeasurable (by finiteness))]
   simp only [integral_dirac' _ _ hg.stronglyMeasurable]
   apply div_le_div_of_nonneg_right _ (by positivity)
@@ -50,14 +50,14 @@ theorem direct_prior (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) 
     (fun i _ => exp_le_exp.mpr (mul_le_mul_of_nonneg_left (hM i) hs.le))
   simpa only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] using hl'
 
-theorem early_bound (hn : 0 < n)
+theorem integrable_tilt_and_transform_le_coarse (hn : 0 < n)
     (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q)
     (he : EnvelopeTail α G C c) (hm : Measurable G) (hp : ∀ z, 0 ≤ G z)
     (hf : Measurable f) (hg : ∀ z, |f z| ≤ G z) (hM : ∀ j, G (x j) ≤ M)
     (hT : 0 < T) (ht : |t| ≤ T) :
     Integrable (tilt x f t) Q ∧ transform Q x f t ≤ coarse n (T*√n) M (α.real univ) C c := by
   obtain ⟨hi,hu⟩ := direct_prior hq he hm hp hM (show 0 < T*√n by positivity)
-  have hb := empirical_bound (x := x) (f := f) hn (fun j => (hg _).trans (hM j))
+  have hb := empirical_le (x := x) (f := f) hn (fun j => (hg _).trans (hM j))
   have hl : ∀ᵐ p ∂Q, tilt x f t p ≤ exp (T*√n*M)*exp (T*√n*atMeasure G p) := by
     filter_upwards [draw_integrable hq ((he.integrable hm hp).add_measure
       (counts_integrable x hm))] with p h

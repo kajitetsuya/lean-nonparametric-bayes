@@ -17,7 +17,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem log_square_exponential (z : ℝ) :
+theorem log_square_exponential_le (z : ℝ) :
     z^2 ≤ 4 * (Real.exp z + Real.exp (-z)) := by
   have hs (x : ℝ) (hx : 0 ≤ x) : x^2 ≤ 4*Real.exp x := by
     have ht := pow_le_pow_left₀ (by positivity : 0 ≤ x/2)
@@ -30,7 +30,7 @@ theorem log_square_exponential (z : ℝ) :
   rw [neg_sq] at hu
   linarith [Real.exp_pos z]
 
-theorem logMoment_two_of_reciprocal {X : Type*} [MeasurableSpace X]
+theorem logMoment_ne_top_of_reciprocal {X : Type*} [MeasurableSpace X]
     {P Q μ : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [IsProbabilityMeasure μ]
     (hp : logMoment P μ 2 ≠ ∞) (hq : Q ≪ μ)
     (hi : (∫⁻ x, Q.rnDeriv μ x ∂P) ≠ ∞)
@@ -71,7 +71,7 @@ theorem logMoment_two_of_reciprocal {X : Type*} [MeasurableSpace X]
   have he : llr P Q x = llr P μ x - Real.log (Q.rnDeriv μ x).toReal := by
     simp only [llr_def]
     rw [hx,ENNReal.toReal_div,Real.log_div (ENNReal.toReal_pos hu'.ne' hv.ne).ne' hn.ne']
-  have ha' := log_square_exponential (Real.log (Q.rnDeriv μ x).toReal)
+  have ha' := log_square_exponential_le (Real.log (Q.rnDeriv μ x).toReal)
   rw [Real.exp_neg,Real.exp_log hn] at ha'
   have hb' : (llr P Q x)^2 ≤ 2*(llr P μ x)^2 +
       8*((Q.rnDeriv μ x).toReal+((Q.rnDeriv μ x)⁻¹).toReal) := by

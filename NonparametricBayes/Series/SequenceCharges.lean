@@ -18,11 +18,12 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
-attribute [local instance] observe_markov reverse_markov data_markov product_markov
+attribute [local instance] isMarkovKernel_observe isMarkovKernel_reverseLaw isMarkovKernel_dataLaw
+    isMarkovKernel_productUpdate
 
 def noiseCost (a : ℝ) := ENNReal.ofReal (2*exp (-(a^2)/2))
 
-theorem noise_error (t g : ℝ) {a : ℝ} (ha : 0 ≤ a) :
+theorem measure_observe_le_noiseCost (t g : ℝ) {a : ℝ} (ha : 0 ≤ a) :
     observe t g (good (t*g) a)ᶜ ≤ noiseCost a := by
   have he : (good (t*g) a)ᶜ = (fun y => y-t*g) ⁻¹' (Icc (-a) a)ᶜ := by
     ext y
@@ -30,12 +31,12 @@ theorem noise_error (t g : ℝ) {a : ℝ} (ha : 0 ≤ a) :
   rw [he,observe_apply,← Measure.map_apply (by fun_prop) measurableSet_Icc.compl,
     gaussianReal_map_sub_const,sub_self,← ENNReal.ofReal_toReal (measure_ne_top _ _)]
   refine ENNReal.ofReal_le_ofReal ?_
-  simpa [measureReal_def] using gaussian_two_tails (v := 1) (by norm_num) ha
+  simpa [measureReal_def] using gaussian_two_tails_le (v := 1) (by norm_num) ha
 
 variable {I : Type*} [Countable I] {M : I → Measure ℝ} [∀ i, IsProbabilityMeasure (M i)]
     {t g : I → ℝ} {A : Set (I → ℝ)}
 
-theorem product_charge (ha : MeasurableSet A) (G : I → ℝ → ℝ → ℝ≥0∞)
+theorem lintegral_dataLaw_le_tsum (ha : MeasurableSet A) (G : I → ℝ → ℝ → ℝ≥0∞)
     (hm : ∀ i, Measurable (Function.uncurry (G i))) (v : I → ℝ≥0∞)
     (hc : ∀ y f : I → ℝ, f ∈ A → 1 ≤ ∑' i, G i (y i) (f i))
     (hv : ∀ i, (∫⁻ z, ∫⁻ u, G i z u ∂reverseLaw (M i) (t i) z ∂observe (t i) (g i)) ≤ v i) :
@@ -54,9 +55,10 @@ theorem product_charge (ha : MeasurableSet A) (G : I → ℝ → ℝ → ℝ≥0
   refine (lintegral_mono he).trans ?_
   rw [lintegral_tsum (f := fun i y => ∫⁻ f, F i y f ∂productUpdate M t y)
     (fun i => ((hf i).lintegral_kernel_prod_right (κ := productUpdate M t)).aemeasurable)]
-  exact tsum_le_tsum fun i => (posterior_observable M t g i (hm i)).trans_le (hv i)
+  exact tsum_le_tsum fun i => (lintegral_dataLaw_eq_lintegral_observe M t g i (hm i)).trans_le
+      (hv i)
 
-theorem good_charge (ha : MeasurableSet A) (a : I → ℝ) (hp : ∀ i, 0 ≤ a i)
+theorem good_charge_le (ha : MeasurableSet A) (a : I → ℝ) (hp : ∀ i, 0 ≤ a i)
     (G : I → ℝ → ℝ≥0∞) (hm : ∀ i, Measurable (G i)) (v : I → ℝ≥0∞)
     (hc : ∀ f ∈ A, 1 ≤ ∑' i, G i (f i))
     (hv : ∀ i, (∫⁻ z in good (t i*g i) (a i),
@@ -64,8 +66,8 @@ theorem good_charge (ha : MeasurableSet A) (a : I → ℝ) (hp : ∀ i, 0 ≤ a 
     (∫⁻ y, productUpdate M t y A ∂dataLaw t g) ≤ ∑' i, (noiseCost (a i)+v i) := by
   let S := fun i => good (t i*g i) (a i)
   let F (i : I) (z u : ℝ) := if z ∈ S i then G i u else (1 : ℝ≥0∞)
-  have hs (i) : MeasurableSet (S i) := good_measurable _ _
-  refine product_charge ha F (fun i =>
+  have hs (i) : MeasurableSet (S i) := measurableSet_good _ _
+  refine lintegral_dataLaw_le_tsum ha F (fun i =>
     Measurable.ite (measurable_fst (hs i)) ((hm i).comp measurable_snd) measurable_const)
     (fun i => noiseCost (a i)+v i) ?_ ?_
   · intro y f h
@@ -82,7 +84,7 @@ theorem good_charge (ha : MeasurableSet A) (a : I → ℝ) (hp : ∀ i, 0 ≤ a 
     · have hh : z ∉ S i := hz
       simp [F,hh]
     rw [setLIntegral_const,one_mul]
-    exact noise_error _ _ (hp i)
+    exact measure_observe_le_noiseCost _ _ (hp i)
   exact setLIntegral_mono' (hs i) fun z hz => by simp [F,hz]
 
 end NonparametricBayes.HeavyTailedSeries

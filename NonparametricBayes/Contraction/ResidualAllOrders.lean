@@ -16,22 +16,22 @@ open scoped Topology ENNReal NNReal
 namespace NonparametricBayes.ResidualExample
 open NonparametricBayes.Hellinger
 
-theorem moment_witness_all (t : ℝ≥0) {k : ℝ} (hk : 0 ≤ k) :
-    ∀ θ ∈ ({false} : Set Bool), ∃ h : FiniteKL truth (experiment t θ),
-      (kl truth (experiment t θ)).toReal ≤ info t ∧
-      centeredLogMoment truth (experiment t θ) k h ≤
+theorem exists_moment_witness_all (t : ℝ≥0) {k : ℝ} (hk : 0 ≤ k) :
+    ∀ θ ∈ ({false} : Set Bool), ∃ h : FiniteKL trueLaw (experiment t θ),
+      (kl trueLaw (experiment t θ)).toReal ≤ info t ∧
+      centeredLogMoment trueLaw (experiment t θ) k h ≤
         ENNReal.ofReal ((Real.sqrt (info t))^k) := by
   intro θ hθ
   rw [mem_singleton_iff.mp hθ]
-  obtain ⟨h,hk',_⟩ := truth_information t
-  change ∃ h : FiniteKL truth (alternative t), _ ∧ _
+  obtain ⟨h,hk',_⟩ := exists_toReal_kl_eq_info t
+  change ∃ h : FiniteKL trueLaw (alternative t), _ ∧ _
   refine ⟨h,hk'.le,?_⟩
-  change centeredLogMoment truth (alternative t) k h ≤ _
-  have h0 := llr_value t truth_zero (alternative_zero t)
-  have h1 := llr_value t truth_one (alternative_one t)
+  change centeredLogMoment trueLaw (alternative t) k h ≤ _
+  have h0 := llr_trueLaw_eq t trueLaw_zero (alternative_zero t)
+  have h1 := llr_trueLaw_eq t trueLaw_one (alternative_one t)
   simp only [centeredLogMoment,hk']
-  generalize llr truth (alternative t) = f at h0 h1 ⊢
-  rw [truth,lintegral_add_measure,lintegral_smul_measure,lintegral_smul_measure,
+  generalize llr trueLaw (alternative t) = f at h0 h1 ⊢
+  rw [trueLaw,lintegral_add_measure,lintegral_smul_measure,lintegral_smul_measure,
     lintegral_dirac,lintegral_dirac,h0,h1,smul_eq_mul,smul_eq_mul]
   rw [show info t+t-info t = (t:ℝ) by ring,show info t-t-info t = -(t:ℝ) by ring,
     abs_neg,abs_of_nonneg t.coe_nonneg,← add_mul,
@@ -55,16 +55,17 @@ theorem endpoint_obstruction (k : ℝ) (hk : 1 < k) :
     Tendsto v atTop atTop ∧ Tendsto w atTop (𝓝 0) ∧
     (∀ n, 0 < prior (fourthRoot n) {false} ∧ prior (fourthRoot n) {true} ≤
       ENNReal.ofReal (Real.exp (-(2*v n))) * prior (fourthRoot n) {false} * w n) ∧
-    (∀ n, ∀ θ ∈ ({false} : Set Bool), ∃ h : FiniteKL truth (experiment (fourthRoot n) θ),
-      (kl truth (experiment (fourthRoot n) θ)).toReal ≤ v n ∧
-      centeredLogMoment truth (experiment (fourthRoot n) θ) k h ≤
+    (∀ n, ∀ θ ∈ ({false} : Set Bool), ∃ h : FiniteKL trueLaw (experiment (fourthRoot n) θ),
+      (kl trueLaw (experiment (fourthRoot n) θ)).toReal ≤ v n ∧
+      centeredLogMoment trueLaw (experiment (fourthRoot n) θ) k h ≤
         ENNReal.ofReal ((Real.sqrt (v n))^k)) ∧
     ∀ (R : ℕ → Kernel (Fin 3) Bool) [∀ n, IsMarkovKernel (R n)],
       (∀ n, IsPosterior (prior (fourthRoot n)) (experiment (fourthRoot n)) (R n)) →
-      ¬ MLE.OPStar truth (fun n x => R n x {true}) (fun n => Real.exp (-(v n))) := by
+      ¬ MLE.OPStar trueLaw (fun n x => R n x {true}) (fun n => Real.exp (-(v n))) := by
   intro v w
   have ht := ratio_slack_tendsto fourthRoot_tendsto
-  exact ⟨ht.2,ht.1,fun n => prior_ratio_bound (fourthRoot n),fun n => moment_witness_all (fourthRoot n) (by linarith),
-    fun R hR hr => not_endpoint_rate fourthRoot_tendsto hr⟩
+  exact ⟨ht.2,ht.1,fun n => prior_ratio_bound (fourthRoot n),
+      fun n => exists_moment_witness_all (fourthRoot n) (by linarith),
+    fun R hR hr => not_oPStar_trueLaw fourthRoot_tendsto hr⟩
 
 end NonparametricBayes.ResidualExample

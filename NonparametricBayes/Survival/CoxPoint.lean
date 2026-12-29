@@ -37,7 +37,8 @@ instance : Nonempty (Point k) := ⟨instant 0⟩
 
 theorem dist_eq (x y : Point k) : dist x y = |place x-place y| := rfl
 
-theorem dist_instant (s t : I) : dist (instant s : Point k) (instant t) = |(s : ℝ)-t| := rfl
+theorem dist_instant_eq_abs_sub (s t : I) : dist (instant s : Point k) (instant t) = |(s : ℝ)-t| :=
+    rfl
 
 /-- Indices at a distance less than one are equal, or they are times. -/
 theorem near_cases {x y : Point k} (h : dist x y < 1) : x = y ∨ ∃ s t, x = instant s ∧ y = instant t := by
@@ -84,7 +85,7 @@ theorem dense_dyadic : Dense (dyadic k) := by
   refine Metric.dense_iff.mpr fun x r hr => ?_
   rcases x with i | s
   · exact ⟨linear i,Metric.mem_ball_self hr,Or.inl ⟨i,rfl⟩⟩
-  · obtain ⟨p,hp⟩ := dense_time.exists_dist_lt s hr
+  · obtain ⟨p,hp⟩ := denseRange_time.exists_dist_lt s hr
     refine ⟨instant (time p),?_,Or.inr ⟨p,rfl⟩⟩
     change dist (instant (time p) : Point k) (instant s) < r
     rw [dist_comm]
@@ -126,12 +127,12 @@ theorem functionalAt_measurable (t : Point k) : Measurable (functionalAt l₀ M 
   · exact measurable_const
   · exact measurable_one.indicator measurableSet_Ioc
 
-theorem functionalAt_bound (t : Point k) (x : ℝ) : |(functionalAt l₀ M e t).2.1 x| ≤ 1 := by
+theorem functionalAt_le (t : Point k) (x : ℝ) : |(functionalAt l₀ M e t).2.1 x| ≤ 1 := by
   rcases t with i | s
   · change |(0 : ℝ)| ≤ 1
     rw [abs_zero]
     exact zero_le_one
-  · exact before_bound s x
+  · exact abs_before_le_one s x
 
 variable [FiniteDimensional ℝ V]
 
@@ -139,18 +140,19 @@ section
 variable (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a)
 include h hl₀ hκ hI
 
-theorem functionalAt_equation (t : Point k) (u : V) : efficient l₀ M u (functionalAt l₀ M e t).2.2 = inner ℝ (functionalAt l₀ M e t).1 u-mixed l₀ M (functionalAt l₀ M e t).2.1 u := by
+theorem efficient_eq_inner (t : Point k) (u : V) : efficient l₀ M u (functionalAt l₀ M e t).2.2 =
+    inner ℝ (functionalAt l₀ M e t).1 u-mixed l₀ M (functionalAt l₀ M e t).2.1 u := by
   have hm := functionalAt_measurable (l₀ := l₀) (M := M) (e := e) t
-  have hB := functionalAt_bound (l₀ := l₀) (M := M) (e := e) t
+  have hB := functionalAt_le (l₀ := l₀) (M := M) (e := e) t
   rcases t with i | s
-  · exact leastVector_spec h hl₀ hκ hI hm hB (e i) u
-  · exact leastVector_spec h hl₀ hκ hI hm hB 0 u
+  · exact CoxEfficient.efficient_eq_inner h hl₀ hκ hI hm hB (e i) u
+  · exact CoxEfficient.efficient_eq_inner h hl₀ hκ hI hm hB 0 u
 
 /-- The functionals of the linear functions and the dyadic times are admissible. -/
 theorem functionalAt_admissible {K : ℕ → ℕ} {ε : ℕ → ℝ} (hK : Tendsto K atTop atTop) (hc : Tendsto (fun n : ℕ => √(n : ℝ)*ε n*((2 : ℝ)^(K n))⁻¹) atTop (𝓝 0)) {t : Point k} (ht : t ∈ dyadic k) :
     Admissible K l₀ M ε (functionalAt l₀ M e t).1 (functionalAt l₀ M e t).2.1 (functionalAt l₀ M e t).2.2 := by
-  have hB := functionalAt_bound (l₀ := l₀) (M := M) (e := e) t
-  have he := functionalAt_equation (e := e) h hl₀ hκ hI t
+  have hB := functionalAt_le (l₀ := l₀) (M := M) (e := e) t
+  have he := efficient_eq_inner (e := e) h hl₀ hκ hI t
   rcases ht with ⟨i,rfl⟩ | ⟨p,rfl⟩
   · have hs : IsStep 0 (fun _ : ℝ => (0 : ℝ)) := fun _ _ _ => rfl
     exact admissible_step h hK hc hs hB he
@@ -169,17 +171,24 @@ theorem continuous_covariance (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc 
   have hv (t : Point k) : ‖(functionalAt l₀ M e t).2.2‖ ≤ Y := by
     rcases t with i | s
     · exact (Finset.single_le_sum (f := fun i => ‖leastVector l₀ M (e i) fun _ => 0‖) (fun _ _ => norm_nonneg _) (Finset.mem_univ i)).trans (le_add_of_nonneg_left hq)
-    · exact (leastVector_bound h hl₀ hκ hI hp₀ hF (functionalAt_measurable (l₀ := l₀) (M := M) (e := e) (instant s)) (before_bound s) (before_mass s)).trans (le_add_of_nonneg_right hs)
+    · exact (norm_leastVector_le_inv_div h hl₀ hκ hI hp₀ hF
+        (functionalAt_measurable (l₀ := l₀) (M := M) (e := e) (instant s)) (abs_before_le_one s)
+          (before_mass_le s)).trans (le_add_of_nonneg_right hs)
   refine continuous_of_bound (q := F*(C+C*C*m⁻¹)*(q*Y)+F*(1*m⁻¹)) (by positivity) (fun s t => covariance_comm h _ _) fun s s' t hst => ?_
   rcases near_cases hst with rfl | ⟨a,b,rfl,rfl⟩
   · rw [sub_self,abs_zero,dist_self,mul_zero]
   · have ma := functionalAt_measurable (l₀ := l₀) (M := M) (e := e) (instant a)
     have mb := functionalAt_measurable (l₀ := l₀) (M := M) (e := e) (instant b)
-    have d₁ := before_distance a b
-    have k₁ := vector_close (a := (functionalAt l₀ M e (instant a)).2.2) (a' := (functionalAt l₀ M e (instant b)).2.2) h hl₀ hp₀ hF hκ hI ma (before_bound a) mb (before_bound b) (functionalAt_equation (e := e) h hl₀ hκ hI (instant a)) (functionalAt_equation (e := e) h hl₀ hκ hI (instant b))
+    have d₁ := before_distance_le a b
+    have k₁ :=
+        vector_close_le (a := (functionalAt l₀ M e (instant a)).2.2)
+          (a' := (functionalAt l₀ M e (instant b)).2.2) h hl₀ hp₀ hF hκ hI ma (abs_before_le_one a)
+            mb (abs_before_le_one b) (efficient_eq_inner (e := e) h hl₀ hκ hI (instant a))
+              (efficient_eq_inner (e := e) h hl₀ hκ hI (instant b))
     have k₂ : ‖(functionalAt l₀ M e (instant a)).2.2-(functionalAt l₀ M e (instant b)).2.2‖ ≤ q*|(a : ℝ)-b| := k₁.trans (mul_le_mul_of_nonneg_left d₁ hq)
-    refine (covariance_close h hl₀ hp₀ hF ma (before_bound a) mb (before_bound b) (functionalAt_measurable t) (functionalAt_bound t)).trans ?_
-    rw [dist_instant]
+    refine (abs_covariance_le h hl₀ hp₀ hF ma (abs_before_le_one a) mb (abs_before_le_one b)
+        (functionalAt_measurable t) (functionalAt_le t)).trans ?_
+    rw [dist_instant_eq_abs_sub]
     have k₃ := mul_le_mul k₂ (hv t) (norm_nonneg _) (mul_nonneg hq (abs_nonneg _))
     have k₄ := mul_le_mul_of_nonneg_left k₃ (by positivity : 0 ≤ F*(C+C*C*m⁻¹))
     have k₅ := mul_le_mul_of_nonneg_left d₁ (by positivity : 0 ≤ F*(1*m⁻¹))
@@ -189,7 +198,10 @@ end
 
 omit [FiniteDimensional ℝ V] in
 /-- The covariance of two times. The first term is from the estimation of the regression vector, and the second one is the variance clock of the Brownian motion. -/
-theorem covariance_instant (s t : I) : covariance l₀ M (functionalAt l₀ M e (instant s)) (functionalAt l₀ M e (instant t)) = efficient l₀ M (leastVector l₀ M 0 (before s)) (leastVector l₀ M 0 (before t))+∫ x in Ioc (0 : ℝ) (min (s : ℝ) t), l₀ x/M.zero x := by
+theorem covariance_instant_eq (s t : I) :
+    covariance l₀ M (functionalAt l₀ M e (instant s)) (functionalAt l₀ M e (instant t)) =
+      efficient l₀ M (leastVector l₀ M 0 (before s)) (leastVector l₀ M 0 (before t))+∫ x in Ioc
+        (0 : ℝ) (min (s : ℝ) t), l₀ x/M.zero x := by
   have e₁ (x : ℝ) : l₀ x*(before s x*(before t x/M.zero x)) = (Ioc (0 : ℝ) (min (s : ℝ) t)).indicator (fun x => l₀ x/M.zero x) x := by
     unfold before
     by_cases h₁ : x ∈ Ioc (0 : ℝ) s
@@ -207,7 +219,9 @@ theorem covariance_instant (s t : I) : covariance l₀ M (functionalAt l₀ M e 
 
 omit [FiniteDimensional ℝ V] in
 /-- The covariance of a linear function and any index has only the term with the efficient information. -/
-theorem covariance_linear (i : Fin k) (t : Point k) : covariance l₀ M (functionalAt l₀ M e (linear i)) (functionalAt l₀ M e t) = efficient l₀ M (leastVector l₀ M (e i) fun _ => 0) (functionalAt l₀ M e t).2.2 := by
+theorem covariance_linear_eq (i : Fin k) (t : Point k) :
+    covariance l₀ M (functionalAt l₀ M e (linear i)) (functionalAt l₀ M e t) =
+      efficient l₀ M (leastVector l₀ M (e i) fun _ => 0) (functionalAt l₀ M e t).2.2 := by
   change _+∫ x, l₀ x*(0*((functionalAt l₀ M e t).2.1 x/M.zero x)) ∂unit = _
   simp only [zero_mul,mul_zero,integral_zero,add_zero]
   rfl

@@ -22,7 +22,7 @@ variable {Θ X I Y : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 def oracleResidual (S : Set Θ) (d : Θ → ℝ) (M H ε x : ℝ) :=
   Sᶜ ∪ (if √H*ε < x then {θ | θ ∈ S ∧ d θ ≤ M*x} else ∅)
 
-theorem oracleResidual_measurable {S : Set Θ} {d : Θ → ℝ} (hs : MeasurableSet S)
+theorem measurableSet_oracleResidual {S : Set Θ} {d : Θ → ℝ} (hs : MeasurableSet S)
     (hd : Measurable d) (M H ε x : ℝ) : MeasurableSet (oracleResidual S d M H ε x) := by
   refine hs.compl.union ?_
   split
@@ -42,7 +42,7 @@ theorem oracleResidual_cover (S : Set Θ) (d : Θ → ℝ) (M H ε x : ℝ)
   rw [oracleScale,max_eq_left (not_lt.mp hh),← mul_assoc]
   exact hθ
 
-theorem oracleCovers {P : Measure X} {Q : Kernel Θ X} {prior : Measure Θ}
+theorem modelCovers_setOf_le_sqrt_mul {P : Measure X} {Q : Kernel Θ X} {prior : Measure Θ}
     {n : ℕ} {H M D K L E ε : ℝ} (hH : 1 ≤ H) (hD : 2 < D) (hM : D < M)
     (hE : 0 ≤ E) (hL : 0 ≤ L) (hε : 0 < ε)
     (h₁ : E+1 < K*M^2/D^2) (h₂ : 3 < M^2*H*(K-2*L))
@@ -71,14 +71,14 @@ theorem oracleCovers {P : Measure X} {Q : Kernel Θ X} {prior : Measure Θ}
     (le_mul_of_one_le_left (hx i).le hm'.le).trans
       (mul_le_mul_of_nonneg_left (le_max_right _ _) (by linarith))
   have hr := oracleMargin_pos hE hD h₁ h₂
-  refine ⟨hprior,hd,hS,fun i => oracleResidual_measurable (hS i) hd _ _ _ _,
+  refine ⟨hprior,hd,hS,fun i => measurableSet_oracleResidual (hS i) hd _ _ _ _,
     fun i => oracleResidual_cover _ _ _ _ _ _,fun i => (hx i).trans_le (hw i),hm,hs,
     ?_,?_,htri,?_,fun i v hv => ht i v ((hw i).trans hv)⟩
   · intro i
     exact ⟨mul_nonneg (hF i).1 (by positivity),by positivity,
-      oracle_size_margin n hH hε hr (hF i).2,oracle_miss_margin n hH hε hr _⟩
+      sq_le_sq_oracleScale n hH hε hr (hF i).2,oracle_miss_margin_le n hH hε hr _⟩
   · intro i v hv
-    obtain ⟨hy,hy'⟩ := priorScaleAt_bounds hH hε (hx i)
+    obtain ⟨hy,hy'⟩ := priorScaleAt_pos_and_priorScaleAt_le_oracleScale hH hε (hx i)
     have hj : D ≤ v/priorScaleAt H ε (x i) := by
       rw [le_div_iff₀ hy]
       exact (mul_le_mul hM.le hy' hy.le (by linarith)).trans hv

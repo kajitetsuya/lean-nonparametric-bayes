@@ -19,7 +19,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {η : Measure Ω} [IsProbabilityMeasu
 
 /-- A strictly contractive multiplier almost surely has a strictly
 contractive mean. No uniform gap is required. -/
-theorem mean_norm_lt_one {c : Ω → ℝ} (hc : Measurable c) (hl : ∀ᵐ ω ∂η, ‖c ω‖ < 1) :
+theorem integrable_and_integral_norm_lt_one {c : Ω → ℝ} (hc : Measurable c)
+    (hl : ∀ᵐ ω ∂η, ‖c ω‖ < 1) :
     Integrable c η ∧ (∫ ω, ‖c ω‖ ∂η) < 1 := by
   have hb : ∀ᵐ ω ∂η, ‖c ω‖ ≤ 1 := hl.mono fun _ h => h.le
   have hi := Integrable.mono' (integrable_const (1 : ℝ)) hc.aestronglyMeasurable hb
@@ -51,18 +52,19 @@ theorem gammaInnovation_contraction {m b : ℝ≥0} (hm : 0 < m) (hb : 0 < b) :
 theorem gamma_fixed_unique {m b : ℝ≥0} (hm : 0 < m) (hb : 0 < b)
     (hD : reinforceKernel D m b ∘ₘ H = D) (hQ : reinforceKernel Q m b ∘ₘ H = Q) : D = Q := by
   have hc : Measurable (fun z : ℝ × ℝ × X => z.1 / (z.1 + z.2.1)) := by fun_prop
-  obtain ⟨hi,hr⟩ := mean_norm_lt_one hc (gammaInnovation_contraction (H := H) hm hb)
+  obtain ⟨hi,hr⟩ :=
+      integrable_and_integral_norm_lt_one hc (gammaInnovation_contraction (H := H) hm hb)
   exact (isAtomicFixed_of_gamma hm hb hD).unique (isAtomicFixed_of_gamma hm hb hQ)
     hc (by fun_prop) (by fun_prop) hi hr
 
 /-- Given an initial Dirichlet process, the unit shape recursion
 determines it among *all* probability laws on countably additive probabilities. -/
-theorem IsDirichletProcess.unique_stationary {α : Measure X} [IsFiniteMeasure α]
+theorem IsDirichletProcess.unique_stationary_eq {α : Measure X} [IsFiniteMeasure α]
     (hD : IsDirichletProcess α D)
     (hQ : reinforceKernel Q (α univ).toNNReal 1 ∘ₘ ((α univ)⁻¹ • α) = Q) : D = Q := by
   have hp : IsProbabilityMeasure ((α univ)⁻¹ • α) :=
     ⟨by rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel hD.1 (measure_ne_top _ _)]⟩
   exact gamma_fixed_unique (ENNReal.toNNReal_pos hD.1 (measure_ne_top _ _))
-    zero_lt_one hD.stationary hQ
+    zero_lt_one hD.stationary_eq hQ
 
 end NonparametricBayes

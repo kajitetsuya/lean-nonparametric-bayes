@@ -45,7 +45,9 @@ theorem slope_le {b : ℝ} (hR : 0 ≤ R) (hβ : 0 ≤ β) (hb : 0 ≤ b) (x : E
     _ = _ := by ring
 
 omit [MeasurableSpace E] [BorelSpace E] in
-theorem log_close (hf : ∀ x, 0 < f x) (hd : Differentiable ℝ f) (hg : ∀ x, ‖fderiv ℝ (fun y => log (f y)) x‖ ≤ R*(1+‖x‖)^β) (hR : 0 ≤ R) (hβ : 0 ≤ β) {b : ℝ} (x : E) {θ η : E} (hθ : ‖θ‖ ≤ b) (hη : ‖η‖ ≤ b) :
+theorem abs_le_slope (hf : ∀ x, 0 < f x) (hd : Differentiable ℝ f)
+    (hg : ∀ x, ‖fderiv ℝ (fun y => log (f y)) x‖ ≤ R*(1+‖x‖)^β) (hR : 0 ≤ R) (hβ : 0 ≤ β) {b : ℝ}
+      (x : E) {θ η : E} (hθ : ‖θ‖ ≤ b) (hη : ‖η‖ ≤ b) :
     abs (log (f (x-θ))-log (f (x-η))) ≤ slope R β b x*‖θ-η‖ := by
   have h₁ : ∀ y ∈ Metric.closedBall x b, ‖fderiv ℝ (fun y => log (f y)) y‖ ≤ slope R β b x := fun y hy => by
     refine (hg y).trans (mul_le_mul_of_nonneg_left (rpow_le_rpow (by positivity) ?_ hβ) hR)
@@ -62,7 +64,9 @@ theorem envelope (h : LogSmooth ρ f R β) (hR : 0 ≤ R) (hβ : 0 ≤ β) {Θ :
   have hf : Measurable f := h.differentiable.continuous.measurable
   have hs := slope_nonneg (E := E) (β := β) hR hb
   have h₀ (x θ : E) (hθ : ‖θ‖ ≤ b) : abs (log (f (x-θ))-log (f x)) ≤ slope R β b x*b := by
-    have h₁ := log_close h.pos h.differentiable h.growth hR hβ (b := b) x hθ (η := 0) (by simpa using hb)
+    have h₁ :=
+        abs_le_slope h.pos h.differentiable h.growth hR hβ (b := b) x hθ (η := 0)
+          (by simpa using hb)
     simp only [sub_zero] at h₁
     exact h₁.trans (mul_le_mul_of_nonneg_left hθ (hs x))
   have hup (x θ : E) (hθ : ‖θ‖ ≤ b) : f (x-θ) ≤ f x*exp (slope R β b x*b) := by
@@ -75,7 +79,7 @@ theorem envelope (h : LogSmooth ρ f R β) (hR : 0 ≤ R) (hβ : 0 ≤ β) {Θ :
       have h₁ := add_one_le_exp (log q-log p)
       rw [exp_sub,exp_log hq,exp_log hp,le_div_iff₀ hp] at h₁
       nlinarith [le_abs_self (log p-log q)]
-    have h₁ := log_close h.pos h.differentiable h.growth hR hβ (b := b) x (hΘ θ hθ) (hΘ η hη)
+    have h₁ := abs_le_slope h.pos h.differentiable h.growth hR hβ (b := b) x (hΘ θ hθ) (hΘ η hη)
     have h₂ : 0 ≤ slope R β b x*‖θ-η‖ := mul_nonneg (hs x) (norm_nonneg _)
     have h₃ (p : ℝ) (hp : 0 < p) (hu : p ≤ f x*exp (slope R β b x*b)) : p*abs (log (f (x-θ))-log (f (x-η))) ≤ slope R β b x*(f x*exp (slope R β b x*b))*‖θ-η‖ := by
       calc _ ≤ f x*exp (slope R β b x*b)*(slope R β b x*‖θ-η‖) := mul_le_mul hu h₁ (abs_nonneg _) (hp.le.trans hu)

@@ -46,12 +46,12 @@ theorem weight_measurable (hG : Measurable (Function.uncurry G)) (θ₀ : E) :
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] in
 /-- The powers of the likelihood ratio. -/
-theorem ratio_moment (hG : ∀ θ, Measurable (G θ)) (θ₀ θ : E) (a : ℝ) :
+theorem ratio_moment_eq (hG : ∀ θ, Measurable (G θ)) (θ₀ θ : E) (a : ℝ) :
     expMoment (noiseLaw V Λ n) (logRatio G θ₀ θ) a =
       (∫⁻ x, ENNReal.ofReal (exp ((a^2-a)*‖G θ x-G θ₀ x‖^2/2)) ∂Λ)^n := by
   let D := fun x => G θ x-G θ₀ x
   have hD : Measurable D := (hG θ).sub (hG θ₀)
-  refine (sum_moment (Λ := Λ) (n := n) (f := fun p : X × V => inner ℝ p.2 (D p.1)-‖D p.1‖^2/2)
+  refine (sum_moment_eq (Λ := Λ) (n := n) (f := fun p : X × V => inner ℝ p.2 (D p.1)-‖D p.1‖^2/2)
     (by fun_prop) a).trans ?_
   congr 1
   rw [pairLaw,lintegral_prod _ (by fun_prop)]
@@ -62,36 +62,38 @@ theorem ratio_moment (hG : ∀ θ, Measurable (G θ)) (θ₀ θ : E) (a : ℝ) :
     congr 2
     ring
   simp_rw [h]
-  rw [lintegral_mul_const _ (by fun_prop),inner_moment,← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
+  rw [lintegral_mul_const _ (by fun_prop),lintegral_stdGaussian_eq,
+      ← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   congr 2
   simp only [D]
   ring
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] in
 /-- The likelihood ratio has mean one. -/
-theorem weight_mass (hG : ∀ θ, Measurable (G θ)) (θ₀ θ : E) :
+theorem lintegral_noiseLaw_eq_one (hG : ∀ θ, Measurable (G θ)) (θ₀ θ : E) :
     ∫⁻ ω, regressionWeight G θ₀ ω θ ∂noiseLaw V Λ n = 1 := by
-  have h := ratio_moment (V := V) (Λ := Λ) (n := n) hG θ₀ θ 1
+  have h := ratio_moment_eq (V := V) (Λ := Λ) (n := n) hG θ₀ θ 1
   simp only [expMoment,one_mul,one_pow,sub_self,zero_mul,zero_div,exp_zero,ENNReal.ofReal_one,
     lintegral_const,measure_univ,mul_one] at h
   exact h
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] in
-theorem negative_moment (hG : ∀ θ, Measurable (G θ)) {K a D : ℝ} (ha : 0 ≤ a)
+theorem negative_moment_le (hG : ∀ θ, Measurable (G θ)) {K a D : ℝ} (ha : 0 ≤ a)
     (hK : ∀ x, ‖G θ x-G θ₀ x‖ ≤ K) (h : a*(1+a)*K^2 ≤ 2) (hD : ∫ x, ‖G θ x-G θ₀ x‖^2 ∂Λ ≤ D) :
     expMoment (noiseLaw V Λ n) (logRatio G θ₀ θ) (-a) ≤ ENNReal.ofReal (exp (n*(a*(1+a)*D))) := by
   let t := √(a*(1+a))
   have ht : t^2 = a*(1+a) := sq_sqrt (by positivity)
-  have h₁ := noise_small (Λ := Λ) (n := n) (t := t) ((hG θ).sub (hG θ₀)) hK (by rwa [ht]) hD
-  rw [noise_moment ((hG θ).sub (hG θ₀)),ht] at h₁
+  have h₁ := noise_le (Λ := Λ) (n := n) (t := t) ((hG θ).sub (hG θ₀)) hK (by rwa [ht]) hD
+  rw [noise_moment_eq ((hG θ).sub (hG θ₀)),ht] at h₁
   simp only [Pi.sub_apply] at h₁
-  rw [ratio_moment hG]
+  rw [ratio_moment_eq hG]
   convert h₁ using 6
   ring
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- A lower bound for the evidence of a set from a small negative moment. -/
-theorem negative_evidence {μ : Measure E} {W : Set E} (hf : μ W ≠ ∞) {f : E → ℝ} (hm : Measurable f)
+theorem le_negative_evidence {μ : Measure E} {W : Set E} (hf : μ W ≠ ∞) {f : E → ℝ}
+    (hm : Measurable f)
     {a b : ℝ} (ha : 0 < a) (h : ∫⁻ x in W, ENNReal.ofReal (exp (f x)) ∂μ ≤ ENNReal.ofReal (exp (-b))*μ W) :
     ENNReal.ofReal (exp (a*b))*μ W ≤ ∫⁻ x in W, ENNReal.ofReal (exp (-a*f x)) ∂μ := by
   have hp (x : E) : ENNReal.ofReal a+1 ≤ ENNReal.ofReal (exp (-(a*b)))*ENNReal.ofReal (exp (-a*f x))+
@@ -121,7 +123,7 @@ def predictionBall (G : E → X → V) (Λ : Measure X) (θ₀ : E) (D : ℝ) : 
   {θ | ∫ x, ‖G θ x-G θ₀ x‖^2 ∂Λ ≤ D}
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-theorem prediction_measurable (hG : Measurable (Function.uncurry G)) (θ₀ : E) (D : ℝ) :
+theorem measurableSet_predictionBall (hG : Measurable (Function.uncurry G)) (θ₀ : E) (D : ℝ) :
     MeasurableSet (predictionBall G Λ θ₀ D) := by
   have h : StronglyMeasurable (Function.uncurry fun θ x => ‖G θ x-G θ₀ x‖^2) :=
     ((hG.sub ((hG.comp measurable_prodMk_left).comp measurable_snd)).norm.pow_const 2).stronglyMeasurable
@@ -129,7 +131,8 @@ theorem prediction_measurable (hG : Measurable (Function.uncurry G)) (θ₀ : E)
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- The evidence is exponentially small only with exponentially small probability. -/
-theorem ball_evidence (hG : Measurable (Function.uncurry G)) {μ : Measure E} [IsProbabilityMeasure μ]
+theorem ball_evidence_le (hG : Measurable (Function.uncurry G)) {μ : Measure E}
+    [IsProbabilityMeasure μ]
     {K a D : ℝ} (ha : 0 < a) (hK : ∀ θ x, ‖G θ x-G θ₀ x‖ ≤ K) (h : a*(1+a)*K^2 ≤ 2)
     (hW : μ (predictionBall G Λ θ₀ D) ≠ 0) (b : ℝ) :
     noiseLaw V Λ n {ω | ∫⁻ θ, regressionWeight G θ₀ ω θ ∂μ ≤
@@ -144,26 +147,27 @@ theorem ball_evidence (hG : Measurable (Function.uncurry G)) {μ : Measure E} [I
   have h₁ : ENNReal.ofReal (exp (a*b))*μ W ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
   refine (measure_mono fun ω hω => ?_).trans ((meas_ge_le_lintegral_div
     (hm.lintegral_prod_right (ν := μ.restrict W)).aemeasurable h₀ h₁).trans ?_)
-  · exact negative_evidence (measure_ne_top _ _) (hr.comp measurable_prodMk_left) ha
+  · exact le_negative_evidence (measure_ne_top _ _) (hr.comp measurable_prodMk_left) ha
       ((setLIntegral_le_lintegral W _).trans hω)
   rw [lintegral_lintegral_swap hm.aemeasurable]
   have h₂ : ∫⁻ θ in W, ∫⁻ ω, ENNReal.ofReal (exp (-a*logRatio G θ₀ θ ω)) ∂noiseLaw V Λ n ∂μ ≤
       ENNReal.ofReal (exp (n*(a*(1+a)*D)))*μ W := by
-    refine (setLIntegral_mono' (prediction_measurable hG θ₀ D) fun θ hθ =>
-      negative_moment (V := V) (n := n) hs ha.le (hK θ) h hθ).trans_eq ?_
+    refine (setLIntegral_mono' (measurableSet_predictionBall hG θ₀ D) fun θ hθ =>
+      negative_moment_le (V := V) (n := n) hs ha.le (hK θ) h hθ).trans_eq ?_
     rw [lintegral_const,Measure.restrict_apply_univ]
   refine (ENNReal.div_le_div_right h₂ _).trans_eq ?_
   rw [ENNReal.mul_div_mul_right _ _ hW (measure_ne_top _ _),← ENNReal.ofReal_div_of_pos (exp_pos _),← exp_sub]
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- The evidence is positive and finite for almost every noise. -/
-theorem regression_finite (hG : Measurable (Function.uncurry G)) (θ₀ : E) (μ : Measure E) [IsProbabilityMeasure μ] :
+theorem ae_lintegral_regressionWeight_mem_Ioo_zero (hG : Measurable (Function.uncurry G)) (θ₀ : E)
+    (μ : Measure E) [IsProbabilityMeasure μ] :
     ∀ᵐ ω ∂noiseLaw V Λ n, (∫⁻ θ, regressionWeight G θ₀ ω θ ∂μ) ∈ Ioo (0:ℝ≥0∞) ∞ := by
   have hs (θ : E) : Measurable (G θ) := hG.comp measurable_prodMk_left
   have hw := weight_measurable (n := n) hG θ₀
   have h₁ : ∀ᵐ ω ∂noiseLaw V Λ n, ∫⁻ θ, regressionWeight G θ₀ ω θ ∂μ < ∞ := by
     refine ae_lt_top hw.lintegral_prod_right (ne_top_of_le_ne_top (measure_ne_top μ univ) ?_)
-    simpa using evidence_mean (ρ := μ) hw (fun θ => (weight_mass hs θ₀ θ).le) univ
+    simpa using evidence_mean_le (ρ := μ) hw (fun θ => (lintegral_noiseLaw_eq_one hs θ₀ θ).le) univ
   filter_upwards [h₁] with ω hω
   refine ⟨pos_iff_ne_zero.mpr fun h => ?_,hω⟩
   have hm : Measurable (regressionWeight G θ₀ ω) := hw.comp measurable_prodMk_left
@@ -177,7 +181,8 @@ variable {ι : Type*} {l : Filter ι} {Y : ι → Type*} [∀ i, MeasurableSpace
     [∀ i, IsFiniteMeasure (ν i)] {w : ∀ i, Y i → F → ℝ≥0∞}
 
 /-- One comparison of the priors controls the shifted mass of all measurable sets at once. -/
-theorem uniform_transfer {b : ℝ} {c t : ι → ℝ≥0∞} (hw : ∀ i, Measurable (Function.uncurry (w i)))
+theorem eventually_uniform_transfer_le {b : ℝ} {c t : ι → ℝ≥0∞}
+    (hw : ∀ i, Measurable (Function.uncurry (w i)))
     (h₁ : ∀ i θ, ∫⁻ y, w i y θ ∂P i ≤ 1) (hc : ∀ᶠ i in l, c i ≠ 0 ∧ c i ≠ ∞)
     (h : ∀ᶠ i in l, Comparable (ρ i) (ν i) b (t i))
     (he : Tendsto (fun i => P i {y | ∫⁻ θ, w i y θ ∂ρ i ≤ c i}) l (𝓝 0))
@@ -201,10 +206,10 @@ theorem uniform_transfer {b : ℝ} {c t : ι → ℝ≥0∞} (hw : ∀ i, Measur
   have hk' : κ*c i ≠ ∞ := ENNReal.mul_ne_top hκ' hi.2
   have hm : P i {y | κ*c i ≤ ∫⁻ θ in A₁, w i y θ ∂ν i} ≤ t i/(κ*c i) :=
     (meas_ge_le_lintegral_div ((hw i).lintegral_prod_right (ν := (ν i).restrict A₁)).aemeasurable hk hk').trans
-      (ENNReal.div_le_div_right ((evidence_mean (hw i) (h₁ i) A₁).trans ht₁) _)
+      (ENNReal.div_le_div_right ((evidence_mean_le (hw i) (h₁ i) A₁).trans ht₁) _)
   have hf : ∀ᵐ y ∂P i, ∫⁻ θ, w i y θ ∂ρ i < ∞ := by
     refine ae_lt_top (hw i).lintegral_prod_right (ne_top_of_le_ne_top (measure_ne_top (ρ i) univ) ?_)
-    simpa using evidence_mean (ρ := ρ i) (hw i) (h₁ i) univ
+    simpa using evidence_mean_le (ρ := ρ i) (hw i) (h₁ i) univ
   refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans (add_le_add_right hm _))
   filter_upwards [hf] with y hy hn
   by_contra hh

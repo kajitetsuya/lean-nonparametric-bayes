@@ -18,16 +18,16 @@ namespace NonparametricBayes
 def knotProduct (K r : ℕ) (t : ℝ) (i : ℕ) : ℝ :=
   ∏ j ∈ range r, (t-gridKnot K (i-j))
 
-theorem knotProduct_left (K r : ℕ) (t : ℝ) (i : ℕ) :
+theorem knotProduct_left_eq (K r : ℕ) (t : ℝ) (i : ℕ) :
     knotProduct K (r+1) t i = knotProduct K r t i*(t-gridKnot K (i-r)) :=
   prod_range_succ _ _
 
-theorem knotProduct_right (K r : ℕ) (t : ℝ) (i : ℕ) :
+theorem knotProduct_right_eq (K r : ℕ) (t : ℝ) (i : ℕ) :
     knotProduct K (r+1) t (i+1) = knotProduct K r t i*(t-gridKnot K (i+1)) := by
   rw [knotProduct,prod_range_succ']
   simp only [Nat.add_sub_add_right,Nat.sub_zero,knotProduct]
 
-theorem splineValue_power {K : ℕ} (r : ℕ) {x : ℝ} (hx : x ∈ Ico (0:ℝ) K) (t : ℝ) :
+theorem splineValue_eq_sub_pow {K : ℕ} (r : ℕ) {x : ℝ} (hx : x ∈ Ico (0:ℝ) K) (t : ℝ) :
     splineValue K r x (knotProduct K r t) = (t-x)^r := by
   induction r with
   | zero => simp [splineValue,knotProduct]
@@ -35,8 +35,9 @@ theorem splineValue_power {K : ℕ} (r : ℕ) {x : ℝ} (hx : x ∈ Ico (0:ℝ) 
     rw [splineValue]
     refine (splineValue_congr K r x (v := fun i => (t-x)*knotProduct K r t i) ?_).trans ?_
     · intro i hi hj
-      obtain ⟨hl,hr⟩ := active_knots hx hi hj
-      rw [knotBlend,knotProduct_right,knotProduct_left,div_eq_iff (sub_pos.mpr (hl.trans_lt hr)).ne']
+      obtain ⟨hl,hr⟩ := gridKnot_le_and_lt_gridKnot hx hi hj
+      rw [knotBlend,knotProduct_right_eq,knotProduct_left_eq,
+          div_eq_iff (sub_pos.mpr (hl.trans_lt hr)).ne']
       ring
     rw [splineValue_mul,ih,pow_succ']
 
@@ -53,7 +54,7 @@ theorem splineValue_sum {I : Type*} (s : Finset I) (K r : ℕ) {x : ℝ} (hx : x
 def knotBasis (K r : ℕ) (i : Fin (K+r)) (x : ℝ) : ℝ :=
   splineValue K r x (fun j => if i.val = j then 1 else 0)
 
-theorem splineValue_basis (K r : ℕ) {x : ℝ} (hx : x ∈ Ico (0:ℝ) K) (u : ℕ → ℝ) :
+theorem splineValue_eq_sum (K r : ℕ) {x : ℝ} (hx : x ∈ Ico (0:ℝ) K) (u : ℕ → ℝ) :
     splineValue K r x u = ∑ i : Fin (K+r), u i.val*knotBasis K r i x := by
   have h (j : ℕ) (hj : ⌊x⌋₊ ≤ j) (hj' : j ≤ ⌊x⌋₊+r) :
       u j = ∑ i : Fin (K+r), u i.val*(if i.val = j then 1 else 0) := by

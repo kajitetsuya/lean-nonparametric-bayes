@@ -35,7 +35,8 @@ theorem measurable_recover : Measurable recover := by
   unfold recover
   exact measurable_ereal_toENNReal.comp (ENNReal.measurable_log.comp ENNReal.measurable_ofReal).neg
 
-theorem recover_coord (A : {A : Set X // MeasurableSet A}) (N : Measure X) : recover (coord A N) = N A.1 := by
+theorem recover_eq_measure (A : {A : Set X // MeasurableSet A}) (N : Measure X) :
+    recover (coord A N) = N A.1 := by
   rw [recover,coord,ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top (expNeg_le_one _)),expNeg,← EReal.exp_neg,EReal.log_exp,neg_neg,EReal.toENNReal_coe]
 
 /-- All bounded coordinates. -/
@@ -43,7 +44,8 @@ def coords (N : Measure X) (A : {A : Set X // MeasurableSet A}) : ℝ := coord A
 
 theorem measurable_coords : Measurable (coords (X := X)) := Measurable.of_eval fun A => measurable_coord A
 
-theorem coords_generate {s : Set (Measure X)} (hs : MeasurableSet s) : ∃ t : Set ({A : Set X // MeasurableSet A} → ℝ), MeasurableSet t ∧ coords ⁻¹' t = s := by
+theorem exists_coords_generate {s : Set (Measure X)} (hs : MeasurableSet s) : ∃ t :
+    Set ({A : Set X // MeasurableSet A} → ℝ), MeasurableSet t ∧ coords ⁻¹' t = s := by
   let m := MeasurableSpace.comap (coords (X := X)) inferInstance
   have h : @Measurable (Measure X) (Measure X) m Measure.instMeasurableSpace id := by
     refine @Measure.measurable_of_measurable_coe X (Measure X) _ m id fun A hA => ?_
@@ -51,7 +53,7 @@ theorem coords_generate {s : Set (Measure X)} (hs : MeasurableSet s) : ∃ t : S
     have h₁ : @Measurable (Measure X) ℝ m _ fun N => coords N ⟨A,hA⟩ := (measurable_pi_apply (⟨A,hA⟩ : {A : Set X // MeasurableSet A})).comp h₀
     have h₂ := measurable_recover.comp h₁
     refine (congrArg (@Measurable (Measure X) ℝ≥0∞ m _) (funext fun N => ?_)).mp h₂
-    exact recover_coord ⟨A,hA⟩ N
+    exact recover_eq_measure ⟨A,hA⟩ N
   exact h hs
 
 theorem lintegral_moment {ρ : Measure (Measure X)} {n : ℕ} (A : Fin n → {A : Set X // MeasurableSet A}) : ∫ N, ∏ j, coord (A j) N ∂ρ = (∫⁻ N, expNeg (∫⁻ x, ∑ j, (A j).1.indicator (fun _ => (1 : ℝ≥0∞)) x ∂N) ∂ρ).toReal := by
@@ -118,12 +120,12 @@ theorem law_ext {μ ν : Measure (Measure X)} [IsProbabilityMeasure μ] [IsProba
     have (J : Finset {A : Set X // MeasurableSet A}) : IsFiniteMeasure ((ν.map coords).map J.restrict) := inferInstance
     exact IsProjectiveLimit.unique (P := fun J => (ν.map coords).map J.restrict) key fun J => rfl
   ext s hs
-  obtain ⟨t,ht,rfl⟩ := coords_generate hs
+  obtain ⟨t,ht,rfl⟩ := exists_coords_generate hs
   rw [← Measure.map_apply measurable_coords ht,h₁,Measure.map_apply measurable_coords ht]
 
 /-- The transform characterizes the Poisson law. -/
 theorem poisson_unique {ν : Measure X} [SFinite ν] {μ : Measure (Measure X)} [IsProbabilityMeasure μ]
     (h : ∀ f : X → ℝ≥0∞, Measurable f → ∫⁻ N, expNeg (∫⁻ x, f x ∂N) ∂μ = expNeg (∫⁻ x, 1-expNeg (f x) ∂ν)) : μ = PoissonProcess.law ν :=
-  law_ext fun f hf => (h f hf).trans (PoissonProcess.laplace ν hf).symm
+  law_ext fun f hf => (h f hf).trans (PoissonProcess.lintegral_law_eq_expNeg ν hf).symm
 
 end NonparametricBayes.MeasureLaplace

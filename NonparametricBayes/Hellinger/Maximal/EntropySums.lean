@@ -33,7 +33,7 @@ open Set hiding range
 open Finset hiding Ioc Ico Ioc_subset_Ioc Ioc_subset_Ioc_right
 open scoped ENNReal NNReal
 
-namespace NonparametricBayes.Hellinger.VdW
+namespace NonparametricBayes.Hellinger.Maximal
 
 open NonparametricBayes.Hellinger.MLE
 
@@ -277,4 +277,4 @@ theorem sum_Ico_dyadic_prod_entropy_le_half {δ : ℝ} (hδ : 0 ≤ δ) (F : Set
   sum_Ico_dyadic_le_half hδ (b := fun q ↦ √(entropyLog (dyadicProd adm size δ F q)))
     (fun _ ↦ Real.sqrt_nonneg _) Q
 
-end NonparametricBayes.Hellinger.VdW
+end NonparametricBayes.Hellinger.Maximal

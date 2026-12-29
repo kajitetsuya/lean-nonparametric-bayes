@@ -50,14 +50,15 @@ theorem Kernel.le_upper (h : Kernel g a b m M H) (x : ℝ) : g x ≤ M := by
 
 theorem Kernel.measurable_density (h : Kernel g a b m M H) (θ : ℝ) : Measurable fun x => ENNReal.ofReal (g (x-θ)) := (h.measurable.comp (measurable_id.sub_const θ)).ennreal_ofReal
 
-theorem Kernel.law_probability (h : Kernel g a b m M H) (θ : ℝ) : IsProbabilityMeasure (law g θ) := by
+theorem Kernel.isProbabilityMeasure_law (h : Kernel g a b m M H) (θ : ℝ) :
+    IsProbabilityMeasure (law g θ) := by
   refine ⟨?_⟩
   rw [law,withDensity_apply _ MeasurableSet.univ,Measure.restrict_univ]
   exact (lintegral_sub_right_eq_self (fun x => ENNReal.ofReal (g x)) θ).trans h.total
 
 /-- The mass of a set and the mass of a disjoint part of the support. -/
 theorem Kernel.mass_le (h : Kernel g a b m M H) {θ : ℝ} {A E : Set ℝ} (hE : MeasurableSet E) (hs : E ⊆ Icc (θ+a) (θ+b)) (hd : Disjoint A E) : (law g θ).real A+m*volume.real E ≤ 1 := by
-  have := h.law_probability θ
+  have := h.isProbabilityMeasure_law θ
   have hv : volume E ≠ ∞ := ((measure_mono hs).trans_lt measure_Icc_lt_top).ne
   have h₁ : ENNReal.ofReal m*volume E ≤ law g θ E := by
     rw [law,withDensity_apply _ hE,← setLIntegral_const]
@@ -120,7 +121,8 @@ theorem Kernel.overlap_le (h : Kernel g a b m M H) (τ θ : ℝ) : overlap g a b
       linarith
 
 /-- The moments of the overlap for a base measure with a bounded density. -/
-theorem Kernel.lintegral_overlap (h : Kernel g a b m M H) {Q : Measure ℝ} {U : ℝ} (hU : 0 ≤ U) (hQ : Q ≤ ENNReal.ofReal U • volume) (τ : ℝ) (k : ℕ) :
+theorem Kernel.lintegral_ofReal_overlap_le_two (h : Kernel g a b m M H) {Q : Measure ℝ} {U : ℝ}
+    (hU : 0 ≤ U) (hQ : Q ≤ ENNReal.ofReal U • volume) (τ : ℝ) (k : ℕ) :
     ∫⁻ θ, ENNReal.ofReal (overlap g a b τ θ^(k+1)) ∂Q ≤ ENNReal.ofReal (2*U/m*((k : ℝ)+2)⁻¹) := by
   have hm := h.pos
   let f : ℝ → ℝ := fun u => max (1-m*|u|) 0^(k+1)
@@ -183,7 +185,8 @@ variable {κ : Type*} [Fintype κ] {τ : κ → ℝ} {η : ℝ}
 def Separated (a b η : ℝ) (τ : κ → ℝ) : Prop := ∀ i j, i ≠ j → b-a+η ≤ |τ i-τ j|
 
 omit [Fintype κ] in
-theorem Separated.disjoint (h : Separated a b η τ) (hη : 0 < η) : Pairwise (Function.onFun Disjoint fun j => support a b (τ j)) := by
+theorem Separated.pairwise_onFun_disjoint (h : Separated a b η τ) (hη : 0 < η) :
+    Pairwise (Function.onFun Disjoint fun j => support a b (τ j)) := by
   intro i j hij
   refine Set.disjoint_left.mpr fun x hx hx' => ?_
   have h₁ := h i j hij
@@ -215,9 +218,10 @@ theorem Kernel.dichotomy [Nonempty κ] (h : Kernel g a b m M H) (hη : 0 < η) (
         · rw [abs_of_nonneg (sub_nonneg.mpr h₄)] at h₃
           linarith [hx'.2]
         · linarith [hx'.1]
-    have := h.law_probability θ
+    have := h.isProbabilityMeasure_law θ
     have k₆ := h.mass_le (θ := θ) measurableSet_Ioo (fun x hx => ⟨by linarith [hx.1],by linarith [hx.2]⟩) hd
-    rw [measureReal_iUnion_fintype (hs.disjoint hη) (fun _ => measurableSet_Icc) (fun _ => measure_ne_top _ _),Real.volume_real_Ioo_of_le (by linarith)] at k₆
+    rw [measureReal_iUnion_fintype (hs.pairwise_onFun_disjoint hη) (fun _ => measurableSet_Icc)
+        (fun _ => measure_ne_top _ _),Real.volume_real_Ioo_of_le (by linarith)] at k₆
     change ∑ j, (law g θ).real (support a b (τ j)) ≤ _
     linarith
   · left
@@ -246,7 +250,7 @@ theorem Kernel.measurable_ratio (h : Kernel g a b m M H) (τ : ℝ) : Measurable
 
 /-- The mean of the likelihood ratio is the overlap. -/
 theorem Kernel.lintegral_ratio (h : Kernel g a b m M H) (τ θ : ℝ) : ∫⁻ x, shiftRatio g τ x θ ∂law g τ = ENNReal.ofReal (overlap g a b τ θ) := by
-  have := h.law_probability θ
+  have := h.isProbabilityMeasure_law θ
   have mr : Measurable fun x => shiftRatio g τ x θ := (h.measurable_density θ).div (h.measurable_density τ)
   rw [overlap,ofReal_measureReal,law,lintegral_withDensity_eq_lintegral_mul _ (h.measurable_density τ) mr,law,withDensity_apply _ (measurableSet_support a b τ),← lintegral_indicator (measurableSet_support a b τ)]
   refine lintegral_congr fun x => ?_

@@ -31,11 +31,11 @@ theorem integrable_test_mul (hm : Measurable φ) (hu : ∀ x, φ x ∈ Icc (0:�
     by rw [Real.norm_of_nonneg (hu x).1]; exact (hu x).2)
 
 omit [MeasurableSpace X] in
-theorem test_complement (hu : ∀ x, φ x ∈ Icc (0:ℝ) 1) (x : X) :
+theorem test_complement_mem_Icc (hu : ∀ x, φ x ∈ Icc (0:ℝ) 1) (x : X) :
     1 - φ x ∈ Icc (0:ℝ) 1 :=
   ⟨sub_nonneg.mpr (hu x).2,sub_le_self _ (hu x).1⟩
 
-theorem densityRisk_accept (hm : Measurable φ) (hu : ∀ x, φ x ∈ Icc (0:ℝ) 1)
+theorem densityRisk_accept_eq (hm : Measurable φ) (hu : ∀ x, φ x ∈ Icc (0:ℝ) 1)
     (hp : Integrable p μ) (hq : Integrable q μ) (a b : ℝ) :
     densityRisk μ p q (fun x => 1-φ x) a b =
       a * (∫ x, p x ∂μ) - ∫ x, φ x * (a*p x - b*q x) ∂μ := by
@@ -53,7 +53,7 @@ theorem integrable_density_min (hp : Integrable p μ) (hq : Integrable q μ) (a 
     Integrable (fun x => min (a*p x) (b*q x)) μ :=
   (hp.const_mul a).inf (hq.const_mul b)
 
-theorem densityOverlap_deficit (hp : Integrable p μ) (hq : Integrable q μ) (a b : ℝ) :
+theorem densityOverlap_deficit_eq (hp : Integrable p μ) (hq : Integrable q μ) (a b : ℝ) :
     densityOverlap μ p q a b =
       a * (∫ x, p x ∂μ) - ∫ x, max (a*p x - b*q x) 0 ∂μ := by
   have hi : Integrable (fun x => a*p x - b*q x) μ := (hp.const_mul a).sub (hq.const_mul b)
@@ -65,7 +65,7 @@ theorem densityOverlap_deficit (hp : Integrable p μ) (hq : Integrable q μ) (a 
     · rw [min_eq_left h,max_eq_right (sub_nonpos.mpr h),sub_zero]
     rw [min_eq_right h,max_eq_left (sub_nonneg.mpr h),sub_sub_cancel]
 
-theorem densityOverlap_L1 (hp : Integrable p μ) (hq : Integrable q μ) (a b : ℝ) :
+theorem densityOverlap_L1_eq (hp : Integrable p μ) (hq : Integrable q μ) (a b : ℝ) :
     densityOverlap μ p q a b =
       (a * (∫ x, p x ∂μ) + b * (∫ x, q x ∂μ) - ∫ x, |a*p x - b*q x| ∂μ)/2 := by
   have hi : Integrable (fun x => a*p x + b*q x) μ := (hp.const_mul a).add (hq.const_mul b)
@@ -83,7 +83,9 @@ theorem densityOverlap_le_risk (hm : Measurable φ) (hu : ∀ x, φ x ∈ Icc (0
     (hp : Integrable p μ) (hq : Integrable q μ) (a b : ℝ) :
     densityOverlap μ p q a b ≤ densityRisk μ p q φ a b := by
   have hi := integrable_test_mul hm hu hp
-  have hj := integrable_test_mul (φ := fun x => 1-φ x) (measurable_const.sub hm) (test_complement hu) hq
+  have hj :=
+      integrable_test_mul (φ := fun x => 1-φ x) (measurable_const.sub hm)
+        (test_complement_mem_Icc hu) hq
   rw [densityRisk,← integral_const_mul,← integral_const_mul,
     ← integral_add (hi.const_mul a) (hj.const_mul b)]
   refine integral_mono (integrable_density_min hp hq a b)
@@ -91,6 +93,6 @@ theorem densityOverlap_le_risk (hm : Measurable φ) (hu : ∀ x, φ x ∈ Icc (0
   intro x
   dsimp
   linarith [mul_le_mul_of_nonneg_left (min_le_left (a*p x) (b*q x)) (hu x).1,
-    mul_le_mul_of_nonneg_left (min_le_right (a*p x) (b*q x)) (test_complement hu x).1]
+    mul_le_mul_of_nonneg_left (min_le_right (a*p x) (b*q x)) (test_complement_mem_Icc hu x).1]
 
 end NonparametricBayes

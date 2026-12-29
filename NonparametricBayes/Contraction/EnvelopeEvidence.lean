@@ -20,7 +20,7 @@ open Hellinger
 variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem envelope_moment_bound (ha : P ≪ Q) {m : X → ℝ≥0∞}
+theorem envelope_moment_le (ha : P ≪ Q) {m : X → ℝ≥0∞}
     (hm : ∀ᵐ x ∂P, P.rnDeriv Q x ≤ m x) {w : ℝ} (hw : 0 ≤ w)
     (h : 16 * (1 + envelopeLevel P m (hellingerSq P Q)) * hellingerSq P Q ≤ ENNReal.ofReal w) :
     (∫⁻ x, ENNReal.ofReal (exp (1 * llr P Q x)) ∂P) ≤ ENNReal.ofReal (exp w) := by
@@ -57,19 +57,20 @@ theorem envelope_moment_bound (ha : P ≪ Q) {m : X → ℝ≥0∞}
     rw [ENNReal.ofReal_mul (by positivity),ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 16),
       hu',hdist,ENNReal.ofReal_ofNat]
     exact h
-  have hk := power_tail_of_envelope ha hm hp hlevel
+  have hk := tailPower_le_ofReal_mul_of_envelope ha hm hp hlevel
   have hk' : tailPower P Q (4+u) 1 ≤ ENNReal.ofReal (u*r) := by
     rw [ENNReal.ofReal_mul hp.le,hdist]
     exact hk
-  refine (mgf_of_power_tail (by linarith : 1 < 4+u) zero_lt_one le_rfl hr
+  refine (absolutelyContinuous_and_lintegral_le_of_power_tail (by linarith : 1 < 4+u) zero_lt_one
+      le_rfl hr
     (mul_nonneg hp.le hr) hdist.ge hk').2.trans (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_))
   rw [inv_one]
-  linarith [mul_le_mul_of_nonneg_right (envelope_scalar hp.le) hr,
+  linarith [mul_le_mul_of_nonneg_right (klUpperCoeff_add_two_le_add hp.le) hr,
     mul_le_mul_of_nonneg_right hu hr]
 
 /-- The envelope can even vary with the parameter. Use W = univ and a
 probability prior for the threshold exp(−2nε²) of (8.59). -/
-theorem evidence_envelope {n : ℕ} [MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
+theorem evidence_envelope_le {n : ℕ} [MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {prior : Measure Θ} [IsFiniteMeasure prior] {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K]
     (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     {W : Set Θ} (hW : MeasurableSet W) (hw : prior W ≠ 0)
@@ -81,9 +82,9 @@ theorem evidence_envelope {n : ℕ} [MeasurableSpace.CountableOrCountablyGenerat
     sampleLaw P n {x | (∫⁻ θ, ratio (sampleLaw P n) K x θ ∂prior) ≤
       ENNReal.ofReal (Real.exp (-(2*n*ε^2))) * prior W} ≤
       ENNReal.ofReal (Real.exp (-(n*ε^2))) := by
-  have h := evidence_full_exp_product (P := fun _ : Fin n => P) (K := K)
+  have h := evidence_full_exp_product_le (P := fun _ : Fin n => P) (K := K)
     (fun θ _ => q θ) hW hw hK zero_lt_one (z := fun _ => ε^2)
-    (fun θ hθ _ => ⟨ha θ hθ,envelope_moment_bound (ha θ hθ) (hm θ hθ)
+    (fun θ hθ _ => ⟨ha θ hθ,envelope_moment_le (ha θ hθ) (hm θ hθ)
       (sq_nonneg ε) (hh θ hθ)⟩) (2*n*ε^2)
   rw [Finset.sum_const, Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
     show (n:ℝ)*ε^2 - 1*(2*n*ε^2) = -(n*ε^2) by ring] at h

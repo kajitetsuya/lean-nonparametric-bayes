@@ -28,31 +28,31 @@ theorem spike_polished (hd : 12 ≤ d) (hw : 0 < W) :
     have he : lastSite d = 0 := by omega
     rw [he,Nat.cast_zero] at hl
     linarith
-  refine ⟨by simp [spikeTruth,spikeHead,Ne.symm hj.ne'],spike_finite hd W,?_⟩
+  refine ⟨by simp [spikeTruth,spikeHead,Ne.symm hj.ne'],summable_sq_spikeTruth hd W,?_⟩
   intro m hm
   have hm' : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
   by_cases h₀ : lastSite d < m-1
   · have hs (i : ℕ) : spikeTruth d W (m-1+i)^2 = 0 := by
-      rw [spike_endpoint hd W (by omega)]
+      rw [spikeTruth_eq_zero hd W (by omega)]
       norm_num
     simp_rw [hs,tsum_zero]
     positivity
-  refine (spike_tail hd hw hm).trans ?_
+  refine (tsum_sq_spikeTruth_le hd hw hm).trans ?_
   by_cases hs : 2*m ≤ lastSite d
   · have he : (m:ℝ) ≤ d := by
       linarith [show 2*(m:ℝ) ≤ lastSite d by exact_mod_cast hs]
-    have hh := head_block hd hw hm hs
+    have hh := le_sum_window hd hw hm hs
     rw [div_le_iff₀ (by positivity)] at hh
     rw [← le_sub_iff_add_le,div_le_iff₀ hm']
     linarith only [hh,mul_le_mul_of_nonneg_left he hw.le,mul_pos hw (show 0 < d by linarith)]
   have he : d ≤ 2*(m:ℝ) := by
     linarith [show (lastSite d:ℝ)+1 ≤ 2*m by exact_mod_cast (show lastSite d+1 ≤ 2*m by omega)]
   have hi : lastSite d ∈ window 2 m := by
-    rw [double_window,Finset.mem_Ico]
+    rw [window_eq_Ico,Finset.mem_Ico]
     omega
   have hu' := Finset.single_le_sum (f := fun i => spikeTruth d W i^2)
     (fun i _ => sq_nonneg _) hi
-  rw [spike_last hd hw] at hu'
+  rw [sq_spikeTruth_eq hd hw] at hu'
   have ht : 2*W*d/m ≤ 4*W := by
     rw [div_le_iff₀ hm']
     linarith only [mul_le_mul_of_nonneg_left he hw.le]

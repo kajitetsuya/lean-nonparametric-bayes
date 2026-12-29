@@ -20,7 +20,9 @@ section general
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : List Bool → Ω → ℝ} {r : ℝ} {J : ℕ}
 
 /-- The mean of the largest value of a level, from the second moments. -/
-theorem level_square (hX : ∀ w, Measurable (X w)) (hr : 0 < r) {k : ℕ} (h : ∀ w : List Bool, w.length = k → ∫⁻ ω, ENNReal.ofReal (X w ω^2) ∂μ ≤ ENNReal.ofReal (((√2)^k*r)^2)) :
+theorem lintegral_ofReal_levelMax_le (hX : ∀ w, Measurable (X w)) (hr : 0 < r) {k : ℕ}
+    (h : ∀ w : List Bool, w.length = k → ∫⁻ ω, ENNReal.ofReal (X w ω^2) ∂μ ≤
+      ENNReal.ofReal (((√2)^k*r)^2)) :
     ∫⁻ ω, ENNReal.ofReal (levelMax (fun w => X w ω) k/(2*(√2)^k)) ∂μ ≤ ENNReal.ofReal ((√2)^k*r) := by
   set p : ℝ := (√2)^k
   have hp : 0 < p := by positivity
@@ -28,7 +30,7 @@ theorem level_square (hX : ∀ w, Measurable (X w)) (hr : 0 < r) {k : ℕ} (h : 
   let a : ℝ := p*(p*r)
   have ha : 0 < a := by positivity
   have b (ω : Ω) : ENNReal.ofReal (levelMax (fun w => X w ω) k/(2*p)) ≤ ENNReal.ofReal (2*p)⁻¹*(ENNReal.ofReal a+ENNReal.ofReal a⁻¹*∑ w ∈ binaryLevel k, ENNReal.ofReal (X w ω^2)) := by
-    obtain ⟨w,hw⟩ := levelMax_attained (fun w => X w ω) k
+    obtain ⟨w,hw⟩ := exists_levelMax_le_abs (fun w => X w ω) k
     rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _,← ENNReal.ofReal_mul (inv_pos.mpr ha).le,← ENNReal.ofReal_add ha.le (mul_nonneg (inv_pos.mpr ha).le (Finset.sum_nonneg fun _ _ => sq_nonneg _)),← ENNReal.ofReal_mul (by positivity)]
     refine ENNReal.ofReal_le_ofReal ?_
     have h₁ : X w ω^2 ≤ ∑ w ∈ binaryLevel k, X w ω^2 := Finset.single_le_sum (f := fun w => X w ω^2) (fun _ _ => sq_nonneg _) w.2
@@ -46,7 +48,7 @@ theorem level_square (hX : ∀ w, Measurable (X w)) (hr : 0 < r) {k : ℕ} (h : 
   have m₁ (w : List Bool) : Measurable fun ω => ENNReal.ofReal (X w ω^2) := ((hX w).pow_const 2).ennreal_ofReal
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_add_left measurable_const,lintegral_const,measure_univ,mul_one,lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_finsetSum _ fun w _ => m₁ w]
   have s₁ : ∑ w ∈ binaryLevel k, ∫⁻ ω, ENNReal.ofReal (X w ω^2) ∂μ ≤ ENNReal.ofReal (2^k*(p*r)^2) := by
-    refine (Finset.sum_le_sum fun w hw => h w (mem_binaryLevel.mp hw)).trans_eq ?_
+    refine (Finset.sum_le_sum fun w hw => h w (mem_binaryLevel_iff_length_eq.mp hw)).trans_eq ?_
     rw [Finset.sum_const,card_binaryLevel,nsmul_eq_mul,ENNReal.ofReal_mul (by positivity),ENNReal.ofReal_pow zero_le_two]
     norm_num
   refine (mul_le_mul' le_rfl (add_le_add le_rfl (mul_le_mul' le_rfl s₁))).trans (le_of_eq ?_)
@@ -58,7 +60,9 @@ theorem level_square (hX : ∀ w, Measurable (X w)) (hr : 0 < r) {k : ℕ} (h : 
   ring
 
 /-- The mean of the sum of the largest values of the levels. -/
-theorem shiftError_mean (hX : ∀ w, Measurable (X w)) (hr : 0 < r) (h : ∀ w : List Bool, w.length < J → ∫⁻ ω, ENNReal.ofReal (X w ω^2) ∂μ ≤ ENNReal.ofReal (((√2)^w.length*r)^2)) :
+theorem lintegral_ofReal_shiftError_le (hX : ∀ w, Measurable (X w)) (hr : 0 < r)
+    (h : ∀ w : List Bool, w.length < J → ∫⁻ ω, ENNReal.ofReal (X w ω^2) ∂μ ≤
+      ENNReal.ofReal (((√2)^w.length*r)^2)) :
     ∫⁻ ω, ENNReal.ofReal (shiftError J fun w => X w ω) ∂μ ≤ ENNReal.ofReal (J*((√2)^J*r)) := by
   have m (k : ℕ) : Measurable fun ω => ENNReal.ofReal (levelMax (fun w => X w ω) k/(2*(√2)^k)) := ((measurable_levelMax hX k).div_const _).ennreal_ofReal
   unfold shiftError tailBound
@@ -66,7 +70,10 @@ theorem shiftError_mean (hX : ∀ w, Measurable (X w)) (hr : 0 < r) (h : ∀ w :
   rw [lintegral_finsetSum _ fun k _ => m k]
   have b (k : ℕ) (hk : k ∈ Finset.Ico 0 J) : ∫⁻ ω, ENNReal.ofReal (levelMax (fun w => X w ω) k/(2*(√2)^k)) ∂μ ≤ ENNReal.ofReal ((√2)^J*r) := by
     have hk' := (Finset.mem_Ico.mp hk).2
-    refine (level_square hX hr fun w hw => ?_).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (Real.one_le_sqrt.mpr one_le_two) hk'.le) hr.le))
+    refine (lintegral_ofReal_levelMax_le hX hr fun w hw => ?_).trans
+        (ENNReal.ofReal_le_ofReal
+          (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (Real.one_le_sqrt.mpr one_le_two) hk'.le)
+            hr.le))
     have := h w (hw.trans_lt hk')
     rwa [hw] at this
   refine (Finset.sum_le_sum b).trans_eq ?_
@@ -79,7 +86,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Measurabl
 def gapLevel (θ₀ : V) (l₀ : ℝ → ℝ) (C m L H c : ℝ) : ℝ := ((1+C*H)*(L/m^2)+L*H*m⁻¹+1)*√(gapConstant θ₀ l₀ c+1)
 
 /-- The mean of the total projection error of the scores of the Haar functions. -/
-theorem haarGap_mean (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) (ha : ∀ w, ‖a w‖ ≤ H) (J : ℕ) :
+theorem haarGap_mean_le (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀)
+    (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c)
+      (ha : ∀ w, ‖a w‖ ≤ H) (J : ℕ) :
     ∫⁻ d, ENNReal.ofReal (shiftError J (haarGap θ₀ l₀ J M d a)) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (gapLevel θ₀ l₀ C m L H c*(J*(√2)^J/2^J)) := by
   have hC := h.bound_nonneg
   have hL := h.constant_nonneg
@@ -92,18 +101,22 @@ theorem haarGap_mean (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀) (
   let q : ℝ := (1+C*H)*(L/m^2)+L*H*m⁻¹
   have hq : 0 ≤ q := by positivity
   have hr : 0 < (q+1)*√(gapConstant θ₀ l₀ c+1)*((2 : ℝ)^J)⁻¹ := by positivity
-  refine (shiftError_mean (X := fun w d => haarGap θ₀ l₀ J M d a w) (fun w => measurable_gap h hl₀ hp₀ (haar_isStep w).measurable (haar_bound w)) hr fun w hw => ?_).trans (le_of_eq ?_)
+  refine (lintegral_ofReal_shiftError_le (X := fun w d => haarGap θ₀ l₀ J M d a w)
+      (fun w => measurable_gap h hl₀ hp₀ (haar_isStep w).measurable (abs_haar_le_sqrt w)) hr fun w
+        hw => ?_).trans (le_of_eq ?_)
   · have hp := CoxHaar.one_le_root w.length
     have k (x : ℝ) (hx : x ∈ Ioc (0 : ℝ) 1) : |projection J M (a w) (haar w) x-slope M (a w) (haar w) x| ≤ (√2)^w.length*q*((2 : ℝ)^J)⁻¹ := by
-      refine (h.projection_error ((haar_isStep w).mono hw) hx).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+      refine (h.projection_error_le ((haar_isStep w).mono hw) hx).trans
+          (mul_le_mul_of_nonneg_right ?_ (by positivity))
       have k₁ : |haar w x|+C*‖a w‖ ≤ (√2)^w.length*(1+C*H) := by
-        have := haar_bound w x
+        have := abs_haar_le_sqrt w x
         nlinarith [mul_le_mul_of_nonneg_left (ha w) hC,mul_nonneg hC hH]
       have k₂ : L*‖a w‖*m⁻¹ ≤ (√2)^w.length*(L*H*m⁻¹) := (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (ha w) hL) (inv_pos.mpr hm).le).trans (le_mul_of_one_le_left (by positivity) hp)
       have k₃ := mul_le_mul_of_nonneg_right k₁ (by positivity : 0 ≤ L/m^2)
       change _ ≤ (√2)^w.length*((1+C*H)*(L/m^2)+L*H*m⁻¹)
       linarith
-    refine (gap_square (n := n) h hP hl₀ hp₀ (haar_isStep w).measurable (haar_bound w) hc hz (by positivity) k).trans (ENNReal.ofReal_le_ofReal ?_)
+    refine (gap_square_le (n := n) h hP hl₀ hp₀ (haar_isStep w).measurable (abs_haar_le_sqrt w) hc
+        hz (by positivity) k).trans (ENNReal.ofReal_le_ofReal ?_)
     have e : ((√2)^w.length*((q+1)*√(gapConstant θ₀ l₀ c+1)*((2 : ℝ)^J)⁻¹))^2 = ((√2)^w.length*(q+1)*((2 : ℝ)^J)⁻¹)^2*(gapConstant θ₀ l₀ c+1) := by
       rw [← Real.sq_sqrt (by linarith : 0 ≤ gapConstant θ₀ l₀ c+1)]
       rw [Real.sqrt_sq (Real.sqrt_nonneg _)]
@@ -118,7 +131,9 @@ theorem haarGap_mean (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀) (
     ring
 
 /-- The total projection error tends to zero in probability. -/
-theorem haarGap_small (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) (ha : ∀ w, ‖a w‖ ≤ H) {K : ℕ → ℕ} (hK : Tendsto K atTop atTop) {η : ℝ} (hη : 0 < η) :
+theorem tendsto_haarGap (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀)
+    (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c)
+      (ha : ∀ w, ‖a w‖ ≤ H) {K : ℕ → ℕ} (hK : Tendsto K atTop atTop) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | η < shiftError (K n) (haarGap θ₀ l₀ (K n) M d a)}) atTop (𝓝 0) := by
   have h₂ : (1 : ℝ) < √2 := Real.lt_sqrt_of_sq_lt (by norm_num)
   have t₁ : Tendsto (fun k : ℕ => (k : ℝ)*(√2)^k/2^k) atTop (𝓝 0) := by
@@ -135,8 +150,12 @@ theorem haarGap_small (h : Smooth M C m L) (hP : Compensated P unit θ₀ l₀) 
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds t (fun _ => zero_le) fun n => ?_
   have me : Measurable fun d : Fin n → ℝ × Bool × V => shiftError (K n) (haarGap θ₀ l₀ (K n) M d a) := by
     unfold shiftError tailBound
-    exact Finset.measurable_fun_sum _ fun k _ => (measurable_levelMax (X := fun w d => haarGap θ₀ l₀ (K n) M d a w) (fun w => measurable_gap h hl₀ hp₀ (haar_isStep w).measurable (haar_bound w)) k).div_const _
-  refine le_trans ?_ (ENNReal.div_le_div_right (haarGap_mean (n := n) h hP hl₀ hp₀ hc hz ha (K n)) _)
+    exact Finset.measurable_fun_sum _ fun k _ =>
+        (measurable_levelMax (X := fun w d => haarGap θ₀ l₀ (K n) M d a w)
+          (fun w => measurable_gap h hl₀ hp₀ (haar_isStep w).measurable (abs_haar_le_sqrt w))
+            k).div_const _
+  refine le_trans ?_
+      (ENNReal.div_le_div_right (haarGap_mean_le (n := n) h hP hl₀ hp₀ hc hz ha (K n)) _)
   exact le_trans (measure_mono fun d hd => ENNReal.ofReal_le_ofReal (le_of_lt hd)) (meas_ge_le_lintegral_div me.ennreal_ofReal.aemeasurable (ENNReal.ofReal_pos.mpr hη).ne' ENNReal.ofReal_ne_top)
 
 end NonparametricBayes.CoxGapLevels

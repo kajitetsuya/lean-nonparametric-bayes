@@ -54,7 +54,7 @@ theorem measurable_convexDraw : Measurable (convexDraw (X := X)) := by
     ((measurable_snd.ennreal_ofReal.mul hp).add
       ((measurable_const.sub measurable_snd).ennreal_ofReal.mul hq)) hp
 
-theorem convexDraw_partition {I : Type*} (f : X → I) (p q : ProbabilityMeasure X)
+theorem partitionVector_eq_convexVector {I : Type*} (f : X → I) (p q : ProbabilityMeasure X)
     {v : ℝ} (hv : v ∈ Icc 0 1) :
     partitionVector f (convexDraw ((p,q),v)) =
       convexVector ((partitionVector f p, partitionVector f q), v) := by
@@ -72,7 +72,7 @@ def betaProcessMixture (D Q : Measure (ProbabilityMeasure X)) (a b : ℝ) :
     Measure (ProbabilityMeasure X) :=
   ((D.prod Q).prod (betaMeasure a b)).map convexDraw
 
-theorem betaProcessMixture_prob {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+theorem isProbabilityMeasure_betaProcessMixture {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     IsProbabilityMeasure (betaProcessMixture D Q a b) := by
   have hp := isProbabilityMeasureBeta ha hb
   exact ⟨by rw [betaProcessMixture, Measure.map_apply measurable_convexDraw MeasurableSet.univ,
@@ -83,7 +83,7 @@ independently sampled random probability measures. -/
 theorem IsDirichletProcess.beta_mixture (h : IsDirichletProcess α D)
     (k : IsDirichletProcess β Q) :
     letI : IsProbabilityMeasure (betaProcessMixture D Q (α.real univ) (β.real univ)) :=
-      betaProcessMixture_prob (D := D) (Q := Q)
+      isProbabilityMeasure_betaProcessMixture (D := D) (Q := Q)
         (ENNReal.toReal_pos h.1 (measure_ne_top _ _)) (ENNReal.toReal_pos k.1 (measure_ne_top _ _))
     IsDirichletProcess (α + β) (betaProcessMixture D Q (α.real univ) (β.real univ)) := by
   constructor
@@ -93,9 +93,11 @@ theorem IsDirichletProcess.beta_mixture (h : IsDirichletProcess α D)
   let a := partitionShape f α
   let b := partitionShape f β
   have ha : ∑ i, a i = (α univ).toNNReal := by
-    simpa only [a, ENNReal.toNNReal_coe] using congrArg ENNReal.toNNReal (partitionShape_total hf α)
+    simpa only [a, ENNReal.toNNReal_coe] using congrArg ENNReal.toNNReal
+        (partitionShape_total_eq hf α)
   have hb : ∑ i, b i = (β univ).toNNReal := by
-    simpa only [b, ENNReal.toNNReal_coe] using congrArg ENNReal.toNNReal (partitionShape_total hf β)
+    simpa only [b, ENNReal.toNNReal_coe] using congrArg ENNReal.toNNReal
+        (partitionShape_total_eq hf β)
   have hs : partitionShape f (α + β) = a+b := by
     funext i
     rw [partitionShape, add_apply, ENNReal.toNNReal_add (measure_ne_top _ _) (measure_ne_top _ _)]
@@ -111,7 +113,7 @@ theorem IsDirichletProcess.beta_mixture (h : IsDirichletProcess α D)
     unfold L
     rw [← Measure.map_prod_map _ _ (measurable_partitionVector hf) (measurable_partitionVector hf),
       h.2 I f hf, k.2 I f hf]
-  have hd := dirichlet_beta_mixture a b
+  have hd := map_convexVector_eq_dirichletLaw a b
     (by rw [ha]; exact ENNReal.toNNReal_pos h.1 (measure_ne_top _ _))
     (by rw [hb]; exact ENNReal.toNNReal_pos k.1 (measure_ne_top _ _))
   rw [ha, hb] at hd
@@ -122,6 +124,6 @@ theorem IsDirichletProcess.beta_mixture (h : IsDirichletProcess α D)
   apply Measure.map_congr
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae
     (betaMeasure_support (α.real univ) (β.real univ))] with z hz
-  exact convexDraw_partition f z.1.1 z.1.2 hz
+  exact partitionVector_eq_convexVector f z.1.1 z.1.2 hz
 
 end NonparametricBayes

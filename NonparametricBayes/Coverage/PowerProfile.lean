@@ -21,7 +21,7 @@ variable {N : ℝ}
 def decay (N : ℝ) (i : ℕ) :=
   if freq i ≤ N then (1:ℝ) else (N/freq i)^(3/2:ℝ)
 
-theorem decay_bounds (hN : 1 ≤ N) (i : ℕ) : decay N i ∈ Ioc (0:ℝ) 1 := by
+theorem decay_mem_Ioc_zero (hN : 1 ≤ N) (i : ℕ) : decay N i ∈ Ioc (0:ℝ) 1 := by
   have hp := zero_lt_one.trans_le hN
   have hx := zero_lt_one.trans_le (freq_ge i)
   unfold decay
@@ -31,19 +31,19 @@ theorem decay_bounds (hN : 1 ≤ N) (i : ℕ) : decay N i ∈ Ioc (0:ℝ) 1 := b
   exact ⟨by positivity,rpow_le_one (by positivity) ((div_le_one hx).mpr (le_of_not_ge h))
     (by norm_num)⟩
 
-theorem decay_potential (hN : 1 ≤ N) (J : ℕ) (hJ : N ≤ J) (i : ℕ) :
+theorem decay_le (hN : 1 ≤ N) (J : ℕ) (hJ : N ≤ J) (i : ℕ) :
     let F := fun j : ℕ => 2*N^(3/2:ℝ)*(↑(max J j):ℝ)^(-(1/2):ℝ)
     decay N i ≤ (if i < J then 1 else 0) + (F i - F (i+1)) := by
   intro F
   by_cases hi : i < J
   · have he : F i = F (i+1) := by simp only [F,max_eq_left hi.le,max_eq_left (show i+1 ≤ J from hi)]
     rw [ite_eq_left hi,he,sub_self,add_zero]
-    exact (decay_bounds hN i).2
+    exact (decay_mem_Ioc_zero hN i).2
   have hm := le_of_not_gt hi
   have he : N ≤ (i:ℝ) := hJ.trans (Nat.cast_le.mpr hm)
   have hp := zero_lt_one.trans_le hN
   have ht := hp.trans_le he
-  have hx := next_power_bound ht (by norm_num : 0 < (1/2:ℝ))
+  have hx := next_power_le ht (by norm_num : 0 < (1/2:ℝ))
   rw [show -(1/2:ℝ)-1= -(3/2) by norm_num,rpow_neg (by positivity)] at hx
   rw [ite_eq_right hi,zero_add,decay,ite_eq_right (by unfold freq;linarith : ¬freq i ≤ N)]
   unfold F freq
@@ -52,7 +52,7 @@ theorem decay_potential (hN : 1 ≤ N) (J : ℕ) (hJ : N ≤ J) (i : ℕ) :
   rw [div_eq_mul_inv]
   linarith only [mul_le_mul_of_nonneg_left hx (show 0 ≤ N^(3/2:ℝ) by positivity)]
 
-theorem decay_sum (hN : 1 ≤ N) (m : ℕ) : ∑ i ∈ range m, decay N i ≤ 4*N := by
+theorem decay_sum_le (hN : 1 ≤ N) (m : ℕ) : ∑ i ∈ range m, decay N i ≤ 4*N := by
   let J := ⌈N⌉₊
   let F := fun j : ℕ => 2*N^(3/2:ℝ)*(↑(max J j):ℝ)^(-(1/2):ℝ)
   have hJ : N ≤ J := Nat.le_ceil _
@@ -74,7 +74,7 @@ theorem decay_sum (hN : 1 ≤ N) (m : ℕ) : ∑ i ∈ range m, decay N i ≤ 4*
         fun i hi => mem_range.mpr (mem_filter.mp hi).2))
   have hh : ∑ i ∈ range m, decay N i ≤
       ∑ i ∈ range m, ((if i < J then 1 else 0) + (F i-F (i+1))) :=
-    sum_le_sum fun i _ => decay_potential hN J hJ i
+    sum_le_sum fun i _ => decay_le hN J hJ i
   rw [sum_add_distrib,sum_range_sub'] at hh
   linarith [show 0 ≤ F m by unfold F;positivity]
 

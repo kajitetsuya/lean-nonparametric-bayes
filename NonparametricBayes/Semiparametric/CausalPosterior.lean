@@ -39,7 +39,7 @@ theorem measurable_logitMass (hξ : Measurable (Function.uncurry ξ)) (hη : Mea
   exact h.comp (by fun_prop : Measurable fun w : Θ × Z × Response => ((w.1,w.2.1),w.2.2))
 
 /-- Reweighting the counting measure gives the law of the response. -/
-theorem count_response {e c : ℝ} (f : Response → ℝ≥0∞) :
+theorem lintegral_count_eq_lintegral_responseMeasure {e c : ℝ} (f : Response → ℝ≥0∞) :
     ∫⁻ o, ENNReal.ofReal (responseMass e c o)*f o ∂Measure.count = ∫⁻ o, f o ∂responseMeasure e c := by
   rw [lintegral_count,tsum_fintype,responseMeasure,lintegral_add_measure,lintegral_add_measure]
   simp only [lintegral_smul_measure,lintegral_dirac,smul_eq_mul]
@@ -50,8 +50,10 @@ theorem count_response {e c : ℝ} (f : Response → ℝ≥0∞) :
 
 omit [MeasurableSpace Z] [MeasurableSpace Θ] in
 theorem lintegral_logitMass (θ : Θ) (z : Z) : ∫⁻ o, logitMass ξ η θ z o ∂Measure.count = 1 := by
-  have := responseMeasure_probability (sigmoid_mem (ξ θ z)) (sigmoid_mem (η θ z))
-  have h := count_response (e := sigmoid (ξ θ z)) (c := sigmoid (η θ z)) fun _ => 1
+  have := isProbabilityMeasure_responseMeasure (sigmoid_mem (ξ θ z)) (sigmoid_mem (η θ z))
+  have h :=
+      lintegral_count_eq_lintegral_responseMeasure (e := sigmoid (ξ θ z)) (c := sigmoid (η θ z))
+        fun _ => 1
   rw [lintegral_const,measure_univ] at h
   simp only [mul_one] at h
   exact h
@@ -60,10 +62,11 @@ theorem lintegral_logitMass (θ : Θ) (z : Z) : ∫⁻ o, logitMass ξ η θ z o
 def observationKernel (hξ : Measurable (Function.uncurry ξ)) (hη : Measurable (Function.uncurry η)) :
     Kernel (Θ × ProbabilityMeasure Z) (Z × Response) := pairKernel Measure.count (measurable_logitMass hξ hη)
 
-theorem observationKernel_markov (hξ : Measurable (Function.uncurry ξ)) (hη : Measurable (Function.uncurry η)) :
-    IsMarkovKernel (observationKernel hξ hη) := pairKernel_markov _ lintegral_logitMass
+theorem isMarkovKernel_observationKernel (hξ : Measurable (Function.uncurry ξ))
+    (hη : Measurable (Function.uncurry η)) :
+    IsMarkovKernel (observationKernel hξ hη) := isMarkovKernel_pairKernel _ lintegral_logitMass
 
-attribute [instance] observationKernel_markov
+attribute [instance] isMarkovKernel_observationKernel
 
 /-- The observation has the law `causalLaw` with the probabilities given by the logits. -/
 theorem observationKernel_apply (hξ : Measurable (Function.uncurry ξ)) (hη : Measurable (Function.uncurry η)) (w : Θ × ProbabilityMeasure Z) :
@@ -73,11 +76,12 @@ theorem observationKernel_apply (hξ : Measurable (Function.uncurry ξ)) (hη : 
   have he : Measurable fun z => sigmoid (ξ w.1 z) := continuous_sigmoid.measurable.comp (hξ.comp measurable_prodMk_left)
   have hc : Measurable fun z => sigmoid (η w.1 z) := continuous_sigmoid.measurable.comp (hη.comp measurable_prodMk_left)
   change _ = causalLaw (w.2 : Measure Z) he hc
-  have := responseKernel_markov (he := he) (hc := hc) (fun z => sigmoid_mem _) fun z => sigmoid_mem _
+  have := isMarkovKernel_responseKernel (he := he) (hc := hc) (fun z => sigmoid_mem _) fun z =>
+      sigmoid_mem _
   refine Measure.ext_of_lintegral _ fun f hf => ?_
   rw [causalLaw,Measure.lintegral_compProd hf]
   refine (lintegral_pairMeasure (measurable_logitMass hξ hη) w hf).trans (lintegral_congr fun z => ?_)
-  exact count_response fun o => f (z,o)
+  exact lintegral_count_eq_lintegral_responseMeasure fun o => f (z,o)
 
 /-- A posterior for the product prior exists. It is the product of the update of the prior on the logits and a Dirichlet process posterior. -/
 theorem exists_posterior {ρ : Measure Θ} [IsProbabilityMeasure ρ] {α : Measure Z} [IsFiniteMeasure α] {D : Measure (ProbabilityMeasure Z)}
@@ -87,13 +91,14 @@ theorem exists_posterior {ρ : Measure Θ} [IsProbabilityMeasure ρ] {α : Measu
         (∀ x, R x = (logitPosterior ρ ξ η x).prod (S fun i => (x i).1)) ∧
           IsPosterior (ρ.prod D) (finiteExperiment fun _ : Fin n => observationKernel hξ hη) R := by
   obtain ⟨S,hS,hS₁,hS₂⟩ := hD.posterior_iid n
-  have := observationKernel_markov hξ hη
+  have := isMarkovKernel_observationKernel hξ hη
   unfold observationKernel at this
   exact ⟨S,hS,pairPosterior ρ (measurable_logitMass hξ hη) S,inferInstance,hS₂,fun x => pairPosterior_apply _ S x,
     pair_posterior (measurable_logitMass hξ hη) hS₁⟩
 
 /-- Formula (3.1). For every choice of the Dirichlet laws with the updated base measures, the product of the update of the prior on the logits and the Dirichlet law is a posterior for the product prior. -/
-theorem causal_posterior {ρ : Measure Θ} [IsProbabilityMeasure ρ] {α : Measure Z} [IsFiniteMeasure α] {D : Measure (ProbabilityMeasure Z)}
+theorem exists_eq_prod_logitPosterior_and_isPosterior_prod {ρ : Measure Θ} [IsProbabilityMeasure ρ]
+    {α : Measure Z} [IsFiniteMeasure α] {D : Measure (ProbabilityMeasure Z)}
     [IsProbabilityMeasure D] (hD : IsDirichletProcess α D) (hξ : Measurable (Function.uncurry ξ)) (hη : Measurable (Function.uncurry η)) (n : ℕ)
     {Q : (Fin n → Z × Response) → Measure (ProbabilityMeasure Z)} [∀ x, IsProbabilityMeasure (Q x)]
     (hQ : ∀ x, IsDirichletProcess (α+∑ i, Measure.dirac (x i).1) (Q x)) :

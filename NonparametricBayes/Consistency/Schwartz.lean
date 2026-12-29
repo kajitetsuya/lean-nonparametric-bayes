@@ -66,25 +66,25 @@ theorem extended_schwartz
   have ht : d < ∞ := hd'.trans_le le_top
   let w := fun n ω => ratio (sampleLaw P n) (K n) (prefixSample n ω)
   have hw (n) : Measurable (Function.uncurry (w n)) := by
-    have hy : Measurable (prefixSample (X := X) n) := (prefix_preserving P n).measurable
+    have hy : Measurable (prefixSample (X := X) n) := (measurePreserving_prefix P n).measurable
     exact (measurable_ratio _ _).comp ((hy.comp measurable_fst).prodMk measurable_snd)
   let z := fun n : ℕ => ENNReal.ofReal (Real.exp (-(n*c))) * d
   have hz (n) : z n ∈ Ioo 0 ∞ :=
     ⟨ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hd.ne',
       lt_top_iff_ne_top.mpr (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ht.ne)⟩
-  refine ae_rejection_of_evidence (Y := fun n => prefixSample n)
-    (prefix_preserving P) hR A ha (fun n x => ∫⁻ θ, ratio (sampleLaw P n) (K n) x θ ∂π)
+  refine ae_tendsto_rejection_of_evidence (Y := fun n => prefixSample n)
+    (measurePreserving_prefix P) hR A ha (fun n x => ∫⁻ θ, ratio (sampleLaw P n) (K n) x θ ∂π)
     (fun n => (measurable_ratio _ _).lintegral_prod_right)
-    (fun n => predictive_lower _ _ _) z hz ?_ a b hb hab hsize
+    (fun n => withDensity_lintegral_ratio_le_bind _ _ _) z hz ?_ a b hb hab hsize
     (summable_miss hc hd.ne' _ hmiss)
-  apply evidence_eventually_lower hd' hw (fun n => ENNReal.ofReal (Real.exp (-(n*c))))
+  apply ae_eventually_le_evidence hd' hw (fun n => ENNReal.ofReal (Real.exp (-(n*c))))
   filter_upwards [ae_restrict_mem hW] with θ hθ
-  exact ratio_eventually_lower θ (fun n => hK n θ hθ)
+  exact ae_eventually_ofReal_exp_neg_le_ratio θ (fun n => hK n θ hθ)
     ((hkl θ hθ).trans_le le_top) (ENNReal.toReal_lt_of_lt_ofReal (hkl θ hθ))
 
 /-- GV 6.17(b) under inner KL support. Exponentially small prior sets receive
 vanishing posterior mass almost surely. -/
-theorem ae_rejects_small_prior
+theorem ae_tendsto_rejects_prior
     (hR : ∀ n, IsPosterior π (K n) (R n)) (q : Θ → Measure X)
     [∀ θ, IsProbabilityMeasure (q θ)] (hK : ∀ n θ, K n θ = sampleLaw (q θ) n)
     (hs : HasKLSupport P q π) (A : ℕ → Set Θ) (ha : ∀ n, MeasurableSet (A n))

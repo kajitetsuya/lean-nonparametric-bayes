@@ -30,7 +30,7 @@ theorem quadraticNoise_integral (a b : ℝ) (v : ℝ≥0) :
     (normal_pow_integrable 0 v 2).sub (integrable_const _)
   unfold quadraticNoise
   rw [integral_add (h2.const_mul a) (h1.const_mul b),integral_const_mul,integral_const_mul,
-    integral_sub (normal_pow_integrable 0 v 2) (integrable_const _),normal_second]
+    integral_sub (normal_pow_integrable 0 v 2) (integrable_const _),normal_second_eq]
   simp
 
 theorem quadraticNoise_second (a b d : ℝ) (v : ℝ≥0) :
@@ -63,10 +63,11 @@ theorem quadraticNoise_second (a b d : ℝ) (v : ℝ≥0) :
     integral_add hr hs,integral_const,probReal_univ,one_smul]
   unfold f g r s c
   rw [integral_const_mul,integral_const_mul,integral_const_mul,integral_const_mul,
-    normal_fourth,normal_third,normal_second,integral_id_gaussianReal]
+    normal_fourth_eq,normal_third_eq_zero,normal_second_eq,integral_id_gaussianReal]
   ring
 
-theorem normal_shift_integral (m : ℝ) (v : ℝ≥0) {f : ℝ → ℝ} (hf : Measurable f)
+theorem integrable_gaussianReal_and_integral_gaussianReal_eq (m : ℝ) (v : ℝ≥0) {f : ℝ → ℝ}
+    (hf : Measurable f)
     (hi : Integrable f (gaussianReal 0 v)) :
     Integrable (fun x => f (x-m)) (gaussianReal m v) ∧
     (∫ x, f (x-m) ∂gaussianReal m v) = ∫ x, f x ∂gaussianReal 0 v := by

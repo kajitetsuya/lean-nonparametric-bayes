@@ -23,20 +23,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
     [IsGaussian μ] {ι : Type*} {l : Filter ι} {e : ι → ℝ} {h : E} {f : E → ℝ}
 
 omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E] in
-theorem scaled_error_truth (ε : ℝ) (z : ℕ → ℝ) : scaledError A θ ε h z θ = linearSeries (A h) z := by
+theorem scaledError_eq_linearSeries (ε : ℝ) (z : ℕ → ℝ) : scaledError A θ ε h z θ =
+    linearSeries (A h) z := by
   rw [scaledError,shiftAt,sub_self,map_zero,smul_zero,inner_zero_left,sub_zero]
 
 /-- The posterior mean of the functional has the error of the efficient estimator. -/
-theorem sampling_error (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
+theorem tendsto_functional_integral_weightedUpdate (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
     (he : Tendsto e l (𝓝[>] 0)) (hb : ∀ r : ℝ, 0 < r → μ {x | ‖A (x-θ)‖ < r} ≠ 0)
     (F : (Σ _ : ι, ℕ → ℝ) → Measure E) [∀ q, IsProbabilityMeasure (F q)] :
     Tendsto (fun q : Σ _ : ι, ℕ → ℝ => (functional A h (∫ x, x ∂weightedUpdate μ (noiseWeight A θ (e q.1) q.2)
       (F q))-functional A h θ)/e q.1+linearSeries (A h) q.2) (outerLimit l fun _ => noise) (𝓝 0) := by
-  refine (mean_error hc hs he hb F).congr fun q => ?_
-  rw [← scaled_error_sub A θ (e q.1) h q.2,scaled_error_truth,sub_add_cancel]
+  refine (tendsto_scaledError hc hs he hb F).congr fun q => ?_
+  rw [← scaled_error_sub A θ (e q.1) h q.2,scaledError_eq_linearSeries,sub_add_cancel]
 
 omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E] in
-theorem negative_noise (h : E) : noise.map (fun z => -linearSeries (A h) z) =
+theorem map_neg_linearSeries_eq_gaussianReal_zero (h : E) :
+    noise.map (fun z => -linearSeries (A h) z) =
     gaussianReal 0 (‖A h‖^2).toNNReal := by
   have h₁ := gaussianReal_map_neg (μ := 0) (v := (‖A h‖^2).toNNReal)
   rw [neg_zero,← (linear_square (A h)).1,Measure.map_map measurable_neg (measurable_linearSeries _)] at h₁
@@ -57,13 +59,14 @@ theorem mean_error_measurable (G : Kernel (ℕ → ℝ) E) [IsMarkovKernel G] (�
   exact (((functional A h).continuous.measurable.comp h₁.measurable).sub_const _).div_const _
 
 /-- The sampling distribution of the posterior mean of the functional is asymptotically normal, (2.10). -/
-theorem sampling_normal [l.IsCountablyGenerated] (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
+theorem tendsto_sampling_normal [l.IsCountablyGenerated] (hc : (∫ x, x ∂μ) = 0)
+    (hs : ShiftScore μ h f)
     (he : Tendsto e l (𝓝[>] 0)) (hb : ∀ r : ℝ, 0 < r → μ {x | ‖A (x-θ)‖ < r} ≠ 0)
     (G : ι → Kernel (ℕ → ℝ) E) [∀ i, IsMarkovKernel (G i)] :
     Tendsto (fun i => law noise (mean_error_measurable (A := A) (θ := θ) (μ := μ) (h := h) (G i) (e i))) l
       (𝓝 (centered (‖A h‖^2).toNNReal)) := by
   have hm : Measurable fun z => -linearSeries (A h) z := (measurable_linearSeries _).neg
-  have h₁ := sampling_error hc hs he hb fun q => G q.1 q.2
+  have h₁ := tendsto_functional_integral_weightedUpdate hc hs he hb fun q => G q.1 q.2
   have h₂ : TendstoInMeasure noise ((fun i => meanError A θ μ (G i) (e i) h)-
       fun _ z => -linearSeries (A h) z) l 0 := by
     rw [tendstoInMeasure_iff_norm]
@@ -80,12 +83,12 @@ theorem sampling_normal [l.IsCountablyGenerated] (hc : (∫ x, x ∂μ) = 0) (hs
     (tendstoInDistribution_const hm.aemeasurable) h₂
     fun i => (mean_error_measurable (G i) (e i)).aemeasurable
   refine (congrArg (fun Q : ProbabilityMeasure ℝ => Tendsto _ l (𝓝 Q)) (Subtype.ext ?_)).mp h₃.tendsto
-  exact negative_noise h
+  exact map_neg_linearSeries_eq_gaussianReal_zero h
 
 variable {R : (Σ _ : ι, ℕ → ℝ) → ℝ} {p z₀ : ℝ}
 
 /-- Corollary 5: an exact credible radius has the size of the normal quantile. -/
-theorem credible_radius (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
+theorem tendsto_credible_radius (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
     (he : Tendsto e l (𝓝[>] 0)) (hb : ∀ r : ℝ, 0 < r → μ {x | ‖A (x-θ)‖ < r} ≠ 0)
     (F : (Σ _ : ι, ℕ → ℝ) → Measure E) [∀ q, IsProbabilityMeasure (F q)] (hv : A h ≠ 0)
     (hz : 0 < z₀) (hp : nominal z₀ = ENNReal.ofReal p)
@@ -94,7 +97,8 @@ theorem credible_radius (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
         (∫ x, x ∂weightedUpdate μ (noiseWeight A θ (e q.1) q.2) (F q))| ≤ R q} = ENNReal.ofReal p) :
     Tendsto (fun q => R q/e q.1) (outerLimit l fun _ => noise) (𝓝 (z₀*‖A h‖)) := by
   have hv' : 0 < (‖A h‖^2).toNNReal := toNNReal_pos.mpr (pow_pos (norm_pos_iff.mpr hv) 2)
-  have h₁ := radius_limit (r := fun q => R q/e q.1) hv' (centered_normal hc hs he hb F) hz hp ?_
+  have h₁ :=
+      tendsto_radius (r := fun q => R q/e q.1) hv' (tendsto_centered_normal hc hs he hb F) hz hp ?_
   · rwa [coe_toNNReal _ (sq_nonneg _),sqrt_sq (norm_nonneg _)] at h₁
   have hp' : ∀ᶠ q : Σ _ : ι, ℕ → ℝ in outerLimit l fun _ => noise, 0 < e q.1 :=
     eventually_outerLimit (((tendsto_nhdsWithin_iff.mp he).2).mono fun i hi => ae_of_all _ fun _ => hi)
@@ -133,7 +137,7 @@ theorem credible_coverage (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
     · rw [hL _ (Set.toFinite _).measurableSet]
       exact gaussianReal_absolutelyContinuous 0 hv'.ne' ((Set.toFinite _).measure_zero volume)
   have h₁ : noise {z | 0 ≤ X z} = ENNReal.ofReal p := by
-    rw [← hp,← symmetric_mass hv',hs',← hL _ measurableSet_Icc]
+    rw [← hp,← measure_gaussianReal_eq_nominal hv',hs',← hL _ measurableSet_Icc]
     congr 1
     ext z
     change 0 ≤ z₀*‖A h‖-|linearSeries (A h) z| ↔ linearSeries (A h) z ∈ Icc _ _
@@ -141,14 +145,15 @@ theorem credible_coverage (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
   let T := fun q : Σ _ : ι, ℕ → ℝ => (functional A h (∫ x, x ∂weightedUpdate μ (noiseWeight A θ (e q.1) q.2)
     (F q))-functional A h θ)/e q.1
   have h₂ : Tendsto (fun q => |T q|-|linearSeries (A h) q.2|) (outerLimit l fun _ => noise) (𝓝 0) := by
-    refine squeeze_zero_norm (fun q => ?_) (by simpa using (sampling_error hc hs he hb F).abs)
+    refine squeeze_zero_norm (fun q => ?_)
+        (by simpa using (tendsto_functional_integral_weightedUpdate hc hs he hb F).abs)
     rw [norm_eq_abs,← abs_neg (linearSeries (A h) q.2)]
     refine (abs_abs_sub_abs_le_abs_sub _ _).trans_eq ?_
     rw [sub_neg_eq_add]
   have h₃ : Tendsto (fun q => (R q/e q.1-z₀*‖A h‖)-(|T q|-|linearSeries (A h) q.2|))
       (outerLimit l fun _ => noise) (𝓝 0) := by
-    simpa using ((credible_radius hc hs he hb F hv hz hp hR).sub_const (z₀*‖A h‖)).sub h₂
-  have h₄ := event_limit hX h₀ h₃
+    simpa using ((tendsto_credible_radius hc hs he hb F hv hz hp hR).sub_const (z₀*‖A h‖)).sub h₂
+  have h₄ := tendsto_event hX h₀ h₃
   rw [h₁] at h₄
   refine h₄.congr' (((tendsto_nhdsWithin_iff.mp he).2).mono fun i hi => ?_)
   have hi' : 0 < e i := hi
@@ -162,7 +167,8 @@ theorem credible_coverage (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
   constructor <;> intro h <;> linarith
 
 /-- The prior law of a nonzero functional has no atoms. -/
-theorem functional_atomless (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) (hv : A h ≠ 0) (a : ℝ) :
+theorem functional_atomless_eq_zero (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) (hv : A h ≠ 0)
+    (a : ℝ) :
     μ {x | functional A h x = a} = 0 := by
   let M := functional A h
   have h₀ : 0 ≤ ∫ x, M x^2 ∂μ := integral_nonneg fun _ => sq_nonneg _
@@ -177,24 +183,27 @@ theorem functional_atomless (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
       simp [this]
     rw [show M h = _ from functional_apply A h h,real_inner_self_eq_norm_sq,neg_eq_zero] at h₃
     exact hv (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h₃))
-  have h₂ := dual_law hc M
+  have h₂ := dual_law_eq hc M
   have h₃ : μ.map M {a} = 0 := by
     rw [h₂]
     exact gaussianReal_absolutelyContinuous 0 (toNNReal_pos.mpr (h₀.lt_of_ne' h₁)).ne' volume_singleton
   rwa [Measure.map_apply M.measurable (measurableSet_singleton a)] at h₃
 
 /-- Exact credible radii exist for almost every observation when the functional is nonzero. -/
-theorem credible_exists (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) (hv : A h ≠ 0)
+theorem ae_exists_measure_weightedUpdate_eq (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
+    (hv : A h ≠ 0)
     (hp : p ∈ Ioo (0:ℝ) 1) (ε : ℝ) : ∀ᵐ z ∂noise, ∀ (F : Measure E) [IsProbabilityMeasure F] (c : ℝ),
       ∃ r : ℝ, 0 < r ∧ weightedUpdate μ (noiseWeight A θ ε z) F {x | |functional A h x-c| ≤ r} =
         ENNReal.ofReal p := by
-  filter_upwards [evidence_finite (A := A) (θ := θ) (μ := μ) ε] with z hz F _ c
+  filter_upwards [ae_lintegral_noiseWeight_mem_Ioo_zero (A := A) (θ := θ) (μ := μ) ε] with z hz F _
+      c
   have hm : Measurable (functional A h) := (functional A h).measurable
-  have := mapped_probability (weightedUpdate μ (noiseWeight A θ ε z) F) hm.aemeasurable
-  obtain ⟨r,hr,h₁⟩ := exact_radius (Q := (weightedUpdate μ (noiseWeight A θ ε z) F).map (functional A h))
+  have := isProbabilityMeasure_map (weightedUpdate μ (noiseWeight A θ ε z) F) hm.aemeasurable
+  obtain ⟨r,hr,h₁⟩ :=
+      exists_exact_radius (Q := (weightedUpdate μ (noiseWeight A θ ε z) F).map (functional A h))
     (fun x => by
       rw [Measure.map_apply hm (measurableSet_singleton x)]
-      exact weightedUpdate_ac hz (functional_atomless hc hs hv x)) c hp
+      exact absolutelyContinuous_weightedUpdate hz (functional_atomless_eq_zero hc hs hv x)) c hp
   refine ⟨r,hr,?_⟩
   rw [← h₁,Measure.map_apply hm measurableSet_Icc]
   congr 1

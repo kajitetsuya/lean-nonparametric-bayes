@@ -47,7 +47,7 @@ theorem terminal_allocation (m : ℕ) {v : ℕ → ℝ} (hv : ∀ i < m, v i ∈
   · rw [stickWeight, he m le_rfl, stick_sum]
     simp [stopBreak]
 
-theorem beta_open_interval (a b : ℝ) : ∀ᵐ x ∂betaMeasure a b, x ∈ Ioo 0 1 := by
+theorem ae_beta_open_interval_mem_Ioo (a b : ℝ) : ∀ᵐ x ∂betaMeasure a b, x ∈ Ioo 0 1 := by
   rw [ae_iff]
   change betaMeasure a b (Ioo 0 1)ᶜ = 0
   rw [betaMeasure, withDensity_apply _ measurableSet_Ioo.compl]
@@ -75,7 +75,8 @@ theorem finite_pitmanYor_allocation {Ω : Type*} [MeasurableSpace Ω] {P : Measu
     ∀ᵐ ω ∂P, let w := stickWeight (stopBreak m (fun i => V i ω)); HasSum w 1 ∧ (∀ i ≤ m, 0 < w i) ∧ (∀ i > m, w i = 0) := by
   have hv (i) : ∀ᵐ ω ∂P, i < m → V i ω ∈ Ioo 0 1 := by
     by_cases hi : i < m
-    · have hh : ∀ᵐ x ∂P.map (V i), x ∈ Ioo 0 1 := by rw [hl i hi]; exact beta_open_interval _ _
+    · have hh : ∀ᵐ x ∂P.map (V i),
+        x ∈ Ioo 0 1 := by rw [hl i hi]; exact ae_beta_open_interval_mem_Ioo _ _
       exact (ae_of_ae_map (hm i hi).aemeasurable hh).mono fun _ h _ => h
     exact .of_forall fun _ h => (hi h).elim
   filter_upwards [ae_all_iff.mpr hv] with ω hω

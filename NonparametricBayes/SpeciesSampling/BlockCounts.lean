@@ -19,7 +19,8 @@ namespace NonparametricBayes.RandomPartition
 variable {α β ι κ : Type*} [Fintype α] [Fintype β] [Fintype ι]
 
 /-- Two colorings with the same number of points of each color differ by a bijection. -/
-theorem exists_matching {f : α → κ} {g : β → κ} (h : ∀ c, Nat.card {a // f a = c} = Nat.card {b // g b = c}) :
+theorem exists_matching_eq {f : α → κ} {g : β → κ}
+    (h : ∀ c, Nat.card {a // f a = c} = Nat.card {b // g b = c}) :
     ∃ e : α ≃ β, g ∘ e = f := by
   let k (c : κ) : {a // f a = c} ≃ {b // g b = c} := Fintype.equivOfCardEq (by simpa only [Nat.card_eq_fintype_card] using h c)
   refine ⟨(Equiv.sigmaFiberEquiv f).symm.trans ((Equiv.sigmaCongrRight k).trans (Equiv.sigmaFiberEquiv g)),?_⟩
@@ -29,7 +30,7 @@ theorem exists_matching {f : α → κ} {g : β → κ} (h : ∀ c, Nat.card {a 
 /-- The number of bijections that match two colorings. -/
 theorem card_matchings [DecidableEq κ] {f : α → κ} {g : β → κ} (h : ∀ c, Nat.card {a // f a = c} = Nat.card {b // g b = c}) :
     Nat.card {e : α ≃ β // g ∘ e = f} = ∏ c ∈ univ.image f, (Nat.card {a // f a = c})! := by
-  obtain ⟨e,he⟩ := exists_matching h
+  obtain ⟨e,he⟩ := exists_matching_eq h
   have h₁ := DomMulAct.stabilizer_card' f
   simp only [Fintype.card_eq_nat_card] at h₁
   refine Eq.trans ?_ h₁
@@ -78,7 +79,7 @@ theorem blockSize_pos (s : Setoid α) (q : Quotient s) : 0 < blockSize s q := by
   obtain ⟨a,rfl⟩ := Quotient.exists_rep q
   exact Nat.card_pos_iff.mpr ⟨⟨⟨a,rfl⟩⟩,inferInstance⟩
 
-theorem blockType_pos {s : Setoid α} : 0 ∉ blockType s := fun h => by
+theorem zero_notMem_blockType {s : Setoid α} : 0 ∉ blockType s := fun h => by
   obtain ⟨q,_,hq⟩ := Multiset.mem_map.mp h
   exact (blockSize_pos s q).ne' hq
 

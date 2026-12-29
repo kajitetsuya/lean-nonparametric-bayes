@@ -37,7 +37,8 @@ def risk (F G : Measure ℝ) (x : ℝ) : ℝ := (dataLaw F G).real {z | x ≤ z.
 
 variable {F G : Measure ℝ} {l₀ : ℝ → ℝ} {M D : ℝ}
 
-theorem dataLaw_probability [IsProbabilityMeasure F] [IsProbabilityMeasure G] : IsProbabilityMeasure (dataLaw F G) :=
+theorem isProbabilityMeasure_dataLaw [IsProbabilityMeasure F] [IsProbabilityMeasure G] :
+    IsProbabilityMeasure (dataLaw F G) :=
   (Measure.isProbabilityMeasure_map_iff measurable_observe.aemeasurable).mpr inferInstance
 
 theorem risk_eq [IsProbabilityMeasure F] [IsProbabilityMeasure G] (x : ℝ) : risk F G x = F.real (Ici x)*G.real (Ici x) := by
@@ -80,7 +81,8 @@ theorem Model.compensated (h : Model F G l₀ M D) : Compensated (dataLaw F G) u
     exact ⟨fun hx => ⟨hx.1,hx.2,(show x ≤ z.1 from hx.1).trans hz.2⟩,fun hx => ⟨hx.1,hx.2.1⟩⟩
   rw [e]
 
-theorem Model.interval (h : Model F G l₀ M D) {s t : ℝ} (ht : t ≤ 1) : F (Ico s t) ≤ ENNReal.ofReal (M*(t-s)) := by
+theorem Model.interval_le (h : Model F G l₀ M D) {s t : ℝ} (ht : t ≤ 1) : F (Ico s t) ≤
+    ENNReal.ofReal (M*(t-s)) := by
   have := h.survival
   rw [show F (Ico s t) = ((volume.restrict (Ioi 0)).withDensity fun x => ENNReal.ofReal (l₀ x)*F (Ici x)) (Ico s t) from congrArg (fun μ : Measure ℝ => μ (Ico s t)) h.hazard,withDensity_apply _ measurableSet_Ico,Measure.restrict_restrict measurableSet_Ico]
   refine (setLIntegral_mono' (g := fun _ => ENNReal.ofReal M) (measurableSet_Ico.inter measurableSet_Ioi) fun x hx => ?_).trans ?_
@@ -99,7 +101,9 @@ theorem Model.regular (h : Model F G l₀ M D) : Regular (risk F G) (F.real (Ici
   have step (x y : ℝ) (hx : 0 < x) (hxy : x ≤ y) (hy : y ≤ 1) : |risk F G x-risk F G y| ≤ (M+D)*|x-y| := by
     have s₁ {μ : Measure ℝ} [IsProbabilityMeasure μ] : μ.real (Ici x)-μ.real (Ici y) = μ.real (Ico x y) := by
       rw [← Ici_sdiff_Ici,measureReal_sdiff (Ici_subset_Ici.mpr hxy) measurableSet_Ici]
-    have s₂ : F.real (Ico x y) ≤ M*(y-x) := ENNReal.toReal_le_of_le_ofReal (mul_nonneg h.bound_nonneg (sub_nonneg.mpr hxy)) (h.interval hy)
+    have s₂ : F.real (Ico x y) ≤ M*(y-x) :=
+        ENNReal.toReal_le_of_le_ofReal (mul_nonneg h.bound_nonneg (sub_nonneg.mpr hxy))
+          (h.interval_le hy)
     have s₃ : G.real (Ico x y) ≤ D*(y-x) := ENNReal.toReal_le_of_le_ofReal (mul_nonneg h.density_nonneg (sub_nonneg.mpr hxy)) (h.density x y hx hxy hy)
     have p₁ : 0 ≤ F.real (Ico x y) := measureReal_nonneg
     have p₂ : 0 ≤ G.real (Ico x y) := measureReal_nonneg
@@ -118,7 +122,7 @@ theorem Model.regular (h : Model F G l₀ M D) : Regular (risk F G) (F.real (Ici
     exact anti.measurable.mul anti.measurable
   · rw [risk_eq]
     refine mul_le_mul (anti hx.2) (measureReal_mono (singleton_subset_iff.mpr hx.2)) measureReal_nonneg measureReal_nonneg
-  · have := dataLaw_probability (F := F) (G := G)
+  · have := isProbabilityMeasure_dataLaw (F := F) (G := G)
     rw [risk,abs_of_nonneg measureReal_nonneg]
     exact measureReal_le_one
   · rcases le_total x y with hxy | hxy

@@ -29,10 +29,10 @@ theorem ordered_measurable : Measurable ordered := by
     fun_prop
   exact (StronglyMeasurable.limUnder (l := atTop) h).measurable
 
-theorem sumsTo.value {x : ℕ → ℝ} {a : ℝ} (h : sumsTo x a) : ordered x = a :=
+theorem sumsTo.ordered_eq {x : ℕ → ℝ} {a : ℝ} (h : sumsTo x a) : ordered x = a :=
   Tendsto.limUnder_eq h
 
-theorem absolute_ordered {x : ℕ → ℝ} (h : Summable x) : sumsTo x (∑' i, x i) :=
+theorem sumsTo_tsum {x : ℕ → ℝ} (h : Summable x) : sumsTo x (∑' i, x i) :=
   h.hasSum.tendsto_sum_nat
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
@@ -57,7 +57,7 @@ theorem running_martingale (hm : ∀ i, StronglyMeasurable (f i)) (hi : iIndepFu
   rw [he]
   simpa only [hc] using! hi.condExp_natural_ae_eq_of_lt hm (Nat.lt_succ_self n)
 
-theorem running_limit {R : ℝ≥0} (hm : ∀ i, StronglyMeasurable (f i)) (hi : iIndepFun f μ)
+theorem ae_sumsTo_running {R : ℝ≥0} (hm : ∀ i, StronglyMeasurable (f i)) (hi : iIndepFun f μ)
     (h : ∀ i, Integrable (f i) μ) (hc : ∀ i, ∫ x, f i x ∂μ = 0)
     (hb : ∀ n, eLpNorm (running f n) 1 μ ≤ R) :
     ∀ᵐ x ∂μ, sumsTo (fun i => f i x) (ordered fun i => f i x) := by
@@ -66,7 +66,7 @@ theorem running_limit {R : ℝ≥0} (hm : ∀ i, StronglyMeasurable (f i)) (hi :
     with x hx
   obtain ⟨a,ha⟩ := hx
   have ht : sumsTo (fun i => f i x) a := (tendsto_add_atTop_iff_nat 1).mp ha
-  rw [ht.value]
+  rw [ht.ordered_eq]
   exact ht
 
 end NonparametricBayes.WhiteNoise

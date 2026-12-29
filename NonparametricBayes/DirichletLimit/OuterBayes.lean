@@ -17,7 +17,7 @@ variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P
     {F : Set (X → ℝ)} {G : X → ℝ}
     {ν : Measure (LInf F)} [IsProbabilityMeasure ν]
 
-theorem normalize_weights (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
+theorem tendsto_dBL_bayesCondLaw (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     {R : Measure ℝ} [IsProbabilityMeasure R] (z : ℕ → X)
     (h : Tendsto (fun n => dBL (wildCondLaw hg R (fun i : Fin n => z i)) ν) atTop (𝓝 0))
     (h₂ : MemLp id 2 (R.map fun x => x / 1 - 1))
@@ -55,7 +55,8 @@ theorem normalize_weights (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
   unfold Measure.real at hl hv
   exact hl.trans_lt (by linarith)
 
-theorem bayes_limit (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
+theorem ae_tendsto_dBL_bayesCondLaw_expMeasure_one (hd : IsDonskerL2 P F)
+    (hf : ∀ f ∈ F, Measurable f)
     (hm : AEMeasurable G P) (hG : MemLp G 2 P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (hw : WeakConv (fun _ : ℕ => canonLaw P)
       (fun n ω => empProcLInf P (hG.integrable one_le_two) hg
@@ -81,8 +82,8 @@ theorem bayes_limit (hd : IsDonskerL2 P F) (hf : ∀ f ∈ F, Measurable f)
   have h₁ : ∫ t, t^2 ∂R.map Y = 1 :=
     (integral_map hy.aemeasurable (continuous_pow 2).aestronglyMeasurable).trans
       integral_sub_one_sq_expMeasure_one
-  filter_upwards [wild_limit hd hf hm hG hg hw h₀ h₁ hL] with ω hω
-  refine normalize_weights (R := R) hg ω ?_ (memLp_id_two_of_lorentzNorm_ne_top _ hL) h₀
+  filter_upwards [ae_tendsto_dBL_wildCondLaw hd hf hm hG hg hw h₀ h₁ hL] with ω hω
+  refine tendsto_dBL_bayesCondLaw (R := R) hg ω ?_ (memLp_id_two_of_lorentzNorm_ne_top _ hL) h₀
   have he : Y = fun t => t-1 := by funext t;unfold Y;rw [div_one]
   simp only [he,wildCondLaw_map_sub] at hω
   exact hω

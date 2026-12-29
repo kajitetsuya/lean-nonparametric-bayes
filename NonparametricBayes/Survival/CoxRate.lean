@@ -31,16 +31,21 @@ structure Regularity (K : ℕ → ℕ) (l₀ : ℝ → ℝ) (D β B : ℝ) (ε �
   uniform_level : ∀ᶠ n in atTop, ζ n*K n ≤ B
 
 /-- The approximation error of the true baseline hazard rate on the cells. -/
-theorem Regularity.oscillation {K : ℕ → ℕ} {l₀ : ℝ → ℝ} {D β B F : ℝ} {ε ζ : ℕ → ℝ} (h : Regularity K l₀ D β B ε ζ) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) {n : ℕ} (hε : 0 ≤ ε n) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : ∀ y ∈ cell (K n) x, |l₀ y-l₀ x| ≤ F*D*rate β n (K n) (ε n) := by
+theorem Regularity.oscillation_le {K : ℕ → ℕ} {l₀ : ℝ → ℝ} {D β B F : ℝ} {ε ζ : ℕ → ℝ}
+    (h : Regularity K l₀ D β B ε ζ) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) {n : ℕ} (hε : 0 ≤ ε n)
+      {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : ∀ y ∈ cell (K n) x, |l₀ y-l₀ x| ≤
+        F*D*rate β n (K n) (ε n) := by
   intro y hy
   have hF₀ : 0 ≤ F := (h.positive 1 ⟨one_pos,le_rfl⟩).le.trans (hF 1 ⟨one_pos,le_rfl⟩)
-  have hy' := cell_unit hx hy
+  have hy' := cell_unit_le hx hy
   have e (z : ℝ) (hz : z ∈ Ioc (0 : ℝ) 1) : Real.exp (Real.log (l₀ z)) = l₀ z := Real.exp_log (h.positive z hz)
-  have h₁ := HazardRate.exp_diff (s := F) (a := Real.log (l₀ y)) (b := Real.log (l₀ x)) ((e y hy').trans_le (hF y hy')) ((e x hx).trans_le (hF x hx))
+  have h₁ :=
+      HazardRate.exp_diff_le (s := F) (a := Real.log (l₀ y)) (b := Real.log (l₀ x))
+        ((e y hy').trans_le (hF y hy')) ((e x hx).trans_le (hF x hx))
   rw [e y hy',e x hx] at h₁
   have h₂ : |y-x|^β ≤ rate β n (K n) (ε n) := by
     have h₃ : |y-x| ≤ (2 : ℝ)^(-(K n : ℝ)) := by
-      refine (dist_cell hy).trans (le_of_eq ?_)
+      refine (dist_cell_le hy).trans (le_of_eq ?_)
       rw [Real.rpow_neg zero_le_two,Real.rpow_natCast]
     refine (Real.rpow_le_rpow (abs_nonneg _) h₃ h.exponent_pos.le).trans ?_
     rw [← Real.rpow_mul zero_le_two,show -(K n : ℝ)*β = -(β*K n) by ring]
@@ -131,7 +136,8 @@ theorem conditions_empty (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (
     rw [zero_smul]
     exact Finset.sum_eq_zero fun i _ => smul_zero _
   have e₂ : ratioAt (Pi n) (th n) (lam n) (A n) (K n) M d (combined (fun _ : Unit => (0 : CoxFamily.Index V)) o) = TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n)) (A n) := by
-    rw [e₁,ratioAt,moved_smul h.smooth,TiltPosterior.posterior_apply (h.measurable_close n),TiltPosterior.changeRatio]
+    rw [e₁,ratioAt,moved_smul_eq h.smooth,TiltPosterior.posterior_apply (h.measurable_close n),
+        TiltPosterior.changeRatio]
     congr 2
     funext θ
     rw [movedLikelihood,logLikelihood,zero_div,zero_smul,sub_zero]
@@ -149,7 +155,10 @@ theorem conditions_empty (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (
 /-- The data with small scores, with a tolerance r. -/
 def smallScores (K : ℕ → ℕ) (θ₀ : V) (l₀ : ℝ → ℝ) (M : Moments V) (r n : ℕ) : Set (Fin n → ℝ × Bool × V) := {d | weighted (scores θ₀ l₀ M (haarVector l₀ M) (K n) d) (K n) ≤ (r+1)*√((K n : ℝ)*2^(K n))}
 
-theorem scores_likely [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ) (hP : Compensated P unit θ₀ l₀) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) {η : ℝ≥0∞} (hη : 0 < η) : ∃ r : ℕ, ∀ᶠ n in atTop, (Measure.pi fun _ : Fin n => P) (smallScores K θ₀ l₀ M r n)ᶜ ≤ η := by
+theorem exists_eventually_scores_likely_le [IsProbabilityMeasure P]
+    (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ)
+      (hP : Compensated P unit θ₀ l₀) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) {η : ℝ≥0∞} (hη : 0 < η) : ∃ r : ℕ,
+        ∀ᶠ n in atTop, (Measure.pi fun _ : Fin n => P) (smallScores K θ₀ l₀ M r n)ᶜ ≤ η := by
   let s : ℝ := 3*(scoreConstant θ₀ C m F (F*C*m⁻¹/κ) c S+2)
   have t : Tendsto (fun r : ℕ => ENNReal.ofReal (s/((r : ℝ)+1))) atTop (𝓝 0) := by
     have h₁ : Tendsto (fun r : ℕ => s/((r : ℝ)+1)) atTop (𝓝 0) := tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
@@ -159,7 +168,12 @@ theorem scores_likely [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l
   obtain ⟨r,hr⟩ := (t.eventually (ge_mem_nhds hη)).exists
   refine ⟨r,?_⟩
   filter_upwards [hf.scale,eventually_gt_atTop 0,hf.depth.eventually_ge_atTop 1] with n h₁ h₂ h₃
-  obtain ⟨ms,k⟩ := scores_mean (P := P) (a := haarVector l₀ M) h.smooth h₂ hP h.integrable_true h.nonneg_true hf.bound h.covariate_nonneg hz (fun w => leastVector_bound h.smooth h.integrable_true h.information_pos h.information h.nonneg_true hf.bound (haar_isStep w).measurable (haar_bound w) (HazardBounds.integral_haar_abs w)) hf.scale_nonneg h₁
+  obtain ⟨ms,k⟩ :=
+      measurable_scores_and_lintegral_pi_le (P := P) (a := haarVector l₀ M) h.smooth h₂ hP
+        h.integrable_true h.nonneg_true hf.bound h.covariate_nonneg hz
+          (fun w => norm_leastVector_le_inv_div h.smooth h.integrable_true h.information_pos
+            h.information h.nonneg_true hf.bound (haar_isStep w).measurable (abs_haar_le_sqrt w)
+              (HazardBounds.integral_haar_abs_le w)) hf.scale_nonneg h₁
   have hu : 0 < √((K n : ℝ)*2^(K n)) := Real.sqrt_pos.mpr (mul_pos (Nat.cast_pos.mpr h₃) (by positivity))
   have hw : 0 < ((r : ℝ)+1)*√((K n : ℝ)*2^(K n)) := by positivity
   have mw : Measurable fun d : Fin n → ℝ × Bool × V => weighted (scores θ₀ l₀ M (haarVector l₀ M) (K n) d) (K n) := by
@@ -173,7 +187,12 @@ theorem scores_likely [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l
     rw [mul_div_mul_right _ _ hu.ne']
 
 /-- The posterior mass outside the ball tends to zero for a typical sequence of data. -/
-theorem sequence_rate {N : ℕ → ℕ} {d : ∀ j, Fin (N j) → ℝ × Bool × V} (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ) (hr : Regularity K l₀ D β B ε ζ) (hd : Typical Pi th lam A θ₀ M c δ N d) (hs : Shifted Pi th lam A K θ₀ l₀ M R N d) {r : ℕ} (hz : ∀ j, d j ∈ smallScores K θ₀ l₀ M r (N j)) (z : V) {Mn : ℕ → ℝ} (hMn : Tendsto Mn atTop atTop) :
+theorem tendsto_sequence_rate {N : ℕ → ℕ} {d : ∀ j, Fin (N j) → ℝ × Bool × V}
+    (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ)
+      (hr : Regularity K l₀ D β B ε ζ) (hd : Typical Pi th lam A θ₀ M c δ N d)
+        (hs : Shifted Pi th lam A K θ₀ l₀ M R N d) {r : ℕ}
+          (hz : ∀ j, d j ∈ smallScores K θ₀ l₀ M r (N j)) (z : V) {Mn : ℕ → ℝ}
+            (hMn : Tendsto Mn atTop atTop) :
     Tendsto (fun j => TiltPosterior.posterior (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j))) {θ | ∃ x ∈ Ioc (0 : ℝ) 1, Mn (N j)*rate β (N j) (K (N j)) (ε (N j)) < |link (th (N j) θ) z*lam (N j) θ x-link θ₀ z*l₀ x|}) atTop (𝓝 0) := by
   let H : ℝ := F*C*m⁻¹/κ
   let c₀ : ℝ := meanConstant θ₀ C m L F H c δ S (R+1) B
@@ -207,7 +226,12 @@ theorem sequence_rate {N : ℕ → ℕ} {d : ∀ j, Fin (N j) → ℝ × Bool ×
     by_cases hA : (A (N j)).Nonempty
     · obtain ⟨θ₁,hθ₁⟩ := hA
       have hζ : 0 ≤ ζ (N j) := (abs_nonneg _).trans (hf.uniform _ θ₁ hθ₁ 1 ⟨one_pos,le_rfl⟩)
-      have b := (projected_mean hj (hf.uniform (N j)) hζ).trans (ENNReal.ofReal_le_ofReal (mean_le (β := β) hn h₃ h.smooth.bound_nonneg h.smooth.lower_pos h.smooth.constant_nonneg hF hH h.covariate_nonneg hd.error_nonneg hf.scale_nonneg hj.shift_nonneg hε h₁ h₂ hj.scale))
+      have b :=
+          (lintegral_restricted_le hj (hf.uniform (N j)) hζ).trans
+            (ENNReal.ofReal_le_ofReal
+              (mean_le (β := β) hn h₃ h.smooth.bound_nonneg h.smooth.lower_pos
+                h.smooth.constant_nonneg hF hH h.covariate_nonneg hd.error_nonneg hf.scale_nonneg
+                  hj.shift_nonneg hε h₁ h₂ hj.scale))
       refine (measure_mono fun θ hθ => ENNReal.ofReal_le_ofReal (le_of_lt hθ)).trans ((meas_ge_le_lintegral_div mW.ennreal_ofReal.aemeasurable (ENNReal.ofReal_pos.mpr hy).ne' ENNReal.ofReal_ne_top).trans ((ENNReal.div_le_div_right b _).trans ?_))
       rw [← ENNReal.ofReal_div_of_pos hy]
       refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
@@ -222,7 +246,10 @@ theorem sequence_rate {N : ℕ → ℕ} {d : ∀ j, Fin (N j) → ℝ × Bool ×
     rw [mem_union,not_or] at hn'
     have hA : θ ∈ A (N j) := not_not.mp hn'.2
     have hW : W θ ≤ s j*(√(N j : ℝ)*ρ) := not_lt.mp hn'.1
-    have b₁ := CoxSupremum.supremum_le (θ₀ := θ₀) (θ := th (N j) θ) (M := M) (d := d j) (a := haarVector l₀ M) hn (hf.step _ θ) (h.integrable _ θ) h.integrable_true hx (hr.oscillation hf.bound hε hx) (h.close _ θ hA)
+    have b₁ :=
+        CoxSupremum.supremum_le (θ₀ := θ₀) (θ := th (N j) θ) (M := M) (d := d j)
+          (a := haarVector l₀ M) hn (hf.step _ θ) (h.integrable _ θ) h.integrable_true hx
+            (hr.oscillation_le hf.bound hε hx) (h.close _ θ hA)
     have b₂ : √((K (N j) : ℝ)*2^(K (N j))) ≤ √(N j : ℝ)*ρ := by
       have hn'' : (0 : ℝ) < N j := Nat.cast_pos.mpr hn
       have e₁ : √(N j : ℝ)*√((K (N j) : ℝ)*2^(K (N j))/N j) = √((K (N j) : ℝ)*2^(K (N j))) := by rw [← Real.sqrt_mul hn''.le,mul_div_cancel₀ _ hn''.ne']
@@ -245,7 +272,9 @@ theorem sequence_rate {N : ℕ → ℕ} {d : ∀ j, Fin (N j) → ℝ × Bool ×
       have := add_le_add (add_le_add (le_refl (F*D*ρ)) hερ) b₄
       refine this.trans (le_of_eq ?_)
       ring
-    have b₆ := hazard_close (θ := th (N j) θ) (θ₀ := θ₀) (norm_nonneg z) le_rfl (h.close_vector _ θ hA) hj.rate_le (y := lam (N j) θ x) (h.nonneg_true x)
+    have b₆ :=
+        abs_link_le_linkBound (θ := th (N j) θ) (θ₀ := θ₀) (norm_nonneg z) le_rfl
+          (h.close_vector _ θ hA) hj.rate_le (y := lam (N j) θ x) (h.nonneg_true x)
     have hL : 0 ≤ linkBound θ₀ ‖z‖ := mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _)
     have b₇ : linkBound θ₀ ‖z‖*((‖z‖+1)*|lam (N j) θ x-l₀ x|+ε (N j)*(‖z‖^2+‖z‖)*l₀ x) ≤ Λ*(s j+Γ)*ρ := by
       have a₁ : ε (N j)*(‖z‖^2+‖z‖)*l₀ x ≤ ρ*(‖z‖^2+‖z‖)*F := mul_le_mul (mul_le_mul_of_nonneg_right hερ (by positivity)) (hf.bound x hx) (h.nonneg_true x) (by positivity)
@@ -263,20 +292,31 @@ theorem sequence_rate {N : ℕ → ℕ} {d : ∀ j, Fin (N j) → ℝ × Bool ×
   rw [add_assoc]
 
 /-- Ning and Castillo, Theorem 3. The depth K n is L n + 1 in the notation of the paper, which changes the rate only by a constant factor. The condition (C1) is not necessary. -/
-theorem theorem_three [IsProbabilityMeasure P] {ρ G : ℝ} (hD : Design P c G ρ) (hP : Compensated P unit θ₀ l₀) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ P) C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ) (hr : Regularity K l₀ D β B ε ζ)
+theorem hazardRate_contraction_sup [IsProbabilityMeasure P] {ρ G : ℝ} (hD : Design P c G ρ)
+    (hP : Compensated P unit θ₀ l₀) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ P) C m L c κ ε)
+      (hf : Fine lam A K l₀ F S ε ζ) (hr : Regularity K l₀ D β B ε ζ)
     (hc : ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n)) (A n) < ENNReal.ofReal (1-η)}) atTop (𝓝 0)) (hl : Levels P Pi th lam A K l₀ (population θ₀ P) R)
     (z : V) {Mn : ℕ → ℝ} (hMn : Tendsto Mn atTop atTop) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | ENNReal.ofReal η < TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n)) {θ | ∃ x ∈ Ioc (0 : ℝ) 1, Mn n*rate β n (K n) (ε n) < |link (th n θ) z*lam n θ x-link θ₀ z*l₀ x|}}) atTop (𝓝 0) := by
-  have hC := goodAll_likely (T := Unit) (D := ∅) (x := fun _ => 0) h hf hP hD.covariate (fun t ht => absurd ht (notMem_empty t)) (conditions_empty h hc) hl
-  refine transfer (P := P) (C := fun (o : Kind (∅ : Set Unit) ⊕ Option ℕ) n => goodAll Pi th lam A K θ₀ l₀ (population θ₀ P) c R (fun _ => 0) n o) (U := fun r n => closeData θ₀ P r.unpair.1 n ∩ smallScores K θ₀ l₀ (population θ₀ P) r.unpair.2 n) hC (fun q hq => ?_) fun r N hN d hd hu => ?_
-  · obtain ⟨r₁,h₁⟩ := close_likely hD θ₀ (ENNReal.half_pos hq.ne')
-    obtain ⟨r₂,h₂⟩ := scores_likely h hf hP hD.covariate (ENNReal.half_pos hq.ne')
+  have hC :=
+      tendsto_measure_pi_compl_goodAll (T := Unit) (D := ∅) (x := fun _ => 0) h hf hP hD.covariate
+        (fun t ht => absurd ht (notMem_empty t)) (conditions_empty h hc) hl
+  refine tendsto_transfer (P := P)
+      (C := fun (o : Kind (∅ : Set Unit) ⊕ Option ℕ) n => goodAll Pi th lam A K θ₀ l₀
+        (population θ₀ P) c R (fun _ => 0) n o)
+          (U := fun r n => closeData θ₀ P r.unpair.1 n ∩ smallScores K θ₀ l₀ (population θ₀ P)
+            r.unpair.2 n) hC (fun q hq => ?_) fun r N hN d hd hu => ?_
+  · obtain ⟨r₁,h₁⟩ := exists_eventually_close_likely_le hD θ₀ (ENNReal.half_pos hq.ne')
+    obtain ⟨r₂,h₂⟩ :=
+        exists_eventually_scores_likely_le h hf hP hD.covariate (ENNReal.half_pos hq.ne')
     refine ⟨Nat.pair r₁ r₂,?_⟩
     filter_upwards [h₁,h₂] with n k₁ k₂
     rw [Nat.unpair_pair,compl_inter]
     exact (measure_union_le _ _).trans ((add_le_add k₁ k₂).trans_eq (ENNReal.add_halves q))
   · obtain ⟨a,h₁,h₂,-,-⟩ := typical_all h hf hl.shift_nonneg hN hd (by positivity) fun j => (hu j).1
-    obtain ⟨j,hj⟩ := ((sequence_rate h hf hr h₁ h₂ (fun j => (hu (j+a)).2) z hMn).eventually (gt_mem_nhds (ENNReal.ofReal_pos.mpr hη))).exists
+    obtain ⟨j,hj⟩ :=
+        ((tendsto_sequence_rate h hf hr h₁ h₂ (fun j => (hu (j+a)).2) z hMn).eventually
+          (gt_mem_nhds (ENNReal.ofReal_pos.mpr hη))).exists
     exact ⟨j+a,not_lt.mpr hj.le⟩
 
 end NonparametricBayes.CoxRate

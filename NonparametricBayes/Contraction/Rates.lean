@@ -99,7 +99,7 @@ theorem rejects_update_of_testing [∀ i, SFinite (P i)]
 
 /-- A summable mean bound implies almost sure rejection on a common data space,
 without independence across stages. GV Definition 8.1, strong version. -/
-theorem ae_rejects_of_summable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem ae_tendsto_rejects_of_summable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {f : ℕ → Ω → ℝ≥0∞} (hf : ∀ n, AEMeasurable (f n) μ)
     (hs : (∑' n, ∫⁻ x, f n x ∂μ) ≠ ∞) :
     ∀ᵐ x ∂μ, Tendsto (fun n => f n x) atTop (𝓝 0) := by

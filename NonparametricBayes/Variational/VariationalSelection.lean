@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory InformationTheory Real Set Filter
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem selection_constant_zero {I : Type*} {l : Filter I} {t : I → ℝ}
+theorem tendsto_selection_constant_zero {I : Type*} {l : Filter I} {t : I → ℝ}
     (ht : Tendsto t l atTop) (a : ℝ) :
     Tendsto (fun i => ENNReal.ofReal a / ENNReal.ofReal (t i)) l (𝓝 0) := by
   have h : Tendsto (fun i => ENNReal.ofReal (a/t i)) l (𝓝 0) := by
@@ -33,7 +33,7 @@ variable {I : Type*} {l : Filter I} {X Θ : I → Type*}
     [∀ i, IsMarkovKernel (S i)] [∀ i, IsMarkovKernel (R i)] [∀ i, IsMarkovKernel (V i)]
     {t u : I → ℝ} {A : ∀ i, Set (Θ i)} {G : ∀ i, Set (X i)}
 
-theorem variational_selection_limit
+theorem tendsto_variational_selection
     (ha : ∀ i, MeasurableSet (A i)) (hg : ∀ᶠ i in l, MeasurableSet (G i))
     (ht : Tendsto t l atTop) (hu : ∀ᶠ i in l, 0 ≤ u i)
     (he : Tendsto (fun i => P i (G i)ᶜ) l (𝓝 0))
@@ -48,12 +48,12 @@ theorem variational_selection_limit
     Tendsto (fun i => ∫⁻ x, V i x (A i) ∂P i) l (𝓝 0) := by
   have h₁ := ENNReal.tendsto_ofReal hcost
   rw [ENNReal.ofReal_zero] at h₁
-  have h₂ := (((hkl.add h₁).add (selection_constant_zero ht (1+C))).add he)
+  have h₂ := (((hkl.add h₁).add (tendsto_selection_constant_zero ht (1+C))).add he)
   simp only [zero_add] at h₂
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₂
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [hg,hu,hr,hsel,ht.eventually (eventually_gt_atTop 0)] with i hgi hui hri hi hti
-  refine (selected_event_bound (ha i) hgi hti hui hi).trans (add_le_add ?_ le_rfl)
+  refine (selected_event_le (ha i) hgi hti hui hi).trans (add_le_add ?_ le_rfl)
   have hb : ENNReal.ofReal (exp (t i))*(∫⁻ x in G i, R i x (A i) ∂P i) ≤
       ENNReal.ofReal C := by
     refine (mul_le_mul' le_rfl hri).trans_eq ?_
@@ -64,7 +64,7 @@ theorem variational_selection_limit
 
 /-- A sufficient comparison of unnormalized measures. The component
 can be selected before or after observing the data. -/
-theorem component_weight_bound {Y : Type*} [MeasurableSpace Y] {S R : Measure Y}
+theorem component_weight_le {Y : Type*} [MeasurableSpace Y] {S R : Measure Y}
     {w v z : ℝ≥0∞} {a b c : ℝ}
     (hw : ENNReal.ofReal (exp (-a)) ≤ w)
     (hv : ENNReal.ofReal (exp (-b)) ≤ v)

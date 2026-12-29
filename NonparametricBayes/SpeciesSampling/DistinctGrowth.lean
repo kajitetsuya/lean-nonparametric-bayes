@@ -35,7 +35,9 @@ omit [MeasurableSpace S] [MeasurableSingletonClass S] in
 theorem seenSum_mono {J : Type*} (x : J → S) (g : J → ℝ≥0∞) (ω : ℕ → S) : Monotone fun n => seenSum x g n ω := fun m n h =>
   tsum_le_tsum fun j => indicator_le_indicator_of_subset (s := {ω : ℕ → S | ∃ i < m, ω i = x j}) (t := {ω : ℕ → S | ∃ i < n, ω i = x j}) (fun _ h₁ => h₁.imp fun _ h₂ => ⟨h₂.1.trans_le h,h₂.2⟩) (fun _ => zero_le) ω
 
-theorem seen_prob (P : Measure S) [IsProbabilityMeasure P] {θ : ℝ} (hθ : 0 ≤ θ) (h₁ : θ ≤ 1) (x : S) (n : ℕ) : Measure.infinitePi (fun _ : ℕ => P) {ω | ∃ i < n, ω i = x} ≤ (n : ℝ≥0∞)^θ*(P {x})^θ := by
+theorem measure_infinitePi_le (P : Measure S) [IsProbabilityMeasure P] {θ : ℝ} (hθ : 0 ≤ θ)
+    (h₁ : θ ≤ 1) (x : S) (n : ℕ) : Measure.infinitePi (fun _ : ℕ => P) {ω | ∃ i < n, ω i = x} ≤
+      (n : ℝ≥0∞)^θ*(P {x})^θ := by
   have h₂ : Measure.infinitePi (fun _ : ℕ => P) {ω | ∃ i < n, ω i = x} ≤ n*P {x} := by
     have h : {ω : ℕ → S | ∃ i < n, ω i = x} = ⋃ i ∈ Finset.range n, (fun ω : ℕ → S => ω i) ⁻¹' {x} := by
       ext ω
@@ -52,20 +54,23 @@ theorem seen_prob (P : Measure S) [IsProbabilityMeasure P] {θ : ℝ} (hθ : 0 �
   · refine prob_le_one.trans ?_
     simpa using ENNReal.rpow_le_rpow h hθ
 
-theorem seenSum_mean {J : Type*} [Countable J] (P : Measure S) [IsProbabilityMeasure P] {θ : ℝ} (hθ : 0 ≤ θ) (h₁ : θ ≤ 1) (x : J → S) (g : J → ℝ≥0∞) (n : ℕ) :
+theorem lintegral_infinitePi_le {J : Type*} [Countable J] (P : Measure S) [IsProbabilityMeasure P]
+    {θ : ℝ} (hθ : 0 ≤ θ) (h₁ : θ ≤ 1) (x : J → S) (g : J → ℝ≥0∞) (n : ℕ) :
     ∫⁻ ω, seenSum x g n ω ∂Measure.infinitePi (fun _ : ℕ => P) ≤ (n : ℝ≥0∞)^θ*∑' j, g j*(P {x j})^θ := by
   unfold seenSum
   rw [lintegral_tsum fun j => (measurable_const.indicator (measurableSet_seen (x j) n)).aemeasurable,← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun j => ?_
   rw [lintegral_indicator (measurableSet_seen (x j) n),lintegral_const,Measure.restrict_apply_univ]
-  refine (mul_le_mul_right (seen_prob P hθ h₁ (x j) n) _).trans (le_of_eq ?_)
+  refine (mul_le_mul_right (measure_infinitePi_le P hθ h₁ (x j) n) _).trans (le_of_eq ?_)
   ring
 
 theorem measurable_seenSum {J : Type*} [Countable J] (x : J → S) (g : J → ℝ≥0∞) (n : ℕ) : Measurable (seenSum x g n) :=
   Measurable.tsum fun j => measurable_const.indicator (measurableSet_seen (x j) n)
 
 /-- The scaled sums over the values seen tend to zero along powers of two. -/
-theorem seenSum_powers {J : Type*} [Countable J] (P : Measure S) [IsProbabilityMeasure P] {θ : ℝ} (hθ : 0 ≤ θ) (h₁ : θ < 1/2) (x : J → S) (g : J → ℝ≥0∞) (hg : ∑' j, g j*(P {x j})^θ ≠ ∞) :
+theorem ae_tendsto_seenSum_powers {J : Type*} [Countable J] (P : Measure S) [IsProbabilityMeasure P]
+    {θ : ℝ} (hθ : 0 ≤ θ) (h₁ : θ < 1/2) (x : J → S) (g : J → ℝ≥0∞) (hg : ∑' j, g j*(P {x j})^θ ≠ ∞)
+      :
     ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P), Tendsto (fun k : ℕ => ENNReal.ofReal ((√2)⁻¹^k)*seenSum x g (2^k) ω) atTop (𝓝 0) := by
   let r : ℝ := (√2)⁻¹*2^θ
   have hr : 0 ≤ r := by positivity
@@ -78,7 +83,8 @@ theorem seenSum_powers {J : Type*} [Countable J] (P : Measure S) [IsProbabilityM
     exact h₂
   have h₂ (k : ℕ) : ∫⁻ ω, ENNReal.ofReal ((√2)⁻¹^k)*seenSum x g (2^k) ω ∂Measure.infinitePi (fun _ : ℕ => P) ≤ ENNReal.ofReal (r^k)*∑' j, g j*(P {x j})^θ := by
     rw [lintegral_const_mul _ (measurable_seenSum x g _)]
-    refine (mul_le_mul_right (seenSum_mean P hθ (by linarith) x g _) _).trans (le_of_eq ?_)
+    refine (mul_le_mul_right (lintegral_infinitePi_le P hθ (by linarith) x g _) _).trans
+        (le_of_eq ?_)
     rw [← mul_assoc]
     congr 1
     have h₃ : (((2^k : ℕ) : ℝ≥0∞))^θ = ENNReal.ofReal ((2^θ)^k) := by
@@ -113,7 +119,9 @@ theorem distinctSum_le_seenSum {J : Type*} {x : J → S} {f : S → ℝ} {ω : �
   rw [indicator_of_mem (s := {ω : ℕ → S | ∃ i < n, ω i = x (d y)}) (hd' y hy),hd y hy]
 
 /-- For almost every sequence, the sum over the different observations is of smaller order than `√n`. -/
-theorem distinctSum_small {J : Type*} [Countable J] (P : Measure S) [IsProbabilityMeasure P] (x : J → S) (hx : P (range x)ᶜ = 0) {f : S → ℝ} (hf : ∀ y, 0 ≤ f y) {θ : ℝ} (hθ : 0 ≤ θ) (h₁ : θ < 1/2)
+theorem ae_tendsto_distinctSum_div_sqrt {J : Type*} [Countable J] (P : Measure S)
+    [IsProbabilityMeasure P] (x : J → S) (hx : P (range x)ᶜ = 0) {f : S → ℝ} (hf : ∀ y, 0 ≤ f y)
+      {θ : ℝ} (hθ : 0 ≤ θ) (h₁ : θ < 1/2)
     (hs : Summable fun j => f (x j)*(P.real {x j})^θ) : ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P), Tendsto (fun n : ℕ => distinctSum f ω n/√n) atTop (𝓝 0) := by
   have hg : ∑' j, ENNReal.ofReal (f (x j))*(P {x j})^θ ≠ ∞ := by
     have h (j : J) : ENNReal.ofReal (f (x j))*(P {x j})^θ = ENNReal.ofReal (f (x j)*(P.real {x j})^θ) := by
@@ -122,7 +130,7 @@ theorem distinctSum_small {J : Type*} [Countable J] (P : Measure S) [IsProbabili
     exact ENNReal.ofReal_ne_top
   have h₂ : ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P), ∀ i, ω i ∈ range x := ae_all_iff.mpr fun i =>
     (measurePreserving_eval_infinitePi (fun _ : ℕ => P) i).quasiMeasurePreserving.ae (p := fun y => y ∈ range x) hx
-  filter_upwards [seenSum_powers P hθ h₁ x _ hg,h₂] with ω h₃ h₄
+  filter_upwards [ae_tendsto_seenSum_powers P hθ h₁ x _ hg,h₂] with ω h₃ h₄
   have h₅ : Tendsto (fun k : ℕ => ENNReal.ofReal (√2)*(ENNReal.ofReal ((√2)⁻¹^(k+1))*seenSum x (fun j => ENNReal.ofReal (f (x j))) (2^(k+1)) ω)) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul (h₃.comp (tendsto_add_atTop_nat 1)) (Or.inr ENNReal.ofReal_ne_top) (a := ENNReal.ofReal (√2))
   have h₆ : Tendsto (fun n : ℕ => Nat.log 2 n) atTop atTop := tendsto_atTop.mpr fun k => (eventually_ge_atTop (2^k)).mono fun n hn => Nat.le_log_of_pow_le one_lt_two hn
@@ -150,7 +158,9 @@ theorem distinctSum_small {J : Type*} [Countable J] (P : Measure S) [IsProbabili
   refine h₈.congr fun n => ENNReal.toReal_ofReal (div_nonneg (Finset.sum_nonneg fun y _ => hf y) (Real.sqrt_nonneg _))
 
 /-- Polynomial bounds for the masses and for the function give the summability condition. -/
-theorem polynomial_summable {p : ℕ → ℝ} {f : ℕ → ℝ} {C D a b : ℝ} (hp : ∀ j, 0 ≤ p j) (hf : ∀ j, 0 ≤ f j) (hb : 0 ≤ b) (h₁ : ∀ j : ℕ, p j ≤ C*((j : ℝ)+1)^(-a)) (h₂ : ∀ j : ℕ, f j ≤ D*((j : ℝ)+1)^b) (h : 2*b+2 < a) :
+theorem exists_polynomial_summable {p : ℕ → ℝ} {f : ℕ → ℝ} {C D a b : ℝ} (hp : ∀ j, 0 ≤ p j)
+    (hf : ∀ j, 0 ≤ f j) (hb : 0 ≤ b) (h₁ : ∀ j : ℕ, p j ≤ C*((j : ℝ)+1)^(-a))
+      (h₂ : ∀ j : ℕ, f j ≤ D*((j : ℝ)+1)^b) (h : 2*b+2 < a) :
     ∃ θ : ℝ, 0 ≤ θ ∧ θ < 1/2 ∧ Summable fun j => f j*(p j)^θ := by
   have hC : 0 ≤ C := (hp 0).trans (by simpa using h₁ 0)
   have hD : 0 ≤ D := (hf 0).trans (by simpa using h₂ 0)

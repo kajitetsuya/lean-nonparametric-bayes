@@ -35,11 +35,12 @@ theorem evidence_iid_kl (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q 
     rw [hK θ hθ]
     refine ⟨finiteKL_pi (fun _ => hf),?_⟩
     unfold sampleLaw
-    rw [kl_pi, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    rw [kl_eq_sum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       ENNReal.toReal_mul, ENNReal.toReal_natCast]
     exact mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg n)
   have ht : 0 < 2*D*(n*ε) := by positivity
-  apply (evidence_full_kl (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ) ht hh).trans
+  apply (measure_lintegral_lt_le_of_kl (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ) ht
+      hh).trans
   rw [← ENNReal.ofReal_div_of_pos ht]
   apply ENNReal.ofReal_le_ofReal
   rw [div_le_div_iff₀ ht hd]
@@ -47,7 +48,7 @@ theorem evidence_iid_kl (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q 
 
 /-- The second-moment case with constant one. Here w is the squared
 radius. Thus 1/(D² n w) equals the inverse square of D √n √w. -/
-theorem evidence_iid_variance (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
+theorem evidence_iid_variance_le (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     (hW : MeasurableSet W) (hK : ∀ θ ∈ W, K θ = sampleLaw (q θ) n)
     {w D : ℝ} (hw : 0 ≤ w) (ht : 0 < n*w) (hd : 0 < D)
     (hm : ∀ θ ∈ W, InKLRegion P (q θ) (ENNReal.ofReal w) (ENNReal.ofReal w)) :
@@ -57,13 +58,13 @@ theorem evidence_iid_variance (q : Θ → Measure X) [∀ θ, IsProbabilityMeasu
   have hh (θ) (hθ : θ ∈ W) : ∃ hf : FiniteKL (sampleLaw P n) (K θ),
       (kl (sampleLaw P n) (K θ)).toReal ≤ n*w ∧
       centeredLogMoment (sampleLaw P n) (K θ) 2 hf ≤ ENNReal.ofReal (n*w) := by
-    have hi := iid_information hw n (hm θ hθ)
+    have hi := exists_iid_information hw n (hm θ hθ)
     unfold centeredLogMoment at hi ⊢
     rw [hK θ hθ]
     exact hi
   have hδ := mul_pos hd ht
   rw [show (1+D)*(n*w) = n*w + D*(n*w) by ring]
-  apply (evidence_full_moment (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ)
+  apply (measure_lintegral_lt_le_of_moment (measurable_ratio _ _) hW (fun θ _ => ratio_ae _ _ θ)
     hδ (by norm_num : (1:ℝ) ≤ 2) hh).trans_eq
   rw [Real.rpow_two, ← ENNReal.ofReal_div_of_pos (sq_pos_of_pos hδ)]
   congr 1

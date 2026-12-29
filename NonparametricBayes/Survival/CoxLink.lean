@@ -44,7 +44,8 @@ theorem total_nonneg (β : E) (x : ℝ) : 0 ≤ total d Z β x := Finset.sum_non
 theorem total_le (β : E) (x : ℝ) : total d Z β x ≤ ∑ i, rel Z β i := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun i _ _ => (rel_pos Z β i).le
 
 /-- At a time that is not a failure time, the product of the survival factors is a power with the total relative risk. -/
-theorem survival_total (β : E) {x s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hx : ∀ i, x ≠ (d i).1) : survivalWeight rate d (β,Z) (x,s) = (1-s)^total d Z β x := by
+theorem survivalWeight_eq (β : E) {x s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hx : ∀ i, x ≠ (d i).1) :
+    survivalWeight rate d (β,Z) (x,s) = (1-s)^total d Z β x := by
   classical
   have p₁ : 0 ≤ 1-s := sub_nonneg.mpr hs.2
   rw [total_eq,Real.rpow_sum_of_nonneg p₁ fun i _ => by split_ifs <;> first | exact (rel_pos Z β i).le | exact le_rfl]
@@ -57,7 +58,8 @@ theorem survival_total (β : E) {x s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hx : �
     exact ite_eq_right fun h' => h (h₁.mp h')
 
 /-- The likelihood of the jump at a failure time. -/
-theorem jump_failure (hd : ∀ i j, (d i).2 = true → (d j).2 = true → (d i).1 = (d j).1 → i = j) (β : E) {i : Fin n} (hi : (d i).2 = true) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
+theorem jumpWeight_eq (hd : ∀ i j, (d i).2 = true → (d j).2 = true → (d i).1 = (d j).1 → i = j)
+    (β : E) {i : Fin n} (hi : (d i).2 = true) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     jumpWeight rate d (β,Z) ((d i).1,s) = (1-(1-s)^rel Z β i)*(1-s)^(total d Z β (d i).1-rel Z β i) := by
   classical
   have p₁ : 0 ≤ 1-s := sub_nonneg.mpr hs.2
@@ -100,17 +102,19 @@ theorem jump_failure (hd : ∀ i j, (d i).2 = true → (d j).2 = true → (d i).
 section Integrals
 variable {q : ℝ → ℝ} {w R : ℝ}
 
-theorem weight_bound (hw : 0 ≤ w) (hR : w ≤ R) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) : 0 ≤ weight w R s ∧ weight w R s ≤ 1+w := by
+theorem weight_nonneg_and_weight_le_one_add (hw : 0 ≤ w) (hR : w ≤ R) {s : ℝ}
+    (hs : s ∈ Ioo (0 : ℝ) 1) : 0 ≤ weight w R s ∧ weight w R s ≤ 1+w := by
   have p₁ := sub_pos.mpr hs.2
   have h₁ := ratio_nonneg hw hs
   have h₂ : (1-s)^(R-w) ≤ 1 := Real.rpow_le_one p₁.le (by linarith [hs.1]) (sub_nonneg.mpr hR)
   exact ⟨mul_nonneg (Real.rpow_nonneg p₁.le _) h₁,(mul_le_of_le_one_left h₁ h₂).trans (ratio_le hw hs)⟩
 
-theorem integrable_weight (hq : Measurable q) (hi : IntegrableOn q (Ioo 0 1)) (hw : 0 ≤ w) (hR : w ≤ R) : IntegrableOn (fun s => weight w R s*q s) (Ioo 0 1) := by
+theorem integrableOn_weight_mul (hq : Measurable q) (hi : IntegrableOn q (Ioo 0 1)) (hw : 0 ≤ w)
+    (hR : w ≤ R) : IntegrableOn (fun s => weight w R s*q s) (Ioo 0 1) := by
   have m₁ : Measurable fun s : ℝ => CoxFactors.ratio w s := (measurable_const.sub ((measurable_const.sub measurable_id).pow_const w)).div measurable_id
   have m₂ : Measurable fun s : ℝ => weight w R s := ((measurable_const.sub measurable_id).pow_const (R-w)).mul m₁
   refine Integrable.mono' (hi.norm.const_mul (1+w)) (m₂.mul hq).aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ fun s hs => ?_))
-  obtain ⟨h₁,h₂⟩ := weight_bound hw hR hs
+  obtain ⟨h₁,h₂⟩ := weight_nonneg_and_weight_le_one_add hw hR hs
   rw [norm_mul,Real.norm_eq_abs (weight w R s),abs_of_nonneg h₁]
   exact mul_le_mul_of_nonneg_right h₂ (norm_nonneg _)
 
@@ -119,14 +123,17 @@ theorem lintegral_norming (hq : Measurable q) (h₀ : ∀ s ∈ Ioo (0 : ℝ) 1,
     ∫⁻ s, CoxJumps.likelihood w R s ∂volume.withDensity (sizeDensity q) = ENNReal.ofReal (norming q w R) := by
   have h₁ : (fun s => sizeDensity q s*CoxJumps.likelihood w R s) = (Ioo (0 : ℝ) 1).indicator fun s => ENNReal.ofReal (weight w R s*q s) := by
     funext s
-    rw [size_mul h₀ s,weighted]
+    rw [sizeDensity_mul_likelihood_eq_weighted h₀ s,weighted]
     by_cases hs : s ∈ Ioo (0 : ℝ) 1
     · rw [indicator_of_mem hs,indicator_of_mem hs,failed,CoxNorming.weight,add_sub_cancel_right,mul_assoc]
     · rw [indicator_of_notMem hs,indicator_of_notMem hs]
   rw [lintegral_withDensity_eq_lintegral_mul _ (measurable_sizeDensity hq) (measurable_likelihood w R)]
   change ∫⁻ s, sizeDensity q s*CoxJumps.likelihood w R s = _
-  rw [h₁,lintegral_indicator measurableSet_Ioo,norming_eq,ofReal_integral_eq_lintegral_ofReal (integrable_weight hq hi hw hR)]
-  exact (ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ fun s hs => mul_nonneg (weight_bound hw hR hs).1 (h₀ s hs))
+  rw [h₁,lintegral_indicator measurableSet_Ioo,norming_eq,
+      ofReal_integral_eq_lintegral_ofReal (integrableOn_weight_mul hq hi hw hR)]
+  exact (ae_restrict_iff' measurableSet_Ioo).mpr
+      (ae_of_all _ fun s hs => mul_nonneg (weight_nonneg_and_weight_le_one_add hw hR hs).1
+        (h₀ s hs))
 
 /-- The mean of 1-(1-s)^R under the intensity of the sizes. -/
 theorem lintegral_cost (h₀ : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hi : IntegrableOn q (Ioo 0 1)) (hR : 0 ≤ R) :
@@ -138,12 +145,15 @@ theorem lintegral_cost (h₀ : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hi : Integ
       congr 1
       ring
     · rw [sizeDensity,indicator_of_notMem hs,indicator_of_notMem hs,zero_mul]
-  rw [h₁,lintegral_indicator measurableSet_Ioo,cost,ofReal_integral_eq_lintegral_ofReal (integrable_cost hi hR)]
+  rw [h₁,lintegral_indicator measurableSet_Ioo,cost,
+      ofReal_integral_eq_lintegral_ofReal (integrableOn_ratio_mul hi hR)]
   exact (ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ fun s hs => mul_nonneg (ratio_nonneg hR hs) (h₀ s hs))
 
-theorem cost_linear (h₀ : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hi : IntegrableOn q (Ioo 0 1)) (hR : 0 ≤ R) : cost q R ≤ (1+R)*∫ s in Ioo (0 : ℝ) 1, q s := by
+theorem cost_le (h₀ : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hi : IntegrableOn q (Ioo 0 1)) (hR : 0 ≤ R) :
+    cost q R ≤ (1+R)*∫ s in Ioo (0 : ℝ) 1, q s := by
   rw [cost,← integral_const_mul (1+R)]
-  exact setIntegral_mono_on (integrable_cost hi hR) (hi.const_mul (1+R)) measurableSet_Ioo fun s hs => mul_le_mul_of_nonneg_right (ratio_le hR hs) (h₀ s hs)
+  exact setIntegral_mono_on (integrableOn_ratio_mul hi hR) (hi.const_mul (1+R)) measurableSet_Ioo
+      fun s hs => mul_le_mul_of_nonneg_right (ratio_le hR hs) (h₀ s hs)
 
 end Integrals
 
@@ -159,7 +169,7 @@ theorem integrable_poisson (h : Intensity α q q₀ a b l A B C γ κ) (β : E) 
   have h₁ := total_nonneg (d := d) (Z := Z) β x
   have h₂ := total_le (d := d) (Z := Z) β x
   rw [Real.norm_eq_abs,abs_of_nonneg (cost_nonneg (h.nonneg x) h₁)]
-  refine (cost_linear (h.nonneg x) (h.integrable x hx) h₁).trans ?_
+  refine (cost_le (h.nonneg x) (h.integrable x hx) h₁).trans ?_
   exact mul_le_mul (by linarith) (h.integral_le x hx) (setIntegral_nonneg measurableSet_Ioo (h.nonneg x)) (by linarith)
 
 /-- The updated intensity of the Poisson part, for a given coefficient. -/
@@ -169,32 +179,40 @@ instance (β : E) : SFinite (updated α q d Z β) := by unfold updated; infer_in
 
 omit [SigmaFinite α] [MeasurableSpace E] [BorelSpace E] in
 theorem time_ne [SFinite α] [NullSingletonClass α] (d : Fin n → ℝ × Bool) : ∀ᵐ z ∂(α ⊗ₘ sizeKernel q), ∀ i, z.1 ≠ (d i).1 :=
-  ae_all_iff.mpr fun i => measure_eq_zero_iff_ae_notMem.mp (SurvivalPosterior.time_null (d i).1)
+  ae_all_iff.mpr fun i => measure_eq_zero_iff_ae_notMem.mp
+      (SurvivalPosterior.measure_compProd_eq_zero (d i).1)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The intensity of the posterior in Theorem 13.32. -/
 theorem updated_eq [NullSingletonClass α] (hq : Measurable (Function.uncurry q)) (β : E) : ((α ⊗ₘ sizeKernel q).withDensity fun z => ENNReal.ofReal (survivalWeight rate d (β,Z) z)) = updated α q d Z β := by
   refine withDensity_congr_ae ?_
-  filter_upwards [intensity_unit α hq,time_ne (α := α) (q := q) d] with z hz hz'
-  exact congrArg ENNReal.ofReal (survival_total β hz hz')
+  filter_upwards [ae_intensity_unit_mem_Icc α hq,time_ne (α := α) (q := q) d] with z hz hz'
+  exact congrArg ENNReal.ofReal (survivalWeight_eq β hz hz')
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The law of the jump at a failure time in Theorem 13.32. -/
 theorem jump_eq (hq : Measurable (Function.uncurry q)) (hd : ∀ i j, (d i).2 = true → (d j).2 = true → (d i).1 = (d j).1 → i = j) (β : E) (y₀ : ℝ) {i : Fin n} (hi : (d i).2 = true) :
     proportional (sizeKernel q (d i).1) (fun s => ENNReal.ofReal (jumpWeight rate d (β,Z) ((d i).1,s))) y₀ = riskJump (q (d i).1) y₀ (rel Z β i) (total d Z β (d i).1) := by
-  have h₁ := proportional_congr (w' := CoxJumps.likelihood (rel Z β i) (total d Z β (d i).1)) ((sizeKernel_unit hq (d i).1).mono fun s hs => congrArg ENNReal.ofReal (jump_failure hd β hi hs)) y₀
+  have h₁ :=
+      proportional_congr (w' := CoxJumps.likelihood (rel Z β i) (total d Z β (d i).1))
+        ((ae_sizeKernel_unit_mem_Icc hq (d i).1).mono fun s hs => congrArg ENNReal.ofReal
+          (jumpWeight_eq hd β hi hs)) y₀
   rw [h₁,sizeKernel_apply hq,riskJump]
 
 /-- The Poisson factor of the likelihood. -/
-theorem poisson_factor [NullSingletonClass α] (h : Intensity α q q₀ a b l A B C γ κ) (ht : ∀ i, (d i).1 ≤ b) (β : E) : expNeg (meanHazard rate (α ⊗ₘ sizeKernel q) d (β,Z)) = ENNReal.ofReal (Real.exp (-poisson α q b d Z β)) := by
-  have hν := intensity_unit α h.measurable
+theorem expNeg_eq [NullSingletonClass α] (h : Intensity α q q₀ a b l A B C γ κ)
+    (ht : ∀ i, (d i).1 ≤ b) (β : E) : expNeg (meanHazard rate (α ⊗ₘ sizeKernel q) d (β,Z)) =
+      ENNReal.ofReal (Real.exp (-poisson α q b d Z β)) := by
+  have hν := ae_intensity_unit_mem_Icc α h.measurable
   have m₀ : Measurable fun z : ℝ × ℝ => (β,z.1) := measurable_const.prodMk measurable_fst
   have m₁ : Measurable fun z : ℝ × ℝ => total d Z β z.1 := Measurable.comp (g := fun p : E × ℝ => total d Z p.1 p.2) (f := fun z : ℝ × ℝ => (β,z.1)) (measurable_total d Z) m₀
   have m₂ : Measurable fun z : ℝ × ℝ => ENNReal.ofReal (1-(1-z.2)^total d Z β z.1) := (measurable_const.sub ((measurable_const.sub measurable_snd).pow m₁)).ennreal_ofReal
   have h₁ : exponent (α ⊗ₘ sizeKernel q) (fun z => riskSum (scaledJump rate) ((d,(β,Z)),z)) = ∫⁻ z, ENNReal.ofReal (1-(1-z.2)^total d Z β z.1) ∂(α ⊗ₘ sizeKernel q) := by
     refine lintegral_congr_ae ?_
     filter_upwards [hν,time_ne (α := α) (q := q) d] with z hz hz'
-    have h₂ : expNeg (riskSum (scaledJump rate) ((d,(β,Z)),z)) = ENNReal.ofReal ((1-z.2)^total d Z β z.1) := (tilt_formula rate d (β,Z) hz).trans (congrArg ENNReal.ofReal (survival_total β hz hz'))
+    have h₂ : expNeg (riskSum (scaledJump rate) ((d,(β,Z)),z)) =
+        ENNReal.ofReal ((1-z.2)^total d Z β z.1) :=
+          (tilt_eq rate d (β,Z) hz).trans (congrArg ENNReal.ofReal (survivalWeight_eq β hz hz'))
     rw [h₂,ENNReal.ofReal_sub _ (Real.rpow_nonneg (sub_nonneg.mpr hz.2) _),ENNReal.ofReal_one]
   have h₃ : ∀ᵐ x ∂α, ∫⁻ s, SmoothPrior.density q (x,s)*ENNReal.ofReal (1-(1-s)^total d Z β x) = (Iic b).indicator (fun x => ENNReal.ofReal (cost (q x) (total d Z β x))) x := by
     filter_upwards [measure_eq_zero_iff_ae_notMem.mp h.start] with x hx
@@ -206,7 +224,10 @@ theorem poisson_factor [NullSingletonClass α] (h : Intensity α q q₀ a b l A 
         rw [total_eq]
         exact Finset.sum_eq_zero fun i _ => ite_eq_right fun h' => hb (h'.trans (ht i))
       simp only [h₄,Real.rpow_zero,sub_self,ENNReal.ofReal_zero,mul_zero,lintegral_zero]
-  rw [← exponent_formula rate _ hν SurvivalPosterior.time_null d (β,Z),h₁,lintegral_intensity α h.measurable m₂,lintegral_congr_ae h₃,lintegral_indicator measurableSet_Iic,← ofReal_integral_eq_lintegral_ofReal (integrable_poisson h β) (ae_of_all _ fun x => cost_nonneg (h.nonneg x) (total_nonneg β x))]
+  rw [← exponent_eq_meanHazard rate _ hν SurvivalPosterior.measure_compProd_eq_zero d (β,Z),h₁,
+      lintegral_intensity α h.measurable m₂,lintegral_congr_ae h₃,lintegral_indicator
+        measurableSet_Iic,← ofReal_integral_eq_lintegral_ofReal (integrable_poisson h β)
+          (ae_of_all _ fun x => cost_nonneg (h.nonneg x) (total_nonneg β x))]
   exact expNeg_ofReal (h.poisson_nonneg β)
 
 /-- The likelihood of the coefficient in Theorem 13.32 is the function `CoxDensity.density`. -/
@@ -219,13 +240,17 @@ theorem likelihood_eq [NullSingletonClass α] {J : Type*} [IsEmpty J] (τ : J �
     exact ciInf_const
   have h₃ : (Finset.univ.filter fun i => Fresh τ d i) = fails d := by
     ext i
-    rw [mem_fails,Finset.mem_filter]
+    rw [mem_fails_iff_snd_eq_true,Finset.mem_filter]
     exact ⟨fun h' => h'.2.1,fun h' => ⟨Finset.mem_univ i,h',fun j => isEmptyElim j,fun j hj hj' => hj.ne (hd j i hj'.1 h' hj'.2)⟩⟩
   have h₄ : ∀ i ∈ fails d, CoxFormulas.norming rate (sizeKernel q (d i).1) d (β,Z) (d i).1 = ENNReal.ofReal (CoxNorming.norming (q (d i).1) (rel Z β i) (total d Z β (d i).1)) := fun i hi => by
     have hx : Measurable (q (d i).1) := h.measurable.comp measurable_prodMk_left
     rw [← lintegral_norming hx (h.nonneg _) (h.integrable _ (ht i)) (rel_pos Z β i).le (rel_le_total d Z β i),← sizeKernel_apply h.measurable]
-    exact lintegral_congr_ae ((sizeKernel_unit h.measurable (d i).1).mono fun s hs => congrArg ENNReal.ofReal (jump_failure hd β ((mem_fails d).mp hi) hs))
-  rw [CoxTheorem.likelihood,h₁,one_mul,poisson_factor h (fun i => (ht i).2) β,CoxDensity.density,ENNReal.ofReal_mul (Real.exp_pos _).le,ENNReal.ofReal_prod_of_nonneg fun i _ => CoxBounds.norming_nonneg (h.nonneg _) (rel_pos Z β i).le _]
+    exact lintegral_congr_ae
+        ((ae_sizeKernel_unit_mem_Icc h.measurable (d i).1).mono fun s hs => congrArg ENNReal.ofReal
+          (jumpWeight_eq hd β ((mem_fails_iff_snd_eq_true d).mp hi) hs))
+  rw [CoxTheorem.likelihood,h₁,one_mul,expNeg_eq h (fun i => (ht i).2) β,CoxDensity.density,
+      ENNReal.ofReal_mul (Real.exp_pos _).le,ENNReal.ofReal_prod_of_nonneg fun i _ =>
+        CoxBounds.norming_nonneg (h.nonneg _) (rel_pos Z β i).le _]
   congr 1
   refine Eq.trans (Finset.prod_congr ?_ fun _ _ => rfl) (Finset.prod_congr rfl h₄)
   exact Eq.trans (Finset.filter_congr_decidable _ _ _) h₃

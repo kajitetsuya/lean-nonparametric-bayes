@@ -48,12 +48,13 @@ def AnchorBudget (P : Measure X) [IsProbabilityMeasure P]
       ∃ hf : FiniteKL P (K θ), (kl P (K θ)).toReal ≤ v ∧
         centeredLogMoment P (K θ) 2 hf ≤ ENNReal.ofReal v
 
-theorem AnchorBudget.lower (hw : Measurable (Function.uncurry w)) {v t : ℝ}
+theorem AnchorBudget.measure_marginal_lt_layerDecay_le (hw : Measurable (Function.uncurry w))
+    {v t : ℝ}
     {a : Λ} (h : AnchorBudget P K (prior a) w v) (ht : 0 < t) (hv : 24*v ≤ t) :
     P {x | marginal prior w a x < layerDecay (t/8)} ≤ ENNReal.ofReal (24/t) := by
   obtain ⟨W,hW,hm,hi⟩ := h
   have he : v ≤ t/24 := by linarith
-  refine anchor_lower_tail hw hW (fun θ hθ => (hi θ hθ).1) ht
+  refine anchor_tail_le hw hW (fun θ hθ => (hi θ hθ).1) ht
     ((transport_decay_mono he).trans hm) ?_
   intro θ hθ
   obtain ⟨hf,hk,hh⟩ := (hi θ hθ).2
@@ -62,7 +63,7 @@ theorem AnchorBudget.lower (hw : Measurable (Function.uncurry w)) {v t : ℝ}
 omit [∀ a, IsProbabilityMeasure (prior a)] in
 /-- Translate the squared rate of one witness into the total
 comparison budget. The relative radius constant is squared. -/
-theorem anchor_of_radius {a : Λ} {W : Set Θ} (hW : MeasurableSet W)
+theorem anchorBudget_add_sq_mul_sq_of_radius {a : Λ} {W : Set Θ} (hW : MeasurableSet W)
     {n r s C M L : ℝ} (hn : 0 ≤ n) (hr : 0 ≤ r) (hM : r ≤ M*s)
     (hc : 0 ≤ C) (h : layerDecay (C*(n*r^2)) ≤ prior a W)
     (hv : ∀ θ ∈ W, (fun x => w x θ) =ᵐ[P] (K θ).rnDeriv P)
@@ -80,7 +81,7 @@ theorem anchor_of_radius {a : Λ} {W : Set Θ} (hW : MeasurableSet W)
   exact ⟨hv θ hθ,hf,hk.trans hp,ht.trans (ENNReal.ofReal_le_ofReal hp)⟩
 
 omit [MeasurableSpace Θ] in
-theorem cutoff_transport {r δ v : ℝ} (ψ : Θ → Θ) (S : Set Θ) (d : Θ → ℝ)
+theorem cutoff_transport_lt {r δ v : ℝ} (ψ : Θ → Θ) (S : Set Θ) (d : Θ → ℝ)
     (e : Θ → Θ → ℝ) (ht : ∀ θ ∈ S, d (ψ θ) ≤ d θ + e θ (ψ θ))
     (hd : ∀ θ ∈ S, d θ ≤ r → e θ (ψ θ) ≤ δ) (hv : r+δ < v) :
     ∀ θ ∈ S, d θ ≤ r → d (ψ θ) < v :=

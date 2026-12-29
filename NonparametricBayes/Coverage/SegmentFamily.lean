@@ -14,7 +14,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical Topology
 namespace NonparametricBayes.SieveCoverage
 
-attribute [local instance] openUniform_probability
+attribute [local instance] isProbabilityMeasure_openUniform
 
 variable {Y : Type} [MeasurableSpace Y]
 
@@ -36,27 +36,28 @@ def segmentExperiment (μ : Measure Y) (p : Y → Point → ℝ≥0∞) (hp : Me
 def referenceBall (n : ℝ) (i : ℕ) : Set Point :=
   {z | z.1 = i-1 ∧ z.2 ∈ Icc 0 1 ∧ |stretch n (i-1)*z.2| ≤ √(i/n)}
 
-theorem reference_measurable (n : ℝ) (i : ℕ) : MeasurableSet (referenceBall n i) :=
+theorem measurableSet_referenceBall (n : ℝ) (i : ℕ) : MeasurableSet (referenceBall n i) :=
   (measurable_fst (measurableSet_singleton _)).inter ((measurable_snd measurableSet_Icc).inter
     ((continuous_abs.measurable.comp (measurable_snd.const_mul _)) measurableSet_Iic))
 
-theorem reference_mass (n : ℝ) (i : ℕ) : tagged (i-1) openUniform (referenceBall n i) =
+theorem measure_tagged_referenceBall_eq (n : ℝ) (i : ℕ) :
+    tagged (i-1) openUniform (referenceBall n i) =
     openUniform {x | |stretch n (i-1)*x| ≤ √(i/n)} := by
-  rw [tagged_apply _ (reference_measurable n i)]
+  rw [tagged_apply _ (measurableSet_referenceBall n i)]
   refine measure_congr ?_
   filter_upwards [show ∀ᵐ x ∂openUniform, x ∈ Ioo (0:ℝ) 1 from
     ae_restrict_mem (μ := volume) measurableSet_Ioo] with x hx
   exact ⟨fun h => h.2.2,fun h => ⟨rfl,⟨hx.1.le,hx.2.le⟩,h⟩⟩
 
-theorem reference_positive {n : ℝ} (hn : 1 ≤ n) {i : ℕ} (hi : 0 < i) :
+theorem measure_tagged_referenceBall_ne_zero {n : ℝ} (hn : 1 ≤ n) {i : ℕ} (hi : 0 < i) :
     tagged (i-1) openUniform (referenceBall n i) ≠ 0 := by
   have hp := zero_lt_one.trans_le hn
   have hs := zero_lt_one.trans_le (stretch_ge hn (i-1))
   have hr : 0 < √((i:ℝ)/n) := sqrt_pos.mpr (div_pos (Nat.cast_pos.mpr hi) hp)
   have ht : 0 < min 1 (√((i:ℝ)/n)/stretch n (i-1)) := lt_min zero_lt_one (div_pos hr hs)
-  rw [reference_mass,← abs_start _ _ hs]
+  rw [measure_tagged_referenceBall_eq,← abs_start_eq _ _ hs]
   refine ((ENNReal.ofReal_pos.mpr ht).trans_le ?_).ne'
-  rw [← uniform_start (min_le_left _ _)]
+  rw [← measure_openUniform_Iic_eq (min_le_left _ _)]
   refine measure_mono fun x hx => ?_
   have := (le_div_iff₀' hs).mp ((mem_Iic.mp hx).trans (min_le_right _ _))
   exact this
@@ -71,17 +72,17 @@ def segmentRow (μ : Measure Y) (p : Y → Point → ℝ≥0∞) (hp : Measurabl
     SieveRow.{0,0} :=
   (segmentExperiment μ p hp hm E n b).row n origin I (fun k => segmentBias E n b (k-1)) 1
 
-theorem segment_rate (h : ∀ j, ((j,0) : Point) ∉ E) :
+theorem e_eq_oracleScale (h : ∀ j, ((j,0) : Point) ∉ E) :
     (segmentRow μ p hp hm E n b I).e = oracleScale n := by
   change √(segmentBias E n b (1-1)+(1:ℕ)*(log n/n)) = √(log n/n)
-  rw [bias_vanishes h,Nat.cast_one,one_mul,zero_add]
+  rw [segmentBias_eq_zero h,Nat.cast_one,one_mul,zero_add]
 
 theorem good_bound (h : ∀ j, ((j,0) : Point) ∉ E) (hn : 1 < (n:ℝ)) {i : ℕ}
     (hi : i ∈ goodLabels I (fun k => segmentBias E n b (k-1)) (log n/n) M 1) :
     i ∈ I ∧ 0 < i ∧ (i:ℝ) ≤ M^2 := by
   obtain ⟨h₁,h₂,h₃⟩ := Finset.mem_filter.mp hi
   refine ⟨h₁,h₂,le_of_mul_le_mul_right ?_ (div_pos (log_pos hn) (zero_lt_one.trans hn))⟩
-  simpa [bias_vanishes h] using h₃
+  simpa [segmentBias_eq_zero h] using h₃
 
 /-- A4 for the good labels, relative to the left ends of the segments. -/
 theorem Segment.near
@@ -96,34 +97,35 @@ theorem Segment.near
     { relative_measurable := fun _ _ => h.weight_measurable
       relative := fun _ _ => Eventually.of_forall fun y =>
         ⟨1,⟨zero_lt_one,ENNReal.one_lt_top⟩,fun z => (one_mul _).symm⟩
-      reference_measurable := reference_measurable n
-      reference_ne := fun i hi => reference_positive hn.le (good i hi).2.1
+      reference_measurable := measurableSet_referenceBall n
+      reference_ne := fun i hi => measure_tagged_referenceBall_ne_zero hn.le (good i hi).2.1
       reference_budget := ?_
       ratio := ?_ }
   · rintro i hi ⟨j,x⟩ ⟨rfl,hx,hr⟩
     obtain ⟨h₁,h₂,h₃⟩ := good i hi
     have hj : i-1+1 = i := by omega
     have hs : x ∈ ordinarySieve E (i-1) := ⟨hx,hE _ (by rwa [hj]) x⟩
-    refine constant_budget (h.quiet.mono fun y hy => hy i h₁ x hs) ?_ _
-    have ht := reference_log (zero_lt_one.trans hn) (Nat.cast_nonneg i) hr
-    rwa [ordinary_log,← one_mul (i:ℝ)] at ht
+    refine logWeightBudget_constant (h.quiet.mono fun y hy => hy i h₁ x hs) ?_ _
+    have ht := reference_log_le (zero_lt_one.trans hn) (Nat.cast_nonneg i) hr
+    rwa [ordinary_log_eq,← one_mul (i:ℝ)] at ht
   · rintro i hi ⟨j,x⟩ hz _ δ hd
     obtain ⟨h₁,h₂,h₃⟩ := good i hi
     have hj : i-1+1 = i := by omega
-    obtain ⟨t,ht,he,_⟩ := tagged_position hz h₂
+    obtain ⟨t,ht,he,_⟩ := exists_mem_ordinarySieve hz h₂
     rw [he]
     change tagged (i-1) openUniform (inside (separation E n b) (i-1,t) (δ*√(i/n))
       (taggedSieve E i)) ≤ _ * tagged (i-1) openUniform (referenceBall n i)
     have hq : MeasurableSet (inside (separation E n b) (i-1,t) (δ*√(i/n)) (taggedSieve E i)) :=
       (separation_measurable h.exceptional_measurable n b _ measurableSet_Iic).inter
-        (tagged_measurable h.exceptional_measurable i)
-    rw [reference_mass,tagged_apply _ hq]
-    refine (measure_mono ?_).trans (absolute_ratio (zero_lt_one.trans_le (stretch_ge hn.le (i-1)))
-      (by simpa [hj] using reference_scale hn.le (i-1) (by rw [hj];exact h₃.trans hM)) h₃ hd
+        (measurableSet_taggedSieve h.exceptional_measurable i)
+    rw [measure_tagged_referenceBall_eq,tagged_apply _ hq]
+    refine (measure_mono ?_).trans
+        (absolute_ratio_le (zero_lt_one.trans_le (stretch_ge hn.le (i-1)))
+      (by simpa [hj] using sqrt_le_stretch hn.le (i-1) (by rw [hj];exact h₃.trans hM)) h₃ hd
         (stretch n (i-1)*t))
     rintro y ⟨hy,hs⟩
     change separation E n b (i-1,y) (i-1,t) ≤ _ at hy
-    rwa [separation,ordinary_position hs.2,ordinary_position ht] at hy
+    rwa [separation,project_eq_stretch_mul hs.2,project_eq_stretch_mul ht] at hy
 
 end Row
 
@@ -137,13 +139,13 @@ def segmentRows (μ : Measure Y) (p : ℕ → Y → Point → ℝ≥0∞)
     (E : ℕ → Set Point) (b : ℝ) (I : ℕ → Finset ℕ) (n : ℕ) : SieveRow.{0,0} :=
   segmentRow μ (p n) (hp n) (hm n) (E n) n b (I n)
 
-theorem segment_scale
+theorem eventually_segment_scale_eq
     (h : ∀ᶠ n : ℕ in atTop, Segment (E n) n (μ.withDensity fun y => p n y origin)
       (truthRatio (p n) origin) (I n)) :
     ∀ᶠ n in atTop, (segmentRows μ p hp hm E b I n).scale = log n := by
   filter_upwards [h] with n hn
   change (n:ℝ)*(segmentRow μ (p n) (hp n) (hm n) (E n) n b (I n)).e^2 = _
-  rw [segment_rate hn.zero,oracle_product hn.size_gt]
+  rw [e_eq_oracleScale hn.zero,sq_oracleScale_eq_log hn.size_gt]
 
 /-- The `Family` form of A0–A3 at the printed leakage exponent `c₂+c₃+c₄+2 = 5`, for a search of
 degree `H`. -/
@@ -158,23 +160,24 @@ theorem segment_family {H : ℝ}
   exponent_pos := by norm_num
   large := h.mono fun _ h => h.log_ge
   scale := (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).congr'
-    ((segment_scale h).mono fun _ h => h.symm)
-  base := h.mono fun _ h => h.base b
+    ((eventually_segment_scale_eq h).mono fun _ h => h.symm)
+  base := h.mono fun _ h => h.baseRow_taggedSieve b
   model := h.mono fun n h => by
     have : IsProbabilityMeasure (μ.withDensity fun y => p n y origin) :=
-      (segmentExperiment μ (p n) (hp n) (hm n) (E n) n b).law_probability origin
-    rw [show (segmentRows μ p hp hm E b I n).e = _ from segment_rate h.zero]
-    exact h.model b
+      (segmentExperiment μ (p n) (hp n) (hm n) (E n) n b).isProbabilityMeasure_law origin
+    rw [show (segmentRows μ p hp hm E b I n).e = _ from e_eq_oracleScale h.zero]
+    exact h.modelRow_one_div b
   labels := by
-    filter_upwards [h,hI,segment_scale (hp := hp) (hm := hm) (b := b) h] with n h₁ h₂ h₃
+    filter_upwards [h,hI,eventually_segment_scale_eq (hp := hp) (hm := hm) (b := b) h] with n h₁ h₂
+      h₃
     rw [h₃]
     refine h₂.trans_eq ?_
     rw [rpow_def_of_pos (zero_lt_one.trans h₁.size_gt),mul_comm]
   center ε _ := by
     refine ⟨1,zero_le_one,h.mono fun n h => ?_⟩
-    rw [show (segmentRows μ p hp hm E b I n).e = _ from segment_rate h.zero]
+    rw [show (segmentRows μ p hp hm E b I n).e = _ from e_eq_oracleScale h.zero]
     have ht : separation (E n) n b origin (center n) ≤ 1*oracleScale n := by
-      rw [anchor_distance h.first,one_mul]
+      rw [separation_eq_offset h.first,one_mul]
       exact offset_le h.size_gt h.log_ge
     refine (measure_mono_null (t := ∅) (fun y hy => ?_) measure_empty).trans_le zero_le
     exact absurd ht (not_le.mpr hy)
@@ -191,7 +194,7 @@ theorem segment_polished
   first_le := hJ
   tail := h.mono fun _ h => (zero_crossing h.zero h.size_gt.le b R k₀ τ).2
   initial := h.mono fun _ h _ _ _ => ⟨k₀,⟨le_rfl,hJ⟩,
-    ((bias_vanishes h.zero _ b _).trans (bias_vanishes h.zero _ b _).symm).le⟩
+    ((segmentBias_eq_zero h.zero _ b _).trans (segmentBias_eq_zero h.zero _ b _).symm).le⟩
 
 /-- A4 for every neighborhood, band, and error level. -/
 theorem segment_regular
@@ -208,7 +211,7 @@ theorem segment_regular
     truthRatio (p n) origin y (i-1,x) = signal n (i-1) x}) ?_ h₁.quiet).trans_le zero_le
   rintro y ⟨i,hi,z,hz,_,hs⟩ hy
   obtain ⟨hi₁,hi₂,_⟩ := good_bound h₁.zero h₁.size_gt hi
-  obtain ⟨x,hx,rfl,_⟩ := tagged_position hz hi₂
+  obtain ⟨x,hx,rfl,_⟩ := exists_mem_ordinarySieve hz hi₂
   have ht : ENNReal.ofReal (exp (0*(i:ℝ))) < truthRatio (p n) origin y (i-1,x) := hs
   rw [zero_mul,exp_zero,ENNReal.ofReal_one,hy i hi₁ x hx] at ht
   exact ht.not_ge (ordinary_le (Nat.cast_nonneg n) _ _)

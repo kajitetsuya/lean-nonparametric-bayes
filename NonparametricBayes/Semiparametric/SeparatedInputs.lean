@@ -56,11 +56,12 @@ theorem separated_bernstein_von_mises
   have ht' : 0 < t/3 := by positivity
   have hgood := hvalid.and ((hmass t ht).and ((himage t ht).and (hlan _ ht')))
   have hb := hgood.add_tight (F := fun j x => |G j x| ≤ U) he hu
-  filter_upwards [hb,hI,hs,hsma.flat hp' hp₀ ht',hsma.density hV hπ hA,
-    hbig.gaussian hc hI hs U ht,htransport _ ht'] with j hj hi hp₁ hf hπ' hq hr
+  filter_upwards [hb,hI,hs,hsma.flat hp' hp₀ ht',hsma.eventually_density_eq hV hπ hA,
+    hbig.eventually_measureReal_target_le hc hI hs U ht,htransport _ ht'] with j hj hi hp₁ hf hπ' hq
+      hr
   refine (measureReal_mono ?_).trans hj
   intro x hn hh
   obtain ⟨⟨hv,hw,hD,hL⟩,hG⟩ := hh
-  exact hn (assemble hv hp hp₀ (hA j) (hS j) hp₁ ht hi hπ' hf hG (hq _ hG) hw hD hL hr)
+  exact hn (slices_assemble hv hp hp₀ (hA j) (hS j) hp₁ ht hi hπ' hf hG (hq _ hG) hw hD hL hr)
 
 end NonparametricBayes.LocalAsymptoticNormality

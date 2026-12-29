@@ -31,11 +31,11 @@ theorem mass_le_hellinger {X : Type*} [MeasurableSpace X] (P Q : Measure X)
 
 def sumLaw (ρ : Measure (ℝ × ℝ)) : Measure ℝ := ρ.map (fun z => z.1+z.2)
 
-theorem sumLaw_probability (ρ : Measure (ℝ × ℝ)) [IsProbabilityMeasure ρ] :
+theorem isProbabilityMeasure_sumLaw (ρ : Measure (ℝ × ℝ)) [IsProbabilityMeasure ρ] :
     IsProbabilityMeasure (sumLaw ρ) :=
   ⟨by rw [sumLaw,Measure.map_apply (by fun_prop) MeasurableSet.univ,preimage_univ,measure_univ]⟩
 
-theorem sumLaw_tail {ρ : Measure (ℝ × ℝ)} [IsProbabilityMeasure ρ]
+theorem sumLaw_tail_le {ρ : Measure (ℝ × ℝ)} [IsProbabilityMeasure ρ]
     {a : ℝ} (ha : ∀ᵐ z ∂ρ, z.1 ≤ a) (hi : Integrable (fun z => z.2^2) ρ) :
     (sumLaw ρ).real (Ici (a+1)) ≤ ∫ z, z.2^2 ∂ρ := by
   let s := (fun z : ℝ × ℝ => z.1+z.2) ⁻¹' Ici (a+1)
@@ -54,11 +54,11 @@ theorem sumLaw_tail {ρ : Measure (ℝ × ℝ)} [IsProbabilityMeasure ρ]
   rw [indicator_of_notMem hx]
   exact sq_nonneg _
 
-theorem gaussian_location_tail {F : Measure ℝ} [IsProbabilityMeasure F]
+theorem gaussian_location_tail_le {F : Measure ℝ} [IsProbabilityMeasure F]
     (v : ℝ≥0) {a : ℝ} (h : ∀ᵐ z ∂F, z ≤ a) :
     (sumLaw (F.prod (gaussianReal 0 v))).real (Ici (a+1)) ≤ v := by
-  refine (sumLaw_tail (Measure.quasiMeasurePreserving_fst.ae h)
+  refine (sumLaw_tail_le (Measure.quasiMeasurePreserving_fst.ae h)
     ((normal_pow_integrable 0 v 2).comp_snd F)).trans_eq ?_
-  rw [integral_fun_snd (fun x : ℝ => x^2),normal_second,probReal_univ,one_smul]
+  rw [integral_fun_snd (fun x : ℝ => x^2),normal_second_eq,probReal_univ,one_smul]
 
 end NonparametricBayes

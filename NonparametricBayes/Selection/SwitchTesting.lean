@@ -17,7 +17,8 @@ open MeasureTheory ProbabilityTheory Real Set Metric
 open scoped ENNReal Classical
 namespace NonparametricBayes.SwitchGrid
 
-attribute [local instance] discreteOption optionPoints tokenLaw_probability
+attribute [local instance] discreteOption measurableSingletonClass_option
+    isProbabilityMeasure_tokenLaw
 
 variable {k : ℕ} {r : ℝ}
 
@@ -36,14 +37,14 @@ theorem envelope_support (hr : 0 < r) (l : Fin k) {p : Bool × Fin k}
   refine le_bot_iff.mp (iSup_le fun b => ?_)
   rw [like,transport]
   split
-  · rw [law,decode_patch hr hx]
+  · rw [law,decode_eq_some hr hx]
     exact (hz p.1).le
-  rw [decode_patch hr hx]
+  rw [decode_eq_some hr hx]
   change law k r (emit r b (some p.2)) {y} ≤ _
-  rw [emit,law_center hr]
+  rw [emit,law_eq_tokenResponse hr]
   exact (hz (decide (b = p.2))).le
 
-theorem envelope_miss (hr : 0 < r) (l : Fin k) {p : Bool × Fin k}
+theorem lintegral_envelope_eq_zero (hr : 0 < r) (l : Fin k) {p : Bool × Fin k}
     {x : Space} (hx : x ∈ patch r p) :
     (∫⁻ y, 1-(rejection p.2).indicator 1 y ∂envelope r l x) = 0 := by
   have he (y : Token k) : 1 - (rejection p.2).indicator (1 : Token k → ℝ≥0∞) y =
@@ -55,11 +56,11 @@ theorem envelope_miss (hr : 0 < r) (l : Fin k) {p : Bool × Fin k}
   refine le_bot_iff.mp (le_trans (setLIntegral_mono' hm.compl (g := fun _ => 0) ?_) (by simp))
   exact fun y hy => (envelope_support hr l hx hy).le
 
-theorem rejection_mass (j : Fin k) : tokenLaw k (rejection j) ≤ (k:ℝ≥0∞)⁻¹ := by
+theorem measure_tokenLaw_rejection_le_inv (j : Fin k) : tokenLaw k (rejection j) ≤ (k:ℝ≥0∞)⁻¹ := by
   refine (measure_union_le (μ := tokenLaw k) {none} {some j}).trans ?_
-  rw [token_null,token_weight,zero_add]
+  rw [measure_tokenLaw_singleton_eq_zero,measure_tokenLaw_singleton_eq_inv,zero_add]
 
-theorem switch_tests [NeZero k] (hr : 0 < r) (hu : 3*r < 1) (l : Fin k)
+theorem testable_tokenLaw [NeZero k] (hr : 0 < r) (hu : 3*r < 1) (l : Fin k)
     {c : ℝ} (hc : 0 ≤ c) (hk : (k:ℝ≥0∞)⁻¹ ≤ layerDecay c) :
     ∀ θ ∈ supportSet r l, Testable (tokenLaw k) (envelope r l)
       {x | dist θ x ≤ 1/8*‖θ‖} (layerDecay (c*‖θ‖^2)) (layerDecay (c*‖θ‖^2)) := by
@@ -77,8 +78,8 @@ theorem switch_tests [NeZero k] (hr : 0 < r) (hu : 3*r < 1) (l : Fin k)
       have he : ‖emit r l (some j)‖ ≤ 1 := by
         by_cases h : l = j
         · subst j; exact (emit_self hr l).le
-        rw [emit_other hr h];linarith
-      exact ((rejection_mass j).trans hk).trans (transport_decay_mono
+        rw [norm_emit_eq_two_mul hr h];linarith
+      exact ((measure_tokenLaw_rejection_le_inv j).trans hk).trans (transport_decay_mono
         (mul_le_of_le_one_right hc (pow_le_one₀ (norm_nonneg _) he)))
     intro x hx
     have hd : dist (emit r l (some j)) x ≤ 1/8*‖emit r l (some j)‖ := hx
@@ -87,12 +88,12 @@ theorem switch_tests [NeZero k] (hr : 0 < r) (hu : 3*r < 1) (l : Fin k)
       exact hd.trans (by
         change 1/8*‖emit r l (some j)‖ ≤ ‖emit r l (some j)‖/4
         linarith [norm_nonneg (emit r l (some j))])
-    exact (envelope_miss hr l hv).le.trans bot_le
+    exact (lintegral_envelope_eq_zero hr l hv).le.trans bot_le
 
-theorem switch_bands [NeZero k] (hr : 0 < r) (hu : 3*r < 1) (l : Fin k)
+theorem transportBands_tokenLaw [NeZero k] (hr : 0 < r) (hu : 3*r < 1) (l : Fin k)
     {c : ℝ} (hc : 0 ≤ c) (hk : (k:ℝ≥0∞)⁻¹ ≤ layerDecay c) :
     TransportBands (tokenLaw k) (envelope r l) (supportSet r l) norm dist (1/8) c (3*r) := by
-  refine ⟨switch_tests hr hu l hc hk,?_⟩
+  refine ⟨testable_tokenLaw hr hu l hc hk,?_⟩
   intro u hu'
   let F := ({emit r l (some l)} : Finset Space).filter fun x =>
     u ≤ ‖x‖ ∧ ‖x‖ ≤ 2*u
@@ -104,7 +105,7 @@ theorem switch_bands [NeZero k] (hr : 0 < r) (hu : 3*r < 1) (l : Fin k)
     rw [Finset.mem_singleton] at h₁
     exact ⟨⟨some l,h₁.symm⟩,h₂⟩
   intro x hx h₁ h₂
-  have he := outer_unique hr hx (hu'.trans h₁)
+  have he := eq_emit hr hx (hu'.trans h₁)
   refine ⟨x,Finset.mem_filter.mpr ⟨Finset.mem_singleton.mpr he,h₁,h₂⟩,?_⟩
   have hp : 0 < u := by linarith
   rw [dist_self]

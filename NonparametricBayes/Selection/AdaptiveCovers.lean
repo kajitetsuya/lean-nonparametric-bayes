@@ -42,7 +42,7 @@ def ModelCovers (P : Measure X) (Q : Θ → Measure X) (prior : Measure Θ)
       (ENNReal.ofReal (m i*exp (-K i*v^2)))
       (ENNReal.ofReal ((m i)⁻¹*exp (-K i*v^2)))
 
-theorem ModelCovers.layers {A W : Set Θ} {ν : I → Measure Θ} {B S : I → Set Θ}
+theorem ModelCovers.adaptiveLayers_modelBand {A W : Set Θ} {ν : I → Measure Θ} {B S : I → Set Θ}
     {d : Θ → ℝ} {e : Θ → Θ → ℝ} {u : Y → Θ → ℝ}
     {w m E T L ξ : I → ℝ} {t r : ℝ}
     (h : ModelCovers P K prior A W ν B S d e u w m E T L ξ t r) :
@@ -59,7 +59,7 @@ theorem ModelCovers.layers {A W : Set Θ} {ν : I → Measure Θ} {B S : I → S
     obtain ⟨h₁,h₂,h₃,h₄⟩ := hE i
     exact ⟨h₁,mul_nonneg h₂ (sq_nonneg _),h₃,by linarith⟩
   · intro i j
-    have h₀ := le_mul_of_one_le_right (hw i).le (stepFactor_one (j+1))
+    have h₀ := le_mul_of_one_le_right (hw i).le (one_le_stepFactor (j+1))
     refine (measure_mono (show
       modelBand (S i) d (w i) j ⊆ {z | z ∈ S i ∧ d z ≤ w i*stepFactor (j+1)} from
         fun z hz => ⟨hz.1,hz.2.2.le⟩)).trans ?_
@@ -67,7 +67,7 @@ theorem ModelCovers.layers {A W : Set Θ} {ν : I → Measure Θ} {B S : I → S
     simp only [mul_pow,mul_assoc] at hv ⊢
     exact hv
   intro i j
-  have htest := modelBand_test (d := d) (S := S i) (P := P) (Q := K)
+  have htest := exists_modelBand_test (d := d) (S := S i) (P := P) (Q := K)
     (α := fun v => ENNReal.ofReal (m i*exp (-T i*v^2)))
     (β := fun v => ENNReal.ofReal ((m i)⁻¹*exp (-T i*v^2)))
     (hw i) e u (htri i) (hnet i) (ht i) j

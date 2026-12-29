@@ -16,7 +16,8 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
-attribute [local instance] scale_probability observe_markov reverse_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isMarkovKernel_observe
+    isMarkovKernel_reverseLaw
 
 /-- The multiplier `2 * (1 + 2 * δ) / δ`. -/
 def stretch (δ : ℝ) := 2*(1+2*δ)/δ
@@ -29,7 +30,7 @@ def weakPrice (δ x : ℝ) := x^(-(1+δ))
 
 variable {A δ x g f t y s v : ℝ} {H : Measure ℝ} [IsProbabilityMeasure H]
 
-theorem weak_score (hd : 0 < δ) (hx : 1 ≤ x) (hy : y ∈ good (t*g) (deviation δ x))
+theorem weak_score_le (hd : 0 < δ) (hx : 1 ≤ x) (hy : y ∈ good (t*g) (deviation δ x))
     (hf : stretch δ * |g| ≤ |f|) : score t y f ≤ (1+2*δ)*log x := by
   let a := deviation δ x
   have hl := log_nonneg hx
@@ -54,7 +55,7 @@ theorem weak_score (hd : 0 < δ) (hx : 1 ≤ x) (hy : y ∈ good (t*g) (deviatio
   unfold score
   linarith only [hb,hc,h₁,h₂,sq_nonneg ((1+δ)*|t*f|-(1+2*δ)*a)]
 
-theorem weak_noise (hd : 0 < δ) (hx : 1 ≤ x) :
+theorem noiseCost_eq (hd : 0 < δ) (hx : 1 ≤ x) :
     noiseCost (deviation δ x) = 2*ENNReal.ofReal (weakPrice δ x) := by
   have hl := log_nonneg hx
   rw [noiseCost,deviation,sq_sqrt (by positivity),weakPrice,rpow_def_of_pos (by linarith),
@@ -63,7 +64,7 @@ theorem weak_noise (hd : 0 < δ) (hx : 1 ≤ x) :
   ring
 
 omit [IsProbabilityMeasure H] in
-theorem weak_scale_cost (_hd : 0 < δ) (hx : 1 ≤ x) (hv : 0 < v)
+theorem weak_scale_cost_le (_hd : 0 < δ) (hx : 1 ≤ x) (hv : 0 < v)
     (hh : WeakTail H A) (hs : |s| ≤ v*x^(-(2+3*δ))) :
     ENNReal.ofReal (exp ((1+2*δ)*log x)) * scaleLaw H s (exceed v) ≤
       ENNReal.ofReal A * ENNReal.ofReal (weakPrice δ x) := by
@@ -72,28 +73,30 @@ theorem weak_scale_cost (_hd : 0 < δ) (hx : 1 ≤ x) (hv : 0 < v)
   have hb : A*|s|/v ≤ A*x^(-(2+3*δ)) := by
     rw [div_le_iff₀ hv]
     exact (mul_le_mul_of_nonneg_left hs hA).trans_eq (by ring)
-  refine (mul_le_mul' le_rfl ((hh.scale _ hv).trans (ENNReal.ofReal_le_ofReal hb))).trans_eq ?_
+  refine (mul_le_mul' le_rfl
+      ((hh.measure_scaleLaw_exceed_le _ hv).trans (ENNReal.ofReal_le_ofReal hb))).trans_eq ?_
   rw [← ENNReal.ofReal_mul (exp_pos _).le,← ENNReal.ofReal_mul hA,weakPrice,
     rpow_def_of_pos hp,rpow_def_of_pos hp,mul_left_comm,← exp_add]
   congr 3
   ring
 
-theorem weak_posterior (hd : 0 < δ) (hx : 1 ≤ x) (hv : 0 < v)
+theorem measure_reverseLaw_exceed_le (hd : 0 < δ) (hx : 1 ≤ x) (hv : 0 < v)
     (hh : WeakTail H A) (hs : |s| ≤ v*x^(-(2+3*δ))) (ht : |t*s| ≤ 1)
     (hy : y ∈ good (t*g) (deviation δ x)) :
     reverseLaw (scaleLaw H s) t y (exceed (stretch δ * |g|+v)) ≤
       (reserve H 1)⁻¹ * (ENNReal.ofReal A * ENNReal.ofReal (weakPrice δ x)) := by
-  rw [reverseLaw,updateKernel_apply,weightedUpdate_apply (scalar_evidence _ _ _) (exceed_measurable _),
+  rw [reverseLaw,updateKernel_apply,
+      weightedUpdate_apply (lintegral_likelihood_mem_Ioo_zero _ _ _) (measurableSet_exceed _),
     ENNReal.div_eq_inv_mul]
-  refine mul_le_mul' (ENNReal.inv_le_inv.mpr (scale_reserve H ht y)) (le_trans ?_
-    (weak_scale_cost hd hx hv hh hs))
+  refine mul_le_mul' (ENNReal.inv_le_inv.mpr (reserve_le_lintegral_scaleLaw H ht y)) (le_trans ?_
+    (weak_scale_cost_le hd hx hv hh hs))
   have he : 0 ≤ stretch δ * |g| := by unfold stretch; positivity
   refine le_trans ?_ (mul_le_mul' le_rfl (measure_mono
     (show exceed (stretch δ * |g|+v) ⊆ exceed v from fun z hz =>
       lt_of_le_of_lt (le_add_of_nonneg_left he) hz)))
   rw [← setLIntegral_const]
-  refine setLIntegral_mono' (exceed_measurable _) fun f hf =>
-    ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (weak_score hd hx hy ?_))
+  refine setLIntegral_mono' (measurableSet_exceed _) fun f hf =>
+    ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (weak_score_le hd hx hy ?_))
   exact le_trans (le_add_of_nonneg_right hv.le) (le_of_lt hf)
 
 end NonparametricBayes.HeavyTailedSeries

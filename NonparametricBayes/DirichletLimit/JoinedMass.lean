@@ -17,14 +17,14 @@ namespace NonparametricBayes.KieferCoupling
 variable {I J : Type*} [Fintype I] [DecidableEq J]
     {A : Type*} [AddCommMonoid A] {n m : ℕ}
 
-theorem group_injection {f : I → J} (hf : Function.Injective f) (x : I → A) (i : I) :
+theorem groupMass_eq {f : I → J} (hf : Function.Injective f) (x : I → A) (i : I) :
     groupMass f x (f i) = x i := by
   let _ : Unique {j // f j = f i} := ⟨⟨⟨i,rfl⟩⟩,fun j => Subtype.ext (hf j.property)⟩
   unfold groupMass
   rw [Fintype.sum_unique]
   rfl
 
-theorem group_zero {f : I → J} (x : I → A) {j : J} (h : ∀ i, f i ≠ j) :
+theorem groupMass_eq_zero {f : I → J} (x : I → A) {j : J} (h : ∀ i, f i ≠ j) :
     groupMass f x j = 0 := by
   have : IsEmpty {i // f i = j} := ⟨fun i => h i.val i.property⟩
   simp [groupMass]
@@ -32,32 +32,32 @@ theorem group_zero {f : I → J} (x : I → A) {j : J} (h : ∀ i, f i ≠ j) :
 def leftPad (m : ℕ) (x : Fin n → A) := groupMass (Fin.castAdd m) x
 def rightPad (n : ℕ) (x : Fin m → A) := groupMass (Fin.natAdd n) x
 
-theorem left_at_left (m : ℕ) (x : Fin n → A) (i : Fin n) :
+theorem leftPad_eq (m : ℕ) (x : Fin n → A) (i : Fin n) :
     leftPad m x (Fin.castAdd m i) = x i :=
-  group_injection (f := Fin.castAdd m) (by
+  groupMass_eq (f := Fin.castAdd m) (by
     intro i j h
     have he := congrArg Fin.val h
     exact Fin.ext he) x i
 
-theorem right_at_right (n : ℕ) (x : Fin m → A) (i : Fin m) :
+theorem rightPad_eq (n : ℕ) (x : Fin m → A) (i : Fin m) :
     rightPad n x (Fin.natAdd n i) = x i := by
-  apply group_injection _ x i
+  apply groupMass_eq _ x i
   intro i j h
   have he := congrArg Fin.val h
   simp at he
   exact Fin.ext he
 
-theorem left_at_right (x : Fin n → A) (i : Fin m) :
+theorem leftPad_eq_zero (x : Fin n → A) (i : Fin m) :
     leftPad m x (Fin.natAdd n i) = 0 := by
-  apply group_zero
+  apply groupMass_eq_zero
   intro j h
   have he := congrArg Fin.val h
   simp at he
   omega
 
-theorem right_at_left (x : Fin m → A) (i : Fin n) :
+theorem rightPad_eq_zero (x : Fin m → A) (i : Fin n) :
     rightPad n x (Fin.castAdd m i) = 0 := by
-  apply group_zero
+  apply groupMass_eq_zero
   intro j h
   have he := congrArg Fin.val h
   simp at he
@@ -71,12 +71,12 @@ theorem joinMass_measurable :
   measurable_convexVector.comp (((measurable_groupMass _).prodMap
     (measurable_groupMass _)).prodMap measurable_id)
 
-theorem join_left (x : Fin n → ℝ) (y : Fin m → ℝ) (v : ℝ) (i : Fin n) :
+theorem join_left_eq (x : Fin n → ℝ) (y : Fin m → ℝ) (v : ℝ) (i : Fin n) :
     joinMass ((x,y),v) (Fin.castAdd m i) = v*x i := by
-  simp [joinMass,convexVector,left_at_left,right_at_left]
+  simp [joinMass,convexVector,leftPad_eq,rightPad_eq_zero]
 
-theorem join_right (x : Fin n → ℝ) (y : Fin m → ℝ) (v : ℝ) (i : Fin m) :
+theorem join_right_eq (x : Fin n → ℝ) (y : Fin m → ℝ) (v : ℝ) (i : Fin m) :
     joinMass ((x,y),v) (Fin.natAdd n i) = (1-v)*y i := by
-  simp [joinMass,convexVector,left_at_right,right_at_right]
+  simp [joinMass,convexVector,leftPad_eq_zero,rightPad_eq]
 
 end NonparametricBayes.KieferCoupling

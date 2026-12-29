@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RobustRegression
 
-attribute [local instance] clean_probability
+attribute [local instance] isProbabilityMeasure_cleanLaw
 
 variable {X Θ Ω : Type*} [MeasurableSpace X] [MeasurableSpace Θ] [MeasurableSpace Ω]
     {G : Measure X} [IsProbabilityMeasure G] {ν : Measure Ω}
@@ -41,17 +41,17 @@ theorem trimmed_posterior_risk_le (hx : MeasurePreserving x ν (sampleLaw (clean
     (∫⁻ ω, weightedUpdate prior (lossWeight (energy (hard a T) q (y ω))) prior A ∂ν) ≤
       robustError n B t := by
   have hflat (z : X) (ξ : ℝ) (hξ : |ξ| ≤ B) : hard a T (s z+ξ) = a :=
-    hard_flat a hT ((abs_add_le _ _).trans ((add_le_add (h₀ z) hξ).trans hcap))
+    hard_eq a hT ((abs_add_le _ _).trans ((add_le_add (h₀ z) hξ).trans hcap))
   have hvar (z : X) (ξ : ℝ) (hξ : |ξ| ≤ B) :
       |(hard a T (s z+ξ)-hard a T (s z))*ξ| ≤ 0 := by
-    rw [hflat z ξ hξ,hard_flat a hT ((h₀ z).trans (by linarith))]
+    rw [hflat z ξ hξ,hard_eq a hT ((h₀ z).trans (by linarith))]
     simp
   have hu : Measurable (Function.uncurry (paid a r s q A)) := by
     have hm : Measurable (fun z : (X × ℝ) × Θ => q z.2 z.1.1) :=
       hq.comp (measurable_snd.prodMk (measurable_fst.comp measurable_fst))
     unfold Function.uncurry paid score
     exact Measurable.ite (measurable_snd ha) (by fun_prop) measurable_const
-  refine weighted_rate (A := fun _ => A) hx hret hs hq (by unfold hard;fun_prop) h₀
+  refine weighted_rate_le (A := fun _ => A) hx hret hs hq (by unfold hard;fun_prop) h₀
     (fun z => ⟨(hard_bounds hl hT z).1.1,(hard_bounds hl hT z).1.2.trans hl.2⟩)
     (fun z => (hard_bounds hl hT z).2.trans (mul_le_of_le_one_left (sq_nonneg _) hl.2))
     hvar hB hp hW hm hh ht (fun _ => ha) hu ?_ ?_

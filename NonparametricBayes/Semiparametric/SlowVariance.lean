@@ -41,7 +41,7 @@ theorem stable.slowly {A : ℕ → ℝ} (h : stable A) : slow A := by
   rw [div_mul_eq_mul_div,le_div_iff₀ ha]
   linarith
 
-theorem stable.half {A : ℕ → ℝ} (h : stable A) :
+theorem stable.tendsto_half {A : ℕ → ℝ} (h : stable A) :
     Tendsto (fun n => A (n/2)/A n) atTop (𝓝 1) := by
   refine h (fun n => n/2) 3 (by norm_num) ?_
   filter_upwards [eventually_ge_atTop 2] with n hn
@@ -55,14 +55,14 @@ theorem stable_variance (hv : ∀ i, 0 < v i) (hc : compatible c v)
     (h : c ≠ 0) (ht : Tendsto (fun n => gap c v (noise n) t) atTop (𝓝 0)) :
     stable (effective c v) := by
   intro m K hk hm
-  have hh := ((variance_match hv hc h ht).const_sub 1).const_mul K
+  have hh := ((tendsto_sampleVar_div_effective hv hc h ht).const_sub 1).const_mul K
   rw [sub_self,mul_zero] at hh
   apply tendsto_iff_dist_tendsto_zero.mpr
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hh
     (.of_forall fun _ => dist_nonneg) ?_
   filter_upwards [hm,eventually_gt_atTop 0] with n hn hn'
   have hp : 0 < effective c v n := (functional_positive hv hc h hn').2
-  have hd := variance_dilation hc hn' hn.1 hk hn.2.1 hn.2.2
+  have hd := abs_effective_le_effective hc hn' hn.1 hk hn.2.1 hn.2.2
   rw [Real.dist_eq,div_sub_one hp.ne',abs_div,abs_of_pos hp]
   refine (div_le_div_of_nonneg_right hd hp.le).trans_eq ?_
   field_simp

@@ -52,19 +52,19 @@ theorem conditional_integral
   apply lintegral_congr;intro ω
   by_cases hw : Z ω ∈ B <;> simp [Set.indicator,hw]
 
-theorem first_probability {x : Y} {S : Set Y} (hs : MeasurableSet S)
+theorem lintegral_measure_eq_indicator_one {x : Y} {S : Set Y} (hs : MeasurableSet S)
     {D : Measure (ProbabilityMeasure Y)} [IsProbabilityMeasure D]
     (h : IsDirichletProcess (Measure.dirac x) D) :
     (∫⁻ f : ProbabilityMeasure Y, (f : Measure Y) S ∂D) = S.indicator 1 x := by
-  rw [h.mean hs,Measure.dirac_apply' _ hs,measure_univ,div_one]
+  rw [h.mean_eq hs,Measure.dirac_apply' _ hs,measure_univ,div_one]
 
-theorem second_probability {x y : Y} {S : Set Y} (hs : MeasurableSet S)
+theorem lintegral_measure_eq_indicator {x y : Y} {S : Set Y} (hs : MeasurableSet S)
     {D : Measure (ProbabilityMeasure Y)} [IsProbabilityMeasure D]
     {c : ℝ≥0} (hc : 0 < c)
     (h : IsDirichletProcess (c • (Measure.dirac x+Measure.dirac y)) D) :
     (∫⁻ f : ProbabilityMeasure Y, (f : Measure Y) S ∂D) =
       (S.indicator 1 x+S.indicator 1 y)/2 := by
-  rw [h.mean hs,← Measure.coe_nnreal_smul,smul_apply,smul_apply,smul_eq_mul,smul_eq_mul,
+  rw [h.mean_eq hs,← Measure.coe_nnreal_smul,smul_apply,smul_apply,smul_eq_mul,smul_eq_mul,
     ENNReal.mul_div_mul_left _ _ (by positivity) (by finiteness),add_apply,
     add_apply,Measure.dirac_apply' _ hs,Measure.dirac_apply' _ hs,measure_univ,
     measure_univ,one_add_one_eq_two]

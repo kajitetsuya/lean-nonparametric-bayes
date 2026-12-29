@@ -29,7 +29,7 @@ def HolderTower : ℕ → ℝ → (ℝ → ℝ) → Prop
 
 variable {f g : ℝ → ℝ} {β : ℝ} {m : ℕ}
 
-theorem HolderTower.bounded (hf : HolderTower m β f) : HolderBound f := by
+theorem HolderTower.holderBound_bounded (hf : HolderTower m β f) : HolderBound f := by
   cases m <;> rw [HolderTower] at hf <;> exact hf.1
 
 theorem HolderBound.add (hf : HolderBound f) (hg : HolderBound g) : HolderBound (f+g) := by
@@ -51,7 +51,7 @@ theorem HolderTower.lower (hf : HolderTower (m+1) β f) (hb : β ≤ 1) :
   | zero =>
     rw [HolderTower] at hf
     obtain ⟨hL,g,hg,hg'⟩ := hf
-    obtain ⟨M,hM,hm⟩ := hg'.bounded
+    obtain ⟨M,hM,hm⟩ := hg'.holderBound_bounded
     rw [HolderTower]
     refine ⟨hL,M,hM,?_⟩
     intro x hx y hy
@@ -69,7 +69,7 @@ theorem HolderTower.lower (hf : HolderTower (m+1) β f) (hb : β ≤ 1) :
 
 theorem HolderTower.add (hf : HolderTower m β f) (hg : HolderTower m β g) :
     HolderTower m β (f+g) := by
-  have hl := hf.bounded.add hg.bounded
+  have hl := hf.holderBound_bounded.add hg.holderBound_bounded
   induction m generalizing f g with
   | zero =>
     rw [HolderTower] at hf hg ⊢
@@ -83,13 +83,14 @@ theorem HolderTower.add (hf : HolderTower m β f) (hg : HolderTower m β g) :
     rw [HolderTower] at hf hg ⊢
     obtain ⟨_,u,hu,hu'⟩ := hf
     obtain ⟨_,v,hv,hv'⟩ := hg
-    exact ⟨hl,u+v,fun x hx => (hu x hx).add (hv x hx),ih hu' hv' (hu'.bounded.add hv'.bounded)⟩
+    exact ⟨hl,u+v,fun x hx => (hu x hx).add (hv x hx),
+        ih hu' hv' (hu'.holderBound_bounded.add hv'.holderBound_bounded)⟩
 
 theorem HolderTower.mul (hf : HolderTower m β f) (hg : HolderTower m β g) (hb : β ≤ 1) :
     HolderTower m β (f*g) := by
   induction m generalizing f g with
   | zero =>
-    have hl := hf.bounded.mul hg.bounded
+    have hl := hf.holderBound_bounded.mul hg.holderBound_bounded
     rw [HolderTower] at hf hg ⊢
     obtain ⟨⟨L,hL,hf⟩,A,ha,h⟩ := hf
     obtain ⟨⟨M,hM,hg⟩,B,hB,h'⟩ := hg
@@ -103,7 +104,7 @@ theorem HolderTower.mul (hf : HolderTower m β f) (hg : HolderTower m β g) (hb 
     exact (add_le_add (mul_le_mul (h x hx y hy) (hg y hy) (abs_nonneg _) (by positivity))
       (mul_le_mul (hf x hx) (h' x hx y hy) (abs_nonneg _) hL)).trans_eq (by ring)
   | succ m ih =>
-    have hl := hf.bounded.mul hg.bounded
+    have hl := hf.holderBound_bounded.mul hg.holderBound_bounded
     have hf' := hf.lower hb
     have hg' := hg.lower hb
     rw [HolderTower] at hf hg ⊢

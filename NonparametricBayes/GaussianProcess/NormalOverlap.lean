@@ -30,7 +30,7 @@ variable {v w : ℝ≥0}
 theorem harmonicVariance_pos (hv : v ≠ 0) (hw : w ≠ 0) :
     0 < harmonicVariance v w := by unfold harmonicVariance; positivity
 
-theorem overlap_exponent (m n x : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
+theorem overlap_exponent_eq (m n x : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
     -(x-m)^2/(2*(v:ℝ)) + -(x-n)^2/(2*(w:ℝ)) =
       (-((m-n)^2)/(4*((v:ℝ)+w)) + -((m-n)^2)/(4*((v:ℝ)+w))) +
       (-(x-precisionCenter m n v w)^2/(2*harmonicVariance v w : ℝ) +
@@ -42,7 +42,7 @@ theorem overlap_exponent (m n x : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
   field_simp
   ring
 
-theorem overlap_constant (hv : v ≠ 0) (hw : w ≠ 0) :
+theorem overlap_constant_eq (hv : v ≠ 0) (hw : w ≠ 0) :
     (√(2 * Real.pi * v))⁻¹ * (√(2 * Real.pi * w))⁻¹ =
       (2 * √(v:ℝ) * √(w:ℝ) / ((v:ℝ)+w)) * ((√(2 * Real.pi * harmonicVariance v w))⁻¹)^2 := by
   have hp : 0 < (v:ℝ) := by positivity
@@ -55,7 +55,7 @@ theorem overlap_constant (hv : v ≠ 0) (hw : w ≠ 0) :
   field_simp
   simp only [Real.sq_sqrt hp.le,Real.sq_sqrt hq.le]
 
-theorem normal_geometric_pdf (m n x : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
+theorem sqrt_gaussianPDFReal_eq_normalOverlap (m n x : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
     √(gaussianPDFReal m v x) * √(gaussianPDFReal n w x) =
       normalOverlap m n v w *
         gaussianPDFReal (precisionCenter m n v w) (harmonicVariance v w) x := by
@@ -65,7 +65,7 @@ theorem normal_geometric_pdf (m n x : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
     Real.sq_sqrt (gaussianPDFReal_nonneg _ _ _),mul_pow,normalOverlap,mul_pow,
     Real.sq_sqrt (by positivity)]
   unfold gaussianPDFReal
-  rw [mul_mul_mul_comm,overlap_constant hv hw,← exp_add,overlap_exponent m n x hv hw,
+  rw [mul_mul_mul_comm,overlap_constant_eq hv hw,← exp_add,overlap_exponent_eq m n x hv hw,
     exp_add, mul_pow]
   simp only [exp_add]
   ring

@@ -24,7 +24,7 @@ def HasPowerCells (P : Measure X) (q : Θ → X → ℝ) (A : Set Θ) (H s : ℝ
     (∀ θ ∈ A, ∃ i, θ ∈ U i) ∧
     ∀ i, ∀ b > Real.exp (-(s^2/2)), PowerSeparated P q (A ∩ U i) b
 
-theorem HasPowerCells.test {A : Set Θ} {H s : ℝ} (h : HasPowerCells P q A H s)
+theorem HasPowerCells.testable_sampleLaw {A : Set Θ} {H s : ℝ} (h : HasPowerCells P q A H s)
     (hm : ∀ θ, Measurable (q θ)) (hi : ∀ θ, Integrable (q θ) P)
     (hn : ∀ θ x, 0 ≤ q θ x) (n : ℕ) :
     Testable (sampleLaw P n) (tiltedSample P q n) A
@@ -34,7 +34,7 @@ theorem HasPowerCells.test {A : Set Θ} {H s : ℝ} (h : HasPowerCells P q A H s
     rw [← Real.exp_natCast_mul]
     congr 1
     ring
-  have ht (i) := power_tests_of_limit (hc i) (fun θ _ => hm θ) (fun θ _ => hi θ)
+  have ht (i) := testable_sampleLaw_of_limit (hc i) (fun θ _ => hm θ) (fun θ _ => hi θ)
     (fun θ _ => hn θ) (Real.exp_pos _).le n
   simp only [he] at ht
   obtain ⟨φ,hφ,hb,hu,ha⟩ := testable_of_cover U hU (fun _ => layerDecay (n*s^2/2)) ht
@@ -53,14 +53,14 @@ theorem shifted_shell_subset {r : ℝ} (hr : 0 < r) {m : ℕ} (hm : 0 < m) (k : 
   · push_cast
     linarith [show 0 < (m:ℝ)*r by positivity,show 0 ≤ (k:ℝ)*m*r by positivity]
 
-theorem shifted_shell_cover {r : ℝ} (hr : 0 < r) {m : ℕ} (hm : 0 < m) :
+theorem shifted_shell_cover_le {r : ℝ} (hr : 0 < r) {m : ℕ} (hm : 0 < m) :
     {θ ∈ S | 2*((m:ℝ)*r) < d θ} ⊆ ⋃ k : ℕ, shell S d (m*r) (k+1) := by
   intro θ hθ
   obtain ⟨k,hk,hu⟩ := shell_exists (S := S) (d := d)
     (show 0 < (m:ℝ)*r by positivity) hθ.1 (j := 2) (by norm_num) (by simpa using hθ.2)
   exact mem_iUnion.mpr ⟨k-1,by rwa [Nat.sub_add_cancel (by omega : 1 ≤ k)]⟩
 
-theorem shifted_decay {v t : ℝ} (ht : 0 < t) (hv : v ≤ t) (k : ℕ) :
+theorem shifted_decay_le {v t : ℝ} (ht : 0 < t) (hv : v ≤ t) (k : ℕ) :
     ENNReal.ofReal (Real.exp v) * layerDecay (12*t*((k:ℝ)+2)^2) ≤
       layerDecay t ^ (k+1) := by
   rw [layerDecay_pow,layerDecay,← ENNReal.ofReal_mul (Real.exp_pos _).le,← Real.exp_add]

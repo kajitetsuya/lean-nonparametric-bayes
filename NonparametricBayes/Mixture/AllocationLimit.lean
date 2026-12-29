@@ -43,7 +43,7 @@ theorem strip_le (h : Kernel g a b m M H) (u θ : ℝ) : law g θ (Set.Icc (θ+a
 def leftWidth (a b η : ℝ) : ℝ := min (η/2) (b-a)
 
 theorem left_le (h : Kernel g a b m M H) {η : ℝ} (hη : 0 < η) (θ : ℝ) : law g θ (Set.Ico (θ+a) (θ+a+η/2))ᶜ ≤ ENNReal.ofReal (1-m*leftWidth a b η) := by
-  have := h.law_probability θ
+  have := h.isProbabilityMeasure_law θ
   have hd : 0 < leftWidth a b η := lt_min (by linarith) (by linarith [h.lt])
   have h₁ := h.mass_le (θ := θ) (A := (Set.Ico (θ+a) (θ+a+η/2))ᶜ) (E := Set.Ico (θ+a) (θ+a+leftWidth a b η)) measurableSet_Ico
     (fun x hx => ⟨hx.1,by linarith [hx.2,min_le_right (η/2) (b-a),show leftWidth a b η = min (η/2) (b-a) from rfl]⟩)
@@ -58,7 +58,7 @@ theorem left_le (h : Kernel g a b m M H) {η : ℝ} (hη : 0 < η) (θ : ℝ) : 
 omit [Fintype κ] in
 /-- Some observation is outside the inner part of its support. -/
 theorem outside_le (h : Kernel g a b m M H) (u : ℝ) : groupLaw g τ J (inner a b u τ J)ᶜ ≤ ENNReal.ofReal (Fintype.card ι*(M*u)) := by
-  have hl (i : ι) : IsProbabilityMeasure (law g (τ (J i))) := h.law_probability _
+  have hl (i : ι) : IsProbabilityMeasure (law g (τ (J i))) := h.isProbabilityMeasure_law _
   have e : (inner a b u τ J)ᶜ ⊆ ⋃ i, (fun x : ι → ℝ => x i) ⁻¹' (Set.Icc (τ (J i)+a) (τ (J i)+b-u))ᶜ := by
     intro x hx
     obtain ⟨i,hi⟩ := not_forall.mp hx
@@ -75,7 +75,7 @@ def leftEnds (a η : ℝ) (τ : κ → ℝ) (J : ι → κ) : Set (ι → ℝ) :
 
 theorem ends_le (h : Kernel g a b m M H) {η c : ℝ} (hη : 0 < η) (hcount : ∀ j, c*Fintype.card ι ≤ count J univ j) :
     groupLaw g τ J (leftEnds a η τ J)ᶜ ≤ Fintype.card κ*ENNReal.ofReal (1-m*leftWidth a b η)^⌈c*Fintype.card ι⌉₊ := by
-  have hl (i : ι) : IsProbabilityMeasure (law g (τ (J i))) := h.law_probability _
+  have hl (i : ι) : IsProbabilityMeasure (law g (τ (J i))) := h.isProbabilityMeasure_law _
   set ρ := ENNReal.ofReal (1-m*leftWidth a b η)
   have hρ : ρ ≤ 1 := by
     have hd : 0 < leftWidth a b η := lt_min (by linarith) (by linarith [h.lt])
@@ -150,7 +150,7 @@ theorem posterior_ge [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m 
     · rw [evidence,partitionSum_div]
       exact ENNReal.mul_ne_top (hconc s) (ENNReal.div_ne_top (hbl _) (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)))
   have hpos : evidence (priorLaw p) (likelihood g x) Q (Fintype.card κ) ≠ 0 := by
-    rw [evidence_ratios h _ hsupp]
+    rw [evidence_ratios_eq h _ hsupp]
     have h₁ := blocks_ge (Q := Q) h hQ hL.le hu hr hH hc.le hJ hcount hx
     have h₂ : blocks (weight (ratios g τ J x) Q) (Fintype.card κ) univ ≠ 0 := by
       refine ((ENNReal.ofReal_pos.mpr ?_).trans_le h₁).ne'
@@ -159,7 +159,7 @@ theorem posterior_ge [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m 
       positivity
     refine mul_ne_zero (prod_ne_zero_iff.mpr fun i _ => (ENNReal.ofReal_pos.mpr (hm.trans_le (h.lower _ ⟨by linarith [(hsupp i).1],by linarith [(hsupp i).2]⟩))).ne') (mul_ne_zero ?_ ?_)
     · rw [hι,ht]
-      exact concentration_pos hp hn t
+      exact concentration_ne_zero hp hn t
     · exact (ENNReal.div_pos h₂ (ENNReal.natCast_ne_top _)).ne'
   have hcard : Fintype.card κ ≤ Fintype.card ι := by
     refine Fintype.card_le_of_surjective J fun j => ?_
@@ -168,7 +168,9 @@ theorem posterior_ge [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m 
   exact one_le_posterior hzero hpos (ENNReal.sum_ne_top.mpr fun s _ => hfin s) hcard
 
 /-- The posterior law finds the true number of groups, uniformly over the groupings with large groups. -/
-theorem allocation_limit [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a b m M H) {η U L r c C β ε δ : ℝ} {p : ℝ → ℝ} (hη : 0 < η) (hs : Separated a b η τ) (hU : 0 ≤ U) (hQU : Q ≤ ENNReal.ofReal U • volume)
+theorem eventually_measure_groupLaw_le [IsProbabilityMeasure Q] [Nonempty κ]
+    (h : Kernel g a b m M H) {η U L r c C β ε δ : ℝ} {p : ℝ → ℝ} (hη : 0 < η)
+      (hs : Separated a b η τ) (hU : 0 ≤ U) (hQU : Q ≤ ENNReal.ofReal U • volume)
     (hQ : ∀ j, Thick Q L r (τ j)) (hL : 0 < L) (hr : 0 < r) (hc : 0 < c) (hp : Prior p β ε δ C) (hC : constant κ (max (1-m*η) 0) (2*U/m) ≤ C) {ζ : ℝ≥0∞} (hζ : ζ ≠ 0) :
     ∀ᶠ n : ℕ in atTop, ∀ J : Fin (n+1) → κ, (∀ j, c*(n+1) ≤ count J univ j) → groupLaw g τ J {x | posterior (priorLaw p) (likelihood g x) Q (Fintype.card κ)+ζ < 1} ≤ ζ := by
   have hm := h.pos
@@ -178,7 +180,7 @@ theorem allocation_limit [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a 
   by_cases hζ' : ζ = ∞
   · exact Eventually.of_forall fun n J _ => by rw [hζ']; exact le_top
   obtain ⟨t,ht⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_pos (α := κ)).ne'
-  obtain ⟨G,hG,hsum⟩ := concentration_sum hp t
+  obtain ⟨G,hG,hsum⟩ := exists_concentration_sum hp t
   set z := ζ.toReal/3
   have hz : 0 < z := div_pos (ENNReal.toReal_pos hζ hζ') (by norm_num)
   have hzz : ENNReal.ofReal z+ENNReal.ofReal z+ENNReal.ofReal z = ζ := by
@@ -232,7 +234,9 @@ theorem allocation_limit [IsProbabilityMeasure Q] [Nonempty κ] (h : Kernel g a 
   have hlevel : level L c H m (Fintype.card (Fin (n+1))) u = v := by
     unfold level
     rw [hι',hNu,show 2*(H*u/m)*((n : ℝ)+1) = 2*(H*(((n : ℝ)+1)*u)/m) by ring,hNu]
-  have hmean := odds_mean (J := J) (Q := Q) h hη hs hU hQU hQ hL hu h₁ h₂ hc hJ hcount hp hC hn hι hG (by rw [ht]; exact hsum n hn)
+  have hmean :=
+      lintegral_restrict_groupLaw_le (J := J) (Q := Q) h hη hs hU hQU hQ hL hu h₁ h₂ hc hJ hcount hp
+        hC hn hι hG (by rw [ht]; exact hsum n hn)
   rw [hlevel] at hmean
   set E₁ := (inner a b u τ J)ᶜ
   set E₂ := (leftEnds a η τ J)ᶜ

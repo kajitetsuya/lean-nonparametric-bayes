@@ -63,12 +63,13 @@ theorem uniform_laplaceTransform_limit (hme : ∀ i, MeasurePreserving (Z i) μ 
   refine ⟨fun n ω => ‖B n ω‖,fun n => (hb n).norm,fun _ _ => norm_nonneg _,?_,?_⟩
   · intro n hn ω f hmem t ht
     have hM := le_cap G (row Z n ω)
-    exact ⟨(early_bound hn (hq n hn ω) he hm hp (hf _ hmem) (hg _ hmem) hM hT ht).1,
-      (witness_bound hn (hq n hn ω) he hm hp hi₁ hi (hf _ hmem) (hg _ hmem) hM
+    exact ⟨(integrable_tilt_and_transform_le_coarse hn (hq n hn ω) he hm hp (hf _ hmem) (hg _ hmem)
+        hM hT ht).1,
+      (abs_transform_le_witness hn (hq n hn ω) he hm hp hi₁ hi (hf _ hmem) (hg _ hmem) hM
         hT ht hC hc hu₀ hδ hv (hd₁ n ω f hmem)
         (he₁ n ω _ ⟨f,hmem,rfl⟩)).trans (Real.le_norm_self _)⟩
-  filter_upwards [cap_slln hme hind hm hi,hd₂,he₂] with ω hω h₁ h₂
+  filter_upwards [ae_tendsto_cap_div_sqrt hme hind hm hi,hd₂,he₂] with ω hω h₁ h₂
   simpa only [norm_zero] using
-    (witness_limit (M := fun n => M n ω) hω h₁ h₂ hu m q (α.real univ) C δ).norm
+    (tendsto_witness (M := fun n => M n ω) hω h₁ h₂ hu m q (α.real univ) C δ).norm
 
 end NonparametricBayes.LaplaceTransform

@@ -33,7 +33,7 @@ theorem measurable_groupMass (f : I → J) : Measurable (groupMass (A := ℝ) f)
   intro j
   exact Finset.measurable_sum _ fun i _ => measurable_pi_apply i.val
 
-theorem groupMass_proportions (f : I → J) (x : I → ℝ) :
+theorem groupMass_eq_proportions (f : I → J) (x : I → ℝ) :
     groupMass f (proportions x) = proportions (groupMass f x) := by
   funext j
   rw [proportions, sum_groupMass]
@@ -65,7 +65,7 @@ theorem map_fibers (f : I → J) {X : Type*} [MeasurableSpace X]
   rw [hh, ← Measure.map_map C.measurable E.symm.measurable, hE, hC]
 
 /-- Grouped gamma weights are again mutually independent with aggregated shapes. -/
-theorem gammaCell_groupMass (f : I → J) (a : I → ℝ≥0) :
+theorem map_groupMass_eq_pi_gammaCell (f : I → J) (a : I → ℝ≥0) :
     (Measure.pi fun i => gammaCell (a i)).map (groupMass (A := ℝ) f) =
       Measure.pi (fun j => gammaCell (groupMass f a j)) := by
   let w := fun (x : I → ℝ) j (i : {i // f i = j}) => x i.val
@@ -79,7 +79,7 @@ theorem gammaCell_groupMass (f : I → J) (a : I → ℝ≥0) :
   rw [map_fibers]
   let P := fun j => Measure.pi (fun i : {i // f i = j} => gammaCell (a i.val))
   have eq (j) : (P j).map (g j) = gammaCell (groupMass f a j) :=
-    gammaCell_sum (fun i : {i // f i = j} => a i.val)
+    map_sum_eq_gammaCell (fun i : {i // f i = j} => a i.val)
   have hfin (j) : SigmaFinite ((P j).map (g j)) := by rw [eq]; infer_instance
   rw [Measure.pi_map_pi (μ := P) (f := g) (fun j => (hm j).aemeasurable)]
   exact congrArg Measure.pi (funext eq)
@@ -90,8 +90,10 @@ theorem dirichletLaw_groupMass (f : I → J) (a : I → ℝ≥0) :
     (dirichletLaw a).map (groupMass (A := ℝ) f) = dirichletLaw (groupMass f a) := by
   unfold dirichletLaw
   rw [Measure.map_map (measurable_groupMass _) measurable_proportions,
-    ← gammaCell_groupMass, Measure.map_map measurable_proportions (measurable_groupMass _)]
+    ← map_groupMass_eq_pi_gammaCell,
+      Measure.map_map measurable_proportions (measurable_groupMass _)]
   exact congrArg (fun g => (Measure.pi fun i => gammaCell (a i)).map g)
-    (show groupMass f ∘ proportions = proportions ∘ groupMass f from funext (groupMass_proportions f))
+    (show groupMass f ∘ proportions =
+      proportions ∘ groupMass f from funext (groupMass_eq_proportions f))
 
 end NonparametricBayes

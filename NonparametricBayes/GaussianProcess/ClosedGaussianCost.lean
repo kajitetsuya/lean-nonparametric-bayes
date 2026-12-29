@@ -19,7 +19,7 @@ namespace NonparametricBayes.DeepGaussianProcess
 open Metric
 open scoped Topology
 
-theorem closed_limit {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+theorem le_closed {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ] {x : X} {r : ℝ}
     {p : ℝ≥0∞} (h : ∀ δ : ℝ, 0 < δ → p ≤ μ (ball x (r+δ))) :
     p ≤ μ (closedBall x r) := by
@@ -47,10 +47,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
     {μ : Measure E} [IsGaussian μ] {w : E} {r b t : ℝ}
 
-theorem shifted_closed (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) (r : ℝ) :
+theorem shifted_closed_le (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) (r : ℝ) :
     ENNReal.ofReal (exp (-(dualSize μ L^2/2))) * μ (closedBall 0 r) ≤
       μ (closedBall (covDirection μ L) r) := by
-  have ht := symmetric_tilt_lower hc ((-1:ℝ) • L) (S := closedBall 0 r) measurableSet_closedBall
+  have ht :=
+      ofReal_le_measure_normalTilt hc ((-1:ℝ) • L) (S := closedBall 0 r) measurableSet_closedBall
     (fun x => by simp [mem_closedBall])
   rw [dualSize_smul,abs_neg,abs_one,one_mul,normalTilt_map hc,
     Measure.map_apply (by fun_prop) measurableSet_closedBall,covDirection_smul,neg_one_smul] at ht
@@ -58,17 +59,17 @@ theorem shifted_closed (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) (r : �
   ext x
   simp only [mem_preimage,mem_closedBall,sub_zero,← sub_eq_add_neg,dist_eq_norm]
 
-theorem closure_mass (hc : (∫ x, x ∂μ) = 0)
+theorem le_closure_mass (hc : (∫ x, x ∂μ) = 0)
     (ha : ∃ y ∈ closure (shiftBody μ b), dist w y ≤ r) :
     ENNReal.ofReal (exp (-(b^2/2))) * μ (closedBall 0 r) ≤ μ (closedBall w (2*r)) := by
   obtain ⟨y,hy,he⟩ := ha
-  apply closed_limit
+  apply le_closed
   intro δ hδ
   obtain ⟨_,⟨L,hl,rfl⟩,hd⟩ := Metric.mem_closure_iff.mp hy δ hδ
   have hp := pow_le_pow_left₀ (dualSize_nonneg μ L) hl 2
   refine (mul_le_mul' (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr
     (show -(b^2/2) ≤ -(dualSize μ L^2/2) by linarith))) le_rfl).trans
-    ((shifted_closed hc L r).trans (measure_mono ?_))
+    ((shifted_closed_le hc L r).trans (measure_mono ?_))
   intro z hz
   rw [mem_closedBall] at hz
   rw [mem_ball,dist_comm]
@@ -78,7 +79,7 @@ def Concentrates (μ : Measure E) (w : E) (r t : ℝ) : Prop :=
   ∀ A : ℝ, t < A → ∃ b : ℝ, (∃ y ∈ closure (shiftBody μ b), dist w y ≤ r) ∧
     ENNReal.ofReal (exp (-A)) ≤ ENNReal.ofReal (exp (-(b^2/2))) * μ (closedBall 0 r)
 
-theorem Concentrates.mass (h : Concentrates μ w r t) (hc : (∫ x, x ∂μ) = 0) :
+theorem Concentrates.mass_le (h : Concentrates μ w r t) (hc : (∫ x, x ∂μ) = 0) :
     ENNReal.ofReal (exp (-t)) ≤ μ (closedBall w (2*r)) := by
   have ht : Tendsto (fun a : ℝ => ENNReal.ofReal (exp (-a))) (𝓝[>] t)
       (𝓝 (ENNReal.ofReal (exp (-t)))) :=
@@ -86,6 +87,6 @@ theorem Concentrates.mass (h : Concentrates μ w r t) (hc : (∫ x, x ∂μ) = 0
   refine le_of_tendsto ht ?_
   filter_upwards [self_mem_nhdsWithin] with A ha
   obtain ⟨b,hb,he⟩ := h A ha
-  exact he.trans (closure_mass hc hb)
+  exact he.trans (le_closure_mass hc hb)
 
 end NonparametricBayes.DeepGaussianProcess

@@ -22,11 +22,11 @@ namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem entropy_event (A : Set X) (hA : MeasurableSet A) (n : ℕ) :
+theorem measure_le_klDiv (A : Set X) (hA : MeasurableSet A) (n : ℕ) :
     n * P A ≤ klDiv P Q + (1 + ENNReal.ofReal (Real.exp n) * Q A) := by
   let f := A.indicator (fun _ => (n:ℝ≥0∞))
   have hm : Measurable f := measurable_const.indicator hA
-  have he := entropy_transfer P Q hm
+  have he := lintegral_le_klDiv P Q hm
   unfold f at he
   rw [lintegral_indicator hA,setLIntegral_const] at he
   refine he.trans (add_le_add le_rfl ?_)
@@ -42,7 +42,7 @@ theorem entropy_event (A : Set X) (hA : MeasurableSet A) (n : ℕ) :
       rw [lintegral_add_left measurable_const,lintegral_const,measure_univ,
         lintegral_indicator hA,setLIntegral_const,one_mul]
 
-theorem ac_of_event_budget {C : Set (Set X)} (hr : IsSetRing C)
+theorem absolutelyContinuous_of_event_budget {C : Set (Set X)} (hr : IsSetRing C)
     (hu : univ ∈ C) (hc : ‹MeasurableSpace X› = generateFrom C)
     {B : ℝ≥0∞} (hb : B ≠ ∞)
     (h : ∀ t ∈ C, ∀ n : ℕ, n * P t ≤ B + (1 + ENNReal.ofReal (Real.exp n)* Q t)) :
@@ -87,7 +87,7 @@ theorem ac_of_event_budget {C : Set (Set X)} (hr : IsSetRing C)
   rw [← ENNReal.iSup_mul,hsup,ENNReal.top_mul hp] at he
   exact (show B+(1+1)+1 < (∞ : ℝ≥0∞) by finiteness).not_ge he
 
-theorem ac_projective {ι : Type*} {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+theorem absolutelyContinuous_projective {ι : Type*} {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
     {P Q : Measure (∀ i, Y i)} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {B : ℝ≥0∞} (hb : B ≠ ∞)
     (h : ∀ I : Finset ι, klDiv (P.map I.restrict) (Q.map I.restrict) ≤ B) :
@@ -95,14 +95,15 @@ theorem ac_projective {ι : Type*} {Y : ι → Type*} [∀ i, MeasurableSpace (Y
   have hr : IsSetRing (measurableCylinders Y) :=
     ⟨empty_mem_measurableCylinders _,fun _ _ => union_mem_measurableCylinders,
       fun _ _ => sdiff_mem_measurableCylinders⟩
-  refine ac_of_event_budget hr (univ_mem_measurableCylinders _) generateFrom_measurableCylinders.symm hb ?_
+  refine absolutelyContinuous_of_event_budget hr (univ_mem_measurableCylinders _)
+      generateFrom_measurableCylinders.symm hb ?_
   intro t ht n
   obtain ⟨I,s,hs,rfl⟩ := (mem_measurableCylinders t).mp ht
   let _ : IsProbabilityMeasure (P.map I.restrict) := ⟨by
     rw [Measure.map_apply (Finset.measurable_restrict I) MeasurableSet.univ,preimage_univ,measure_univ]⟩
   let _ : IsProbabilityMeasure (Q.map I.restrict) := ⟨by
     rw [Measure.map_apply (Finset.measurable_restrict I) MeasurableSet.univ,preimage_univ,measure_univ]⟩
-  have hu := (entropy_event (P := P.map I.restrict) (Q := Q.map I.restrict) s hs n).trans
+  have hu := (measure_le_klDiv (P := P.map I.restrict) (Q := Q.map I.restrict) s hs n).trans
     (add_le_add (h I) le_rfl)
   rw [Measure.map_apply (Finset.measurable_restrict I) hs,Measure.map_apply (Finset.measurable_restrict I) hs] at hu
   exact hu

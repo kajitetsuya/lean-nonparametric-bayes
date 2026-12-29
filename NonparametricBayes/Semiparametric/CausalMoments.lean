@@ -92,7 +92,8 @@ theorem population_close (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ)
   constructor <;> linarith [h₃.1,h₃.2,h₅.1,h₅.2]
 
 /-- The empirical moments of a retained function. -/
-theorem empirical_close (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) (hη : Measurable η) (hδ : 0 ≤ δ) (hn : 0 < n)
+theorem empirical_close_le (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) (hη : Measurable η)
+    (hδ : 0 ≤ δ) (hn : 0 < n)
     (h : Retained F a b δ x η) (hs : CenteredSample F a b δ V c x) :
     |empirical (fun z => sigmoid (η z)) (fun i => (x i).1)-∫ z, sigmoid (η z) ∂F| ≤ 5*δ ∧
       |empirical (fun z => sigmoid (η z)^2) (fun i => (x i).1)-∫ z, sigmoid (η z)^2 ∂F| ≤ 5*δ := by

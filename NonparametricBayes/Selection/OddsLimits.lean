@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Filter Set
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem odds_lower_mass {a b δ : ℝ≥0∞} (hab : a+b = 1) (ht : δ < ∞)
+theorem le_odds_mass {a b δ : ℝ≥0∞} (hab : a+b = 1) (ht : δ < ∞)
     (h : δ ≤ a/b) : δ/(1+δ) ≤ a := by
   have hb : b ≠ ∞ := (lt_of_le_of_lt (le_add_self.trans_eq hab) ENNReal.one_lt_top).ne
   have hu : δ*b ≤ a := by
@@ -30,7 +30,7 @@ theorem odds_lower_mass {a b δ : ℝ≥0∞} (hab : a+b = 1) (ht : δ < ∞)
     δ = δ*b + δ*a := by rw [← mul_add,add_comm b,hab,mul_one]
     _ ≤ _ := add_le_add hu le_rfl
 
-theorem odds_upper_compl {a b C : ℝ≥0∞} (hab : a+b = 1) (ht : C < ∞)
+theorem odds_compl_le {a b C : ℝ≥0∞} (hab : a+b = 1) (ht : C < ∞)
     (h : a/b ≤ C) : 1/(1+C) ≤ b := by
   have hb : b ≠ 0 := by
     intro he
@@ -78,7 +78,7 @@ theorem oddsVanish_iff (hm : ∀ i, MeasurableSet (A i)) :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (h _ hu.1 hu.2) (fun _ => bot_le) ?_
   exact fun i => measure_mono fun x hx =>
-    odds_lower_mass ((measure_add_measure_compl (hm i)).trans measure_univ) ht hx
+    le_odds_mass ((measure_add_measure_compl (hm i)).trans measure_univ) ht hx
 
 theorem oddsDiverge_iff (hm : ∀ i, MeasurableSet (A i)) :
     OddsDiverge l P R A ↔ Rejects l P R (fun i => (A i)ᶜ) := by
@@ -94,6 +94,6 @@ theorem oddsDiverge_iff (hm : ∀ i, MeasurableSet (A i)) :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (h _ hu.1 hu.2) (fun _ => bot_le) ?_
   exact fun i => measure_mono fun x hx =>
-    odds_upper_compl ((measure_add_measure_compl (hm i)).trans measure_univ) ht hx
+    odds_compl_le ((measure_add_measure_compl (hm i)).trans measure_univ) ht hx
 
 end NonparametricBayes

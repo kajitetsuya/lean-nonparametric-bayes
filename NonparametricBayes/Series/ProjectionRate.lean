@@ -53,11 +53,11 @@ theorem contracts_local_series {I : ℕ → Type*} [∀ n, Fintype (I n)] [∀ n
     (show 0 ≤ (1+V)*A by positivity) hc' ht (hp.mono (le_max_left _ _)) ?_
   filter_upwards [h] with n hn
   obtain ⟨hprior,hK,he,hm,G,H,hh,hv',hb,hg,hf⟩ := hn
-  refine ⟨hprior,hK,hb.stable (hB n) hg hh hd hv' hm,he,dualCoefficient μ G f,?_,?_⟩
+  refine ⟨hprior,hK,hb.stableBasis_stable (hB n) hg hh hd hv' hm,he,dualCoefficient μ G f,?_,?_⟩
   · intro i
-    exact (hg.control i hl (hg.integrable_mul hp.1 hp.2.1 i)
+    exact (hg.abs_dualCoefficient_le i hl (hg.integrable_mul hp.1 hp.2.1 i)
       (hp.2.1.mono fun _ hx _ => hx)).trans hsmall
   rw [mul_assoc]
-  exact hf.project hb (hB n) hg hp.1 hp.2.1 (by positivity)
+  exact hf.ae_abs_sub_basisSeries_le hb (hB n) hg hp.1 hp.2.1 (by positivity)
 
 end NonparametricBayes

@@ -60,9 +60,9 @@ theorem functional_law {c m : ℕ → ℝ} {w : ℕ → ℝ≥0} {a : ℝ}
   have hu : Summable fun i => (u i:ℝ) := hc
   let Z := fun x => ordered fun i => f i x
   have hz : MeasurePreserving Z P (gaussianReal 0 (spread c w)) :=
-    independent_gaussian_law hm hi hf hu
+    measurePreserving_ordered hm hi hf hu
   have ht : ∀ᵐ x ∂P, sumsTo (fun i => c i*x i) (a+Z x) := by
-    filter_upwards [independent_gaussian_limit hm hi hf hu] with x hx
+    filter_upwards [ae_sumsTo_independent_gaussian hm hi hf hu] with x hx
     have he : (fun i => c i*x i) = fun i => c i*m i + f i x := by
       funext i
       unfold f
@@ -71,9 +71,9 @@ theorem functional_law {c m : ℕ → ℝ} {w : ℕ → ℝ≥0} {a : ℝ}
     exact ha.add hx
   refine ⟨ht.mono fun x hx => ?_,measurable_linearSeries c,?_⟩
   · unfold linearSeries
-    rw [hx.value]
+    rw [hx.ordered_eq]
     exact hx
-  have he : linearSeries c =ᵐ[P] (a+·) ∘ Z := ht.mono fun x hx => hx.value
+  have he : linearSeries c =ᵐ[P] (a+·) ∘ Z := ht.mono fun x hx => hx.ordered_eq
   rw [Measure.map_congr he,← Measure.map_map (by fun_prop) hz.measurable,
     hz.map_eq,gaussianReal_map_const_add,zero_add]
 

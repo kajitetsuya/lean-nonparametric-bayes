@@ -18,19 +18,20 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
-attribute [local instance] scale_probability productPrior_prob waveData_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_waveData
 
 def rescaleWave (d : ℝ) (f : Wave → ℝ) (i : Wave) :=
   waveFreq i ^ (1/2+d) * f i
 
 def regularSet (d : ℝ) := {f : Wave → ℝ | ∃ m : ℕ, RegularWave f d m}
 
-theorem regularSet_measurable (d : ℝ) : MeasurableSet (regularSet d) := by
+theorem measurableSet_regularSet (d : ℝ) : MeasurableSet (regularSet d) := by
   simp only [regularSet,RegularWave,Nat.cast_nonneg,true_and,ofPred_exists,ofPred_forall]
   refine MeasurableSet.iUnion fun m => MeasurableSet.iInter fun i => ?_
   exact measurableSet_le (by fun_prop) measurable_const
 
-theorem regular_of_power {q d : ℝ} (hq : 1 ≤ q) {f : Wave → ℝ}
+theorem mem_regularSet_of_power {q d : ℝ} (hq : 1 ≤ q) {f : Wave → ℝ}
     (hf : seriesPower q (rescaleWave d f) ≠ ∞) : f ∈ regularSet d := by
   obtain ⟨m,hm⟩ := exists_nat_gt ((seriesPower q (rescaleWave d f)).toReal + 1)
   refine ⟨m,Nat.cast_nonneg _,fun i => ?_⟩
@@ -49,7 +50,7 @@ theorem regular_of_power {q d : ℝ} (hq : 1 ≤ q) {f : Wave → ℝ}
   rw [rpow_neg hp.le,← div_eq_mul_inv,le_div_iff₀ (by positivity),mul_comm]
   exact hu
 
-theorem scale_rescale_power (H : Measure ℝ) [IsProbabilityMeasure H] {q : ℝ} (hq : 0 < q)
+theorem scale_rescale_power_eq (H : Measure ℝ) [IsProbabilityMeasure H] {q : ℝ} (hq : 0 < q)
     (s : Wave → ℝ) (d : ℝ) :
     (∫⁻ f, seriesPower q (rescaleWave d f) ∂Measure.infinitePi (productPrior H s)) =
       seriesPower q (rescaleWave d s) * moment H q := by
@@ -62,12 +63,12 @@ theorem scale_rescale_power (H : Measure ℝ) [IsProbabilityMeasure H] {q : ℝ}
     (fun i => ((hm i).comp (measurable_pi_apply i)).aemeasurable),← ENNReal.tsum_mul_right]
   refine tsum_congr fun i => ?_
   refine ((measurePreserving_eval_infinitePi (productPrior H s) i).lintegral_comp (hm i)).trans ?_
-  rw [← scale_moment H _ hq.le]
+  rw [← scale_moment_eq H _ hq.le]
   unfold productPrior scaleLaw
   rw [lintegral_map (hm i) (by fun_prop),lintegral_map (by fun_prop) (by fun_prop)]
   exact lintegral_congr fun z => by simp only [F,rescaleWave,W,mul_assoc]
 
-theorem wave_regular_ae {H : Measure ℝ} [IsProbabilityMeasure H] {β q : ℝ}
+theorem ae_mem_regularSet {H : Measure ℝ} [IsProbabilityMeasure H] {β q : ℝ}
     (hb : 0 < β) (hq : 1 ≤ q) (hm : moment H q ≠ ∞) {s : ℕ → Wave → ℝ}
     (hs : Fits waveFreq s (β+1/q)) (n : ℕ) :
     ∀ᵐ f ∂Measure.infinitePi (productPrior H (s n)), f ∈ regularSet (β/2) := by
@@ -75,17 +76,17 @@ theorem wave_regular_ae {H : Measure ℝ} [IsProbabilityMeasure H] {β q : ℝ}
   have hq' : 0 < q := by linarith
   have ha : 1 < (β/2+1/q)*q := by rw [add_mul,one_div,inv_mul_cancel₀ hq'.ne'];nlinarith
   have hp : seriesPower q (rescaleWave (β/2) (s n)) ≠ ∞ := by
-    refine wave_decay hq' ha zero_le_one (firstAbove B) fun i hi => ?_
+    refine wave_decay_ne_top hq' ha zero_le_one (firstAbove B) fun i hi => ?_
     have hx := zero_lt_one.trans_le (wave_ge i)
     rw [rescaleWave,abs_mul,one_mul,abs_of_pos (by positivity : 0 < waveFreq i ^ (1/2+β/2))]
-    refine (mul_le_mul_of_nonneg_left (hu n i ((above_upper B).le.trans (dyad_mono hi)))
+    refine (mul_le_mul_of_nonneg_left (hu n i ((lt_dyad B).le.trans (dyad_mono hi)))
       (by positivity : 0 ≤ waveFreq i ^ (1/2+β/2))).trans_eq ?_
     rw [← rpow_add hx];congr 1;ring
   have he : Measurable (fun f => seriesPower q (rescaleWave (β/2) f)) := by
     unfold seriesPower rescaleWave
     exact Measurable.tsum fun _ => by fun_prop
-  refine (ae_lt_top he ?_).mono fun _ h => regular_of_power hq h.ne
-  rw [scale_rescale_power H hq']
+  refine (ae_lt_top he ?_).mono fun _ h => mem_regularSet_of_power hq h.ne
+  rw [scale_rescale_power_eq H hq']
   exact ENNReal.mul_ne_top hp hm
 
 end NonparametricBayes.HeavyTailedSeries

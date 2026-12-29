@@ -16,15 +16,15 @@ namespace NonparametricBayes.KieferCoupling
 
 variable {L E p t g : ℝ}
 
-theorem Chord.nominal (h : Chord L E p t g) (hL : 0 < L) :
+theorem Chord.nominal_le (h : Chord L E p t g) (hL : 0 < L) :
     |L*(p-t)-g| ≤ 8*E := by simpa [potential] using h.2.2 L hL.le
 
-theorem Chord.gaussian (h : Chord L E p t g) (hL : 0 < L) :
+theorem Chord.gaussian_le (h : Chord L E p t g) (hL : 0 < L) :
     |g| ≤ L + 8*E := by
   have he : potential L 0 = L := by unfold potential;field_simp;ring
   simpa [he] using h.2.2 0 le_rfl
 
-theorem Chord.quadratic (h : Chord L E p t g) (hL : 0 < L) :
+theorem Chord.quadratic_le (h : Chord L E p t g) (hL : 0 < L) :
     L*(p-t)^2 ≤ 64*E := by
   let A := L+L*|p-t|/2
   have ha : L ≤ A := le_add_of_nonneg_right (by positivity)
@@ -36,20 +36,20 @@ theorem Chord.quadratic (h : Chord L E p t g) (hL : 0 < L) :
   have he := (abs_sub_le (A*(p-t)-g) 0 (L*(p-t)-g))
   rw [sub_zero,zero_sub,abs_neg,sub_sub_sub_cancel_right,← sub_mul,abs_mul,
     abs_of_nonneg (sub_nonneg.mpr ha)] at he
-  have hb := he.trans (add_le_add (h.2.2 A (hL.le.trans ha)) (h.nominal hL))
+  have hb := he.trans (add_le_add (h.2.2 A (hL.le.trans ha)) (h.nominal_le hL))
   rw [hp] at hb
   have hf : (A-L)*|p-t| = L*(p-t)^2/2 := by
     unfold A
     rw [add_sub_cancel_left,div_mul_eq_mul_div,mul_assoc,← sq,sq_abs]
   linarith
 
-theorem Chord.rescale {q s w : ℝ} (h : Chord L E p t g) (h' : Chord L E q s w)
+theorem Chord.rescale_le {q s w : ℝ} (h : Chord L E p t g) (h' : Chord L E q s w)
     (hL : 0 < L) (hs : 1/2 ≤ s) (ht : t ≤ s) (hq : 0 < q) (hp : p ≤ q) :
     |(L*s)*(p/q) - L*t - (g-(t/s)*w)| ≤ 3088*E := by
   have hs₀ : 0 < s := by linarith
   have hu := div_nonneg h.2.1.1 hs₀.le
   have hv := (div_le_one hs₀).mpr ht
-  have he := h'.quadratic hL
+  have he := h'.quadratic_le hL
   have he₀ : 0 ≤ E := by nlinarith [mul_nonneg hL.le (sq_nonneg (q-s))]
   rcases le_total (1/4:ℝ) q with h₁|h₁
   · let A := L*s/q
@@ -77,6 +77,6 @@ theorem Chord.rescale {q s w : ℝ} (h : Chord L E p t g) (h' : Chord L E q s w)
   have he₂ := abs_sub g (t/s*w)
   rw [abs_mul,abs_of_nonneg hu] at he₂
   apply (abs_sub _ _).trans
-  linarith [h.gaussian hL,h'.gaussian hL,mul_le_of_le_one_left (abs_nonneg w) hv]
+  linarith [h.gaussian_le hL,h'.gaussian_le hL,mul_le_of_le_one_left (abs_nonneg w) hv]
 
 end NonparametricBayes.KieferCoupling

@@ -16,7 +16,7 @@ namespace NonparametricBayes.SieveCoverage
 
 variable {Y : Type*} [MeasurableSpace Y]
 
-theorem finite_winner (s : ℕ → Y → ℝ≥0∞) (hs : ∀ i, Measurable (s i))
+theorem exists_winner (s : ℕ → Y → ℝ≥0∞) (hs : ∀ i, Measurable (s i))
     (S : Finset ℕ) (hne : S.Nonempty) :
     ∃ f : Y → ℕ, Measurable f ∧ ∀ y, f y ∈ S ∧ ∀ i ∈ S, s i y ≤ s (f y) y := by
   induction S using Finset.induction_on with
@@ -50,10 +50,10 @@ theorem finite_winner (s : ℕ → Y → ℝ≥0∞) (hs : ∀ i, Measurable (s 
     rw [Finset.not_nonempty_iff_eq_empty.mp ht]
     exact ⟨fun _ => a,measurable_const,by simp⟩
 
-theorem evidence_choice {X : Type*} [MeasurableSpace X] (ρ : ℕ → Measure X)
+theorem exists_evidence_choice {X : Type*} [MeasurableSpace X] (ρ : ℕ → Measure X)
     [∀ j, IsProbabilityMeasure (ρ j)] {w : ℕ → Y → X → ℝ≥0∞}
     (hw : ∀ i, Measurable (Function.uncurry (w i))) (S : Finset ℕ) (hne : S.Nonempty) :
     ∃ f : Y → ℕ, Measurable f ∧ ∀ y, best ρ w S y (f y) :=
-  finite_winner (fun j => evidence (ρ j) (w j)) (fun j => (hw j).lintegral_prod_right) S hne
+  exists_winner (fun j => evidence (ρ j) (w j)) (fun j => (hw j).lintegral_prod_right) S hne
 
 end NonparametricBayes.SieveCoverage

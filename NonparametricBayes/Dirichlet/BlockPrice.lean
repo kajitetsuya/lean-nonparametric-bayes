@@ -60,7 +60,7 @@ theorem blockFactor_join (i j : Fin n) (x : X) :
 theorem planPrice_join (i : Fin n) :
     planPrice α p (joinFactor g f i) = planPrice α p (joinFactor g f (p.root i)) := by
   unfold planPrice blockPrice
-  simp_rw [blockFactor_join,p.fixed]
+  simp_rw [blockFactor_join,p.fixed_eq]
 
 theorem planPrice_singleton :
     planPrice α (p.insert none) (Fin.cons g f) = (∫⁻ x, g x ∂α) * planPrice α p f := by
@@ -69,8 +69,9 @@ theorem planPrice_singleton :
     have hs : classSize (p.insert none) 0 = 1 := by
       unfold classSize
       rw [Fin.sum_univ_succ]
-      simp [ClassPlan.insert_succ,ClassPlan.insert_zero]
-    simp [blockPrice,hs,blockFactor,Fin.prod_univ_succ,ClassPlan.insert_succ,ClassPlan.insert_zero]
+      simp [ClassPlan.root_eq_succ_root,ClassPlan.root_eq_elim_zero]
+    simp [blockPrice,hs,blockFactor,Fin.prod_univ_succ,ClassPlan.root_eq_succ_root,
+        ClassPlan.root_eq_elim_zero]
   rw [he,planPrice]
   refine congrArg (_ * ·) (Finset.prod_congr rfl ?_)
   intro j _
@@ -78,10 +79,11 @@ theorem planPrice_singleton :
   have hs : classSize (p.insert none) j.succ = classSize p j := by
     unfold classSize
     rw [Fin.sum_univ_succ]
-    simp [ClassPlan.insert_succ,ClassPlan.insert_zero,hn]
-  simp [blockPrice,hs,blockFactor,Fin.prod_univ_succ,ClassPlan.insert_succ,ClassPlan.insert_zero,hn]
+    simp [ClassPlan.root_eq_succ_root,ClassPlan.root_eq_elim_zero,hn]
+  simp [blockPrice,hs,blockFactor,Fin.prod_univ_succ,ClassPlan.root_eq_succ_root,
+      ClassPlan.root_eq_elim_zero,hn]
 
-theorem planPrice_attach (i : p.Label) :
+theorem planPrice_eq_classSize (i : p.Label) :
     planPrice α (p.insert (some i)) (Fin.cons g f) =
       (classSize p i : ℝ≥0∞) * planPrice α p (joinFactor g f i) := by
   have h (j : Fin n) :
@@ -92,22 +94,22 @@ theorem planPrice_attach (i : p.Label) :
         (if i.val = j then 1 else 0) + classSize p j := by
       unfold classSize
       rw [Fin.sum_univ_succ]
-      simp [ClassPlan.insert_zero,ClassPlan.insert_succ]
+      simp [ClassPlan.root_eq_elim_zero,ClassPlan.root_eq_succ_root]
     have ht : blockFactor (p.insert (some i)) (Fin.cons g f) j.succ =
         blockFactor p (joinFactor g f i) j := by
       funext x
       rw [blockFactor_join,i.property]
-      simp [blockFactor,Fin.prod_univ_succ,ClassPlan.insert_zero,ClassPlan.insert_succ]
+      simp [blockFactor,Fin.prod_univ_succ,ClassPlan.root_eq_elim_zero,ClassPlan.root_eq_succ_root]
     by_cases hij : i.val = j
     · subst j
       have hfac : (classSize p i).factorial = classSize p i * (classSize p i-1).factorial := by
         have hpos := classSize_pos p i
         exact (Nat.mul_factorial_pred hpos.ne').symm
-      simp [blockPrice,he,ht,i.property,ClassPlan.insert_succ,hfac,mul_assoc]
-    · simp [blockPrice,he,ht,hij,Ne.symm hij,ClassPlan.insert_succ]
+      simp [blockPrice,he,ht,i.property,ClassPlan.root_eq_succ_root,hfac,mul_assoc]
+    · simp [blockPrice,he,ht,hij,Ne.symm hij,ClassPlan.root_eq_succ_root]
   rw [planPrice,Fin.prod_univ_succ]
   simp_rw [h]
   rw [Finset.prod_mul_distrib]
-  simp [blockPrice,ClassPlan.insert_zero,planPrice]
+  simp [blockPrice,ClassPlan.root_eq_elim_zero,planPrice]
 
 end NonparametricBayes

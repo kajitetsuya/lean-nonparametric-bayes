@@ -21,7 +21,7 @@ variable {α : Measure ℝ} [IsFiniteMeasure α] {n : ℕ} {x : Fin n → ℝ}
 def posteriorMean (α : Measure ℝ) (x : Fin n → ℝ) (t : ℝ) :=
   (α.real (Iic t)+n*(empiricalCdf x t:ℝ))/(α.real univ+n)
 
-theorem empirical_count (hn : 0 < n) (x : Fin n → ℝ) (t : ℝ) :
+theorem measureReal_sum_eq_empiricalCdf (hn : 0 < n) (x : Fin n → ℝ) (t : ℝ) :
     (∑ j, Measure.dirac (x j)).real (Iic t) = n*(empiricalCdf x t:ℝ) := by
   rw [empiricalCdf_eq,mul_div_cancel₀ _ (by positivity : (n:ℝ) ≠ 0),measureReal_def,
     sum_apply,ENNReal.toReal_sum (fun _ _ => measure_ne_top _ _)]
@@ -32,7 +32,7 @@ theorem posteriorMean_eq {Q : Measure Draw} [IsProbabilityMeasure Q] (hn : 0 < n
     (h : IsDirichletProcess (α+∑ j, Measure.dirac (x j)) Q) (t : ℝ) :
     (∫ z, cdf z t ∂Q) = posteriorMean α x t := by
   unfold cdf posteriorMean
-  rw [h.mean_real measurableSet_Iic,← empirical_count hn]
+  rw [h.mean_real_eq measurableSet_Iic,← measureReal_sum_eq_empiricalCdf hn]
   have he (s : Set ℝ) : (α+∑ j, Measure.dirac (x j)).real s =
       α.real s + (∑ j, Measure.dirac (x j)).real s := by
     rw [measureReal_def,add_apply,ENNReal.toReal_add
@@ -41,7 +41,7 @@ theorem posteriorMean_eq {Q : Measure Draw} [IsProbabilityMeasure Q] (hn : 0 < n
   rw [he,he]
   simp [measureReal_def]
 
-theorem center_penalty (hn : 0 < n) (x : Fin n → ℝ) (t : ℝ) :
+theorem center_penalty_le (hn : 0 < n) (x : Fin n → ℝ) (t : ℝ) :
     √(n:ℝ)*|posteriorMean α x t-(empiricalCdf x t:ℝ)| ≤ α.real univ/√n := by
   let a := α.real univ
   let b := α.real (Iic t)

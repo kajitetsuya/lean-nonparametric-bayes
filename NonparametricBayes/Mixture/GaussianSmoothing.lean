@@ -24,18 +24,18 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 def gaussianSmoother (s : ℝ) : X → X → ℝ :=
   noiseDensity volume ((stdGaussian X).map (s • ·))
 
-theorem gaussianSmoother_density {s : ℝ} (hs : 0 < s) :
+theorem smoothingDensity_gaussianSmoother {s : ℝ} (hs : 0 < s) :
     SmoothingDensity volume (gaussianSmoother s : X → X → ℝ) := by
   have h : IsProbabilityMeasure ((stdGaussian X).map (s • ·)) :=
     ⟨by rw [Measure.map_apply (measurable_const_smul s) MeasurableSet.univ,
       preimage_univ,measure_univ]⟩
-  exact noiseDensity_smoothing (stdGaussian_scaled_ac X hs.ne')
+  exact smoothingDensity_noiseDensity (absolutelyContinuous_map_stdGaussian X hs.ne')
 
-theorem gaussianSmoother_profile {s : ℝ} (hs : 0 < s) {p : X → ℝ} (hp : Measurable p)
+theorem smoothProfile_eq_integral_stdGaussian {s : ℝ} (hs : 0 < s) {p : X → ℝ} (hp : Measurable p)
     (x : X) : smoothProfile volume (gaussianSmoother s) p x =
       ∫ z, p (x-s • z) ∂stdGaussian X := by
   rw [gaussianSmoother,smoothProfile_noise_map (measurable_const_smul s)
-    (stdGaussian_scaled_ac X hs.ne') hp,shiftAverage]
+    (absolutelyContinuous_map_stdGaussian X hs.ne') hp,shiftAverage]
   have hm := (LinearIsometryEquiv.neg ℝ (E := X)).continuous.measurable
   have h := stdGaussian_map (LinearIsometryEquiv.neg ℝ (E := X))
   have he : Measurable (fun z => p (x+s • z)) := hp.comp
@@ -66,7 +66,7 @@ theorem gaussian_supported_approximation {p L : X → ℝ} {m : ℕ} {β δ T : 
     rw [sq_sqrt (by nlinarith [hv i])]
     ring
   have hu (i) : u i ≤ v i := le_of_sq_le_sq (by linarith [he i]) (zero_le_one.trans (hv i))
-  refine supported_shift_approximation (v := v) (u := u) hp hn hb hd hL hi ht hr
+  refine supportedApproximation_shift (v := v) (u := u) hp hn hb hd hL hi ht hr
     (by positivity : 0 < (m:ℝ)+2) ?_ (fun i => ⟨zero_le_one.trans (hv i),hv' i⟩)
     (fun i => ⟨sqrt_nonneg _,(hu i).trans (hv' i)⟩) hT ?_
   · intro i j hij
@@ -74,7 +74,8 @@ theorem gaussian_supported_approximation {p L : X → ℝ} {m : ℕ} {β δ T : 
     exact_mod_cast add_right_cancel hij
   filter_upwards [h,self_mem_nhdsWithin] with s hs hs'
   have hpos : 0 < s := hs'
-  exact ⟨gaussianSmoother_density hpos,hs.1,hs.2,fun i =>
-    noiseDensity_compose hp hn (stdGaussian_scale_sum (he i)) (stdGaussian_scaled_ac X hpos.ne')⟩
+  exact ⟨smoothingDensity_gaussianSmoother hpos,hs.1,hs.2,fun i =>
+    shiftAverage_ae_eq_smoothProfile hp hn (map_fst_eq_map_stdGaussian (he i))
+      (absolutelyContinuous_map_stdGaussian X hpos.ne')⟩
 
 end NonparametricBayes

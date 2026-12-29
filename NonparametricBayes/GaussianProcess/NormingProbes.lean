@@ -65,7 +65,7 @@ theorem probeBox_closed (n : ℕ) (r : ℝ) : IsClosed (probeBox n r) := by
   rw [probeBox,ofPred_forall]
   exact isClosed_iInter fun _ => isClosed_le (by fun_prop) continuous_const
 
-theorem probeBox_neg (n : ℕ) (r : ℝ) : NegStable (probeBox n r) := by
+theorem negStable_probeBox (n : ℕ) (r : ℝ) : NegStable (probeBox n r) := by
   intro x hx i
   simpa using hx i
 
@@ -80,7 +80,7 @@ theorem probeBox_convex (n : ℕ) (r : ℝ) : Convex ℝ (probeBox n r) := by
 variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
     {μ : Measure E} [IsGaussian μ]
 
-theorem strip_comparison (hc : (∫ x, x ∂μ) = 0)
+theorem measure_shiftPreimage_le_measure_strips (hc : (∫ x, x ∂μ) = 0)
     (L : ℕ → StrongDual ℝ E) (w : E) (r : ℝ) (n : ℕ) :
     μ (shiftPreimage (strips L n r) w) ≤ μ (strips L n r) := by
   let T := probeMap L n
@@ -90,7 +90,7 @@ theorem strip_comparison (hc : (∫ x, x ∂μ) = 0)
   have hs := probeBox_closed n r
   have h₀ : MeasurableSet (shiftPreimage (probeBox n r) (T w)) :=
     (measurable_id.sub measurable_const) hs.measurableSet
-  have hi := finite_anderson ht _ hs (probeBox_convex n r) (probeBox_neg n r) (T w)
+  have hi := shiftComparison_anderson ht _ hs (probeBox_convex n r) (negStable_probeBox n r) (T w)
   rw [Measure.map_apply T.measurable h₀,Measure.map_apply T.measurable hs.measurableSet,
     Real.exp_zero,ENNReal.ofReal_one,one_mul] at hi
   have he : T ⁻¹' shiftPreimage (probeBox n r) (T w) = shiftPreimage (strips L n r) w := by

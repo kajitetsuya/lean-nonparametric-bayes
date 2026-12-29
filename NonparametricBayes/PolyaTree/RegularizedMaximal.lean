@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem log_bet_lower {z : ℝ} (hz : |z| ≤ 1/2) :
+theorem le_log_bet {z : ℝ} (hz : |z| ≤ 1/2) :
     z - 2*z^2 ≤ log (1+z) := by
   have hp : 0 < 1+z := by linarith [(abs_le.mp hz).1]
   have h := log_le_sub_one_of_pos (inv_pos.mpr hp)
@@ -31,7 +31,7 @@ variable {X : Type*}
 def regularizedAverage (f g : X → ℝ) (a : ℝ) (n : ℕ) (x : ℕ → X) :=
   (∑ i ∈ Finset.range n, f (x i)) / (2*a + ∑ i ∈ Finset.range n, g (x i))
 
-theorem regularizedAverage_bound {f g : X → ℝ} (h : ∀ x, |f x| ≤ g x) {a : ℝ} (ha : 0 < a)
+theorem abs_regularizedAverage_le_one {f g : X → ℝ} (h : ∀ x, |f x| ≤ g x) {a : ℝ} (ha : 0 < a)
     (n : ℕ) (x : ℕ → X) : |regularizedAverage f g a n x| ≤ 1 := by
   have hg : 0 ≤ ∑ i ∈ Finset.range n, g (x i) :=
     Finset.sum_nonneg fun _ _ => (abs_nonneg _).trans (h _)
@@ -40,7 +40,7 @@ theorem regularizedAverage_bound {f g : X → ℝ} (h : ∀ x, |f x| ≤ g x) {a
   exact (Finset.abs_sum_le_sum_abs _ _).trans
     ((Finset.sum_le_sum fun _ _ => h _).trans (le_add_of_nonneg_left (by positivity)))
 
-theorem regularized_crosses {f g : X → ℝ} (hf : ∀ x, |f x| ≤ g x)
+theorem le_regularized_crosses {f g : X → ℝ} (hf : ∀ x, |f x| ≤ g x)
     (hg : ∀ x, g x ≤ 1) {a b : ℝ} (ha : 0 < a) (hb : b ∈ Ioc (0:ℝ) 1)
     {x : ℕ → X} {n : ℕ} (hx : b ≤ regularizedAverage f g a n x) :
     ENNReal.ofReal (exp (a*b^2)) ≤
@@ -52,7 +52,7 @@ theorem regularized_crosses {f g : X → ℝ} (hf : ∀ x, |f x| ≤ g x)
     nlinarith [(hf (x i)).trans (hg _),hb.2]
   have hp (i) : 0 < 1+b/2*f (x i) := by linarith [(abs_le.mp (hz i)).1]
   have h1 (i) : b/2*f (x i) - b^2/2*g (x i) ≤ log (1+b/2*f (x i)) := by
-    refine le_trans ?_ (log_bet_lower (hz i))
+    refine le_trans ?_ (le_log_bet (hz i))
     have hs : (f (x i))^2 ≤ g (x i) := by
       have hv := hf (x i)
       nlinarith [hg (x i),sq_abs (f (x i)),abs_nonneg (f (x i))]
@@ -69,7 +69,7 @@ theorem regularized_crosses {f g : X → ℝ} (hf : ∀ x, |f x| ≤ g x)
 
 variable [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
 
-theorem regularized_maximal {f g : X → ℝ} (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
+theorem regularized_maximal_le {f g : X → ℝ} (hf : ∀ x, |f x| ≤ g x) (hg : ∀ x, g x ≤ 1)
     (hm : Measurable f) (he : (∫ x, f x ∂P) = 0)
     {a b : ℝ} (ha : 0 < a) (hb : b ∈ Ioc (0:ℝ) 1) :
     Measure.infinitePi (fun _ : ℕ => P) {x | ∃ n, b ≤ regularizedAverage f g a n x} ≤
@@ -88,13 +88,13 @@ theorem regularized_maximal {f g : X → ℝ} (hf : ∀ x, |f x| ≤ g x) (hg : 
     unfold w
     rw [integral_add (integrable_const _) (hfi.const_mul _),integral_const,probReal_univ,
       one_smul,integral_const_mul,he,mul_zero,add_zero,ENNReal.ofReal_one]
-  have hv := product_crossing_bound hw.ennreal_ofReal hu (ENNReal.ofReal (exp (a*b^2)))
+  have hv := measure_infinitePi_le_one hw.ennreal_ofReal hu (ENNReal.ofReal (exp (a*b^2)))
   rw [Real.exp_neg,ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
   apply (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
     ENNReal.ofReal_ne_top).mp
   rw [ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr (exp_pos _)).ne' ENNReal.ofReal_ne_top]
   refine le_trans (mul_le_mul' le_rfl (measure_mono ?_)) hv
   rintro x ⟨n,hx⟩
-  exact ⟨n,regularized_crosses hf hg ha hb hx⟩
+  exact ⟨n,le_regularized_crosses hf hg ha hb hx⟩
 
 end NonparametricBayes

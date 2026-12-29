@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem expLoss_majorant (x : ℝ≥0∞) :
+theorem expLoss_le (x : ℝ≥0∞) :
     expLoss x ≤ ∑' k : ℕ, if k ≤ x then ENNReal.ofReal (Real.exp (k+1)) else 0 := by
   let f := fun k : ℕ => if (k:ℝ≥0∞) ≤ x then ENNReal.ofReal (Real.exp (k+1)) else 0
   by_cases h : x = ∞
@@ -39,7 +39,7 @@ theorem expLoss_majorant (x : ℝ≥0∞) :
 
 variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
-theorem expLoss_moment {d : Θ → ℝ≥0∞} (hd : Measurable d) (R : Measure Θ) :
+theorem lintegral_expLoss_le {d : Θ → ℝ≥0∞} (hd : Measurable d) (R : Measure Θ) :
     (∫⁻ θ, expLoss (d θ) ∂R) ≤
       ∑' k : ℕ, ENNReal.ofReal (Real.exp (k+1)) * R {θ | k ≤ d θ} := by
   let c := fun k : ℕ => ENNReal.ofReal (Real.exp (k+1))
@@ -51,7 +51,7 @@ theorem expLoss_moment {d : Θ → ℝ≥0∞} (hd : Measurable d) (R : Measure 
     _ ≤ ∫⁻ θ, ∑' k, f k θ ∂R := by
       apply lintegral_mono
       intro θ
-      simpa only [f,Set.indicator_apply,A,c,mem_ofPred_eq] using expLoss_majorant (d θ)
+      simpa only [f,Set.indicator_apply,A,c,mem_ofPred_eq] using expLoss_le (d θ)
     _ = ∑' k, ∫⁻ θ, f k θ ∂R := lintegral_tsum fun k => (hm k).aemeasurable
     _ = _ := by
       refine tsum_congr fun k => ?_
@@ -62,19 +62,19 @@ theorem expLoss_moment {d : Θ → ℝ≥0∞} (hd : Measurable d) (R : Measure 
 def expTailConstant (B : ℝ≥0∞) :=
   (ENNReal.ofReal (Real.exp 1) * B) * (1-ENNReal.ofReal (Real.exp (-1)))⁻¹
 
-theorem expTailConstant_finite {B : ℝ≥0∞} (h : B ≠ ∞) : expTailConstant B ≠ ∞ := by
+theorem expTailConstant_ne_top {B : ℝ≥0∞} (h : B ≠ ∞) : expTailConstant B ≠ ∞ := by
   have hx : ENNReal.ofReal (Real.exp (-1)) < 1 := by
     rw [← ENNReal.ofReal_one,ENNReal.ofReal_lt_ofReal_iff zero_lt_one]
     exact Real.exp_lt_one_iff.mpr (by norm_num)
   exact ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top h)
     (ENNReal.inv_ne_top.mpr (tsub_pos_of_lt hx).ne')
 
-theorem kernel_expLoss_moment {P : Measure X} {R : Kernel X Θ}
+theorem lintegral_expLoss_le_expTailConstant {P : Measure X} {R : Kernel X Θ}
     {d : Θ → ℝ≥0∞} (hd : Measurable d) {B : ℝ≥0∞}
     (h : ∀ k : ℕ, (∫⁻ x, R x {θ | k ≤ d θ} ∂P) ≤
       B * ENNReal.ofReal (Real.exp (-2*k))) :
     (∫⁻ x, ∫⁻ θ, expLoss (d θ) ∂R x ∂P) ≤ expTailConstant B := by
-  apply (lintegral_mono (fun x => expLoss_moment hd (R x))).trans
+  apply (lintegral_mono (fun x => lintegral_expLoss_le hd (R x))).trans
   have hm (k : ℕ) : Measurable (fun x => R x {θ | k ≤ d θ}) :=
     R.measurable_coe (measurableSet_le measurable_const hd)
   rw [lintegral_tsum (f := fun (k : ℕ) x => ENNReal.ofReal (Real.exp (k+1)) * R x {θ | k ≤ d θ})

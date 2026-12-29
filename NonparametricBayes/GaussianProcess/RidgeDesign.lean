@@ -22,7 +22,7 @@ variable {X F Ω : Type*} [MeasurableSpace X] [MeasurableSpace F] [MeasurableSpa
     {n : ℕ} {Q : Kernel (Fin n → X) F}
     {P : Measure Ω} [IsProbabilityMeasure P]
 
-theorem design_risk
+theorem design_risk_le
     (x : Fin (n+1) → X) {q : X → F → ℝ} (hq : ∀ z, Measurable (q z))
     (g : X → ℝ) {M A : Matrix (Fin (n+1)) (Fin (n+1)) ℝ} {V b C B : ℝ}
     (hm : M.PosSemidef) (hv : 0 ≤ V) (hc : 0 ≤ C) (hC : ∀ i, 1+M i i ≤ C)
@@ -41,9 +41,9 @@ theorem design_risk
       ENNReal.ofReal (oracle C V B (((g ∘ x)-h) ⬝ᵥ ((g ∘ x)-h)+b)
         (Fintype.card J) (trace A) (∑ i, d i)) := by
   refine le_trans (b := ∑ i, ENNReal.ofReal (deletedRisk M (g ∘ x) v V i)) ?_ ?_
-  · exact Finset.sum_le_sum fun i _ => (conditional_score hm hv (g ∘ x)
+  · exact Finset.sum_le_sum fun i _ => (lintegral_eq_ofReal_deletedRisk hm hv (g ∘ x)
       hξ hi hmn hj hcov i (hq (x i)) (hQ i)).le
   rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => deletedRisk_nonneg hm hv (g ∘ x) hw i)]
-  exact ENNReal.ofReal_le_ofReal (deleted_oracle hm hv hc hC u ha he (g ∘ x) hb hh hw hd hB hl)
+  exact ENNReal.ofReal_le_ofReal (sum_le_oracle hm hv hc hC u ha he (g ∘ x) hb hh hw hd hB hl)
 
 end NonparametricBayes.RidgeRegression

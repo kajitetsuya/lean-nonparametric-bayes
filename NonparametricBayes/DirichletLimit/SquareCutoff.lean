@@ -31,7 +31,7 @@ theorem clip_nonneg (k : ℕ) (y : ℝ) : 0 ≤ clip k y :=
 theorem clipped_zero (k : ℕ) : clipped k 0 = 0 := by
   simp [clipped,clip,min_eq_left (width_pos k).le]
 
-theorem clipped_lipschitz (k : ℕ) (x y : ℝ) : |clipped k x-clipped k y| ≤ |x-y| := by
+theorem abs_clipped_le_abs_sub (k : ℕ) (x y : ℝ) : |clipped k x-clipped k y| ≤ |x-y| := by
   have hc : |clip k x-clip k y| ≤ |x-y| := by
     refine le_trans ?_ (abs_abs_sub_abs_le_abs_sub x y)
     unfold clip
@@ -48,7 +48,7 @@ theorem clipped_lipschitz (k : ℕ) (x y : ℝ) : |clipped k x-clipped k y| ≤ 
   have hy : clip k y ≤ width k := min_le_right _ _
   exact mul_le_mul (by linarith) hc (abs_nonneg _) (by positivity)
 
-theorem clip_sandwich (k : ℕ) {x y : ℝ} (h : |x| ≤ y) :
+theorem sq_sub_two_nonneg_and_sq_le_excess (k : ℕ) {x y : ℝ} (h : |x| ≤ y) :
     0 ≤ x^2-2*width k*clipped k x ∧ x^2-2*width k*clipped k x ≤ excess k y := by
   have hk := width_pos k
   rw [clipped,mul_div_cancel₀ _ (by positivity : 2*width k ≠ 0)]
@@ -72,7 +72,7 @@ theorem excess_integrable (hm : Measurable G) (hi : Integrable (fun x => G x ^ 2
   rw [Function.comp_apply,Real.norm_of_nonneg (show 0 ≤ excess k (G x) from le_max_right _ _)]
   exact excess_le _ _
 
-theorem excess_limit (hm : Measurable G) (hi : Integrable (fun x => G x ^ 2) P) :
+theorem tendsto_integral_excess (hm : Measurable G) (hi : Integrable (fun x => G x ^ 2) P) :
     Tendsto (fun k => ∫ x, excess k (G x) ∂P) atTop (𝓝 0) := by
   have ht := tendsto_integral_of_dominated_convergence (μ := P)
     (F := fun k x => excess k (G x)) (f := fun _ => 0) (fun x => G x^2)

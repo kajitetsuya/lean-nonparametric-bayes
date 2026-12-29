@@ -20,7 +20,7 @@ open scoped Topology
 
 def capScale (C p : ℝ) := 2*C+2*p+1
 
-theorem scale_lower {n p A C : ℝ} (hp : 0 ≤ p) (hc : 0 < C) (hn : 1 ≤ log n)
+theorem exp_le_effective {n p A C : ℝ} (hp : 0 ≤ p) (hc : 0 < C) (hn : 1 ≤ log n)
     (hn' : 0 < n) (ha : A ∈ Icc 0 (C*√(log n))) :
     exp (√(log n)/capScale C p) ≤ effective A p n := by
   have hl := zero_lt_one.trans_le hn
@@ -28,7 +28,7 @@ theorem scale_lower {n p A C : ℝ} (hp : 0 ≤ p) (hc : 0 < C) (hn : 1 ≤ log 
   have ht : degree A p ≤ capScale C p * √(log n) := by
     unfold degree capScale
     nlinarith [ha.2]
-  have hd := zero_lt_one.trans_le (degree_one ha.1 hp)
+  have hd := zero_lt_one.trans_le (one_le_degree ha.1 hp)
   have hk : 0 < capScale C p := by unfold capScale;positivity
   rw [effective,Real.rpow_def_of_pos hn',exp_le_exp,← div_eq_mul_one_div]
   change √(log n)/capScale C p ≤ log n/degree A p
@@ -36,7 +36,7 @@ theorem scale_lower {n p A C : ℝ} (hp : 0 ≤ p) (hc : 0 < C) (hn : 1 ≤ log 
   refine (mul_le_mul_of_nonneg_left ht (sqrt_nonneg _)).trans_eq ?_
   rw [mul_left_comm,← sq,sq_sqrt hl.le,mul_comm]
 
-theorem penalty_limit (p B C : ℝ) (hp : 0 ≤ p) (hc : 0 < C) :
+theorem tendsto_penalty (p B C : ℝ) (hp : 0 ≤ p) (hc : 0 < C) :
     Tendsto (fun n : ℝ => (1+C*√(log n))^2*38*budget B n /
       exp (√(log n)/capScale C p)) atTop (𝓝 0) := by
   have hk : 0 < capScale C p := by unfold capScale;positivity

@@ -30,7 +30,9 @@ theorem lintegral_cons {K : ℕ} (μ : Fin (K+1) → Measure T) [∀ j, SigmaFin
   exact lintegral_prod (μ := μ 0) (ν := Measure.pi fun j : Fin K => μ j.succ) _ h₂.aemeasurable
 
 /-- Weights in product form and independent points. -/
-theorem weighted_pi {K : ℕ} (μ : Fin K → Measure T) [∀ j, SigmaFinite (μ j)] (J : Fin K → Measure T) [∀ j, IsProbabilityMeasure (J j)] {w : Fin K → T → ℝ≥0∞} (hw : ∀ j, Measurable (w j)) {κ : Fin K → ℝ≥0∞}
+theorem weighted_pi_eq {K : ℕ} (μ : Fin K → Measure T) [∀ j, SigmaFinite (μ j)]
+    (J : Fin K → Measure T) [∀ j, IsProbabilityMeasure (J j)] {w : Fin K → T → ℝ≥0∞}
+      (hw : ∀ j, Measurable (w j)) {κ : Fin K → ℝ≥0∞}
     (h : ∀ j, ∀ f : T → ℝ≥0∞, Measurable f → ∫⁻ s, w j s*f s ∂μ j = κ j*∫⁻ s, f s ∂J j) {H : (Fin K → T) → ℝ≥0∞} (hH : Measurable H) :
     ∫⁻ s, (∏ j, w j (s j))*H s ∂(Measure.pi μ) = (∏ j, κ j)*∫⁻ s, H s ∂(Measure.pi J) := by
   induction K with

@@ -16,7 +16,7 @@ namespace NonparametricBayes.FractionalPosterior
 
 open scoped Topology
 
-theorem normal_local {s : ℝ} (hs : 0 < s) (y x : ℝ) :
+theorem log_gaussianPDFReal_variance_eq {s : ℝ} (hs : 0 < s) (y x : ℝ) :
     log (gaussianPDFReal x (variance s) y/gaussianPDFReal 0 (variance s) y) =
       s*x*(s*y) - (s*x)^2/2 := by
   have he : (variance s:ℝ) = (s⁻¹)^2 := rfl
@@ -41,15 +41,16 @@ theorem square_failure {s : ℕ → ℝ} (hs : Tendsto s atTop atTop)
       atTop (𝓝 0) := by
   intro P K m
   have hu : Tendsto (fun d : Σ _ : ℕ, ℝ => s d.1) (outerLimit atTop P) atTop :=
-    hs.comp (outer_row atTop P)
-  have h₁ := square_concentration (fun d : Σ _ : ℕ, ℝ => s d.1) (fun d => d.2) hu ha.1
-  have h₂ := square_median (fun d : Σ _ : ℕ, ℝ => s d.1) (fun d => d.2) hu ha.1
+    hs.comp (tendsto_outer_row atTop P)
+  have h₁ := shapeLimit_squarePosterior (fun d : Σ _ : ℕ, ℝ => s d.1) (fun d => d.2) hu ha.1
+  have h₂ := tendsto_scaled (fun d : Σ _ : ℕ, ℝ => s d.1) (fun d => d.2) hu ha.1
   refine ⟨h₁,?_,h₂,?_⟩
-  · simp_rw [constant_pivot]
+  · simp_rw [law_eq_centered]
     exact tendsto_const_nhds
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [hs.eventually (eventually_gt_atTop 0)] with n hn
   rw [show {y | 0 ∈ region (K n y) a (m n y) (δ/2) (1-δ/2)} = ∅ from
-    eq_empty_of_forall_notMem (fun y => square_exclusion hn ha hδ y),measureReal_empty]
+    eq_empty_of_forall_notMem
+      (fun y => zero_notMem_region_squarePosterior hn ha hδ y),measureReal_empty]
 
 end NonparametricBayes.FractionalPosterior

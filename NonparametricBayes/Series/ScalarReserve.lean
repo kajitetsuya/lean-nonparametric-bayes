@@ -18,7 +18,7 @@ namespace NonparametricBayes.HeavyTailedSeries
 variable {M : Measure ℝ} [IsProbabilityMeasure M] {t y g a b : ℝ}
 
 omit [IsProbabilityMeasure M] in
-theorem score_reserve {S : Set ℝ} (hs : MeasurableSet S)
+theorem ofReal_le_lintegral_likelihood {S : Set ℝ} (hs : MeasurableSet S)
     (h : ∀ f ∈ S, b ≤ score t y f) :
     ENNReal.ofReal (exp b) * M S ≤ ∫⁻ f, likelihood t y f ∂M := by
   rw [← setLIntegral_const]
@@ -28,13 +28,13 @@ theorem score_reserve {S : Set ℝ} (hs : MeasurableSet S)
 /-- The law of `s * z` when `z` has law `H`. -/
 def scaleLaw (H : Measure ℝ) (s : ℝ) := H.map (fun z => s*z)
 
-theorem scale_probability (H : Measure ℝ) [IsProbabilityMeasure H] (s : ℝ) :
+theorem isProbabilityMeasure_scaleLaw (H : Measure ℝ) [IsProbabilityMeasure H] (s : ℝ) :
     IsProbabilityMeasure (scaleLaw H s) :=
   by
     constructor
     rw [scaleLaw,Measure.map_apply (by fun_prop) MeasurableSet.univ,preimage_univ,measure_univ]
 
-attribute [local instance] scale_probability
+attribute [local instance] isProbabilityMeasure_scaleLaw
 
 /-- A lower bound for the evidence based on the prior mass on each side of zero. -/
 def reserve (H : Measure ℝ) (b : ℝ) :=
@@ -44,14 +44,15 @@ theorem reserve_pos {H : Measure ℝ} (h₁ : 0 < H (Icc 0 1)) (h₂ : 0 < H (Ic
     (b : ℝ) : 0 < reserve H b :=
   ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (exp_pos _)).ne' (lt_min h₁ h₂).ne'
 
-theorem scale_reserve (H : Measure ℝ) [IsProbabilityMeasure H] {s : ℝ} (ht : |t*s| ≤ b) (y : ℝ) :
+theorem reserve_le_lintegral_scaleLaw (H : Measure ℝ) [IsProbabilityMeasure H] {s : ℝ}
+    (ht : |t*s| ≤ b) (y : ℝ) :
     reserve H b ≤ ∫⁻ f, likelihood t y f ∂scaleLaw H s := by
   let S := {f | 0 ≤ y*(t*f) ∧ |t*f| ≤ b}
   have hm : MeasurableSet S :=
     (measurableSet_le (measurable_const (a := (0:ℝ)))
       (show Measurable (fun f => y*(t*f)) by fun_prop)).inter
         (measurableSet_le (show Measurable (fun f => |t*f|) by fun_prop) (measurable_const (a := b)))
-  refine le_trans ?_ (score_reserve (b := -(b^2/2)) hm (fun f hf => ?_))
+  refine le_trans ?_ (ofReal_le_lintegral_likelihood (b := -(b^2/2)) hm (fun f hf => ?_))
   · unfold reserve
     refine mul_le_mul' le_rfl ?_
     rw [scaleLaw,Measure.map_apply (by fun_prop) hm]
@@ -68,11 +69,11 @@ theorem scale_reserve (H : Measure ℝ) [IsProbabilityMeasure H] {s : ℝ} (ht :
   · unfold score
     nlinarith [hf.1,pow_le_pow_left₀ (abs_nonneg _) hf.2 2,sq_abs (t*f)]
 
-theorem scaled_spill {H : Measure ℝ} [IsProbabilityMeasure H] {s : ℝ}
+theorem scaled_spill_le {H : Measure ℝ} [IsProbabilityMeasure H] {s : ℝ}
     (ht : |t*s| ≤ b) (ha : 1 ≤ a) {G : ℝ → ℝ≥0∞} (hg : Measurable G)
     (hf : ∀ f, G f ≠ 0 → 4*a^2*|t*g| ≤ |t*f|) :
     (∫⁻ y in good (t*g) a, ∫⁻ f, G f ∂reverseLaw (scaleLaw H s) t y ∂observe t g) ≤
       (reserve H b)⁻¹ * (ENNReal.ofReal (exp 4) * ∫⁻ f, G f ∂scaleLaw H s) :=
-  posterior_spill ha hg hf (fun y _ => scale_reserve H ht y)
+  posterior_spill_le ha hg hf (fun y _ => reserve_le_lintegral_scaleLaw H ht y)
 
 end NonparametricBayes.HeavyTailedSeries

@@ -31,7 +31,7 @@ theorem budget_positive {n : ℕ} (hn : 0 < n) (m : ℕ) {e : ℝ} (he : 0 < e) 
 
 variable {n m k : ℕ} {T b e D F h B c p r : ℝ}
 
-theorem evidence_budget (hk : k ≤ m) (hh : h = D*e)
+theorem evidenceCost_le_coefficient (hk : k ≤ m) (hh : h = D*e)
     (hf : 0 ≤ F) (hh' : 0 ≤ h) (hs : F+h ≤ T) (hb : 0 ≤ B) (ht : B ≤ T) :
     evidenceCost n k T F h B b ≤ coefficient D * budget n m e T b := by
   have hp := hh'.trans (by linarith : h ≤ T)
@@ -48,22 +48,22 @@ theorem evidence_budget (hk : k ≤ m) (hh : h = D*e)
     show 0 ≤ D^2*(n:ℝ)*b^2 by positivity,
     show 0 ≤ (n:ℝ)*e^2 by positivity,show 0 ≤ (n:ℝ)*b^2 by positivity]
 
-theorem deletion_budget (hk : k ≤ m) (hp : 0 ≤ p) (ht : p ≤ T^2) :
+theorem le_budget (hk : k ≤ m) (hp : 0 ≤ p) (ht : p ≤ T^2) :
     k*p ≤ budget n m e T b := by
   have hh := mul_le_mul (Nat.cast_le.mpr hk) ht hp (Nat.cast_nonneg _)
   unfold budget
   linarith [show 0 ≤ (n:ℝ)*e^2 by positivity,show 0 ≤ (n:ℝ)*b^2 by positivity]
 
-theorem inlier_budget (hk : k ≤ m) (hp : 0 ≤ p) (ht : p ≤ T^2) (hc : 0 < c)
+theorem inlier_budget_le (hk : k ≤ m) (hp : 0 ≤ p) (ht : p ≤ T^2) (hc : 0 < c)
     (h : (5*coefficient D+1+2/c)*budget n m e T b ≤ c/4*r) :
     5*(coefficient D * budget n m e T b)+k*p+n*(2*b^2/c) ≤ c/4*r := by
   have hu : n*b^2 ≤ budget n m e T b := by
     unfold budget;exact le_add_of_nonneg_left (by positivity)
   have hs : n*(2*b^2/c) = (2/c)*(n*b^2) := by ring
-  linarith [deletion_budget (n := n) (e := e) (b := b) hk hp ht,
+  linarith [le_budget (n := n) (e := e) (b := b) hk hp ht,
     mul_le_mul_of_nonneg_left hu (by positivity : 0 ≤ 2/c)]
 
-theorem mask_price (hn : 0 < n) : n*exp (-log n) ≤ 1 := by
+theorem mask_price_le (hn : 0 < n) : n*exp (-log n) ≤ 1 := by
   rw [exp_neg,exp_log (by positivity),mul_inv_cancel₀ (by positivity)]
 
 end NonparametricBayes.RobustRegression

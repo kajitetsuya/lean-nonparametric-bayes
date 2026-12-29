@@ -34,7 +34,7 @@ theorem exists_continuousKiefer :
   rw [covariance_const_mul_left,covariance_const_mul_right,hv]
   change (1+(p.2:ℝ))*((1+(q.2:ℝ))*(KieferCoupling.kernel p.1 q.1 *
     KieferCoupling.kernel (clock p.2) (clock q.2))) = _
-  rw [← clock_covariance p.2 q.2]
+  rw [← clock_covariance_eq p.2 q.2]
   ring
 
 end NonparametricBayes.DirichletDonsker

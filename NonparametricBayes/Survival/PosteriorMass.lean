@@ -42,10 +42,12 @@ theorem posterior_apply (hE : MeasurableSet E) : posterior Pi ν d lam E = (tota
 theorem total_mono (h : A' ⊆ A) : total Pi A' ν d lam ≤ total Pi A ν d lam := lintegral_mono_set h
 
 /-- The posterior law is a probability measure if the total integral is positive and finite. -/
-theorem posterior_probability (h₀ : total Pi univ ν d lam ≠ 0) (h₁ : total Pi univ ν d lam ≠ ⊤) : IsProbabilityMeasure (posterior Pi ν d lam) :=
+theorem isProbabilityMeasure_posterior (h₀ : total Pi univ ν d lam ≠ 0)
+    (h₁ : total Pi univ ν d lam ≠ ⊤) : IsProbabilityMeasure (posterior Pi ν d lam) :=
   ⟨by rw [posterior_apply MeasurableSet.univ,ENNReal.inv_mul_cancel h₀ h₁]⟩
 
-theorem local_probability (hA : MeasurableSet A) (h₁ : total Pi univ ν d lam ≠ ⊤) (hm : posterior Pi ν d lam A ≠ 0) : IsProbabilityMeasure (localLaw Pi A ν d lam) := by
+theorem isProbabilityMeasure_localLaw (hA : MeasurableSet A) (h₁ : total Pi univ ν d lam ≠ ⊤)
+    (hm : posterior Pi ν d lam A ≠ 0) : IsProbabilityMeasure (localLaw Pi A ν d lam) := by
   rw [posterior_apply hA] at hm
   refine ⟨?_⟩
   rw [localLaw_apply MeasurableSet.univ,univ_inter]
@@ -82,9 +84,12 @@ theorem lintegral_local_le (hA' : MeasurableSet A') (h' : A' ⊆ A) (h₀ : tota
   exact mul_le_mul' le_rfl (mul_le_mul' (ENNReal.inv_le_inv.mpr (total_mono (subset_univ A))) (lintegral_mono_set h'))
 
 /-- Integrals of bounded functions under the posterior law and under its restriction. -/
-theorem integral_local_close {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hA : MeasurableSet A) (h₀ : total Pi univ ν d lam ≠ 0) (h₁ : total Pi univ ν d lam ≠ ⊤) (hm : posterior Pi ν d lam A ≠ 0) {f : Θ → F} (hf : AEStronglyMeasurable f (posterior Pi ν d lam)) (hb : ∀ θ, ‖f θ‖ ≤ 1) :
+theorem integral_local_close_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hA : MeasurableSet A) (h₀ : total Pi univ ν d lam ≠ 0) (h₁ : total Pi univ ν d lam ≠ ⊤)
+      (hm : posterior Pi ν d lam A ≠ 0) {f : Θ → F}
+        (hf : AEStronglyMeasurable f (posterior Pi ν d lam)) (hb : ∀ θ, ‖f θ‖ ≤ 1) :
     ‖∫ θ, f θ ∂posterior Pi ν d lam-∫ θ, f θ ∂localLaw Pi A ν d lam‖ ≤ 2*(posterior Pi ν d lam).real Aᶜ := by
-  have hp := posterior_probability h₀ h₁
+  have hp := isProbabilityMeasure_posterior h₀ h₁
   let P := posterior Pi ν d lam
   have e : localLaw Pi A ν d lam = (P A)⁻¹ • P.restrict A := by
     refine Measure.ext fun E hE => ?_

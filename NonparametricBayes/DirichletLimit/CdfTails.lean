@@ -36,7 +36,7 @@ variable {I : Type*} {Q : Measure (ProbabilityMeasure ℝ)} [IsProbabilityMeasur
 theorem statistic_continuous (two : Bool) : Continuous (statistic two) := by
   cases two <;> unfold statistic <;> simp <;> fun_prop
 
-theorem cdfEvent_measurable (Q : Measure (ProbabilityMeasure ℝ)) [IsProbabilityMeasure Q]
+theorem measurableSet_cdfEvent (Q : Measure (ProbabilityMeasure ℝ)) [IsProbabilityMeasure Q]
     (n : ℕ) (two : Bool) (a : ℝ) : MeasurableSet (cdfEvent Q n two a) := by
   let S := sampleOnce ℝ ∘ₘ Q
   let F := fun (p : ProbabilityMeasure ℝ) t =>
@@ -65,7 +65,7 @@ theorem cdfEvent_measurable (Q : Measure (ProbabilityMeasure ℝ)) [IsProbabilit
   exact measurableSet_lt measurable_const ((statistic_continuous two).measurable.comp
     (measurable_const.mul (hc.sub measurable_const)))
 
-theorem cdf_coordinate (hc : ∀ t, f (c t) = (Iic t).indicator 1)
+theorem fluctuation_eq_sqrt (hc : ∀ t, f (c t) = (Iic t).indicator 1)
     (x : Fin n → ℝ) (p : ProbabilityMeasure ℝ) (t : ℝ) :
     fluctuation n f (shifted Q x f true) p (c t) =
       √(n:ℝ)*(cdf (p : Measure ℝ) t-cdf (sampleOnce ℝ ∘ₘ Q) t) := by

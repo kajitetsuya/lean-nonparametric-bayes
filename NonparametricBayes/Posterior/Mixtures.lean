@@ -41,7 +41,7 @@ theorem mixture_eq_withDensity (G : Kernel Ω Θ) [IsSFiniteKernel G]
 
 /-- The mixture density integrates to one when the component and mixing laws are
 probabilities. -/
-theorem mixture_integral_one (G : Kernel Ω Θ) [IsMarkovKernel G]
+theorem lintegral_mixtureDensity_eq_one (G : Kernel Ω Θ) [IsMarkovKernel G]
     {K : Kernel Θ X} [IsMarkovKernel K] {ν : Measure X} [SFinite ν]
     {p : X → Θ → ℝ≥0∞} (hp : Measurable (Function.uncurry p))
     (hk : ∀ ω, ∀ᵐ θ ∂G ω, K θ = ν.withDensity (fun x => p x θ)) (ω : Ω) :
@@ -68,20 +68,21 @@ def binKernel (ν : Measure X) (B : I → Set X) : Kernel I X where
   toFun i := (ν (B i))⁻¹ • ν.restrict (B i)
   measurable' := measurable_of_countable _
 
-theorem binKernel_markov {ν : Measure X} {B : I → Set X}
+theorem isMarkovKernel_binKernel {ν : Measure X} {B : I → Set X}
     (h : ∀ i, ν (B i) ∈ Ioo 0 ∞) : IsMarkovKernel (binKernel ν B) where
   isProbabilityMeasure i := ⟨by
     rw [binKernel, Kernel.coe_mk, smul_apply, Measure.restrict_apply_univ,
       smul_eq_mul, ENNReal.inv_mul_cancel (h i).1.ne' (h i).2.ne]⟩
 
-theorem binKernel_density (ν : Measure X) {B : I → Set X} (hb : ∀ i, MeasurableSet (B i))
+theorem binKernel_eq_withDensity_indicator (ν : Measure X) {B : I → Set X}
+    (hb : ∀ i, MeasurableSet (B i))
     (i : I) : binKernel ν B i = ν.withDensity ((B i).indicator (fun _ => (ν (B i))⁻¹)) := by
   rw [withDensity_indicator (hb i), withDensity_const]
   rfl
 
 /-- For disjoint measurable cells, the histogram recovers every mixing mass,
 including zero weights. No coverage assumption outside the cells is needed. -/
-theorem histogram_cell (G : Kernel Ω I) (ν : Measure X) (B : I → Set X)
+theorem measure_comp_binKernel_eq_measure_singleton (G : Kernel Ω I) (ν : Measure X) (B : I → Set X)
     (hb : ∀ i, MeasurableSet (B i)) (hs : Pairwise fun i j => Disjoint (B i) (B j))
     (h : ∀ i, ν (B i) ∈ Ioo 0 ∞) (ω : Ω) (i : I) :
     (binKernel ν B ∘ₖ G) ω (B i) = G ω {i} := by

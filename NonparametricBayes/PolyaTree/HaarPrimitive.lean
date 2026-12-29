@@ -28,15 +28,16 @@ theorem primitiveWeight_pos (l : List Bool) : 0 < primitiveWeight l := by
   unfold primitiveWeight
   positivity
 
-theorem primitiveWeight_grows : Tendsto (fun j : ℕ => (j+1:ℝ)/√(j:ℝ)) atTop atTop := by
+theorem tendsto_primitiveWeight_grows : Tendsto (fun j : ℕ => (j+1:ℝ)/√(j:ℝ)) atTop atTop := by
   refine tendsto_atTop_mono' atTop ?_ (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
   filter_upwards [eventually_gt_atTop (0:ℕ)] with j hj
   change √(j:ℝ) ≤ _
   rw [le_div_iff₀ (by positivity),mul_self_sqrt (Nat.cast_nonneg _)]
   linarith
 
-theorem primitiveWeight_admissible : WeightedNull primitiveWeight haarEnvelope :=
-  weightedNull_of_growth (w := fun j => (j+1:ℝ)) (fun _ => by positivity) primitiveWeight_grows
+theorem weightedNull_primitiveWeight : WeightedNull primitiveWeight haarEnvelope :=
+  weightedNull_of_growth (w := fun j => (j+1:ℝ)) (fun _ => by positivity)
+      tendsto_primitiveWeight_grows
 
 theorem tentMajorant_summable : Summable tentMajorant := by
   have hd : (√2)⁻¹ ∈ Ioo (0:ℝ) 1 :=
@@ -46,7 +47,7 @@ theorem tentMajorant_summable : Summable tentMajorant := by
   rw [tentMajorant,priorScale,inv_pow,sqrt_one]
   ring
 
-theorem WeightedNull.envelope {J : Type*} {z w : J → ℝ}
+theorem WeightedNull.exists_envelope {J : Type*} {z w : J → ℝ}
     (hz : WeightedNull w z) (hw : ∀ i, 0 < w i) :
     ∃ K : ℝ, 0 < K ∧ ∀ i, |z i| ≤ K*w i := by
   have hs : {i | ¬ dist (z i / w i) 0 < 1}.Finite :=
@@ -62,24 +63,25 @@ theorem WeightedNull.envelope {J : Type*} {z w : J → ℝ}
 
 variable {z : List Bool → ℝ}
 
-theorem tentLevel_majorant {K : ℝ} (h : ∀ l, |z l| ≤ K*primitiveWeight l) (j : ℕ) (x : I) :
+theorem norm_tentLevel_le_tentMajorant {K : ℝ} (h : ∀ l, |z l| ≤ K*primitiveWeight l) (j : ℕ)
+    (x : I) :
     ‖tentLevel z j x‖ ≤ K * tentMajorant j := by
   rw [Real.norm_eq_abs,tentMajorant,← mul_div_assoc]
-  exact tentLevel_bound (fun l hl => by simpa only [primitiveWeight,hl] using h l) x
+  exact abs_tentLevel_le (fun l hl => by simpa only [primitiveWeight,hl] using h l) x
 
 theorem WeightedNull.tent_summable (h : WeightedNull primitiveWeight z) (x : I) :
     Summable (fun j => tentLevel z j x) := by
-  obtain ⟨K,_,hk⟩ := h.envelope primitiveWeight_pos
+  obtain ⟨K,_,hk⟩ := h.exists_envelope primitiveWeight_pos
   exact Summable.of_norm_bounded (tentMajorant_summable.mul_left K)
-    (fun j => tentLevel_majorant hk j x)
+    (fun j => norm_tentLevel_le_tentMajorant hk j x)
 
 theorem WeightedNull.continuous_primitive (h : WeightedNull primitiveWeight z) :
     Continuous (haarPrimitive z) := by
-  obtain ⟨K,_,hk⟩ := h.envelope primitiveWeight_pos
+  obtain ⟨K,_,hk⟩ := h.exists_envelope primitiveWeight_pos
   exact continuous_tsum (continuous_tentLevel z) (tentMajorant_summable.mul_left K)
-    (tentLevel_majorant hk)
+    (norm_tentLevel_le_tentMajorant hk)
 
-theorem WeightedNull.primitive_limit {q : List Bool → ℝ}
+theorem WeightedNull.tendsto_levelIntegral {q : List Bool → ℝ}
     (hz : WeightedNull primitiveWeight (haarMass q)) (h : ∀ l, q (false::l)+q (true::l) = q l)
     (x : I) : Tendsto (fun j => levelIntegral q j x) atTop
       (𝓝 (q []*(x:ℝ)+haarPrimitive (haarMass q) x)) := by

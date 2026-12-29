@@ -25,7 +25,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {prior Q V : Measure Θ} [IsProbabilityMeasure prior]
     [IsProbabilityMeasure Q] [IsProbabilityMeasure V]
 
-theorem kl_update_price {w : Θ → ℝ≥0∞}
+theorem klDiv_weightedUpdate_le {w : Θ → ℝ≥0∞}
     (hz : (∫⁻ θ, w θ ∂prior) ∈ Ioo (0:ℝ≥0∞) ∞)
     {c : ℝ} (hc : 0 ≤ c)
     (h : (↑(-c) : EReal) ≤ variationalValue Q (prior.withDensity w)) :
@@ -41,7 +41,7 @@ theorem kl_update_price {w : Θ → ℝ≥0∞}
     ENNReal.toReal_ofReal hc]
   linarith [log_le_sub_one_of_pos hp]
 
-theorem variationalValue_logWeight (prior Q : Measure Θ) [IsProbabilityMeasure prior]
+theorem variationalValue_logWeight_eq (prior Q : Measure Θ) [IsProbabilityMeasure prior]
     [IsProbabilityMeasure Q] (hq : klDiv Q prior ≠ ∞)
     {l : Θ → ℝ} (hl : Measurable l) (hi : Integrable l Q)
     (hz : (∫⁻ θ, ENNReal.ofReal (exp (l θ)) ∂prior) < ∞) :
@@ -49,12 +49,12 @@ theorem variationalValue_logWeight (prior Q : Measure Θ) [IsProbabilityMeasure 
       ↑((∫ θ, l θ ∂Q) - (klDiv Q prior).toReal) := by
   have : IsFiniteMeasure (prior.withDensity (fun θ => ENNReal.ofReal (exp (l θ)))) :=
     ⟨by rw [withDensity_apply _ MeasurableSet.univ,setLIntegral_univ];exact hz⟩
-  have hh := variationalValue_density (Q := Q) (π := prior) (w := fun θ => exp (l θ))
+  have hh := variationalValue_density_eq (Q := Q) (π := prior) (w := fun θ => exp (l θ))
     (show FiniteKL Q prior from lt_top_iff_ne_top.mpr hq) hl.exp
     (ae_of_all _ fun _ => exp_pos _) (by simpa using hi)
   simpa only [log_exp,kl] using hh
 
-theorem integrated_update_price {P : Measure X} [IsProbabilityMeasure P]
+theorem lintegral_klDiv_weightedUpdate_le {P : Measure X} [IsProbabilityMeasure P]
     {w : X → Θ → ℝ≥0∞} (hw : Measurable (Function.uncurry w))
     (he : ∀ᵐ θ ∂prior, (∫⁻ x, w x θ ∂P) ≤ 1)
     (hz : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂prior) ∈ Ioo (0:ℝ≥0∞) ∞)
@@ -66,7 +66,7 @@ theorem integrated_update_price {P : Measure X} [IsProbabilityMeasure P]
       ∫⁻ x, (∫⁻ θ, w x θ ∂prior) + ENNReal.ofReal c ∂P := by
     apply lintegral_mono_ae
     filter_upwards [h,hz] with x hx hz'
-    exact kl_update_price hz' hc hx
+    exact klDiv_weightedUpdate_le hz' hc hx
   refine hh.trans ?_
   rw [lintegral_add_right _ measurable_const,lintegral_const,measure_univ,mul_one,
     lintegral_lintegral_swap hw.aemeasurable]

@@ -21,7 +21,8 @@ variable {Y : Type*} [MeasurableSpace Y] {a : ℝ × Y → ℝ≥0∞}
 theorem measurable_upto (ha : Measurable a) (t : ℝ) : Measurable ({z : ℝ × Y | z.1 ≤ t}.indicator a) := ha.indicator (measurableSet_upto t)
 
 /-- The sum of the jumps before t is the supremum of the sums through the rational times before t. -/
-theorem before_iSup (ha : Measurable a) (N : Measure (ℝ × Y)) (t : ℝ) : before a N t = ⨆ q : ℚ, if (q : ℝ) < t then through a N q else 0 := by
+theorem before_eq (ha : Measurable a) (N : Measure (ℝ × Y)) (t : ℝ) : before a N t = ⨆ q : ℚ,
+    if (q : ℝ) < t then through a N q else 0 := by
   refine le_antisymm ?_ (iSup_le fun q => ?_)
   · obtain ⟨q,hq',hq,hr₂⟩ := (Rat.denseRange_cast (𝕜 := ℝ)).exists_seq_strictMono_tendsto Rat.cast_mono t
     have hq (n : ℕ) : (q n : ℝ) < t := hq n
@@ -48,7 +49,7 @@ theorem before_iSup (ha : Measurable a) (N : Measure (ℝ × Y)) (t : ℝ) : bef
 theorem measurable_through (ha : Measurable a) (t : ℝ) : Measurable fun N : Measure (ℝ × Y) => through a N t := Measure.measurable_lintegral (measurable_upto ha t)
 
 theorem measurable_before_joint (ha : Measurable a) : Measurable fun p : ℝ × Measure (ℝ × Y) => before a p.2 p.1 := by
-  simp_rw [before_iSup ha]
+  simp_rw [before_eq ha]
   exact Measurable.iSup fun q => Measurable.ite (measurableSet_lt measurable_const measurable_fst) ((measurable_through ha q).comp measurable_snd) measurable_const
 
 open Classical in
@@ -102,7 +103,8 @@ theorem coe_hazard (C : ℝ) (z : ℝ × Y) : (hazard a C z : ℝ≥0∞) = {z :
   ENNReal.coe_toNNReal (ne_top_of_le_ne_top ENNReal.one_ne_top ((indicator_le_self _ _ _).trans (chance_le_one z)))
 
 /-- The law of a censored observation is the bare law times the survival factor. -/
-theorem observation_law (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P : Measure EReal} [IsProbabilityMeasure P] {C : ℝ} (hP : HasSurvival a N P C)
+theorem lintegral_bare_eq (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P : Measure EReal}
+    [IsProbabilityMeasure P] {C : ℝ} (hP : HasSurvival a N P C)
     (hC : failures a N C+expNeg (through a N C) = 1) (hq : ∀ q : ℚ, failures a N q+expNeg (through a N q) = 1) (hs : size (hazard a C) N < ⊤) {f : ℝ × Bool → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, factor a C (x,N)*f x ∂bare (measurable_hazard ha C) C N = ∫⁻ x, f x ∂P.map (observe C) := by
   classical
@@ -112,7 +114,9 @@ theorem observation_law (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N]
   have hr : Measurable ({z : ℝ × Y | z.1 ≤ C}.indicator fun z => expNeg (before a N z.1)*chance a z) := (measurable_rate ha N).indicator (measurableSet_upto C)
   have hG' : Measurable fun z : ℝ × Y => factor a C ((z.1,true),N)*f (z.1,true) := hG.comp hp
   have hf' : Measurable fun z : ℝ × Y => f (z.1,true) := hf.comp hp
-  rw [observe_law ha hP hC hq,lintegral_bare _ _ _ hG,lintegral_sized _ hs hG',lintegral_add_measure,lintegral_smul_measure,lintegral_dirac' _ hf,failureLaw,lintegral_map hf hp,lintegral_withDensity_eq_lintegral_mul _ hr hf',add_comm]
+  rw [map_observe_eq_failureLaw ha hP hC hq,lintegral_bare _ _ _ hG,lintegral_sized _ hs hG',
+      lintegral_add_measure,lintegral_smul_measure,lintegral_dirac' _ hf,failureLaw,lintegral_map hf
+        hp,lintegral_withDensity_eq_lintegral_mul _ hr hf',add_comm]
   congr 1
   refine lintegral_congr fun z => ?_
   rw [coe_hazard,Pi.mul_apply]

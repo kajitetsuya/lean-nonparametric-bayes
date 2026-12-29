@@ -17,7 +17,7 @@ namespace NonparametricBayes.LaplaceTransform
 
 def price (n T M K c δ : ℝ) := T*((1+M)/√n)*K*exp c/δ
 
-theorem exponent_budget {n T M c u : ℝ} (hn : 0 < n) (hc : 0 ≤ c)
+theorem exponent_budget_le {n T M c u : ℝ} (hn : 0 < n) (hc : 0 ≤ c)
     (hd : c*T^2 + T*((2*c+M)/√n) ≤ u)
     {r : ℝ} (hr : r ∈ Icc (0:ℝ) 1) :
     c*(T*√n*r+1)^2+T*√n*r*M ≤ c+u*n*r := by
@@ -42,14 +42,14 @@ theorem price_nonneg {n T M K c δ : ℝ} (hT : 0 ≤ T) (hM : 0 ≤ M)
   unfold price
   positivity
 
-theorem price_bound {n T M K c u δ : ℝ} (hn : 0 < n) (hc : 0 ≤ c)
+theorem sqrt_mul_one_le_price {n T M K c u δ : ℝ} (hn : 0 < n) (hc : 0 ≤ c)
     (hT : 0 ≤ T) (hM : 0 ≤ M) (hK : 0 ≤ K) (hδ : 0 < δ)
     (hd : c*T^2 + T*((2*c+M)/√n) ≤ u)
     {r : ℝ} (hr : r ∈ Icc (0:ℝ) 1) :
     T*√n*r*(1+M)*K*exp (c*(T*√n*r+1)^2+T*√n*r*M) ≤
       price n T M K c δ * exp ((u+δ)*n*r) := by
   have hr₀ := hr.1
-  refine (mul_le_mul_of_nonneg_left (exp_le_exp.mpr (exponent_budget hn hc hd hr))
+  refine (mul_le_mul_of_nonneg_left (exp_le_exp.mpr (exponent_budget_le hn hc hd hr))
     (by positivity : 0 ≤ T*√n*r*(1+M)*K)).trans ?_
   have hk : T*√n*r*(1+M)*K*exp (c+u*n*r) =
       price n T M K c δ * (δ*n*r) * exp (u*n*r) := by

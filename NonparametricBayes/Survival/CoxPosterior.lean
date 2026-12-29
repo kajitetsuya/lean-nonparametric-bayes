@@ -59,9 +59,13 @@ theorem isPosterior (hτ : Function.Injective τ) (hl : LocallyFinite τ) (hf : 
     (G : Measure (V × (Fin n → EReal))) [IsProbabilityMeasure G]
     (hG : ∀ᵐ w ∂G, ∀ i, w.2 i ≠ ⊥ ∧ (w.2 i = ⊤ → ∀ᵐ p ∂CountableJumps.prior Pi τ B (α ⊗ₘ ρ), times hb he i (w.1,p) {⊤} = 0)) :
     IsPosterior (CountableJumps.prior Pi τ B (α ⊗ₘ ρ)) (data hb he G) (posterior Pi θ₀ y₀ τ B (α ⊗ₘ ρ) ρ (measurable_sizes hb he)) := by
-  refine average_observed measurable_fst G (outcomes hb he) (hG.mono fun w hw => ?_)
+  refine isPosterior_average_observed measurable_fst G (outcomes hb he) (hG.mono fun w hw => ?_)
   have hv (i : Fin n) : Measurable fun θ => e i (θ,w.1) := (he i).comp measurable_prodMk_right
-  have h₁ (C : Fin n → ℝ) := CountableJumps.isPosterior (a := sizes e b) hτ (measurable_sizes hb he) (survival hb hv) C B hl Pi θ₀ y₀ w.1 (ae_of_all _ fun θ i t => scaled_finite (α ⊗ₘ ρ) hf (e i (θ,w.1)) t) (isModel hb (α ⊗ₘ ρ) hv time_null hτ hl hf Pi B C)
+  have h₁ (C : Fin n → ℝ) :=
+      CountableJumps.isPosterior (a := sizes e b) hτ (measurable_sizes hb he) (survival hb hv) C B
+        hl Pi θ₀ y₀ w.1
+          (ae_of_all _ fun θ i t => lintegral_indicator_ne_top (α ⊗ₘ ρ) hf (e i (θ,w.1)) t)
+            (isModel hb (α ⊗ₘ ρ) hv measure_compProd_eq_zero hτ hl hf Pi B C)
   have h₂ := posterior_fixed (survival hb hv) h₁ (C := w.2) hw
   have h₃ := outcomes_eq hb he w hv
   exact experiment_congr h₃ h₂

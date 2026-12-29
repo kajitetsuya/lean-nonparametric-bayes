@@ -21,7 +21,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {D : Θ → ℝ} {a : ℕ → ℝ}
 
 omit [MeasurableSpace Θ] in
-theorem count_levels (h : ∀ θ, ∃ k, D θ ≤ a k) (θ : Θ) :
+theorem count_levels_le (h : ∀ θ, ∃ k, D θ ≤ a k) (θ : Θ) :
     ENNReal.ofReal (D θ) ≤ ENNReal.ofReal (a 0) +
       ∑' k, ENNReal.ofReal (a (k+1))*{z | a k < D z}.indicator (1 : Θ → ℝ≥0∞) θ := by
   let j := Nat.find (h θ)
@@ -36,7 +36,7 @@ theorem count_levels (h : ∀ θ, ∃ k, D θ ≤ a k) (θ : Θ) :
       ENNReal.ofReal (a (i+1))*{z | a i < D z}.indicator (1 : Θ → ℝ≥0∞) θ) k)
     rw [indicator_of_mem (show θ ∈ {z | a k < D z} from hl),Pi.one_apply,mul_one]
 
-theorem posterior_levels (h : ∀ θ, ∃ k, D θ ≤ a k) (hd : Measurable D)
+theorem posterior_levels_le (h : ∀ θ, ∃ k, D θ ≤ a k) (hd : Measurable D)
     {v : ℕ → ℝ≥0∞} (hv : ∀ k, (∫⁻ x, R x {θ | a k < D θ} ∂P) ≤ v k) :
     (∫⁻ x, ∫⁻ θ, ENNReal.ofReal (D θ) ∂R x ∂P) ≤
     ENNReal.ofReal (a 0) + ∑' k, ENNReal.ofReal (a (k+1))*v k := by
@@ -46,7 +46,7 @@ theorem posterior_levels (h : ∀ θ, ∃ k, D θ ≤ a k) (hd : Measurable D)
       (A k).indicator (1 : Θ → ℝ≥0∞) θ) := measurable_const.mul (measurable_const.indicator (hm k))
   have he (x : X) : (∫⁻ θ, ENNReal.ofReal (D θ) ∂R x) ≤
       ENNReal.ofReal (a 0) + ∑' k, ENNReal.ofReal (a (k+1))*R x (A k) := by
-    refine (lintegral_mono (count_levels h)).trans_eq ?_
+    refine (lintegral_mono (count_levels_le h)).trans_eq ?_
     rw [lintegral_add_left measurable_const,lintegral_const,measure_univ,mul_one,
       lintegral_tsum (fun k => (ht k).aemeasurable)]
     simp_rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_indicator_one (hm _)]
@@ -62,7 +62,7 @@ theorem posterior_levels (h : ∀ θ, ∃ k, D θ ≤ a k) (hd : Measurable D)
 def profileCost (γ : ℝ) :=
   ∑' k : ℕ, ENNReal.ofReal (((k:ℝ)+2)^γ)*layerDecay ((k:ℝ)+1)
 
-theorem profileCost_finite (γ : ℝ) : profileCost γ < ∞ := by
+theorem profileCost_lt_top (γ : ℝ) : profileCost γ < ∞ := by
   have h := ((summable_pow_mul_exp_neg_nat_mul ⌈γ⌉₊ (by norm_num : (0:ℝ) < 1)).comp_injective
     (show Function.Injective (fun k : ℕ => k+2) from fun _ _ h => Nat.add_right_cancel h)).mul_right (exp 1)
   refine lt_of_le_of_lt (tsum_le_tsum ?_) h.tsum_ofReal_lt_top

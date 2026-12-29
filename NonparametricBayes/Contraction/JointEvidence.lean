@@ -21,7 +21,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsFiniteMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {W : Set Θ}
 
-theorem evidence_joint_kl (hW : MeasurableSet W) (hw : π W ≠ 0)
+theorem evidence_joint_kl_le (hW : MeasurableSet W) (hw : π W ≠ 0)
     {t D : ℝ} (ht : 1 ≤ t) (hd : 0 < 1+D)
     (hm : ∀ θ ∈ W, FiniteKL P (K θ) ∧ (kl P (K θ)).toReal ≤ t) :
     P {x | (∫⁻ θ, ratio P K x θ ∂π) ≤ ENNReal.ofReal (Real.exp (-((1+D)*t))) * π W} ≤
@@ -34,7 +34,7 @@ theorem evidence_joint_kl (hW : MeasurableSet W) (hw : π W ≠ 0)
   nlinarith
 
 /-- In the notation of the book use t = n ε². -/
-theorem evidence_joint_moment (hW : MeasurableSet W) (hw : π W ≠ 0)
+theorem evidence_joint_moment_le (hW : MeasurableSet W) (hw : π W ≠ 0)
     {t D k : ℝ} (ht : 0 < t) (hd : 0 < D) (hk : 1 ≤ k)
     (hm : ∀ θ ∈ W, ∃ hf : FiniteKL P (K θ), (kl P (K θ)).toReal ≤ t ∧
       centeredLogMoment P (K θ) k hf ≤ ENNReal.ofReal ((Real.sqrt t)^k)) :

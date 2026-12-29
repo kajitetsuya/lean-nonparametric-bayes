@@ -16,7 +16,7 @@ open scoped Topology ENNReal
 namespace NonparametricBayes
 variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 
-theorem repeatedWeight_mean {P : Measure X} [IsProbabilityMeasure P]
+theorem repeatedWeight_mean_eq {P : Measure X} [IsProbabilityMeasure P]
     {q : Θ → X → ℝ} (hm : Measurable (Function.uncurry q)) (hn : ∀ θ x, 0 ≤ q θ x)
     (θ : Θ) (n : ℕ) :
     (∫⁻ x, repeatedWeight q n x θ ∂sampleLaw P n) =

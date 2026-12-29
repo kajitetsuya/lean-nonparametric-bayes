@@ -42,7 +42,7 @@ theorem gaussian_band_costs {ι Θ Y : Type*} [Fintype ι] [MeasurableSpace Θ]
     obtain ⟨y,hy,h⟩ := hcov θ ⟨hθ.1,hθ.2.2.trans_lt (by linarith)⟩
     exact ⟨⟨y,hy⟩,h.trans_eq (by ring)⟩
   have ht (y : ↥F) : Testable (normalProduct m (fun _ => v)) K (A ∩ U y) b b :=
-    normal_design_test m (u y) hv q (fun θ hθ => hK θ (by exact hθ.1.1)) hs
+    testable_normal_design_test m (u y) hv q (fun θ hθ => hK θ (by exact hθ.1.1)) hs
       (fun _ hθ => by exact ⟨hθ.1.2.1.le,le_of_lt hθ.2⟩)
   obtain ⟨φ,hφ,hb,hsize,hmiss⟩ := testable_of_cover U hu (fun _ => b) ht
   rw [Finset.sum_const,Finset.card_univ,Fintype.card_coe,nsmul_eq_mul] at hsize

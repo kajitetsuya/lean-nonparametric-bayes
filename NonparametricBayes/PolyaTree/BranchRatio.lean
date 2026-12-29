@@ -22,19 +22,19 @@ variable {A : Type*} [Fintype A] [Nonempty A] [MeasurableSpace A] [MeasurableSin
 
 def pathScale (A : Type*) [Fintype A] (n : ℕ) := (Fintype.card A:ℝ≥0∞)^n
 
-theorem pathScale_valid (A : Type*) [Fintype A] [Nonempty A] (n : ℕ) :
+theorem pathScale_mem_Ioo_zero (A : Type*) [Fintype A] [Nonempty A] (n : ℕ) :
     pathScale A n ∈ Ioo (0:ℝ≥0∞) ∞ := by
   unfold pathScale
   exact ⟨pos_iff_ne_zero.mpr (pow_ne_zero _ (by exact_mod_cast (Fintype.card_ne_zero (α := A)))),
     by finiteness⟩
 
-theorem branch_cancel {a : List A → A → ℝ≥0} (ha : ∀ l i, 0 < a l i)
+theorem ae_pathScale_eq_pathScale {a : List A → A → ℝ≥0} (ha : ∀ l i, 0 < a l i)
     {m n : ℕ} (hmn : m ≤ n) :
     ∀ᵐ u ∂treePrior a, ∀ x : ℕ → A,
       pathScale A n * dirichletTree A u (pathCell x n) * inverseBranch u x m n =
         pathScale A m * dirichletTree A u (pathCell x m) := by
   have ha' (l) : ∃ i, 0 < a l i := ⟨_,ha l (Classical.arbitrary A)⟩
-  filter_upwards [treePrior_faces ha',dirichletTree_split ha'] with u hu hh
+  filter_upwards [ae_onFace_treePrior ha',ae_measure_dirichletTree_pathCell_eq ha'] with u hu hh
   intro x
   induction n,hmn using Nat.le_induction with
   | base => simp [inverseBranch]
@@ -73,7 +73,7 @@ theorem inverseBranch_measurable (m n : ℕ) :
       ((measurable_pi_apply i).comp measurable_snd)))
   exact (measurable_const.mul hg.ennreal_ofReal).inv
 
-theorem tree_reciprocal_bound {r : ℕ → ℝ≥0} (hr : ∀ n, 0 < r n)
+theorem tree_reciprocal_le {r : ℕ → ℝ≥0} (hr : ∀ n, 0 < r n)
     {m : ℕ} (hr' : ∀ i ≥ m, 2 ≤ r i) {b : ℝ}
     (hb : ∀ n ≥ m, (∑ i ∈ Finset.Ico m n, 2/(r i:ℝ)) ≤ b)
     {U : List A → Set (A → ℝ)} (hU : ∀ l, MeasurableSet (U l))
@@ -93,20 +93,25 @@ theorem tree_reciprocal_bound {r : ℕ → ℝ≥0} (hr : ∀ n, 0 < r n)
   intro ν E
   have hE : MeasurableSet E := MeasurableSet.pi (Finset.countable_toSet _) (fun l _ => hU l)
   have ha (l : List A) (_ : A) : 0 < r l.length := hr _
-  refine reciprocal_path_limit hp (ae_restrict_of_ae hk)
-    (c := pathScale A) (fun n => (pathScale_valid A n).2.ne) uniformPaths_cell hs ht ?_
+  refine reciprocal_path_le hp (ae_restrict_of_ae hk)
+    (c := pathScale A) (fun n => (pathScale_mem_Ioo_zero A n).2.ne) uniformPaths_cell_eq_one hs ht
+      ?_
   apply Eventually.frequently
   filter_upwards [eventually_ge_atTop m] with n hn
   have hm : Measurable (Function.uncurry (fun u x => C * inverseBranch (A := A) u x m n)) :=
     measurable_const.mul (inverseBranch_measurable m n)
   refine le_trans (b := ∫⁻ u in E, ∫⁻ x, C * inverseBranch u x m n ∂P ∂ν)
     (lintegral_mono_ae ?_) ?_
-  · filter_upwards [ae_restrict_mem hE,ae_restrict_of_ae hhead,ae_restrict_of_ae (branch_cancel ha hn),
+  · filter_upwards
+      [ae_restrict_mem hE,ae_restrict_of_ae hhead,
+        ae_restrict_of_ae (ae_pathScale_eq_pathScale ha hn),
       ae_restrict_of_ae (dirichletTree_ratio ha)] with u hu hh he hpos
     refine lintegral_mono fun x => ?_
     have hz : pathScale A n * dirichletTree A u (pathCell x n) ≠ 0 :=
-      mul_ne_zero (pathScale_valid A n).1.ne' (hpos x n).1.ne'
-    have hf := ENNReal.mul_ne_top (pathScale_valid A n).2.ne (measure_ne_top (dirichletTree A u) (pathCell x n))
+      mul_ne_zero (pathScale_mem_Ioo_zero A n).1.ne' (hpos x n).1.ne'
+    have hf :=
+        ENNReal.mul_ne_top (pathScale_mem_Ioo_zero A n).2.ne
+          (measure_ne_top (dirichletTree A u) (pathCell x n))
     change s u x / (pathScale A n * dirichletTree A u (pathCell x n)) ≤ C * inverseBranch u x m n
     apply (ENNReal.div_le_iff hz hf).mpr
     refine (hh hu x).trans_eq ?_
@@ -117,7 +122,7 @@ theorem tree_reciprocal_bound {r : ℕ → ℝ≥0} (hr : ∀ n, 0 < r n)
   intro x
   change (∫⁻ u in E, C * inverseBranch u x m n ∂ν) ≤ C * ENNReal.ofReal (Real.exp b) * ν E
   rw [lintegral_const_mul' _ _ hc]
-  apply (mul_le_mul' le_rfl (inverseBranch_mean (n := n) hr' hU x)).trans
+  apply (mul_le_mul' le_rfl (inverseBranch_mean_le (n := n) hr' hU x)).trans
   rw [mul_assoc C (ENNReal.ofReal _),mul_comm (ENNReal.ofReal _) (ν E)]
   exact mul_le_mul' le_rfl (mul_le_mul' le_rfl
     (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (hb n hn))))

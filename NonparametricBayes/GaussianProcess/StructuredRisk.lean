@@ -17,7 +17,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.DeepGaussianProcess
 
 open Hellinger RegressionTree
-attribute [local instance] priced_probability
+attribute [local instance] isProbabilityMeasure_priced
 
 variable {Θ X J : Type*} [Fintype J] [MeasurableSpace Θ] [MeasurableSpace X]
     {G : Measure X} [IsProbabilityMeasure G] {γ : Measure Θ} [IsProbabilityMeasure γ]
@@ -48,14 +48,14 @@ theorem structured_risk (hR : IsPosterior (priced γ (cost n e D)) K R)
   have ht (θ) (hθ : θ ∈ W) :
       populationCost 1 1 2 * (designError G f (q θ)+(1-1)^2) < u := by
     rw [sub_self,zero_pow (by decide : 2 ≠ 0),add_zero]
-    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (mean_square_upper (hz θ hθ)) hcost) hi
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (designError_le_sq (hz θ hθ)) hcost) hi
   constructor
-  · exact selection hR hw hm hc he hd hu hr hv hp hn (fun θ hθ =>
-      ⟨_,inferInstance,hk θ (.inl hθ),population_witness hf (hq θ) (hM θ (.inl hθ))
+  · exact selection_le hR hw hm hc he hd hu hr hv hp hn (fun θ hθ =>
+      ⟨_,inferInstance,hk θ (.inl hθ),inKLRegion_population_witness hf (hq θ) (hM θ (.inl hθ))
         zero_lt_one hs hs hp (ht θ hθ)⟩)
   obtain ⟨h₁,h₂⟩ := graph_price hw hm hc he hd hu hr hv
-  refine wider_risk hR hf q hq (fun _ => 1) zero_lt_one hs hp hwider hn hk
-    (fun _ _ => hs) hM hw h₁ ht h₂ (network_cells centers hj hnet hδ) ha ?_
+  refine wider_risk_le hR hf q hq (fun _ => 1) zero_lt_one hs hp hwider hn hk
+    (fun _ _ => hs) hM hw h₁ ht h₂ (hasCells_populationGap centers hj hnet hδ) ha ?_
   intro θ hθ
   linarith [hA θ hθ]
 

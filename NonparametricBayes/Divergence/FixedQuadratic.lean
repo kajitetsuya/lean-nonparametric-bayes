@@ -46,7 +46,7 @@ noncomputable def quadraticCost (c : ℝ) (M : ℝ≥0∞) :=
   max (ENNReal.ofReal (klUpperCoeff c) + ENNReal.ofReal (Real.log c)⁻¹ * M)
     (ENNReal.ofReal (variationUpperCoeff c 2) + M)
 
-theorem strict_quadratic_transfer {c ε : ℝ} (hc : 1 < c) (he : 0 < ε)
+theorem inPriorBall_strict_quadratic_transfer {c ε : ℝ} (hc : 1 < c) (he : 0 < ε)
     {M : ℝ≥0∞} (hm : M ≠ ∞)
     (ht : tailLogMoment P Q c 2 ≤ M * hellingerSq P Q)
     (hh : hellingerSq P Q < ENNReal.ofReal (ε^2) / quadraticCost c M) :
@@ -56,20 +56,20 @@ theorem strict_quadratic_transfer {c ε : ℝ} (hc : 1 < c) (he : 0 < ε)
   have hfin : quadraticCost c M ≠ ∞ := by unfold quadraticCost; finiteness
   have h := (ENNReal.lt_div_iff_mul_lt (.inl hpos.ne') (.inl hfin)).mp hh
   rw [mul_comm] at h
-  rw [inPriorBall_two he]
+  rw [inPriorBall_two_iff_inKLRegion_ofReal_sq he]
   apply inKLRegion_of_tail hc le_rfl ht
   · rw [← mul_assoc, ← add_mul]
     exact lt_of_le_of_lt (mul_le_mul' (le_max_left _ _) le_rfl) h
   · rw [← add_mul]
     exact lt_of_le_of_lt (mul_le_mul' (le_max_right _ _) le_rfl) h
 
-theorem prior_witness_of_strict_ball {Θ : Type*} [MeasurableSpace Θ]
+theorem exists_prior_witness_of_strict_ball {Θ : Type*} [MeasurableSpace Θ]
     (π : Measure Θ) (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     {c ε : ℝ} (hc : 1 < c) (he : 0 < ε) {M m : ℝ≥0∞} (hm : M ≠ ∞)
     {W : Set Θ} (hW : MeasurableSet W) (hw : m ≤ π W)
     (ht : ∀ θ ∈ W, tailLogMoment P (q θ) c 2 ≤ M * hellingerSq P (q θ))
     (hh : ∀ θ ∈ W, hellingerSq P (q θ) < ENNReal.ofReal (ε^2) / quadraticCost c M) :
     ∃ B : Set Θ, MeasurableSet B ∧ m ≤ π B ∧ ∀ θ ∈ B, InPriorBall P (q θ) 2 ε :=
-  ⟨W,hW,hw,fun θ hθ => strict_quadratic_transfer hc he hm (ht θ hθ) (hh θ hθ)⟩
+  ⟨W,hW,hw,fun θ hθ => inPriorBall_strict_quadratic_transfer hc he hm (ht θ hθ) (hh θ hθ)⟩
 
 end NonparametricBayes

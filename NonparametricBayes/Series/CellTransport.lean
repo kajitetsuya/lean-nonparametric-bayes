@@ -29,19 +29,19 @@ theorem cellLift_mem {m : Fin K} {g : ℝ → ℝ} {x : ℝ} (h : cellLift m g x
   by_contra hx
   exact h (indicator_of_notMem hx _)
 
-theorem gridBin_coordinate {m : Fin K} {x : ℝ} (hx : x ∈ gridBin m) :
+theorem sub_val_mem_Ico_zero {m : Fin K} {x : ℝ} (hx : x ∈ gridBin m) :
     (K:ℝ)*x-m.val ∈ Ico (0:ℝ) 1 := by
   have hk : 0 < (K:ℝ) := by exact_mod_cast m.pos
   rw [gridBin,mem_Ico,div_le_iff₀ hk,lt_div_iff₀ hk] at hx
   rw [mem_Ico,mul_comm]
   exact ⟨sub_nonneg.mpr hx.1,by linarith [hx.2]⟩
 
-theorem cellLift_bound (m : Fin K) {g : ℝ → ℝ} {C : ℝ} (hc : 0 ≤ C)
+theorem abs_cellLift_le (m : Fin K) {g : ℝ → ℝ} {C : ℝ} (hc : 0 ≤ C)
     (hg : ∀ y ∈ Ico (0:ℝ) 1, |g y| ≤ C) (x : ℝ) :
     |cellLift m g x| ≤ K*C := by
   by_cases hx : x ∈ gridBin m
   · rw [cellLift,indicator_of_mem hx,abs_mul,abs_of_nonneg (Nat.cast_nonneg _)]
-    exact mul_le_mul_of_nonneg_left (hg _ (gridBin_coordinate hx)) (Nat.cast_nonneg _)
+    exact mul_le_mul_of_nonneg_left (hg _ (sub_val_mem_Ico_zero hx)) (Nat.cast_nonneg _)
   rw [cellLift,indicator_of_notMem hx,abs_zero]
   positivity
 

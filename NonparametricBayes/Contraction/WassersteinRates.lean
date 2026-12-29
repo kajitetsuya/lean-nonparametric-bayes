@@ -9,7 +9,12 @@ public import Mathlib.MeasureTheory.Function.L2Space
 /-! # Posterior contraction rates in the Wasserstein distance
 Camerlenghi, Dolera, Favaro, and Mainini, arXiv:2201.12225v1, Theorem 3.1, in a corrected form. The sample space is totally bounded, and the posterior law is Lipschitz continuous in the empirical law. The expected distance between the posterior law and the point mass at the true law has a bound with three terms: the expected distance between the empirical law and the true law, a multiple of the size of the cells of a grid, and a term from the posterior means and variances of the masses of the cells given the grouped data.
 
-There are two corrections. The paper uses the posterior law of the mass of one cell in a Bernoulli model with the marginal prior law. In general, this is not the posterior law of the mass of the cell given the counts of all cells. The means and variances here are those of the second law. The paper also says that the last term can always be made to vanish. This is false: let the prior law be a point mass at a law q that is not p₀ and dominates p₀. The posterior law does not change with the data. See `fixed_posterior`, `fixed_risk`, and `WassersteinContraction.fixed_lipschitz`.
+There are two corrections. The paper uses the posterior law of the mass of one cell in a Bernoulli
+model with the marginal prior law. In general, this is not the posterior law of the mass of the cell
+given the counts of all cells. The means and variances here are those of the second law. The paper
+also says that the last term can always be made to vanish. This is false: let the prior law be a
+point mass at a law q that is not p₀ and dominates p₀. The posterior law does not change with the
+data. See `fixed_posterior`, `risk_eq_cost`, and `WassersteinContraction.transport_le_wasserstein`.
 
 There is one more assumption: the prior law charges the laws that charge all cells that p₀ charges. Without such an assumption the bound is false. The paper has a stronger assumption in Lemma A.1, p. 19, but not in the theorem.
 -/
@@ -75,7 +80,8 @@ variable {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] {κ : Type*} [Fi
 def frequency (l : ι → κ) (j : κ) : ℝ≥0∞ := ∑ i, if l i = j then (Fintype.card ι : ℝ≥0∞)⁻¹ else 0
 
 omit [Fintype κ] in
-theorem cells_empirical (G : Grid X κ r) (x : ι → X) : G.cells (empiricalLaw x) = frequency fun i => G.label (x i) := by
+theorem cells_eq_frequency (G : Grid X κ r) (x : ι → X) : G.cells (empiricalLaw x) =
+    frequency fun i => G.label (x i) := by
   funext j
   rw [Grid.cells,empiricalLaw,atoms,sum_apply,frequency]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -103,9 +109,10 @@ variable {G D}
 omit [Fintype κ] in
 theorem measurable_cell (j : κ) : Measurable fun q : ProbabilityMeasure X => G.cells (q : Measure X) j := (Measure.measurable_coe (G.measurable j)).comp measurable_subtypeVal
 
-theorem excess_grouped [IsProbabilityMeasure D] {l : ι → κ} (hl : groupedEvidence G D l ≠ 0) (hf : ∑ j, frequency l j = 1) :
+theorem lintegral_grouped_le [IsProbabilityMeasure D] {l : ι → κ} (hl : groupedEvidence G D l ≠ 0)
+    (hf : ∑ j, frequency l j = 1) :
     ∫⁻ q, excess (G.cells (q : Measure X)) (frequency l) ∂grouped G D l ≤ 2⁻¹*(bias G D l+spread G D l) := by
-  have := grouped_probability G D hl
+  have := isProbabilityMeasure_grouped G D hl
   have m (j : κ) : Measurable fun q : ProbabilityMeasure X => (G.cells (q : Measure X) j).toReal := (measurable_cell j).ennreal_toReal
   have ma (j : κ) : Measurable fun q : ProbabilityMeasure X => ENNReal.ofReal |(G.cells (q : Measure X) j).toReal-(frequency l j).toReal| := (continuous_abs.measurable.comp ((m j).sub_const _)).ennreal_ofReal
   simp only [fun q : ProbabilityMeasure X => excess_eq (cells_sum G (q : Measure X)) hf]
@@ -122,8 +129,8 @@ theorem risk_grouped_le [IsProbabilityMeasure D] (ht : TotallyBounded (univ : Se
     risk p (grouped G D fun i => G.label (x i)) p₀ ≤ 2*r+wasserstein p (empiricalLaw x) (p₀ : Measure X)+C*(2⁻¹*(bias G D (fun i => G.label (x i))+spread G D fun i => G.label (x i)))^(1/p) := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
   set l : ι → κ := fun i => G.label (x i)
-  have hN := grouped_probability G D hx
-  have hf : ∑ j, frequency l j = 1 := by rw [← cells_empirical G x]; exact cells_sum G _
+  have hN := isProbabilityMeasure_grouped G D hx
+  have hf : ∑ j, frequency l j = 1 := by rw [← cells_eq_frequency G x]; exact cells_sum G _
   let g (q : ProbabilityMeasure X) : ℝ≥0∞ := (C^p*excess (G.cells (q : Measure X)) (frequency l))^(1/p)
   have me : Measurable fun q : ProbabilityMeasure X => excess (G.cells (q : Measure X)) (frequency l) :=
     Finset.measurable_fun_sum _ fun j _ => (measurable_cell j).sub_const _
@@ -131,24 +138,26 @@ theorem risk_grouped_le [IsProbabilityMeasure D] (ht : TotallyBounded (univ : Se
   have h₁ (q : ProbabilityMeasure X) : cost p q p₀ ≤ (2*r+wasserstein p (empiricalLaw x) (p₀ : Measure X))+g q := by
     have i₁ : IsProbabilityMeasure ((q : Measure X).map G.round) := (Measure.isProbabilityMeasure_map_iff (measurable_round G).aemeasurable).mpr inferInstance
     have i₂ : IsProbabilityMeasure ((empiricalLaw x).map G.round) := (Measure.isProbabilityMeasure_map_iff (measurable_round G).aemeasurable).mpr inferInstance
-    have h₂ := wasserstein_cells G hC hp₀ (q : Measure X) (empiricalLaw x)
-    rw [cells_empirical] at h₂
-    have h₃ := wasserstein_round G hp₀ (empiricalLaw x)
+    have h₂ := wasserstein_cells_le G hC hp₀ (q : Measure X) (empiricalLaw x)
+    rw [cells_eq_frequency] at h₂
+    have h₃ := wasserstein_round_le G hp₀ (empiricalLaw x)
     rw [wasserstein_comm] at h₃
     calc cost p q p₀ ≤ wasserstein p (q : Measure X) ((q : Measure X).map G.round)+(wasserstein p ((q : Measure X).map G.round) ((empiricalLaw x).map G.round)+(wasserstein p ((empiricalLaw x).map G.round) (empiricalLaw x)+wasserstein p (empiricalLaw x) (p₀ : Measure X))) :=
           (wasserstein_triangle ht hp _ _ _).trans (add_le_add le_rfl ((wasserstein_triangle ht hp _ _ _).trans (add_le_add le_rfl (wasserstein_triangle ht hp _ _ _))))
-      _ ≤ r+(g q+(r+wasserstein p (empiricalLaw x) (p₀ : Measure X))) := add_le_add (wasserstein_round G hp₀ _) (add_le_add h₂ (add_le_add h₃ le_rfl))
+      _ ≤ r+(g q+(r+wasserstein p (empiricalLaw x) (p₀ : Measure X))) :=
+        add_le_add (wasserstein_round_le G hp₀ _) (add_le_add h₂ (add_le_add h₃ le_rfl))
       _ = _ := by ring
   have h₄ (q : ProbabilityMeasure X) : g q^p = C^p*excess (G.cells (q : Measure X)) (frequency l) := by rw [← ENNReal.rpow_mul,one_div_mul_cancel hp₀.ne',ENNReal.rpow_one]
   calc _ ≤ (∫⁻ q, ((2*r+wasserstein p (empiricalLaw x) (p₀ : Measure X))+g q)^p ∂grouped G D l)^(1/p) :=
         ENNReal.rpow_le_rpow (lintegral_mono fun q => ENNReal.rpow_le_rpow (h₁ q) hp₀.le) (by positivity)
     _ ≤ (∫⁻ _, (2*r+wasserstein p (empiricalLaw x) (p₀ : Measure X))^p ∂grouped G D l)^(1/p)+(∫⁻ q, g q^p ∂grouped G D l)^(1/p) := ENNReal.lintegral_Lp_add_le measurable_const.aemeasurable mg.aemeasurable hp
     _ ≤ _ := by
-      rw [root_const hp₀]
+      rw [root_const_eq hp₀]
       refine add_le_add le_rfl ?_
       simp only [h₄]
       rw [lintegral_const_mul _ me]
-      calc _ ≤ (C^p*(2⁻¹*(bias G D l+spread G D l)))^(1/p) := ENNReal.rpow_le_rpow (mul_le_mul_right (excess_grouped hx hf) _) (by positivity)
+      calc _ ≤ (C^p*(2⁻¹*(bias G D l+spread G D l)))^(1/p) :=
+             ENNReal.rpow_le_rpow (mul_le_mul_right (lintegral_grouped_le hx hf) _) (by positivity)
         _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),← ENNReal.rpow_mul,mul_one_div_cancel hp₀.ne',ENNReal.rpow_one]
 
 omit [OpensMeasurableSpace X] [SecondCountableTopology X] [Nonempty ι] in
@@ -169,7 +178,9 @@ theorem evidence_ne_zero {p₀ : ProbabilityMeasure X} (hD : D {q | ∀ j, (p₀
 variable {K : Kernel (ι → X) (ProbabilityMeasure X)} [IsMarkovKernel K] [IsProbabilityMeasure D]
 
 /-- Theorem 3.1 of the paper in a corrected form. The risk is the Wasserstein distance on the space of laws between the posterior law and the point mass at the true law p₀. -/
-theorem posterior_rate (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (hK : IsPosterior D (sampling ι X) K) {L : ℝ≥0∞}
+theorem posterior_rate_le (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞}
+    (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (hK : IsPosterior D (sampling ι X) K)
+      {L : ℝ≥0∞}
     (hL : ∀ x y : ι → X, transport p (cost p) (K x) (K y) ≤ L*wasserstein p (empiricalLaw x) (empiricalLaw y)) (G : Grid X κ r) {p₀ : ProbabilityMeasure X}
     (hD : D {q | ∀ j, (p₀ : Measure X) (G.label ⁻¹' {j}) ≠ 0 → (q : Measure X) (G.label ⁻¹' {j}) ≠ 0} ≠ 0) :
     ∫⁻ x, risk p (K x) p₀ ∂Measure.pi (fun _ : ι => (p₀ : Measure X)) ≤ ∫⁻ x, wasserstein p (empiricalLaw x) (p₀ : Measure X) ∂Measure.pi (fun _ : ι => (p₀ : Measure X))+(2+L)*r
@@ -183,7 +194,8 @@ theorem posterior_rate (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC
   let h (l : ι → κ) : ℝ≥0∞ := (2⁻¹*(bias G D l+spread G D l))^(1/p)
   have h₁ : ∀ᵐ x ∂P, risk p (K x) p₀ ≤ wasserstein p (empiricalLaw x) (p₀ : Measure X)+((2+L)*r+C*h fun i => G.label (x i)) := by
     filter_upwards [evidence_ne_zero hD] with x hx
-    refine (risk_grouped ht hC hC' hp hK hL G p₀ x hx).trans ((add_le_add le_rfl (risk_grouped_le ht hC hp p₀ x hx)).trans_eq ?_)
+    refine (risk_le_add_risk ht hC hC' hp hK hL G p₀ x hx).trans
+        ((add_le_add le_rfl (risk_grouped_le ht hC hp p₀ x hx)).trans_eq ?_)
     ring
   have h₂ : ∫⁻ x, h (fun i => G.label (x i)) ∂P ≤ (∫⁻ x, 2⁻¹*(bias G D (fun i => G.label (x i))+spread G D fun i => G.label (x i)) ∂P)^(1/p) := by
     have h₃ := eLpNorm'_le_eLpNorm'_of_exponent_le zero_lt_one hp P (md h).aestronglyMeasurable
@@ -208,11 +220,14 @@ theorem wasserstein_contraction_bound (ht : TotallyBounded (univ : Set X)) {C : 
     (hD : D {q | ∀ j, (p₀ : Measure X) (G.label ⁻¹' {j}) ≠ 0 → (q : Measure X) (G.label ⁻¹' {j}) ≠ 0} ≠ 0) :
     ∫⁻ x, transport p (cost p) (K x) (Measure.dirac p₀) ∂Measure.pi (fun _ : ι => (p₀ : Measure X)) ≤ ∫⁻ x, wasserstein p (empiricalLaw x) (p₀ : Measure X) ∂Measure.pi (fun _ : ι => (p₀ : Measure X))+(2+L)*r
       +C*(2⁻¹*(∫⁻ x, bias G D (fun i => G.label (x i)) ∂Measure.pi (fun _ : ι => (p₀ : Measure X))+∫⁻ x, spread G D (fun i => G.label (x i)) ∂Measure.pi fun _ : ι => (p₀ : Measure X)))^(1/p) :=
-  (lintegral_mono fun x => transport_le_risk ht hC hC' hp (K x) p₀).trans (posterior_rate ht hC hC' hp hK hL G hD)
+  (lintegral_mono fun x => transport_le_risk ht hC hC' hp (K x) p₀).trans
+      (posterior_rate_le ht hC hC' hp hK hL G hD)
 
 omit [Fintype κ] [Fintype ι] [IsProbabilityMeasure D] [Nonempty ι] [IsMarkovKernel K] in
 /-- The definition of a contraction rate follows from a bound on the expected risk. -/
-theorem posterior_tail (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (p₀ : ProbabilityMeasure X) (P : Measure (ι → X)) (t η : ℝ≥0∞) :
+theorem rpow_le_lintegral_risk (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞}
+    (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (p₀ : ProbabilityMeasure X)
+      (P : Measure (ι → X)) (t η : ℝ≥0∞) :
     t*η^(1/p)*P {x | η ≤ K x {q | t ≤ cost p q p₀}} ≤ ∫⁻ x, risk p (K x) p₀ ∂P := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
   have mc := measurable_cost ht hC hC' hp p₀
@@ -239,7 +254,9 @@ theorem contraction_rate (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₁ (fun _ => zero_le) fun n => ?_
   refine ENNReal.le_inv_iff_mul_le.mpr ((ENNReal.mul_le_mul_iff_left (hε n) (hε' n)).mp ?_)
   rw [one_mul]
-  refine le_trans (le_of_eq ?_) ((posterior_tail ht hC hC' hp p₀ (Measure.pi fun _ : Fin (n+1) => (p₀ : Measure X)) (M n*ε n) η).trans (h n))
+  refine le_trans (le_of_eq ?_)
+      ((rpow_le_lintegral_risk ht hC hC' hp p₀ (Measure.pi fun _ : Fin (n+1) => (p₀ : Measure X))
+        (M n*ε n) η).trans (h n))
   ring
 
 omit [Nonempty ι] in
@@ -257,7 +274,9 @@ theorem fixed_posterior {X : Type*} [MeasurableSpace X] (q : ProbabilityMeasure 
 
 omit [Fintype κ] [Nonempty ι] [Fintype ι] in
 /-- The risk of this posterior law is the distance between the two laws for every sample size. If this distance is positive, the error terms in the paper do not vanish. -/
-theorem fixed_risk (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (q p₀ : ProbabilityMeasure X) (x : ι → X) : risk p (Kernel.const (ι → X) (Measure.dirac q) x) p₀ = cost p q p₀ := by
+theorem risk_eq_cost (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C)
+    (hC' : C ≠ ⊤) (hp : 1 ≤ p) (q p₀ : ProbabilityMeasure X) (x : ι → X) :
+      risk p (Kernel.const (ι → X) (Measure.dirac q) x) p₀ = cost p q p₀ := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
   have mp : Measurable fun q => cost p q p₀^p := (ENNReal.continuous_rpow_const (y := p)).measurable.comp (measurable_cost ht hC hC' hp p₀)
   rw [risk,Kernel.const_apply,lintegral_dirac' _ mp,← ENNReal.rpow_mul,mul_one_div_cancel hp₀.ne',ENNReal.rpow_one]

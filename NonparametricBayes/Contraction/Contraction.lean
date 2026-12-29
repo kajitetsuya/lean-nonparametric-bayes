@@ -28,7 +28,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 /-- Testing and evidence in a single bound for any posterior version. The witness
 is used only for the lower tail of the evidence, with any positive moment order.
 The sieve itself need not be measurable. -/
-theorem IsPosterior.risk_of_test (hR : IsPosterior π K R)
+theorem IsPosterior.risk_le_of_test (hR : IsPosterior π K R)
     {A S W : Set Θ} (hA : MeasurableSet A) (hW : MeasurableSet W)
     {d r v α β : ℝ≥0∞} (hd : d ≠ 0) (hdt : d ≠ ∞) (hr : r ≠ 0) (hrt : r ≠ ∞)
     (hm : d + r ≤ π W) {u D k : ℝ} (hD : 0 < D) (hk : 0 < k)
@@ -46,7 +46,7 @@ theorem IsPosterior.risk_of_test (hR : IsPosterior π K R)
   have hz : c * d ≠ 0 := mul_ne_zero (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hd
   have hzt : c * d ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hdt
   apply (hR.risk_le hA (measurable_ratio P K).lintegral_prod_right
-    (predictive_lower P K π) ha hb hsplit hz hzt).trans
+    (withDensity_lintegral_ratio_le_bind P K π) ha hb hsplit hz hzt).trans
   refine add_le_add (add_le_add hsize ?_) (mul_le_mul' le_rfl ?_)
   · apply (ENNReal.le_div_iff_mul_le (.inl hr) (.inl hrt)).mpr
     rw [mul_comm]
@@ -55,7 +55,8 @@ theorem IsPosterior.risk_of_test (hR : IsPosterior π K R)
     refine lintegral_mono_ae ?_
     filter_upwards [ae_restrict_mem hW] with θ hθ
     obtain ⟨hf, hu, hv⟩ := h θ hθ
-    apply le_trans _ ((likelihood_lower_tail hf hu hD hk).trans (ENNReal.div_le_div_right hv _))
+    apply le_trans _
+        ((measure_setOf_lt_le_centeredLogMoment hf hu hD hk).trans (ENNReal.div_le_div_right hv _))
     apply measure_mono_ae
     filter_upwards [ratio_ae P K θ] with x hx using fun hx' => lt_of_eq_of_lt hx.symm hx'
   · calc

@@ -29,7 +29,7 @@ theorem partitionVector_sum (hf : Measurable f) (p : ProbabilityMeasure X) :
     sum_measure_preimage_singleton _ (fun i _ => hf (measurableSet_singleton i))]
   simp
 
-theorem partitionVector_reinforce (hf : Measurable f) (x : X)
+theorem partitionVector_eq_reinforceVector (hf : Measurable f) (x : X)
     (z : (ProbabilityMeasure X × ℝ) × ℝ) (hz : 0 < z.1.2 ∧ 0 ≤ z.2) :
     partitionVector f (reinforce x z) =
       reinforceVector (f x) ((partitionVector f z.1.1,z.1.2),z.2) := by
@@ -55,7 +55,8 @@ def reinforceKernel (D : Measure (ProbabilityMeasure X)) [IsProbabilityMeasure D
 instance (D : Measure (ProbabilityMeasure X)) [IsProbabilityMeasure D] (a b : ℝ≥0) :
     IsMarkovKernel (reinforceKernel D a b) := by unfold reinforceKernel; infer_instance
 
-theorem IsDirichletProcess.reinforce_partition (h : IsDirichletProcess α D) (hf : Measurable f)
+theorem IsDirichletProcess.map_partitionVector_eq_dirichletLaw (h : IsDirichletProcess α D)
+    (hf : Measurable f)
     (b : ℝ≥0) (x : X) :
     (reinforceKernel D (α univ).toNNReal b x).map (partitionVector f) =
       dirichletLaw (insertMass (f x) (partitionShape f α, b)) := by
@@ -64,7 +65,8 @@ theorem IsDirichletProcess.reinforce_partition (h : IsDirichletProcess α D) (hf
   let g := Prod.map (Prod.map (partitionVector f) (id : ℝ → ℝ)) (id : ℝ → ℝ)
   have hg : Measurable g := ((measurable_partitionVector hf).prodMap measurable_id).prodMap measurable_id
   have ht : ∑ i, partitionShape f α i = a := by
-    simpa only [a, ENNReal.toNNReal_coe] using congrArg ENNReal.toNNReal (partitionShape_total hf α)
+    simpa only [a, ENNReal.toNNReal_coe] using congrArg ENNReal.toNNReal
+        (partitionShape_total_eq hf α)
   have hm : M.map g =
       ((dirichletLaw (partitionShape f α)).prod (gammaCell (∑ i, partitionShape f α i))).prod
         (gammaCell b) := by
@@ -80,9 +82,10 @@ theorem IsDirichletProcess.reinforce_partition (h : IsDirichletProcess α D) (hf
   have hy : ∀ᵐ z ∂M, 0 ≤ z.2 := Measure.quasiMeasurePreserving_snd.ae
     ((gammaCell_support b).mono fun _ hb => hb.1)
   change (M.map (reinforce x)).map (partitionVector f) = _
-  rw [Measure.map_map (measurable_partitionVector hf) hr, ← dirichlet_reinforceVector, ← hm,
+  rw [Measure.map_map (measurable_partitionVector hf) hr, ← map_reinforceVector_eq_dirichletLaw,
+      ← hm,
     Measure.map_map (measurable_reinforceVector _) hg]
   apply Measure.map_congr
-  filter_upwards [hx, hy] with z hx' hy' using partitionVector_reinforce hf x z ⟨hx',hy'⟩
+  filter_upwards [hx, hy] with z hx' hy' using partitionVector_eq_reinforceVector hf x z ⟨hx',hy'⟩
 
 end NonparametricBayes

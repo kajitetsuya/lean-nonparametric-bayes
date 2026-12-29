@@ -31,7 +31,7 @@ def JointBound (P : Measure Ω) (Q : Measure U) (Y : Ω × U → I → ℝ)
       ∀ φ, LipschitzTest φ →
         ENNReal.ofReal (|(∫ u, B φ (x,u) ∂Q)-b φ| + (∫ u, J (x,u) ∂Q)) ≤ r x
 
-theorem JointBound.sections {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω → ℝ≥0∞}
+theorem JointBound.ae_sandwich_sections {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω → ℝ≥0∞}
     (h : JointBound P Q Y b r) :
     ∀ᵐ x ∂P, ∀ ε : ℝ, 0 < ε → r x ≤ ENNReal.ofReal ε →
       ∀ φ, LipschitzTest φ → Sandwich Q (fun u => φ (Y (x,u))) (b φ) ε := by
@@ -45,7 +45,7 @@ theorem JointBound.sections {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω
     (le_refl |(∫ u, B φ (x,u) ∂Q)-b φ|)
   exact hu.mono ((ENNReal.ofReal_le_ofReal_iff he.le).mp ((h₁.2 φ hφ).trans hl))
 
-theorem JointBound.width {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω → ℝ≥0∞}
+theorem JointBound.exists_width {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω → ℝ≥0∞}
     (h : JointBound P Q Y b r) {φ : (I → ℝ) → ℝ} (hφ : LipschitzTest φ) :
     ∃ l u : Ω × U → ℝ, Measurable l ∧ Measurable u ∧
       (∀ᵐ p ∂P.prod Q, l p ≤ φ (Y p) ∧ φ (Y p) ≤ u p) ∧

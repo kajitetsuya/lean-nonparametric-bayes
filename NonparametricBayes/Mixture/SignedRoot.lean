@@ -27,7 +27,7 @@ theorem root_error_le_abs {u : ℝ} (hu : 0 ≤ u) (t : ℝ) :
   nlinarith [sq_sqrt ht,sq_sqrt hu,
     mul_le_mul_of_nonneg_left (sqrt_le_sqrt he) (sqrt_nonneg u)]
 
-theorem relative_root_error {p t e : ℝ} (hp : 0 ≤ p) (he : 0 ≤ e)
+theorem relative_root_error_le {p t e : ℝ} (hp : 0 ≤ p) (he : 0 ≤ e)
     (h : (p-t)^2 ≤ p*e) : (√p-√t)^2 ≤ e := by
   rcases hp.eq_or_lt with h0 | h0
   · subst p
@@ -43,16 +43,16 @@ theorem relative_root_error {p t e : ℝ} (hp : 0 ≤ p) (he : 0 ≤ e)
   refine (mul_le_mul_of_nonneg_right hm (sq_nonneg _)).trans_eq ?_
   rw [← mul_pow,← sq_sub_sq,sq_sqrt hp,sq_sqrt ht]
 
-theorem signed_root_error {p t u e : ℝ} (hp : 0 ≤ p) (hu : 0 ≤ u)
+theorem signed_root_error_le {p t u e : ℝ} (hp : 0 ≤ p) (hu : 0 ≤ u)
     (he : 0 ≤ e) (h : (p-t)^2 ≤ p*e) :
     (√p-√u)^2 ≤ 2*(e+|t-u|) := by
-  nlinarith [relative_root_error hp he h,root_error_le_abs hu t,sq_nonneg (√p+√u-2*√t)]
+  nlinarith [relative_root_error_le hp he h,root_error_le_abs hu t,sq_nonneg (√p+√u-2*√t)]
 
-theorem scaled_root_identity {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (s : ℝ) :
+theorem scaled_root_eq_one {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (s : ℝ) :
     (√p-s*√q)^2 = (1-s)*p+s*(s-1)*q+s*(√p-√q)^2 := by
   linear_combination (1-s)*sq_sqrt hp + (s^2-s)*sq_sqrt hq
 
-theorem normalization_factor_two {h : ℝ} (hh : 0 ≤ h) (hu : h ≤ 2) (s : ℝ) :
+theorem normalization_factor_two_le {h : ℝ} (hh : 0 ≤ h) (hu : h ≤ 2) (s : ℝ) :
     h ≤ 2*((1-s)^2+s*h) := by
   rcases le_total 1 (2*s) with hs | hs
   · nlinarith [mul_nonneg (sub_nonneg.mpr hs) hh,sq_nonneg (1-s)]

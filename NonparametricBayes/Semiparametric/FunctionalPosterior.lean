@@ -27,13 +27,13 @@ def canonical (v : ℕ → ℝ≥0) (σ : ℝ) :=
 /-- The sampling kernel of the white noise sequence model with noise level `σ`. -/
 def observation (σ : ℝ) := sequenceExperiment (fun _ : ℕ => squared σ)
 
-theorem canonical_markov (v : ℕ → ℝ≥0) (σ : ℝ) : IsMarkovKernel (canonical v σ) := by
+theorem isMarkovKernel_canonical (v : ℕ → ℝ≥0) (σ : ℝ) : IsMarkovKernel (canonical v σ) := by
   unfold canonical;infer_instance
 
-theorem observation_markov (σ : ℝ) : IsMarkovKernel (observation σ) := by
+theorem isMarkovKernel_observation (σ : ℝ) : IsMarkovKernel (observation σ) := by
   unfold observation;infer_instance
 
-attribute [instance] canonical_markov observation_markov
+attribute [instance] isMarkovKernel_canonical isMarkovKernel_observation
 
 theorem canonical_posterior (v : ℕ → ℝ≥0) (hs : σ ≠ 0) :
     IsPosterior (sequenceLaw (fun _ => 0) v) (observation σ) (canonical v σ) :=
@@ -47,7 +47,7 @@ theorem sampling_functional (hv : ∀ i, 0 < v i) (hc : compatible c v) (hs : σ
     MeasurePreserving (fun y => (estimate c v σ y-linearSeries c t)/σ) (observation σ t)
       (gaussianReal (bias c v σ t) (sampleVar c v σ)) :=
   centered_functional (X := center v σ) (by unfold center;fun_prop)
-    (sampling_law hv t hs) hs (fun _ _ => rfl) (sample_summable hc hs) ht hb
+    (measurePreserving_samplingError hv t hs) hs (fun _ _ => rfl) (sample_summable hc hs) ht hb
 
 theorem conditional_functional (hc : compatible c v) (hs : σ ≠ 0)
     {y : ℕ → ℝ} (hy : definedAt c (center v σ y)) :
@@ -57,11 +57,12 @@ theorem conditional_functional (hc : compatible c v) (hs : σ ≠ 0)
   have hh : compatible c (fun i => squared (√(gain (v i) σ))) := by
     refine (post_summable hc hs).congr fun i => ?_
     change c i^2 * gain (v i) σ = c i^2 * √(gain (v i) σ)^2
-    rw [sq_sqrt (gain_bounds _ _).1]
-  exact centered_functional measurable_id (conditional_law v hs y) hs (fun _ _ => rfl)
-    hh hy (defined_zero _)
+    rw [sq_sqrt (gain_mem_Icc_zero _ _).1]
+  exact centered_functional measurable_id (measurePreserving_posteriorError v hs y) hs
+      (fun _ _ => rfl)
+    hh hy (sumsTo_defined_zero _)
 
-theorem estimate_law (hc : compatible c v) (hs : σ ≠ 0)
+theorem map_linearSeries_eq_gaussianReal_estimate (hc : compatible c v) (hs : σ ≠ 0)
     {y : ℕ → ℝ} (hy : definedAt c (center v σ y)) :
     (canonical v σ y).map (linearSeries c) =
       gaussianReal (estimate c v σ y) (squared σ*postVar c v σ) := by
@@ -73,11 +74,12 @@ theorem estimate_law (hc : compatible c v) (hs : σ ≠ 0)
   simp only [mul_zero,zero_add,mul_div_cancel₀ _ hs,add_sub_cancel] at he
   exact he
 
-theorem posterior_expectation (hc : compatible c v) (hs : σ ≠ 0)
+theorem integral_canonical_eq_estimate (hc : compatible c v) (hs : σ ≠ 0)
     {y : ℕ → ℝ} (hy : definedAt c (center v σ y)) :
     (∫ x, linearSeries c x ∂canonical v σ y) = estimate c v σ y := by
   have h := integral_id_gaussianReal (μ := estimate c v σ y) (v := squared σ*postVar c v σ)
-  rw [← estimate_law hc hs hy,integral_map (measurable_linearSeries c).aemeasurable
+  rw [← map_linearSeries_eq_gaussianReal_estimate hc hs hy,
+      integral_map (measurable_linearSeries c).aemeasurable
     (show AEStronglyMeasurable (fun x : ℝ => x) ((canonical v σ y).map (linearSeries c))
       from measurable_id.aestronglyMeasurable)] at h
   exact h

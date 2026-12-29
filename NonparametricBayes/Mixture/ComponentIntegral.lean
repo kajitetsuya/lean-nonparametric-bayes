@@ -24,14 +24,14 @@ variable {T Θ X : Type*} [TopologicalSpace T] [MeasurableSpace Θ]
 def componentIntegral (M : T → ProbabilityMeasure Θ) (w : T → X → Θ → ℝ)
     (t : T) (x : X) := ∫⁻ θ, ENNReal.ofReal (w t x θ) ∂(M t : Measure Θ)
 
-theorem componentIntegral_liminf {t : T} {M : T → ProbabilityMeasure Θ}
+theorem componentIntegral_le_liminf_componentIntegral {t : T} {M : T → ProbabilityMeasure Θ}
     (hM : ContinuousAt M t) {w : T → X → Θ → ℝ} {x : X}
     (hm : ∀ y, Measurable (w y x)) (hn : ∀ y θ, 0 ≤ w y x θ)
     (hl : ∀ᵐ θ ∂(M t : Measure Θ), ContinuousAt (fun z : T × Θ => w z.1 x z.2) (t,θ))
     {y : ℕ → T} (hy : Tendsto y atTop (𝓝 t)) :
     componentIntegral M w t x ≤ atTop.liminf (fun n => componentIntegral M w (y n) x) := by
   have hu := hM.tendsto.comp hy
-  refine varying_integral_lower (μ := (M t : Measure Θ)) (ν := fun n => (M (y n) : Measure Θ))
+  refine lintegral_ofReal_le_liminf (μ := (M t : Measure Θ)) (ν := fun n => (M (y n) : Measure Θ))
     (fun _ hU => ProbabilityMeasure.le_liminf_measure_open_of_tendsto hu hU)
     (hm t) (fun n => hm (y n)) (hn t) (fun n => hn (y n)) ?_
   filter_upwards [hl] with θ hθ
@@ -44,7 +44,7 @@ theorem componentIntegral_liminf {t : T} {M : T → ProbabilityMeasure Θ}
   exact fun n hn' => hsub (show (y n,η) ∈ A ×ˢ B from ⟨hk n hn',hη⟩)
 
 omit [TopologicalSpace T] [TopologicalSpace Θ] [OpensMeasurableSpace Θ] [HasOuterApproxClosed Θ] in
-theorem componentIntegral_floor {t : T} {M : T → ProbabilityMeasure Θ}
+theorem ofReal_two_le_componentIntegral {t : T} {M : T → ProbabilityMeasure Θ}
     {w : T → X → Θ → ℝ} {x : X} {D : Set Θ} (hD : MeasurableSet D)
     (hd : ENNReal.ofReal (1/2) ≤ (M t : Measure Θ) D)
     {b : ℝ} (hb : 0 < b) (h : ∀ θ ∈ D, b ≤ w t x θ) :

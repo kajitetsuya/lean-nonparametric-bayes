@@ -28,7 +28,7 @@ theorem variationalValue_update (Q π F : Measure Θ)
     rw [weightedUpdate,ite_eq_left hz,smul_smul,ENNReal.mul_inv_cancel hz.1.ne' hz.2.ne,one_smul]
   simpa only [he] using variationalValue_smul Q (weightedUpdate π w F) hz
 
-theorem variationalValue_density {Q π : Measure Θ}
+theorem variationalValue_density_eq {Q π : Measure Θ}
     [IsProbabilityMeasure Q] [IsProbabilityMeasure π]
     (hq : FiniteKL Q π) {w : Θ → ℝ} (hw : Measurable w)
     (hp : ∀ᵐ θ ∂Q, 0 < w θ) (hi : Integrable (fun θ => Real.log (w θ)) Q)
@@ -36,8 +36,8 @@ theorem variationalValue_density {Q π : Measure Θ}
     variationalValue Q (π.withDensity (fun θ => ENNReal.ofReal (w θ))) =
       ↑((∫ θ, Real.log (w θ) ∂Q) - (kl Q π).toReal) := by
   let U := π.withDensity (fun θ => ENNReal.ofReal (w θ))
-  have ha := finiteKL_ac hq
-  have hb : Q ≪ U := ac_of_positive_density ha hw hp
+  have ha := absolutelyContinuous_finiteKL hq
+  have hb : Q ≪ U := absolutelyContinuous_withDensity_ofReal_of_positive_density ha hw hp
   have hu : U ≪ π := withDensity_absolutelyContinuous _ _
   have he : llr Q U =ᵐ[Q] fun θ => llr Q π θ - Real.log (w θ) := by
     filter_upwards [hb.ae_le (Measure.rnDeriv_eq_div ha hu),
@@ -53,7 +53,7 @@ theorem variationalValue_density {Q π : Measure Θ}
   rw [variationalValue,ite_eq_left (And.intro hb hU),integral_congr_ae he,integral_sub hm hi,
     neg_sub,kl_toReal_eq_integral_llr _ _ hq]
 
-theorem variationalValue_meanField {ι : Type*} [Fintype ι]
+theorem variationalValue_meanField_eq {ι : Type*} [Fintype ι]
     {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
     {Q π : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (Q i)] [∀ i, IsProbabilityMeasure (π i)]
     (hq : ∀ i, FiniteKL (Q i) (π i))
@@ -64,7 +64,7 @@ theorem variationalValue_meanField {ι : Type*} [Fintype ι]
     variationalValue (Measure.pi Q)
       ((Measure.pi π).withDensity (fun θ => ENNReal.ofReal (w θ))) =
       ↑((∫ θ, Real.log (w θ) ∂Measure.pi Q) - ∑ i, (kl (Q i) (π i)).toReal) := by
-  rw [variationalValue_density (finiteKL_pi hq) hw hp hi,kl_pi,
+  rw [variationalValue_density_eq (finiteKL_pi hq) hw hp hi,kl_eq_sum,
     ENNReal.toReal_sum (fun i _ => (hq i).ne)]
 
 end NonparametricBayes

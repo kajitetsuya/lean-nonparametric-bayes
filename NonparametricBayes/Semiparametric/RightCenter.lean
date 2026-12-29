@@ -17,7 +17,7 @@ namespace NonparametricBayes.LocalAsymptoticNormality
 
 open scoped Topology
 
-theorem shrink_error (y : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+theorem tvDist_gaussianPosterior_le (y : ℝ) {v : ℝ≥0} (hv : 0 < v) :
     tvDist (gaussianPosterior 0 1 v y) (gaussianObservation v y) ≤
       2*√((v:ℝ)*(y^2+4)) := by
   have hw : shrinkVariance 1 v ≠ 0 := by unfold shrinkVariance;positivity
@@ -43,7 +43,7 @@ theorem shrink_error (y : ℝ) {v : ℝ≥0} (hv : 0 < v) :
   have ht := tvDist_le_hellinger (gaussianReal (shrinkMean 0 1 v y) (shrinkVariance 1 v))
     (gaussianReal y v)
   refine (ht.1.trans ht.2).trans (mul_le_mul_of_nonneg_left
-    (sqrt_le_sqrt ((normal_hellinger_bound _ _ hw hv.ne').trans ?_)) (by norm_num))
+    (sqrt_le_sqrt ((toReal_hellingerSq_le _ _ hw hv.ne').trans ?_)) (by norm_num))
   rw [div_le_iff₀ (by positivity),hm,neg_sq,mul_pow]
   have h₃ := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hw₀ h₁ 2) (sq_nonneg y)
   have h₄ := mul_le_mul_of_nonneg_left hb
@@ -51,8 +51,8 @@ theorem shrink_error (y : ℝ) {v : ℝ≥0} (hv : 0 < v) :
   change (w^2*y^2+4*(√w-√(v:ℝ))^2) ≤ (v:ℝ)*(y^2+4)*(√w+√(v:ℝ))^2
   linarith
 
-theorem right_point (z : ℝ) :
-    Tendsto (fun s : ℝ => tvDist (actual s (s⁻¹*z))
+theorem tendsto_tvDist_exactPosterior_inv_mul (z : ℝ) :
+    Tendsto (fun s : ℝ => tvDist (exactPosterior s (s⁻¹*z))
       (gaussianObservation (var s 1) (s⁻¹*z))) atTop (𝓝 0) := by
   have hx := (tendsto_inv_atTop_zero (𝕜 := ℝ)).mul_const z
   have he := (noise_tendsto.mul ((hx.pow 2).add_const 4)).sqrt.const_mul 2
@@ -60,15 +60,15 @@ theorem right_point (z : ℝ) :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he
     (.of_forall fun _ => tvDist_nonneg) ?_
   filter_upwards [eventually_gt_atTop 0] with s hs
-  exact shrink_error _ (var_pos hs one_pos)
+  exact tvDist_gaussianPosterior_le _ (var_pos hs one_pos)
 
-theorem right_mean :
-    Tendsto (fun s : ℝ => meanTV (truth s) (actual s)
+theorem tendsto_right_mean :
+    Tendsto (fun s : ℝ => meanTV (nullLaw s) (exactPosterior s)
       (comparison 0 s 1 (show Measurable (fun y : ℝ => s*y) by fun_prop))) atTop (𝓝 0) := by
-  let f := fun s z : ℝ => tvDist (actual s (s⁻¹*z))
+  let f := fun s z : ℝ => tvDist (exactPosterior s (s⁻¹*z))
     (gaussianObservation (var s 1) (s⁻¹*z))
   have hm (s : ℝ) : Measurable (f s) :=
-    (measurable_variation (actual s) (gaussianObservation (var s 1))).comp
+    (measurable_variation (exactPosterior s) (gaussianObservation (var s 1))).comp
       (measurable_const.mul measurable_id)
   have ht := tendsto_integral_filter_of_dominated_convergence (μ := prior)
     (F := f) (f := fun _ => (0:ℝ)) (fun _ => (2:ℝ))
@@ -77,11 +77,11 @@ theorem right_mean :
       unfold f
       rw [Real.norm_of_nonneg tvDist_nonneg]
       exact tvDist_le_add.trans_eq (by rw [probReal_univ,probReal_univ];norm_num))
-    (integrable_const 2) (ae_of_all _ right_point)
+    (integrable_const 2) (ae_of_all _ tendsto_tvDist_exactPosterior_inv_mul)
   rw [integral_zero] at ht
   refine ht.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with s hs
-  rw [meanTV,← truth_scale,integral_map (by fun_prop)
+  rw [meanTV,← nullLaw_scale_eq,integral_map (by fun_prop)
     (measurable_variation _ _).aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   dsimp only

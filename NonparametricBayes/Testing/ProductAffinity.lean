@@ -19,7 +19,7 @@ variable {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X
 
 /-- Affinity tensorizes even for incomparable supports. Use the product of the
 coordinate-wise half mixtures as a common reference probability law. -/
-theorem affinity_pi :
+theorem affinity_pi_eq :
     affinity (Measure.pi P) (Measure.pi Q) = ∏ i, affinity (P i) (Q i) := by
   let R := fun i => (2 : ℝ≥0∞)⁻¹ • (P i + Q i)
   have : ∀ i, IsProbabilityMeasure (R i) := fun i => ⟨by
@@ -33,15 +33,16 @@ theorem affinity_pi :
   let f := fun i => affinityDensity (P i) (Q i) (R i)
   have hprod : affinityDensity (Measure.pi P) (Measure.pi Q) (Measure.pi R)
       =ᵐ[Measure.pi R] fun x => ∏ i, f i (x i) := by
-    filter_upwards [rnDeriv_pi hp, rnDeriv_pi hq] with x hx hy
+    filter_upwards [rnDeriv_pi_ae_eq hp, rnDeriv_pi_ae_eq hq] with x hx hy
     dsimp only [f, affinityDensity]
     rw [hx, hy, ENNReal.toReal_prod, ENNReal.toReal_prod,
       Real.sqrt_prod _ (fun i _ => ENNReal.toReal_nonneg),
       Real.sqrt_prod _ (fun i _ => ENNReal.toReal_nonneg), ← Finset.prod_mul_distrib,
       ENNReal.ofReal_prod_of_nonneg (fun i _ => mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))]
-  rw [affinity_reference (ac_pi hp) (ac_pi hq), lintegral_congr_ae hprod,
+  rw [affinity_eq (absolutelyContinuous_pi hp) (absolutelyContinuous_pi hq),
+      lintegral_congr_ae hprod,
     lintegral_pi_prod (f := f) (fun i => measurable_affinityDensity _ _ _), ENNReal.toReal_prod]
-  exact Finset.prod_congr rfl fun i _ => (affinity_reference (hp i) (hq i)).symm
+  exact Finset.prod_congr rfl fun i _ => (affinity_eq (hp i) (hq i)).symm
 
 omit [Fintype ι] in
 /-- Union bound for one minus a product of numbers in the unit interval. -/
@@ -67,7 +68,7 @@ theorem hellingerSq_pi_le :
   rw [ENNReal.toReal_sum (fun i _ => hs i)]
   have h := deficit_prod_le (fun i => affinity (P i) (Q i))
     (fun i => ⟨affinity_nonneg _ _, affinity_le_one _ _⟩) Finset.univ
-  rw [← affinity_pi] at h
+  rw [← affinity_pi_eq] at h
   simp only [affinity, sub_sub_cancel, ← Finset.sum_div] at h
   linarith
 
@@ -75,7 +76,7 @@ theorem hellingerSq_pi_le :
 theorem affinity_pi_le_exp :
     affinity (Measure.pi P) (Measure.pi Q) ≤
       Real.exp (-(∑ i, (hellingerSq (P i) (Q i)).toReal) / 2) := by
-  rw [affinity_pi, ← Finset.sum_neg_distrib, Finset.sum_div, Real.exp_sum]
+  rw [affinity_pi_eq, ← Finset.sum_neg_distrib, Finset.sum_div, Real.exp_sum]
   refine Finset.prod_le_prod₀ (fun i _ => affinity_nonneg _ _) fun i _ => ?_
   unfold affinity
   linarith [Real.add_one_le_exp (-(hellingerSq (P i) (Q i)).toReal / 2)]

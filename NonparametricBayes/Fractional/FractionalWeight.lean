@@ -26,11 +26,12 @@ theorem numerator_mass_le (Q P : Measure X) [IsProbabilityMeasure P] [IsProbabil
   refine le_trans (lintegral_mono fun _ => ENNReal.ofReal_toReal_le) ?_
   exact (Measure.lintegral_rnDeriv_le (μ := Q) (ν := P)).trans_eq measure_univ
 
-theorem calibrated_power (Q P : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem lintegral_powerWeight_le_one (Q P : Measure X) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q]
     {s β : ℝ} (hs : 0 < s) (hs' : s ≤ 1) (hb : β ∈ Ioo (0:ℝ) 1) :
     (∫⁻ x, powerWeight (Q.rnDeriv P x) ((1-s)+s*β) *
       expLoss (ENNReal.ofReal s * negativeLogTransform Q P β) ∂P) ≤ 1 := by
-  have ht := power_transform P Q hb
+  have ht := lintegral_eq_ofReal_hellingerTransform P Q hb
   by_cases h : hellingerTransform Q P β = 0
   · rw [h,ENNReal.ofReal_zero] at ht
     have he := (lintegral_eq_zero_iff (by fun_prop)).mp ht
@@ -44,7 +45,7 @@ theorem calibrated_power (Q P : Measure X) [IsProbabilityMeasure P] [IsProbabili
     have ha := add_pos_of_nonneg_of_pos (sub_nonneg.mpr hs') (mul_pos hs hb.1)
     simp [powerWeight,h0,Real.zero_rpow ha.ne']
   rw [negativeLogTransform,ite_eq_right h]
-  exact fractional_calibration (Measure.measurable_rnDeriv Q P).ennreal_toReal
+  exact fractional_calibration_le (Measure.measurable_rnDeriv Q P).ennreal_toReal
     (fun _ => ENNReal.toReal_nonneg) (numerator_mass_le Q P)
     (lt_of_le_of_ne (transform_nonneg Q P β) (Ne.symm h)) (transform_le_one Q P (Ioo_subset_Icc_self hb))
     hs hs' hb.1 ht
@@ -60,7 +61,7 @@ theorem measurable_candidate_transform (hm : Measurable (Function.uncurry w))
     (hm.ennreal_toReal.pow_const β).ennreal_ofReal
   have hh (θ) : (∫⁻ x, powerWeight (w x θ) β ∂P).toReal = hellingerTransform (q θ) P β := by
     have heq : (∫⁻ x, powerWeight (w x θ) β ∂P) = ENNReal.ofReal (hellingerTransform (q θ) P β) := by
-      refine Eq.trans (lintegral_congr_ae ?_) (power_transform P (q θ) hb)
+      refine Eq.trans (lintegral_congr_ae ?_) (lintegral_eq_ofReal_hellingerTransform P (q θ) hb)
       filter_upwards [he θ] with x hx
       simp only [powerWeight,hx]
     rw [heq,ENNReal.toReal_ofReal (transform_nonneg _ _ _)]

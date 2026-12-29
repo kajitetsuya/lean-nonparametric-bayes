@@ -38,13 +38,14 @@ theorem RelativeChange.weaken {q q' : X → ℝ} {η η' d d' : ℝ}
   rw [← hx]
   exact ⟨hx'.1,hx'.2.trans (add_le_add (mul_le_mul_of_nonneg_right hη (hn x)) le_rfl)⟩
 
-theorem ShiftControl.uniform (h : ShiftControl μ ν p b δ) (hp : IsUnitDensity μ p)
+theorem ShiftControl.exists_relativeChange_shiftAverage (h : ShiftControl μ ν p b δ)
+    (hp : IsUnitDensity μ p)
     (hn : ∀ x, 0 ≤ p x) (hb : 0 ≤ b) {η A : ℝ}
     (he : 0 < η) (he' : η ≤ 1/2) (ha : 0 ≤ A) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ s : ℝ, 0 < s → s*A ≤ δ → ∀ t ∈ Icc (0:ℝ) A,
       RelativeChange μ p (shiftAverage ν (fun z => (s*t) • z) p) η (D*s^b) := by
   obtain ⟨_,a,u,v,hr,ht⟩ := h
-  obtain ⟨R,hR,hq⟩ := hr.shift_bound hp hn he he'
+  obtain ⟨R,hR,hq⟩ := hr.exists_shift hp hn he he'
   refine ⟨R*A^b,by positivity,?_⟩
   intro s hs hs' t h₀
   have h₁ := mul_nonneg hs.le h₀.1

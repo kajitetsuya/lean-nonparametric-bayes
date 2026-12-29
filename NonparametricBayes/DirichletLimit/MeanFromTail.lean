@@ -17,7 +17,7 @@ namespace NonparametricBayes.OuterTest
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {f : Ω → ℝ} {r v t : ℝ}
 
-theorem mean_one_tail (hm : Measurable f) (hi : MemLp f 2 P)
+theorem mean_one_tail_le (hm : Measurable f) (hi : MemLp f 2 P)
     (hn : ∀ ω, 0 ≤ f ω) (hr : 0 ≤ r) (ht : 0 < t) :
     (∫ ω, f ω ∂P) ≤ r + t*variance f P +
       ((∫ ω, f ω ∂P)+t⁻¹)*P.real {ω | r < f ω} := by
@@ -50,7 +50,7 @@ theorem mean_one_tail (hm : Measurable f) (hi : MemLp f 2 P)
         unfold b
         rw [integral_indicator hA, setIntegral_const,smul_eq_mul,mul_comm]]
 
-theorem mean_small {ε m p : ℝ} (hε : 0 < ε) (hv : 0 ≤ v) (hm : 0 ≤ m)
+theorem mean_small_le {ε m p : ℝ} (hε : 0 < ε) (hv : 0 ≤ v) (hm : 0 ≤ m)
     (hp₁ : p ≤ 1/2) (hp₂ : p ≤ ε*(ε/(8*(v+1)))/8)
     (h : m ≤ ε/8 + ε/(8*(v+1))*v + (m+(ε/(8*(v+1)))⁻¹)*p) :
     m ≤ ε := by

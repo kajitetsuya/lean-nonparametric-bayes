@@ -41,7 +41,7 @@ theorem hasCells_of_net {Y : Type*} {S : Set Θ} {d : Θ → Θ → ℝ}
 
 /-- Recenter in the tested part of each cell. In particular no test has to
 be available at the center of a ball intersecting the null. GV (8.2), p. 196. -/
-theorem HasCells.tests {S A : Set Θ} {d : Θ → Θ → ℝ} {r H E : ℝ}
+theorem HasCells.hasTestCover_min {S A : Set Θ} {d : Θ → Θ → ℝ} {r H E : ℝ}
     {P : Measure X} {Q : Θ → Measure X} (hc : HasCells S d r H)
     (ht : ∀ θ ∈ A ∩ S, Testable P Q {η | η ∈ A ∩ S ∧ d θ η ≤ r}
       (ENNReal.ofReal (Real.exp (-E))) (ENNReal.ofReal (Real.exp (-E)))) :
@@ -58,7 +58,7 @@ theorem HasCells.tests {S A : Set Θ} {d : Θ → Θ → ℝ} {r H E : ℝ}
 
 /-- The evidence input to the i.i.d. rate theorem only uses a single-coordinate
 KL neighborhood. GV (8.3), (8.19), Lemma B.8(v)–(vi). -/
-theorem iid_information {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem exists_iid_information {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {w : ℝ} (hw : 0 ≤ w) (n : ℕ)
     (h : InKLRegion P Q (ENNReal.ofReal w) (ENNReal.ofReal w)) :
     ∃ hf : FiniteKL (sampleLaw P n) (sampleLaw Q n),
@@ -67,7 +67,7 @@ theorem iid_information {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilit
   have he : ∑ _i : Fin n, ENNReal.ofReal w ≤ ENNReal.ofReal (n*w) := by
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       ENNReal.ofReal_mul (Nat.cast_nonneg n), ENNReal.ofReal_natCast]
-  exact product_information (P := fun _ : Fin n => P) (Q := fun _ => Q)
+  exact exists_product_information (P := fun _ : Fin n => P) (Q := fun _ => Q)
     (mul_nonneg (Nat.cast_nonneg n) hw) he he (fun _ => h)
 
 variable [MeasurableSpace Θ]
@@ -75,7 +75,7 @@ variable [MeasurableSpace Θ]
 /-- Finite version of the probability part of GV 8.9, with prior squared radius
 w and testing squared radius s. Exponent E is supplied by local tests.
 The prior outside the sieve need only meet the displayed C+3 bound. -/
-theorem IsPosterior.risk_iid {n : ℕ}
+theorem IsPosterior.risk_iid_le {n : ℕ}
     [MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsProbabilityMeasure π]
     {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K] {R : Kernel (Fin n → X) Θ}
@@ -97,9 +97,9 @@ theorem IsPosterior.risk_iid {n : ℕ}
   have h2 : C*(n*w) + n*w + n*w + n*w ≤ E := by
     nlinarith [mul_le_mul_of_nonneg_left hws hc]
   rw [show (C+3)*((n:ℝ)*w) = C*(n*w)+n*w+n*w+n*w by ring] at hs
-  refine hr.risk_of_budgets ha hw ht hm ?_ hs (htest.testable h1 h2)
+  refine hr.risk_le_of_budgets ha hw ht hm ?_ hs (htest.testable h1 h2)
   intro θ hθ
-  have hi := iid_information hp n (hkl θ hθ)
+  have hi := exists_iid_information hp n (hkl θ hθ)
   unfold centeredLogMoment at hi ⊢
   rw [hk θ hθ]
   exact hi

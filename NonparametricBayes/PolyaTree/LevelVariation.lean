@@ -16,7 +16,7 @@ noncomputable section
 open Set
 namespace NonparametricBayes
 
-theorem squareShare_quadratic {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (b : ℝ) :
+theorem quadratic_le_squareShare {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (b : ℝ) :
     2*b*|p-q| ≤ b^2*(p+q) + 4*squareShare p q - 3*p + q := by
   by_cases h : p+q = 0
   · simp [show p = 0 by linarith,show q = 0 by linarith,squareShare]
@@ -32,21 +32,21 @@ def levelVariation (p q : List Bool → ℝ) (n : ℕ) :=
 
 variable {p q t u : List Bool → ℝ} {G : Set (List Bool)}
 
-theorem levelVariation_bound (hp : BinaryFlow p t) (hq : BinaryFlow q u)
+theorem sq_levelVariation_le (hp : BinaryFlow p t) (hq : BinaryFlow q u)
     (hg : ∀ b l, b::l ∈ G → l ∈ G) (n : ℕ) :
     levelVariation p q n ^ 2 ≤ 8 *
       ((∑ k ∈ Finset.range n, levelCharge G p (fun j => binaryGap (t j) (u j)) k) +
         ∑ l ∈ binaryLevel n, Gᶜ.indicator p l) := by
   let b := levelVariation p q n / 2
   have h := Finset.sum_le_sum (s := binaryLevel n)
-    (fun l _ => squareShare_quadratic (hp.2 l).1 (hq.2 l).1 b)
+    (fun l _ => quadratic_le_squareShare (hp.2 l).1 (hq.2 l).1 b)
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib,← Finset.mul_sum,
-    hp.total,hq.total] at h
-  have hv := full_share hp hq hg n
+    hp.sum_binaryLevel_eq_one,hq.sum_binaryLevel_eq_one] at h
+  have hv := full_share_le hp hq hg n
   unfold b levelVariation at *
   linarith
 
-theorem midpoint_affinity {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) :
+theorem midpoint_affinity_le {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) :
     (t-1/2)^2 ≤ 8*(1 - Real.sqrt t * Real.sqrt (1/2) - Real.sqrt (1-t) * Real.sqrt (1/2)) := by
   have hu := sub_nonneg.mpr ht.2
   have hv : 0 ≤ (1:ℝ)/2 := by norm_num
@@ -64,10 +64,10 @@ theorem midpoint_affinity {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) :
 def midpointWeight (p : List Bool → ℝ) (l : List Bool) :=
   Real.sqrt (p l) * Real.sqrt ((1/2:ℝ)^l.length)
 
-theorem BinaryFlow.affinity_increment (hp : BinaryFlow p t) (l : List Bool) :
+theorem BinaryFlow.affinity_increment_le (hp : BinaryFlow p t) (l : List Bool) :
     midpointWeight p l * (t l-1/2)^2 ≤
       8*(midpointWeight p l - (midpointWeight p (false::l) + midpointWeight p (true::l))) := by
-  have h := mul_le_mul_of_nonneg_left (midpoint_affinity (hp.2 l).2.1)
+  have h := mul_le_mul_of_nonneg_left (midpoint_affinity_le (hp.2 l).2.1)
     (show 0 ≤ midpointWeight p l by unfold midpointWeight;positivity)
   apply h.trans_eq
   unfold midpointWeight
@@ -88,7 +88,7 @@ theorem midpoint_charge_summable (hp : BinaryFlow p t)
     unfold a levelCharge
     rw [sum_binaryLevel_succ,← Finset.sum_sub_distrib,Finset.mul_sum]
     refine Finset.sum_le_sum fun l _ => ?_
-    have hs := mul_le_mul_of_nonneg_left (hp.affinity_increment l) hm
+    have hs := mul_le_mul_of_nonneg_left (hp.affinity_increment_le l) hm
     rw [show 8*M = M*8 by ring,mul_assoc]
     apply le_trans _ hs
     rw [← mul_assoc]

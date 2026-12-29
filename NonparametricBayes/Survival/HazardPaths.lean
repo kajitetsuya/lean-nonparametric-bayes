@@ -45,7 +45,8 @@ theorem measurable_skeleton (b : ℝ) : Measurable (skeleton b) := Measurable.of
 /-- The path that belongs to the values at the rational times. -/
 def recover (b : ℝ) (w : ℚ → ℝ≥0∞) (t : ℝ) : ℝ≥0∞ := ⨅ (q : ℚ) (_ : t < q ∨ b ≤ q), w q
 
-theorem recover_skeleton {b t : ℝ} (ht : t ≤ b) {N : Measure (ℝ × ℝ)} (h : cumulative N b ≠ ⊤) : recover b (skeleton b N) t = cumulative N t := by
+theorem recover_eq_cumulative {b t : ℝ} (ht : t ≤ b) {N : Measure (ℝ × ℝ)} (h : cumulative N b ≠ ⊤)
+    : recover b (skeleton b N) t = cumulative N t := by
   refine le_antisymm ?_ (le_iInf₂ fun q hq => cumulative_mono N (le_min (hq.elim le_of_lt fun h => ht.trans h) ht))
   rcases ht.eq_or_lt with rfl | ht
   · obtain ⟨q,hq⟩ := exists_rat_gt t
@@ -67,7 +68,8 @@ theorem recover_skeleton {b t : ℝ} (ht : t ≤ b) {N : Measure (ℝ × ℝ)} (
 
 variable {K : Type*} [Fintype K]
 
-theorem cumulative_jumps (σ : K → ℝ) (s : K → ℝ) (t : ℝ) : cumulative (jumps σ s) t = ∑ k, if σ k ≤ t then ENNReal.ofReal (s k) else 0 := by
+theorem cumulative_eq_sum (σ : K → ℝ) (s : K → ℝ) (t : ℝ) : cumulative (jumps σ s) t = ∑ k, if σ k ≤
+    t then ENNReal.ofReal (s k) else 0 := by
   rw [cumulative,through,lintegral_jumps _ _ (measurable_size.indicator (measurableSet_upto t)),tsum_fintype]
   refine Finset.sum_congr rfl fun k _ => ?_
   simp only [indicator_apply,mem_ofPred_eq,size]
@@ -75,7 +77,8 @@ theorem cumulative_jumps (σ : K → ℝ) (s : K → ℝ) (t : ℝ) : cumulative
 theorem cumulative_add (N N' : Measure (ℝ × ℝ)) (t : ℝ) : cumulative (N+N') t = cumulative N t+cumulative N' t := lintegral_add_measure _ _ _
 
 /-- After a small nonnegative addition, the recovered path is close to the path of the fixed jumps. -/
-theorem recover_add {b t : ℝ} (ht : t ≤ b) (σ : K → ℝ) (s : K → ℝ) {w : ℚ → ℝ≥0∞} {W : ℝ≥0∞} (hw : ∀ q, w q ≤ W) :
+theorem recover_add_bounds {b t : ℝ} (ht : t ≤ b) (σ : K → ℝ) (s : K → ℝ) {w : ℚ → ℝ≥0∞} {W : ℝ≥0∞}
+    (hw : ∀ q, w q ≤ W) :
     cumulative (jumps σ s) t ≤ recover b (skeleton b (jumps σ s)+w) t ∧ recover b (skeleton b (jumps σ s)+w) t ≤ cumulative (jumps σ s) t+W := by
   constructor
   · exact le_iInf₂ fun q hq => (cumulative_mono _ (le_min (hq.elim le_of_lt fun h => ht.trans h) ht)).trans le_self_add
@@ -91,7 +94,7 @@ theorem recover_add {b t : ℝ} (ht : t ≤ b) (σ : K → ℝ) (s : K → ℝ) 
         obtain ⟨r,hr,hr'⟩ := (h₁.and (Ioo_mem_nhdsGT ht)).exists
         obtain ⟨q,hq,hq'⟩ := exists_rat_btwn hr'.1
         refine ⟨q,Or.inl hq,?_⟩
-        rw [skeleton,min_eq_left (hq'.le.trans hr'.2.le),cumulative_jumps,cumulative_jumps]
+        rw [skeleton,min_eq_left (hq'.le.trans hr'.2.le),cumulative_eq_sum,cumulative_eq_sum]
         refine Finset.sum_congr rfl fun k _ => ?_
         have h₂ : σ k ≤ q ↔ σ k ≤ t := ⟨fun h => not_lt.mp fun h' => hr k ⟨h',h.trans hq'.le⟩,fun h => h.trans hq.le⟩
         simp only [h₂]
@@ -108,8 +111,9 @@ theorem lintegral_cumulative (σ : K → ℝ) (B : K → Measure ℝ) [∀ k, Is
   have h₁ (s : K → ℝ) : ∫⁻ N, cumulative (jumps σ s+N) t ∂PoissonProcess.law ν = cumulative (jumps σ s) t+cumulative ν t := by
     simp only [cumulative_add]
     rw [lintegral_add_left measurable_const,lintegral_const,measure_univ,mul_one]
-    exact congrArg _ (SurvivalPosterior.mean_integral ν (measurable_size.indicator (measurableSet_upto t)))
-  simp only [h₁,cumulative_jumps]
+    exact congrArg _
+        (SurvivalPosterior.mean_integral_eq ν (measurable_size.indicator (measurableSet_upto t)))
+  simp only [h₁,cumulative_eq_sum]
   have m₁ (k : K) : Measurable fun s : K → ℝ => if σ k ≤ t then ENNReal.ofReal (s k) else 0 := by
     split_ifs
     · exact (measurable_pi_apply k).ennreal_ofReal
@@ -122,7 +126,9 @@ theorem lintegral_cumulative (σ : K → ℝ) (B : K → Measure ℝ) [∀ k, Is
   · exact lintegral_zero
 
 /-- The mean of the cumulative hazard function. -/
-theorem mean_cumulative (σ : K → ℝ) (B : K → Measure ℝ) [∀ k, IsProbabilityMeasure (B k)] (hB : ∀ k, ∀ᵐ s ∂B k, s ∈ Icc (0 : ℝ) 1) (ν : Measure (ℝ × ℝ)) [SFinite ν] {t : ℝ} (hν : cumulative ν t ≠ ⊤) :
+theorem integral_processLaw_eq (σ : K → ℝ) (B : K → Measure ℝ) [∀ k, IsProbabilityMeasure (B k)]
+    (hB : ∀ k, ∀ᵐ s ∂B k, s ∈ Icc (0 : ℝ) 1) (ν : Measure (ℝ × ℝ)) [SFinite ν] {t : ℝ}
+      (hν : cumulative ν t ≠ ⊤) :
     ∫ N, (cumulative N t).toReal ∂processLaw σ B ν = (∑ k, if σ k ≤ t then ∫ s, s ∂B k else 0)+(cumulative ν t).toReal := by
   have h₁ (k : K) : ∫⁻ s, ENNReal.ofReal s ∂B k ≤ 1 := by
     refine (lintegral_mono_ae ((hB k).mono fun s hs => ENNReal.ofReal_le_one.mpr hs.2)).trans ?_

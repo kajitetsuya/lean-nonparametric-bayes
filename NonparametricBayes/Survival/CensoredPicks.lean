@@ -26,7 +26,8 @@ theorem measurable_failure : Measurable fun z : S × Y => (z.1,true) := measurab
 
 instance {b : S × Y → ℝ≥0} (hb : Measurable b) (C : S) : IsSFiniteKernel (bare hb C) := by unfold bare; infer_instance
 
-theorem sized_finite {b : S × Y → ℝ≥0} (hb : Measurable b) (N : Measure (S × Y)) : IsFiniteMeasure (sized hb N) := by
+theorem isFiniteMeasure_sized {b : S × Y → ℝ≥0} (hb : Measurable b) (N : Measure (S × Y)) :
+    IsFiniteMeasure (sized hb N) := by
   have h : sized hb N = selfKernel (N.withDensity fun z => (b z : ℝ≥0∞)) := rfl
   rw [h]
   by_cases hN : (N.withDensity fun z => (b z : ℝ≥0∞)) univ < ⊤
@@ -43,7 +44,7 @@ theorem sized_finite {b : S × Y → ℝ≥0} (hb : Measurable b) (N : Measure (
     infer_instance
 
 instance {b : S × Y → ℝ≥0} (hb : Measurable b) (C : S) (N : Measure (S × Y)) : IsFiniteMeasure (bare hb C N) := by
-  have := sized_finite hb N
+  have := isFiniteMeasure_sized hb N
   have h : bare hb C N = Measure.dirac (C,false)+(sized hb N).map fun z => (z.1,true) := by
     rw [bare,add_apply,Kernel.const_apply,Kernel.map_apply _ measurable_failure]
   rw [h]
@@ -60,7 +61,8 @@ def markLaw {K n : ℕ} (i : Fin n) : Kernel ((Fin K → S) × (Fin n → S × B
 
 instance [IsSFiniteKernel ρ] {K n : ℕ} (i : Fin n) : IsSFiniteKernel (markLaw (K := K) ρ y₀ i) := by unfold markLaw; infer_instance
 
-theorem markLaw_of {K n : ℕ} {i : Fin n} {τ : Fin K → S} {d : Fin n → S × Bool} (h : Fresh τ d i) : markLaw ρ y₀ i (τ,d) = ρ (d i).1 := by
+theorem markLaw_eq_fst {K n : ℕ} {i : Fin n} {τ : Fin K → S} {d : Fin n → S × Bool}
+    (h : Fresh τ d i) : markLaw ρ y₀ i (τ,d) = ρ (d i).1 := by
   classical
   rw [markLaw,Kernel.piecewise_apply]
   exact ite_eq_left (c := Fresh τ d i) h
@@ -72,7 +74,7 @@ theorem markLaw_of_not {K n : ℕ} {i : Fin n} {τ : Fin K → S} {d : Fin n →
 
 instance [∀ x, SigmaFinite (ρ x)] {K n : ℕ} (i : Fin n) (p : (Fin K → S) × (Fin n → S × Bool)) : SigmaFinite (markLaw ρ y₀ i p) := by
   by_cases h : Fresh p.1 p.2 i
-  · rw [show markLaw ρ y₀ i p = ρ (p.2 i).1 from markLaw_of ρ y₀ h]
+  · rw [show markLaw ρ y₀ i p = ρ (p.2 i).1 from markLaw_eq_fst ρ y₀ h]
     infer_instance
   · rw [show markLaw ρ y₀ i p = Measure.dirac y₀ from markLaw_of_not ρ y₀ h]
     infer_instance
@@ -144,17 +146,20 @@ theorem cell_cons (x : S × Bool) (d : Fin n → S × Bool) :
   exact lintegral_cons (fun i => markLaw ρ y₀ i (fun k => (y k).1,Fin.cons (α := fun _ => S × Bool) x d)) (((measurable_weight hb).comp h₁).mul ((measurable_mean ν hF).comp h₁))
 
 /-- A censored observation does not change the points. -/
-theorem cell_censored (C : S) (d : Fin n → S × Bool) : cell ρ y₀ ν b F y (Fin.cons (α := fun _ => S × Bool) (C,false) d) = cell ρ y₀ ν (fun i => b i.succ) (after F (C,false)) y d := by
+theorem cell_censored_eq (C : S) (d : Fin n → S × Bool) :
+    cell ρ y₀ ν b F y (Fin.cons (α := fun _ => S × Bool) (C,false) d) =
+      cell ρ y₀ ν (fun i => b i.succ) (after F (C,false)) y d := by
   classical
   have h₀ : ¬Fresh (fun k => (y k).1) (Fin.cons (α := fun _ => S × Bool) (C,false) d : Fin (n+1) → S × Bool) 0 := by
-    rw [fresh_zero]
+    rw [fresh_zero_iff]
     simp
-  have h₁ (i : Fin n) := fresh_censored (fun k => (y k).1) C d i
+  have h₁ (i : Fin n) := fresh_cons_false_iff_fresh (fun k => (y k).1) C d i
   have h₂ (i : Fin n) : markLaw ρ y₀ i.succ (fun k => (y k).1,(Fin.cons (α := fun _ => S × Bool) (C,false) d : Fin (n+1) → S × Bool)) = markLaw ρ y₀ i (fun k => (y k).1,d) := by
     by_cases h : Fresh (fun k => (y k).1) d i
-    · rw [markLaw_of ρ y₀ h,markLaw_of ρ y₀ ((h₁ i).mpr h),Fin.cons_succ]
+    · rw [markLaw_eq_fst ρ y₀ h,markLaw_eq_fst ρ y₀ ((h₁ i).mpr h),Fin.cons_succ]
     · rw [markLaw_of_not ρ y₀ h,markLaw_of_not ρ y₀ fun h' => h ((h₁ i).mp h')]
-  have h₃ (z : S × Y) : hit b (Fin.cons (α := fun _ => S × Bool) (C,false) d) z = hit (fun i => b i.succ) d z := hit_other b _ d z (by simp)
+  have h₃ (z : S × Y) : hit b (Fin.cons (α := fun _ => S × Bool) (C,false) d) z =
+      hit (fun i => b i.succ) d z := hit_other_eq b _ d z (by simp)
   rw [cell_cons ν hb hF y,markLaw_of_not ρ y₀ h₀,cell]
   simp_rw [h₂]
   have h₄ (a : Y) (s : Fin n → Y) : added (fun k => (y k).1) (Fin.cons (α := fun _ => S × Bool) (C,false) d) (Fin.cons (α := fun _ => Y) a s) = added (fun k => (y k).1) d s := by
@@ -170,15 +175,17 @@ theorem cell_censored (C : S) (d : Fin n → S × Bool) : cell ρ y₀ ν b F y 
   rfl
 
 /-- A failure at a known time multiplies the weight of its point. -/
-theorem cell_known (hy : Function.Injective fun k => (y k).1) (k₀ : Fin K) (d : Fin n → S × Bool) : cell ρ y₀ ν b F y (Fin.cons (α := fun _ => S × Bool) ((y k₀).1,true) d) = b 0 (y k₀)*cell ρ y₀ ν (fun i => b i.succ) (after F ((y k₀).1,true)) y d := by
+theorem cell_known_eq (hy : Function.Injective fun k => (y k).1) (k₀ : Fin K) (d : Fin n → S × Bool)
+    : cell ρ y₀ ν b F y (Fin.cons (α := fun _ => S × Bool) ((y k₀).1,true) d) =
+      b 0 (y k₀)*cell ρ y₀ ν (fun i => b i.succ) (after F ((y k₀).1,true)) y d := by
   classical
   have h₀ : ¬Fresh (fun k => (y k).1) (Fin.cons (α := fun _ => S × Bool) ((y k₀).1,true) d : Fin (n+1) → S × Bool) 0 := by
-    rw [fresh_zero]
+    rw [fresh_zero_iff]
     exact fun h => h.2 k₀ rfl
-  have h₁ (i : Fin n) := fresh_known (fun k => (y k).1) k₀ d i
+  have h₁ (i : Fin n) := fresh_cons_true_iff_fresh (fun k => (y k).1) k₀ d i
   have h₂ (i : Fin n) : markLaw ρ y₀ i.succ (fun k => (y k).1,(Fin.cons (α := fun _ => S × Bool) ((y k₀).1,true) d : Fin (n+1) → S × Bool)) = markLaw ρ y₀ i (fun k => (y k).1,d) := by
     by_cases h : Fresh (fun k => (y k).1) d i
-    · rw [markLaw_of ρ y₀ h,markLaw_of ρ y₀ ((h₁ i).mpr h),Fin.cons_succ]
+    · rw [markLaw_eq_fst ρ y₀ h,markLaw_eq_fst ρ y₀ ((h₁ i).mpr h),Fin.cons_succ]
     · rw [markLaw_of_not ρ y₀ h,markLaw_of_not ρ y₀ fun h' => h ((h₁ i).mp h')]
   rw [cell_cons ν hb hF y,markLaw_of_not ρ y₀ h₀,cell]
   simp_rw [h₂]
@@ -200,7 +207,7 @@ theorem cell_known (hy : Function.Injective fun k => (y k).1) (k₀ : Fin K) (d 
     simp only [h₁,Fin.cons_succ]
     by_cases h : Fresh (fun k => (y k).1) d i
     · rw [ite_eq_left h,ite_eq_left h]
-      exact hit_other b _ d _ fun h' => h.2.1 k₀ h'.2
+      exact hit_other_eq b _ d _ fun h' => h.2.1 k₀ h'.2
     · rw [ite_eq_right h,ite_eq_right h]
   simp_rw [h₄,h₅]
   rw [lintegral_const,measure_univ,mul_one]
@@ -209,58 +216,62 @@ theorem cell_known (hy : Function.Injective fun k => (y k).1) (k₀ : Fin K) (d 
   exact lintegral_const_mul _ (((measurable_weight fun i => hb i.succ).comp h₆).mul ((measurable_mean ν ((measurable_after hF).comp measurable_prodMk_left)).comp h₆))
 
 omit [MeasurableEq S] hb hF in
-theorem points_snoc (z : S × Y) : points (Fin.snoc (α := fun _ => S × Y) y z : Fin (K+1) → S × Y) = points y+Measure.dirac z := by
+theorem points_snoc_eq (z : S × Y) :
+    points (Fin.snoc (α := fun _ => S × Y) y z : Fin (K+1) → S × Y) = points y+Measure.dirac z := by
   simp only [points,Fin.sum_univ_castSucc,Fin.snoc_castSucc,Fin.snoc_last]
 
 omit [MeasurableSpace S] [MeasurableSpace Y] [MeasurableEq S] hb hF in
-theorem times_snoc (z : S × Y) : (fun k => ((Fin.snoc (α := fun _ => S × Y) y z : Fin (K+1) → S × Y) k).1) = Fin.snoc (α := fun _ => S) (fun k => (y k).1) z.1 := by
+theorem fst_snoc_eq_snoc_fst (z : S × Y) :
+    (fun k => ((Fin.snoc (α := fun _ => S × Y) y z : Fin (K+1) → S × Y) k).1) =
+      Fin.snoc (α := fun _ => S) (fun k => (y k).1) z.1 := by
   funext k
   refine Fin.lastCases ?_ (fun k => ?_) k
   · simp only [Fin.snoc_last]
   · simp only [Fin.snoc_castSucc]
 
 /-- A failure at a new time adds a point with a random mark. -/
-theorem cell_new {x : S} (hx : ∀ k, (y k).1 ≠ x) (d : Fin n → S × Bool) :
+theorem cell_new_eq {x : S} (hx : ∀ k, (y k).1 ≠ x) (d : Fin n → S × Bool) :
     cell ρ y₀ ν b F y (Fin.cons (α := fun _ => S × Bool) (x,true) d) = ∫⁻ a, b 0 (x,a)*cell ρ y₀ ν (fun i => b i.succ) (after F (x,true)) (Fin.snoc (α := fun _ => S × Y) y (x,a) : Fin (K+1) → S × Y) d ∂ρ x := by
   classical
   have h₀ : Fresh (fun k => (y k).1) (Fin.cons (α := fun _ => S × Bool) (x,true) d : Fin (n+1) → S × Bool) 0 := by
-    rw [fresh_zero]
+    rw [fresh_zero_iff]
     exact ⟨rfl,hx⟩
-  have h₁ (i : Fin n) := fresh_new (fun k => (y k).1) x d i
+  have h₁ (i : Fin n) := fresh_cons_true_iff_fresh_snoc (fun k => (y k).1) x d i
   have h₂ (i : Fin n) : markLaw ρ y₀ i.succ (fun k => (y k).1,(Fin.cons (α := fun _ => S × Bool) (x,true) d : Fin (n+1) → S × Bool)) = markLaw ρ y₀ i (Fin.snoc (α := fun _ => S) (fun k => (y k).1) x,d) := by
     by_cases h : Fresh (Fin.snoc (α := fun _ => S) (fun k => (y k).1) x : Fin (K+1) → S) d i
-    · rw [markLaw_of ρ y₀ h,markLaw_of ρ y₀ ((h₁ i).mpr h),Fin.cons_succ]
+    · rw [markLaw_eq_fst ρ y₀ h,markLaw_eq_fst ρ y₀ ((h₁ i).mpr h),Fin.cons_succ]
     · rw [markLaw_of_not ρ y₀ h,markLaw_of_not ρ y₀ fun h' => h ((h₁ i).mp h')]
-  rw [cell_cons ν hb hF y,markLaw_of ρ y₀ h₀]
+  rw [cell_cons ν hb hF y,markLaw_eq_fst ρ y₀ h₀]
   simp_rw [h₂,Fin.cons_zero]
   refine lintegral_congr fun a => ?_
   have h₄ (s : Fin n → Y) (N : Measure (S × Y)) : points y+added (fun k => (y k).1) (Fin.cons (α := fun _ => S × Bool) (x,true) d) (Fin.cons (α := fun _ => Y) a s)+N = points (Fin.snoc (α := fun _ => S × Y) y (x,a) : Fin (K+1) → S × Y)+added (Fin.snoc (α := fun _ => S) (fun k => (y k).1) x : Fin (K+1) → S) d s+N := by
     simp only [added]
-    rw [Fin.sum_univ_succ,ite_eq_left h₀,points_snoc,add_assoc (points y)]
+    rw [Fin.sum_univ_succ,ite_eq_left h₀,points_snoc_eq,add_assoc (points y)]
     simp only [h₁,Fin.cons_succ,Fin.cons_zero,add_assoc]
   have h₅ (s : Fin n → Y) : weight b y (Fin.cons (α := fun _ => S × Bool) (x,true) d) (Fin.cons (α := fun _ => Y) a s) = b 0 (x,a)*weight (fun i => b i.succ) (Fin.snoc (α := fun _ => S × Y) y (x,a) : Fin (K+1) → S × Y) d s := by
-    have h₆ (k : Fin K) : hit b (Fin.cons (α := fun _ => S × Bool) (x,true) d) (y k) = hit (fun i => b i.succ) d (y k) := hit_other b _ d _ fun h => hx k h.2.symm
-    simp only [weight,h₆,times_snoc]
+    have h₆ (k : Fin K) : hit b (Fin.cons (α := fun _ => S × Bool) (x,true) d) (y k) =
+        hit (fun i => b i.succ) d (y k) := hit_other_eq b _ d _ fun h => hx k h.2.symm
+    simp only [weight,h₆,fst_snoc_eq_snoc_fst]
     rw [Fin.prod_univ_succ (fun i : Fin (n+1) => _),ite_eq_left h₀,Fin.prod_univ_castSucc (fun k : Fin (K+1) => _)]
     simp only [Fin.cons_zero,Fin.snoc_castSucc,Fin.snoc_last]
-    rw [hit_same b d (x,a)]
+    rw [hit_same_eq b d (x,a)]
     have h₇ : (∏ i : Fin n, if Fresh (fun k => (y k).1) (Fin.cons (α := fun _ => S × Bool) (x,true) d : Fin (n+1) → S × Bool) i.succ then hit b (Fin.cons (α := fun _ => S × Bool) (x,true) d) (((Fin.cons (α := fun _ => S × Bool) (x,true) d : Fin (n+1) → S × Bool) i.succ).1,(Fin.cons (α := fun _ => Y) a s : Fin (n+1) → Y) i.succ) else 1) =
         ∏ i : Fin n, if Fresh (Fin.snoc (α := fun _ => S) (fun k => (y k).1) x : Fin (K+1) → S) d i then hit (fun i => b i.succ) d ((d i).1,s i) else 1 := by
       refine Finset.prod_congr rfl fun i _ => ?_
       simp only [h₁,Fin.cons_succ]
       by_cases h : Fresh (Fin.snoc (α := fun _ => S) (fun k => (y k).1) x : Fin (K+1) → S) d i
       · rw [ite_eq_left h,ite_eq_left h]
-        refine hit_other b _ d _ fun h' => h.2.1 (Fin.last K) ?_
+        refine hit_other_eq b _ d _ fun h' => h.2.1 (Fin.last K) ?_
         rw [Fin.snoc_last]
         exact h'.2
       · rw [ite_eq_right h,ite_eq_right h]
     rw [h₇]
     ring
   simp_rw [h₄,h₅,mul_assoc]
-  rw [cell,times_snoc]
+  rw [cell,fst_snoc_eq_snoc_fst]
   have h₆ : Measurable fun s : Fin n → Y => (((Fin.snoc (α := fun _ => S × Y) y (x,a) : Fin (K+1) → S × Y),d),s) := measurable_const.prodMk measurable_id
   have h₇ := ((measurable_weight fun i => hb i.succ).comp h₆).mul ((measurable_mean ν ((measurable_after hF).comp (measurable_prodMk_left (x := (x,true))))).comp h₆)
-  simp only [Function.comp_def,times_snoc] at h₇
+  simp only [Function.comp_def,fst_snoc_eq_snoc_fst] at h₇
   exact lintegral_const_mul _ h₇
 
 end Cells
@@ -280,10 +291,12 @@ theorem measurable_product {n : ℕ} {b : Fin n → S × Y → ℝ≥0} (hb : �
 
 omit [MeasurableEq S] in
 /-- One pick is a fixed point or a point of the Poisson process. -/
-theorem one_pick {u : S × Y → ℝ≥0} (hu : Measurable u) {ν : Measure (S × Y)} [SigmaFinite ν] (hs : ∀ᵐ N ∂PoissonProcess.law ν, size u N < ⊤) {R : (S × Y) × Measure (S × Y) → ℝ≥0∞} (hR : Measurable R) {K : ℕ} (y : Fin K → S × Y) :
+theorem one_pick_eq {u : S × Y → ℝ≥0} (hu : Measurable u) {ν : Measure (S × Y)} [SigmaFinite ν]
+    (hs : ∀ᵐ N ∂PoissonProcess.law ν, size u N < ⊤) {R : (S × Y) × Measure (S × Y) → ℝ≥0∞}
+      (hR : Measurable R) {K : ℕ} (y : Fin K → S × Y) :
     ∫⁻ N, ∫⁻ z, R (z,points y+N) ∂sized hu (points y+N) ∂PoissonProcess.law ν = ∑ k, u (y k)*∫⁻ N, R (y k,points y+N) ∂PoissonProcess.law ν+∫⁻ z, u z*∫⁻ N, R (z,points y+(Measure.dirac z+N)) ∂PoissonProcess.law ν ∂ν := by
   have hG : Measurable fun p : (Fin 1 → S × Y) × Measure (S × Y) => R (p.1 (Fin.last 0),p.2) := hR.comp (((measurable_pi_apply _).comp measurable_fst).prodMk measurable_snd)
-  have h := step_inner hu hs (n := 0) hG y Fin.elim0
+  have h := step_inner_eq hu hs (n := 0) hG y Fin.elim0
   simp only [Fin.snoc_last] at h
   exact h
 
@@ -312,10 +325,11 @@ theorem measurable_restPoint : Measurable fun p : (S × Y) × Measure (S × Y) =
   (measurable_rest hb C hF).comp ((measurable_fst.fst.prodMk measurable_const).prodMk measurable_snd)
 
 omit [MeasurableEq S] in
-theorem rest_picks {ν : Measure (S × Y)} [SigmaFinite ν] (hs : ∀ᵐ N ∂PoissonProcess.law ν, size (b 0) N < ⊤) {K : ℕ} (y : Fin K → S × Y) :
+theorem rest_picks_eq {ν : Measure (S × Y)} [SigmaFinite ν]
+    (hs : ∀ᵐ N ∂PoissonProcess.law ν, size (b 0) N < ⊤) {K : ℕ} (y : Fin K → S × Y) :
     ∫⁻ N, ∫⁻ z, rest hb C F ((z.1,true),points y+N) ∂sized (hb 0) (points y+N) ∂PoissonProcess.law ν =
       ∑ k, b 0 (y k)*∫⁻ N, rest hb C F (((y k).1,true),points y+N) ∂PoissonProcess.law ν+∫⁻ z, b 0 z*∫⁻ N, rest hb C F ((z.1,true),points y+(Measure.dirac z+N)) ∂PoissonProcess.law ν ∂ν :=
-  one_pick (hb 0) hs (measurable_restPoint hb C hF) y
+  one_pick_eq (hb 0) hs (measurable_restPoint hb C hF) y
 
 omit [MeasurableEq S] in
 /-- The first observation is censored, is a failure at a known time, or is a failure at a point of the Poisson process. -/
@@ -328,9 +342,9 @@ theorem jointMean_succ {ν : Measure (S × Y)} [SigmaFinite ν] (hs : ∀ᵐ N �
     lintegral_congr fun N => lintegral_first hb C hF (points y+N)
   have h₂ (z : S × Y) : jointMean ν (fun i : Fin n => hb i.succ) (fun i => C i.succ) (after F (z.1,true)) (Fin.snoc (α := fun _ => S × Y) y z : Fin (K+1) → S × Y) = ∫⁻ N, rest hb C F ((z.1,true),points y+(Measure.dirac z+N)) ∂PoissonProcess.law ν := by
     refine lintegral_congr fun N => ?_
-    rw [points_snoc,add_assoc]
+    rw [points_snoc_eq,add_assoc]
     rfl
-  rw [h₁,lintegral_add_left m₂,rest_picks hb C hF hs y,add_assoc]
+  rw [h₁,lintegral_add_left m₂,rest_picks_eq hb C hF hs y,add_assoc]
   simp_rw [h₂]
   rfl
 
@@ -345,13 +359,13 @@ end First
 variable {α : Measure S} [SigmaFinite α] [IsSFiniteKernel ρ] [∀ x, SigmaFinite (ρ x)] [SigmaFinite (α ⊗ₘ ρ)]
 
 omit [MeasurableEq S] [IsSFiniteKernel ρ] [∀ x, SigmaFinite (ρ x)] [SigmaFinite (α ⊗ₘ ρ)] [SigmaFinite α] in
-theorem avoid [NullSingletonClass α] {K : ℕ} (τ : Fin K → S) : ∀ᵐ x ∂α, ∀ k, τ k ≠ x := by
+theorem ae_avoid_ne [NullSingletonClass α] {K : ℕ} (τ : Fin K → S) : ∀ᵐ x ∂α, ∀ k, τ k ≠ x := by
   refine ae_all_iff.mpr fun k => ?_
   exact (measure_eq_zero_iff_ae_notMem.mp (measure_singleton (μ := α) (τ k))).mono fun x hx h => hx h.symm
 
 omit [MeasurableSpace S] [MeasurableSpace Y] [MeasurableEq S] in
 theorem snoc_injective {K : ℕ} {y : Fin K → S × Y} (hy : Function.Injective fun k => (y k).1) {z : S × Y} (hz : ∀ k, (y k).1 ≠ z.1) : Function.Injective fun k => ((Fin.snoc (α := fun _ => S × Y) y z : Fin (K+1) → S × Y) k).1 := by
-  rw [times_snoc]
+  rw [fst_snoc_eq_snoc_fst]
   intro i j
   refine Fin.lastCases ?_ (fun i => ?_) i <;> refine Fin.lastCases ?_ (fun j => ?_) j
   · exact fun _ => rfl
@@ -363,7 +377,9 @@ theorem snoc_injective {K : ℕ} {y : Fin K → S × Y} (hy : Function.Injective
     exact fun h => congrArg _ (hy h)
 
 /-- The joint law of censored observations and of the random measure. -/
-theorem joint_law [NullSingletonClass α] {K n : ℕ} {b : Fin n → S × Y → ℝ≥0} (hb : ∀ i, Measurable (b i)) (hs : ∀ i, ∀ᵐ N ∂PoissonProcess.law (α ⊗ₘ ρ), size (b i) N < ⊤) (C : Fin n → S)
+theorem jointMean_eq [NullSingletonClass α] {K n : ℕ} {b : Fin n → S × Y → ℝ≥0}
+    (hb : ∀ i, Measurable (b i)) (hs : ∀ i, ∀ᵐ N ∂PoissonProcess.law (α ⊗ₘ ρ), size (b i) N < ⊤)
+      (C : Fin n → S)
     {F : (Fin n → S × Bool) × Measure (S × Y) → ℝ≥0∞} (hF : Measurable F) (y : Fin K → S × Y) (hy : Function.Injective fun k => (y k).1) :
     jointMean (α ⊗ₘ ρ) hb C F y = ∫⁻ d, cell ρ y₀ (α ⊗ₘ ρ) (fun i z => (b i z : ℝ≥0∞)) F y d ∂reference α C K fun k => (y k).1 := by
   induction n generalizing K with
@@ -383,20 +399,22 @@ theorem joint_law [NullSingletonClass α] {K n : ℕ} {b : Fin n → S × Y → 
     congr 1
     · congr 1
       · rw [ih (fun i => hb i.succ) (fun i => hs i.succ) _ (hA _) y hy]
-        exact lintegral_congr fun d => (cell_censored (α ⊗ₘ ρ) hb' hF y (C 0) d).symm
+        exact lintegral_congr fun d => (cell_censored_eq (α ⊗ₘ ρ) hb' hF y (C 0) d).symm
       · refine Finset.sum_congr rfl fun k _ => ?_
         rw [ih (fun i => hb i.succ) (fun i => hs i.succ) _ (hA _) y hy]
-        refine Eq.trans ?_ (lintegral_congr fun d => (cell_known (α ⊗ₘ ρ) hb' hF y hy k d).symm)
+        refine Eq.trans ?_ (lintegral_congr fun d => (cell_known_eq (α ⊗ₘ ρ) hb' hF y hy k d).symm)
         exact (lintegral_const_mul _ ((measurable_cell (α ⊗ₘ ρ) (fun i => hb' i.succ) (hA _)).comp measurable_prodMk_left)).symm
     · have m₃ : Measurable fun z : S × Y => (b 0 z : ℝ≥0∞)*jointMean (α ⊗ₘ ρ) (fun i : Fin n => hb i.succ) (fun i => C i.succ) (after F (z.1,true)) (Fin.snoc (α := fun _ => S × Y) y z : Fin (K+1) → S × Y) := (hb' 0).mul (measurable_newMean hb C hF y)
       rw [Measure.lintegral_compProd m₃]
-      refine lintegral_congr_ae ((avoid (α := α) fun k => (y k).1).mono fun x hx => ?_)
+      refine lintegral_congr_ae ((ae_avoid_ne (α := α) fun k => (y k).1).mono fun x hx => ?_)
       beta_reduce
       have m₄ : Measurable fun q : (Fin n → S × Bool) × Y => (b 0 (x,q.2) : ℝ≥0∞)*cell ρ y₀ (α ⊗ₘ ρ) (fun i z => (b (Fin.succ i) z : ℝ≥0∞)) (after F (x,true)) (Fin.snoc (α := fun _ => S × Y) y (x,q.2) : Fin (K+1) → S × Y) q.1 :=
         ((hb' 0).comp (measurable_const.prodMk measurable_snd)).mul ((m₂ (x,true)).comp (((measurable_snoc K).comp (measurable_const.prodMk (measurable_const.prodMk measurable_snd))).prodMk measurable_fst))
-      rw [lintegral_congr fun d => cell_new (α ⊗ₘ ρ) hb' hF y hx d,lintegral_lintegral_swap m₄.aemeasurable]
+      rw [lintegral_congr fun d => cell_new_eq (α ⊗ₘ ρ) hb' hF y hx d,
+          lintegral_lintegral_swap m₄.aemeasurable]
       refine lintegral_congr fun a => ?_
-      rw [ih (fun i => hb i.succ) (fun i => hs i.succ) _ (hA _) _ (snoc_injective hy (z := (x,a)) hx),times_snoc]
+      rw [ih (fun i => hb i.succ) (fun i => hs i.succ) _ (hA _) _
+          (snoc_injective hy (z := (x,a)) hx),fst_snoc_eq_snoc_fst]
       exact (lintegral_const_mul _ ((m₂ (x,true)).comp measurable_prodMk_left)).symm
 
 

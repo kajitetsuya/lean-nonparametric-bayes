@@ -28,7 +28,7 @@ def cellVector (U : J → Set X) (p : J → ℝ) (i : J) :=
   (U i).indicator (fun _ => (√(p i))⁻¹)
 
 omit [IsProbabilityMeasure P] in
-theorem DisjointFrame.value (h : DisjointFrame P U p) (i : J) (x : X) :
+theorem DisjointFrame.abs_cellVector_le_inv_sqrt (h : DisjointFrame P U p) (i : J) (x : X) :
     |cellVector U p i x| ≤ (√(p i))⁻¹ := by
   have hp := h.2.1 i
   by_cases hx : x ∈ U i
@@ -36,7 +36,8 @@ theorem DisjointFrame.value (h : DisjointFrame P U p) (i : J) (x : X) :
   simp [cellVector,hx]
 
 omit [IsProbabilityMeasure P] in
-theorem DisjointFrame.orthogonal (h : DisjointFrame P U p) (i j : J) [DecidableEq J] :
+theorem DisjointFrame.integral_cellVector_eq_ite (h : DisjointFrame P U p) (i j : J) [DecidableEq J]
+    :
     (∫ x, cellVector U p i x * cellVector U p j x ∂P) = if i = j then 1 else 0 := by
   by_cases he : i = j
   · subst j
@@ -62,7 +63,7 @@ def cellSeries (U : J → Set X) (p : J → ℝ) (z : J → ℝ) (x : X) :=
   ∑ i, z i * cellVector U p i x
 
 omit [IsProbabilityMeasure P] in
-theorem DisjointFrame.on_cell (h : DisjointFrame P U p) (z : J → ℝ)
+theorem DisjointFrame.cellSeries_eq_sqrt (h : DisjointFrame P U p) (z : J → ℝ)
     {i : J} {x : X} (hx : x ∈ U i) :
     cellSeries U p z x = z i / √(p i) := by
   rw [cellSeries,Finset.sum_eq_single_of_mem i (Finset.mem_univ _),cellVector,
@@ -71,19 +72,19 @@ theorem DisjointFrame.on_cell (h : DisjointFrame P U p) (z : J → ℝ)
   rw [cellVector,indicator_of_notMem (fun hy => hj (h.2.2.2 j i x hy hx)),mul_zero]
 
 omit [IsProbabilityMeasure P] in
-theorem DisjointFrame.square (h : DisjointFrame P U p) (z : J → ℝ) (x : X) :
+theorem DisjointFrame.sq_cellSeries_eq_sum (h : DisjointFrame P U p) (z : J → ℝ) (x : X) :
     (cellSeries U p z x)^2 = ∑ i, (U i).indicator (fun _ => (z i)^2 / p i) x := by
   by_cases hx : ∃ i, x ∈ U i
   · obtain ⟨i,hi⟩ := hx
-    rw [h.on_cell z hi,Finset.sum_eq_single_of_mem i (Finset.mem_univ _),
+    rw [h.cellSeries_eq_sqrt z hi,Finset.sum_eq_single_of_mem i (Finset.mem_univ _),
       indicator_of_mem hi,div_pow,sq_sqrt (h.2.1 i).le]
     exact fun j _ hj => indicator_of_notMem (fun hy => hj (h.2.2.2 j i x hy hi)) _
   push Not at hx
   simp [cellSeries,cellVector,hx]
 
-theorem DisjointFrame.energy (h : DisjointFrame P U p) (z : J → ℝ) :
+theorem DisjointFrame.integral_sq_cellSeries_eq_sum (h : DisjointFrame P U p) (z : J → ℝ) :
     (∫ x, (cellSeries U p z x)^2 ∂P) = ∑ i, (z i)^2 := by
-  simp_rw [h.square z]
+  simp_rw [h.sq_cellSeries_eq_sum z]
   rw [integral_finsetSum _ (fun i _ => (integrable_const _).indicator (h.1 i))]
   refine Finset.sum_congr rfl fun i _ => ?_
   have hp := h.2.1 i

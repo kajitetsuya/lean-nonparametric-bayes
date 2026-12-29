@@ -28,7 +28,8 @@ theorem integral_coordinate {n : ℕ} [IsProbabilityMeasure P] {f : X → ℝ} (
   exact h₃.symm
 
 /-- Chebyshev's inequality for a sum of functions of the coordinates. -/
-theorem coordinate_tail {n : ℕ} {Y : Fin n → X → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {v : ℝ} (hv : ∑ i, variance (Y i) P ≤ v) {s : ℝ} (hs : 0 < s) :
+theorem coordinate_tail_le {n : ℕ} {Y : Fin n → X → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {v : ℝ}
+    (hv : ∑ i, variance (Y i) P ≤ v) {s : ℝ} (hs : 0 < s) :
     (Measure.pi fun _ : Fin n => P) {x | s ≤ |∑ i, Y i (x i)-∑ i, ∫ x, Y i x ∂P|} ≤ ENNReal.ofReal (v/s^2) := by
   have hi (i : Fin n) : MemLp (fun x : Fin n → X => Y i (x i)) 2 (Measure.pi fun _ => P) :=
     (hY i).comp_measurePreserving (measurePreserving_eval (fun _ : Fin n => P) i)
@@ -42,9 +43,11 @@ theorem coordinate_tail {n : ℕ} {Y : Fin n → X → ℝ} (hY : ∀ i, MemLp (
   exact h.trans (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right hv (sq_nonneg s)))
 
 /-- Chebyshev's inequality for a sum of values of a bounded function. -/
-theorem sum_tail (hf : Measurable f) (hB : ∀ x, |f x| ≤ B) (n : ℕ) {s : ℝ} (hs : 0 < s) :
+theorem sum_tail_le (hf : Measurable f) (hB : ∀ x, |f x| ≤ B) (n : ℕ) {s : ℝ} (hs : 0 < s) :
     (Measure.pi fun _ : Fin n => P) {x | s ≤ |∑ i, f (x i)-n*∫ x, f x ∂P|} ≤ ENNReal.ofReal (n*B^2/s^2) := by
-  have h := coordinate_tail (P := P) (n := n) (Y := fun _ => f) (v := n*B^2) (fun _ => MemLp.of_bound hf.aestronglyMeasurable B (ae_of_all _ hB)) (by
+  have h :=
+      coordinate_tail_le (P := P) (n := n) (Y := fun _ => f) (v := n*B^2)
+        (fun _ => MemLp.of_bound hf.aestronglyMeasurable B (ae_of_all _ hB)) (by
     rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
     refine mul_le_mul_of_nonneg_left ((variance_le_sq_of_bounded (ae_of_all _ fun x => abs_le.mp (hB x)) hf.aemeasurable).trans_eq ?_) (by positivity)
     ring) hs
@@ -60,14 +63,15 @@ theorem exists_outside {A C : Set X} (hA : P A < 2⁻¹) (hC : P C ≤ 2⁻¹) :
   exact lt_irrefl _ h₂
 
 /-- The weak law of large numbers for a bounded function. -/
-theorem mean_eventually (hf : Measurable f) (hB : ∀ x, |f x| ≤ B) {δ : ℝ} (hδ : 0 < δ) :
+theorem eventually_mean_le (hf : Measurable f) (hB : ∀ x, |f x| ≤ B) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ p : Σ n : ℕ, Fin n → X in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => P), |(p.1:ℝ)⁻¹*∑ i, f (p.2 i)-∫ x, f x ∂P| ≤ δ := by
   have h : Tendsto (fun n : ℕ => ENNReal.ofReal (B^2/δ^2/n)) atTop (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal (tendsto_const_div_atTop_nhds_zero_nat (B^2/δ^2))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h (.of_forall fun _ => bot_le) ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn₀ : (0:ℝ) < n := by positivity
-  refine (measure_mono fun x hx => ?_).trans ((sum_tail hf hB n (mul_pos hn₀ hδ)).trans_eq (congrArg _ (by field_simp)))
+  refine (measure_mono fun x hx => ?_).trans
+      ((sum_tail_le hf hB n (mul_pos hn₀ hδ)).trans_eq (congrArg _ (by field_simp)))
   change ¬ |(n:ℝ)⁻¹*∑ i, f (x i)-∫ x, f x ∂P| ≤ δ at hx
   have e : ∑ i, f (x i)-n*∫ x, f x ∂P = n*((n:ℝ)⁻¹*∑ i, f (x i)-∫ x, f x ∂P) := by field_simp
   change n*δ ≤ |∑ i, f (x i)-n*∫ x, f x ∂P|

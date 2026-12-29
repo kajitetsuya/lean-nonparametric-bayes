@@ -46,9 +46,9 @@ theorem contracts_iid_local_rows {ι : Type*} {l : Filter ι} {m : ι → ℕ} {
   refine ⟨W,hW,hw,?_,?_,hπ⟩
   · intro θ hθ
     simp only [hk]
-    exact iid_information (sq_nonneg _) (m n) (hkℓ θ hθ)
+    exact exists_iid_information (sq_nonneg _) (m n) (hkℓ θ hθ)
   intro j hj
-  refine iid_band_tests (q n) (fun θ _ => hk n θ) (hp n) (fun θ _ => hq n θ) (by positivity)
+  refine hasTestCover_iid_band (q n) (fun θ _ => hk n θ) (hp n) (fun θ _ => hq n θ) (by positivity)
     (by exact le_of_eq (by ring)) (hC j hj) ?_
   intro θ hθ
   refine le_trans ?_ (hD θ hθ.1)

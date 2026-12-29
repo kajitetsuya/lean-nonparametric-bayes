@@ -49,7 +49,8 @@ theorem LowerRate.mono (h : LowerRate L P R loss d) {C : ℝ} (hc : 0 ≤ C)
   refine le_trans hθ ((mul_le_mul' le_rfl hi).trans_eq ?_)
   rw [ENNReal.ofReal_mul hc,mul_left_comm,mul_assoc]
 
-theorem LowerRate.annulus (hl : LowerRate L P R loss d) (hu : Contracts L P R loss r)
+theorem LowerRate.rejects_compl_setOf_and_lt (hl : LowerRate L P R loss d)
+    (hu : Contracts L P R loss r)
     {m M : I → ℝ} (hm : Tendsto m L (𝓝 0)) (hM : Tendsto M L atTop) :
     Rejects L P R (fun i =>
       {θ | ENNReal.ofReal (m i)*d i < loss i θ ∧ loss i θ < ENNReal.ofReal (M i)*r i}ᶜ) := by

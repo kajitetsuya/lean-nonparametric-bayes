@@ -50,7 +50,8 @@ omit [MeasurableSpace A] in
 theorem ratio_succ {k : ℕ} (t : Fin (k+1) → ℝ) (i : Fin k) (p : A) : ratio P t i.succ p = surv P (t i.succ) p/surv P (t i.castSucc) p := rfl
 
 omit [MeasurableSpace A] in
-theorem ratio_past {k : ℕ} {t : Fin (k+1) → ℝ} (ht : StrictMono t) {i j : Fin (k+1)} (h : i ≤ j) : Measurable[pastSpace P (t j)] (ratio P t i) := by
+theorem measurable_ratio {k : ℕ} {t : Fin (k+1) → ℝ} (ht : StrictMono t) {i j : Fin (k+1)}
+    (h : i ≤ j) : Measurable[pastSpace P (t j)] (ratio P t i) := by
   induction i using Fin.cases with
   | zero => exact past_measurable (ht.monotone h)
   | succ i => exact (past_measurable (ht.monotone h)).div (past_measurable (ht.monotone ((Fin.castSucc_lt_succ).le.trans h)))
@@ -59,7 +60,8 @@ omit [MeasurableSpace A] in
 theorem surv_antitone {s t : ℝ} (h : s ≤ t) (p : A) : surv P t p ≤ surv P s p := measure_mono (Ioi_subset_Ioi (EReal.coe_le_coe_iff.mpr h))
 
 omit [MeasurableSpace A] in
-theorem ratio_mul [∀ p, IsFiniteMeasure (P p)] {s t : ℝ} (h : s ≤ t) (p : A) : surv P t p/surv P s p*surv P s p = surv P t p := by
+theorem surv_div_surv_eq_surv [∀ p, IsFiniteMeasure (P p)] {s t : ℝ} (h : s ≤ t) (p : A) :
+    surv P t p/surv P s p*surv P s p = surv P t p := by
   by_cases h₀ : surv P s p = 0
   · rw [h₀,mul_zero]
     exact (le_antisymm ((surv_antitone h p).trans h₀.le) zero_le).symm
@@ -82,7 +84,7 @@ theorem prod_ratio [∀ p, IsFiniteMeasure (P p)] {k : ℕ} {t : Fin (k+1) → �
       rw [Finset.mem_Iic]
       exact not_le.mpr Fin.castSucc_lt_succ
     rw [h₁,Finset.prod_insert h₂,ih,ratio_succ]
-    exact ratio_mul (ht Fin.castSucc_lt_succ).le p
+    exact surv_div_surv_eq_surv (ht Fin.castSucc_lt_succ).le p
 
 omit [MeasurableSpace A] in
 theorem prod_later [∀ p, IsFiniteMeasure (P p)] {k : ℕ} {t : Fin (k+1) → ℝ} (ht : StrictMono t) {p : A} {i m : Fin (k+1)} (h : surv P (t m) p ≠ 0) (hm : m ≤ i) : ∏ j ∈ Finset.Ioc m i, ratio P t j p = surv P (t i) p/surv P (t m) p := by
@@ -109,7 +111,8 @@ variable (hP : Measurable P) [∀ p, IsProbabilityMeasure (P p)]
 
 omit [∀ p, IsProbabilityMeasure (P p)] in
 /-- Independence of the past and the future gives independent ratios for all partitions. -/
-theorem partitions_of_neutral {μ : Measure A} [IsProbabilityMeasure μ] (hs : ZeroOne μ P) (h : Neutral μ P) : PartitionNeutral μ P := by
+theorem partitionNeutral_partitions_of_neutral {μ : Measure A} [IsProbabilityMeasure μ]
+    (hs : ZeroOne μ P) (h : Neutral μ P) : PartitionNeutral μ P := by
   intro k t ht _
   refine iIndepFun_of_earlier fun a => ?_
   induction a using Fin.cases with
@@ -132,10 +135,11 @@ theorem partitions_of_neutral {μ : Measure A} [IsProbabilityMeasure μ] (hs : Z
     refine indep_of_indep_of_le_left (indep_of_indep_of_le_right h₁ ?_) ?_
     · exact Measurable.comap_le (future_measurable (ht Fin.castSucc_lt_succ))
     · let _ : MeasurableSpace A := pastSpace P (t i.castSucc)
-      exact Measurable.comap_le (Measurable.of_eval fun j => ratio_past ht (Fin.le_castSucc_iff.mpr j.2))
+      exact Measurable.comap_le
+          (Measurable.of_eval fun j => measurable_ratio ht (Fin.le_castSucc_iff.mpr j.2))
 
 omit [MeasurableSpace A] in
-theorem surv_negative {p : A} (h₀ : P p (Iio 0) = 0) {s : ℝ} (hs : s < 0) : surv P s p = 1 := by
+theorem surv_eq_one {p : A} (h₀ : P p (Iio 0) = 0) {s : ℝ} (hs : s < 0) : surv P s p = 1 := by
   refine (prob_compl_eq_zero_iff measurableSet_Ioi).mp (measure_mono_null (fun x hx => ?_) h₀)
   have hx' : x ≤ (s : EReal) := not_lt.mp hx
   exact lt_of_le_of_lt hx' (EReal.coe_lt_coe_iff.mpr hs)
@@ -145,7 +149,7 @@ include hP in
 theorem zeroOne_of_partitions {μ : Measure A} [IsProbabilityMeasure μ] (h₀ : ∀ p, P p (Iio 0) = 0) (h : PartitionNeutral μ P) : ZeroOne μ P := by
   intro t
   rcases lt_or_ge t 0 with ht | ht
-  · exact Or.inl (ae_of_all _ fun p => by rw [surv_negative (h₀ p) ht]; exact one_ne_zero)
+  · exact Or.inl (ae_of_all _ fun p => by rw [surv_eq_one (h₀ p) ht]; exact one_ne_zero)
   by_cases ha : μ {p | surv P t p = 0} = 0
   · exact Or.inl (measure_eq_zero_iff_ae_notMem.mp ha)
   refine Or.inr ?_
@@ -177,10 +181,12 @@ theorem zeroOne_of_partitions {μ : Measure A} [IsProbabilityMeasure μ] (h₀ :
 
 include hP in
 /-- Independent ratios for all partitions give independence of the past and the future. -/
-theorem split_of_partitions {μ : Measure A} [IsProbabilityMeasure μ] (h₀ : ∀ p, P p (Iio 0) = 0) (h : PartitionNeutral μ P) {t : ℝ} (hs : ∀ᵐ p ∂μ, surv P t p ≠ 0) : IndepFun (past P t) (future P t) (μ[|{p | surv P t p ≠ 0}]) := by
+theorem indepFun_past_of_partitions {μ : Measure A} [IsProbabilityMeasure μ]
+    (h₀ : ∀ p, P p (Iio 0) = 0) (h : PartitionNeutral μ P) {t : ℝ} (hs : ∀ᵐ p ∂μ, surv P t p ≠ 0) :
+      IndepFun (past P t) (future P t) (μ[|{p | surv P t p ≠ 0}]) := by
   classical
   rw [cond_of_ae (E := {p | surv P t p ≠ 0}) hs]
-  have hn (s : ℝ) (hs : s < 0) (p : A) : surv P s p = 1 := surv_negative (h₀ p) hs
+  have hn (s : ℝ) (hs : s < 0) (p : A) : surv P s p = 1 := surv_eq_one (h₀ p) hs
   rcases lt_or_ge t 0 with ht | ht
   · have h₁ : past P t = fun _ _ => 1 := by
       funext p s
@@ -197,7 +203,8 @@ theorem split_of_partitions {μ : Measure A} [IsProbabilityMeasure μ] (h₀ : �
     have h₁ : s ∈ range (K.orderEmbOfFin hk) := by rw [Finset.range_orderEmbOfFin]; exact hs
     exact h₁
   have h₁ := h k e he (Finset.mem_filter.mp (K.orderEmbOfFin_mem hk 0)).2
-  have mr (j : Fin (k+1)) : Measurable (ratio P e j) := (ratio_past he le_rfl).mono (pastSpace_le hP _) le_rfl
+  have mr (j : Fin (k+1)) : Measurable (ratio P e j) :=
+      (measurable_ratio he le_rfl).mono (pastSpace_le hP _) le_rfl
   obtain ⟨m,hm⟩ := hr t htK
   let U : MeasurableSpace A := MeasurableSpace.comap (fun p (i : Finset.Iic m) => ratio P e i p) MeasurableSpace.pi
   let V : MeasurableSpace A := MeasurableSpace.comap (fun p (i : Finset.Ioi m) => ratio P e i p) MeasurableSpace.pi
@@ -230,9 +237,10 @@ theorem split_of_partitions {μ : Measure A} [IsProbabilityMeasure μ] (h₀ : �
 include hP in
 /-- The definition of the book is the independence of the past and the future together with the zero-one law. -/
 theorem partitions_iff {μ : Measure A} [IsProbabilityMeasure μ] (h₀ : ∀ p, P p (Iio 0) = 0) : PartitionNeutral μ P ↔ Neutral μ P ∧ ZeroOne μ P := by
-  refine ⟨fun h => ⟨fun t => ?_,zeroOne_of_partitions hP h₀ h⟩,fun h => partitions_of_neutral h.2 h.1⟩
+  refine ⟨fun h => ⟨fun t => ?_,zeroOne_of_partitions hP h₀ h⟩,
+      fun h => partitionNeutral_partitions_of_neutral h.2 h.1⟩
   rcases zeroOne_of_partitions hP h₀ h t with ht | ht
-  · exact split_of_partitions hP h₀ h ht
+  · exact indepFun_past_of_partitions hP h₀ h ht
   · have h₁ : μ {p | surv P t p ≠ 0} = 0 := ht
     rw [cond_eq_zero_of_meas_eq_zero h₁]
     exact (IndepFun_iff _ _ _).mpr fun _ _ _ _ => by simp only [FunLike.coe_zero,Pi.zero_apply,mul_zero]
@@ -243,8 +251,11 @@ theorem neutral_iff_partitions {μ : Measure A} [IsProbabilityMeasure μ] (h₀ 
   ⟨fun h => (partitions_iff hP h₀).mpr ⟨h,fun t => Or.inl (hs t)⟩,fun h => ((partitions_iff hP h₀).mp h).1⟩
 
 /-- The posterior keeps the almost sure properties of the prior. -/
-theorem posterior_ae {X : Type*} [MeasurableSpace X] {π : Measure A} [SFinite π] {K : Kernel A X} [IsMarkovKernel K] {Q : Kernel X A} [IsMarkovKernel Q] (hQ : IsPosterior π K Q) {E : Set A} (hE : MeasurableSet E) (h : ∀ᵐ p ∂π, p ∈ E) : ∀ᵐ x ∂(K ∘ₘ π), ∀ᵐ p ∂(Q x), p ∈ E := by
-  have h₁ := joint_posterior hQ hE.compl
+theorem ae_posterior_mem {X : Type*} [MeasurableSpace X] {π : Measure A} [SFinite π]
+    {K : Kernel A X} [IsMarkovKernel K] {Q : Kernel X A} [IsMarkovKernel Q] (hQ : IsPosterior π K Q)
+      {E : Set A} (hE : MeasurableSet E) (h : ∀ᵐ p ∂π, p ∈ E) : ∀ᵐ x ∂(K ∘ₘ π), ∀ᵐ p ∂(Q x),
+        p ∈ E := by
+  have h₁ := joint_eq_withDensity_bind hQ hE.compl
   have h₀ : π Eᶜ = 0 := h
   have h₂ : joint π K Eᶜ = 0 := by rw [joint,Measure.restrict_eq_zero.mpr h₀,Measure.bind_zero_left]
   rw [h₂] at h₁
@@ -257,16 +268,18 @@ theorem posterior_zeroOne {X : Type*} [MeasurableSpace X] {π : Measure A} [IsPr
   have h₁ : ∀ᵐ x ∂(K ∘ₘ π), ∀ q : ℚ, (q : ℝ) ∉ Z → ∀ᵐ p ∂(Q x), surv P q p ≠ 0 := ae_all_iff.mpr fun q => by
     by_cases hq : (q : ℝ) ∈ Z
     · exact ae_of_all _ fun x h' => (h' hq).elim
-    · exact (posterior_ae hQ (measurableSet_alive hP q) ((h q).resolve_right hq)).mono fun x hx _ => hx
+    · exact (ae_posterior_mem hQ (measurableSet_alive hP q) ((h q).resolve_right hq)).mono fun x hx
+        _ => hx
   have h₂ : ∀ᵐ x ∂(K ∘ₘ π), sInf Z ∈ Z → ∀ᵐ p ∂(Q x), surv P (sInf Z) p = 0 := by
     by_cases hz : sInf Z ∈ Z
-    · exact (posterior_ae hQ (measurable_surv hP (sInf Z) (measurableSet_singleton 0)) hz).mono fun x hx _ => hx
+    · exact (ae_posterior_mem hQ (measurable_surv hP (sInf Z) (measurableSet_singleton 0)) hz).mono
+        fun x hx _ => hx
     · exact ae_of_all _ fun x h' => (hz h').elim
   have hb : BddBelow Z := ⟨0,fun t ht => by
     by_contra h'
     have ht₀ : ∀ᵐ p ∂π, surv P t p = 0 := ht
     obtain ⟨p,hp⟩ := ht₀.exists
-    rw [surv_negative (h₀ p) (not_le.mp h')] at hp
+    rw [surv_eq_one (h₀ p) (not_le.mp h')] at hp
     exact one_ne_zero hp⟩
   have hu {s t : ℝ} (hs : s ∈ Z) (hst : s ≤ t) : t ∈ Z := by
     have hs₀ : ∀ᵐ p ∂π, surv P s p = 0 := hs

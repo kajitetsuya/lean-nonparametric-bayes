@@ -30,7 +30,7 @@ theorem one_le_expLoss (d : ℝ≥0∞) : 1 ≤ expLoss d := by
   · exact le_top
   simp
 
-theorem two_tangents (d : ℝ≥0∞) {m z : ℝ≥0∞} (hm : 0 < m) (hu : m ≤ 1)
+theorem add_le_expLoss (d : ℝ≥0∞) {m z : ℝ≥0∞} (hm : 0 < m) (hu : m ≤ 1)
     (hz : z ∈ Ioo (0:ℝ≥0∞) ∞) (x : ℝ) :
     d + 2 + ENNReal.ofReal (-x) ≤ z * expLoss d +
       (m * (ENNReal.ofReal (exp (-x)) / z) + ENNReal.ofReal (-log m.toReal)) + ENNReal.ofReal x := by
@@ -61,7 +61,7 @@ theorem two_tangents (d : ℝ≥0∞) {m z : ℝ≥0∞} (hm : 0 < m) (hu : m �
 
 variable {Θ : Type*} [MeasurableSpace Θ]
 
-theorem weightedUpdate_tangent {ν F : Measure Θ} [IsProbabilityMeasure F] {w D : Θ → ℝ≥0∞}
+theorem lintegral_weightedUpdate_le {ν F : Measure Θ} [IsProbabilityMeasure F] {w D : Θ → ℝ≥0∞}
     (hw : Measurable w) (hd : Measurable D)
     (hz : (∫⁻ θ, w θ ∂ν) ∈ Ioo (0:ℝ≥0∞) ∞)
     {m : ℝ≥0∞} (hm : 0 < m) (hu : m ≤ 1) (x : ℝ) :
@@ -73,7 +73,7 @@ theorem weightedUpdate_tangent {ν F : Measure Θ} [IsProbabilityMeasure F] {w D
   let u := m * (ENNReal.ofReal (exp (-x)) / z) + ENNReal.ofReal (-log m.toReal)
   have hh : (∫⁻ θ, D θ + 2 + ENNReal.ofReal (-x) ∂weightedUpdate ν w F) ≤
       ∫⁻ θ, z * expLoss (D θ) + u + ENNReal.ofReal x ∂weightedUpdate ν w F :=
-    lintegral_mono fun θ => two_tangents (D θ) hm hu hz x
+    lintegral_mono fun θ => add_le_expLoss (D θ) hm hu hz x
   have he : (∫⁻ θ, z * expLoss (D θ) ∂weightedUpdate ν w F) = ∫⁻ θ, w θ * expLoss (D θ) ∂ν := by
     have hme : Measurable (fun θ => expLoss (D θ)) := measurable_expLoss.comp hd
     rw [lintegral_const_mul z hme,

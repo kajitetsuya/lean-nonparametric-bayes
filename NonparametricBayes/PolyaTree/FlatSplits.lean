@@ -21,7 +21,8 @@ theorem event_count_measurable {E : Set (ℕ → Bool)} (hE : MeasurableSet E) :
   Finset.measurable_sum _ fun i _ => (measurable_one.indicator hE).comp (measurable_pi_apply i)
 
 /-- The count of a cell is close to its mean. -/
-theorem RegularPathTruth.visits_tail (h : RegularPathTruth P α c C) (hC : 0 < C) (hn : 0 < n) (l : List Bool) {k : ℕ}
+theorem RegularPathTruth.visits_tail_le (h : RegularPathTruth P α c C) (hC : 0 < C) (hn : 0 < n)
+    (l : List Bool) {k : ℕ}
     (hk : k ≤ l.length) {x H : ℝ} (hx : 0 < x) (hH : 0 < H) (h₁ : H*√(2^k*x/n) ≤ 1) :
     (sampleLaw P n).real {y | C*n/2^k*(H*√(2^k*x/n)) ≤ |visits y l-n*binaryMass P l|} ≤ 2*exp (-(C*H^2*x/8)) := by
   have hn₀ : (0:ℝ) < n := Nat.cast_pos.mpr hn
@@ -32,7 +33,7 @@ theorem RegularPathTruth.visits_tail (h : RegularPathTruth P α c C) (hC : 0 < C
     rw [mul_pow,show e^2 = 2^k*x/n from sq_sqrt (by positivity)]
     field_simp
   rw [← hA,← neg_div]
-  refine event_count_deviation (measurableSet_binaryCell l) ?_ (mul_pos hH he) h₁
+  refine event_count_deviation_le (measurableSet_binaryCell l) ?_ (mul_pos hH he) h₁
   have h₂ : binaryMass P l*2^k ≤ C :=
     (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ one_le_two hk) measureReal_nonneg).trans (h l).1.2
   have h₃ := (le_div_iff₀ h2).mpr h₂
@@ -40,7 +41,8 @@ theorem RegularPathTruth.visits_tail (h : RegularPathTruth P α c C) (hC : 0 < C
     _ = _ := by ring
 
 /-- The empirical Haar coefficients have Gaussian tails when scaled by the square root of the sample size. -/
-theorem RegularPathTruth.empirical_tail (h : RegularPathTruth P α c C) (hC : 0 < C) (hn : 0 < n) (l : List Bool)
+theorem RegularPathTruth.empirical_tail_le (h : RegularPathTruth P α c C) (hC : 0 < C) (hn : 0 < n)
+    (l : List Bool)
     {x H : ℝ} (hx : 0 < x) (hH : 0 < H) (h₁ : H*√(2^l.length*x/n) ≤ 1) :
     (sampleLaw P n).real {y | 2*C*H*√x < √n*|empiricalHaar y l-haarMass (binaryMass P) l|} ≤ 4*exp (-(C*H^2*x/8)) := by
   have hn₀ : (0:ℝ) < n := Nat.cast_pos.mpr hn
@@ -48,7 +50,7 @@ theorem RegularPathTruth.empirical_tail (h : RegularPathTruth P α c C) (hC : 0 
   let e := √(2^k*x/n)
   let B := fun b : Bool => {y : TreeData n | C*n/2^k*(H*e) ≤ |visits y (b::l)-n*binaryMass P (b::l)|}
   have hB (b : Bool) : (sampleLaw P n).real (B b) ≤ 2*exp (-(C*H^2*x/8)) :=
-    h.visits_tail hC hn (b::l) (by simp [k]) hx hH h₁
+    h.visits_tail_le hC hn (b::l) (by simp [k]) hx hH h₁
   refine (measureReal_mono (s₂ := B false ∪ B true) ?_ (by finiteness)).trans ((measureReal_union_le _ _).trans ?_)
   · intro y hy
     by_contra hh
@@ -82,13 +84,14 @@ theorem RegularPathTruth.empirical_tail (h : RegularPathTruth P α c C) (hC : 0 
   · linarith [hB false,hB true]
 
 /-- Outside a small event, the empirical split at a cell is accurate and the cell is not empty. -/
-theorem RegularPathTruth.count_event (h : RegularPathTruth P α c C) (hc : 0 < c) (hn : 0 < n) (l : List Bool)
+theorem RegularPathTruth.exists_count_event (h : RegularPathTruth P α c C) (hc : 0 < c) (hn : 0 < n)
+    (l : List Bool)
     {x H : ℝ} (hx : 0 < x) (hH : 0 < H) (h₁ : H*√(2^l.length*x/n) ≤ 1) (h₂ : 4*C*H/c*√(2^l.length*x/n) ≤ 1/2) :
     ∃ B : Set (TreeData n), MeasurableSet B ∧ (sampleLaw P n).real B ≤ 4*exp (-(C*H^2*x/8)) ∧ ∀ y ∉ B,
       c/2*(n/2^l.length) ≤ visits y l ∧
         |visits y (false::l)/visits y l-binaryTransition P l| ≤ 4*C*H/c*√(2^l.length*x/n) := by
   obtain ⟨⟨h₃,h₄⟩,_⟩ := h l
-  obtain ⟨_,ht,h₅,_⟩ := (binaryMass_flow P).2 l
+  obtain ⟨_,ht,h₅,_⟩ := (binaryFlow_binaryMass P).2 l
   have hC : 0 < C := hc.trans_le (h₃.trans h₄)
   have hn₀ : (0:ℝ) < n := Nat.cast_pos.mpr hn
   let k := l.length
@@ -99,8 +102,8 @@ theorem RegularPathTruth.count_event (h : RegularPathTruth P α c C) (hc : 0 < c
   have hm (j : List Bool) : MeasurableSet (B j) :=
     measurableSet_le measurable_const ((event_count_measurable (measurableSet_binaryCell j)).sub_const _).norm
   refine ⟨B l ∪ B (false::l),(hm _).union (hm _),?_,fun y hy => ?_⟩
-  · have h₆ := h.visits_tail hC hn l le_rfl hx hH h₁
-    have h₇ := h.visits_tail hC hn (false::l) (by simp : l.length ≤ (false::l).length) hx hH h₁
+  · have h₆ := h.visits_tail_le hC hn l le_rfl hx hH h₁
+    have h₇ := h.visits_tail_le hC hn (false::l) (by simp : l.length ≤ (false::l).length) hx hH h₁
     exact (measureReal_union_le _ _).trans (by linarith)
   rw [Set.mem_union,not_or] at hy
   let p := binaryMass P l
@@ -136,11 +139,12 @@ theorem RegularPathTruth.count_event (h : RegularPathTruth P α c C) (hc : 0 < c
 theorem spikeSlab_one (ν : Measure (Bool → ℝ)) : spikeSlab 1 ν = ν := by
   rw [spikeSlab,sub_self,ENNReal.ofReal_zero,zero_smul,zero_add,ENNReal.ofReal_one,one_smul]
 
-theorem slab_conjugate {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (y : List Bool) :
+theorem splitUpdate_eq_dirichletLaw {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (y : List Bool) :
     splitUpdate (dirichletLaw a) y = dirichletLaw fun i => a i+y.count i := weightedUpdate_dirichlet a y (fun i _ => ha i) _
 
 /-- The averaged deviation of a split with weight one. -/
-theorem RegularPathTruth.flat_split (h : RegularPathTruth P α c C) (hc : 0 < c) {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i)
+theorem RegularPathTruth.flat_split_le (h : RegularPathTruth P α c C) (hc : 0 < c) {a : Bool → ℝ≥0}
+    (ha : ∀ i, 0 < a i)
     {w : ℕ → I} (hn : 0 < n) (l : List Bool) (hw : w l.length = 1) {x H D : ℝ} (hx : 1 ≤ x) (hH : 0 < H) (hD : 0 < D)
     (h₀ : 2^l.length*x/n ≤ 1) (h₁ : H*√(2^l.length*x/n) ≤ 1) (h₂ : 4*C*H/c*√(2^l.length*x/n) ≤ 1/2) :
     (nodePosterior (spikeTree w (dirichletLaw a)) n ∘ₘ sampleLaw P n)
@@ -148,7 +152,7 @@ theorem RegularPathTruth.flat_split (h : RegularPathTruth P α c C) (hc : 0 < c)
       ENNReal.ofReal (4*exp (-(C*H^2*x/8))+4*exp (-(c*D^2*x/256))) := by
   have hn₀ : (0:ℝ) < n := Nat.cast_pos.mpr hn
   have hx₀ : 0 < x := one_pos.trans_le hx
-  obtain ⟨B,hB,hB₁,hB₂⟩ := h.count_event hc hn l hx₀ hH h₁ h₂
+  obtain ⟨B,hB,hB₁,hB₂⟩ := h.exists_count_event hc hn l hx₀ hH h₁ h₂
   let k := l.length
   let e := √(2^k*x/n)
   let t := binaryTransition P l
@@ -176,8 +180,8 @@ theorem RegularPathTruth.flat_split (h : RegularPathTruth P α c C) (hc : 0 < c)
     have hj₁ : j ≤ m := by linarith [visits_add y l,visits_nonneg y (true::l)]
     let b := fun i => a i+((routedLabels y l).count i:ℝ≥0)
     have hb : ((∑ i, b i : ℝ≥0):ℝ) = A+m := by
-      have h₃ := routed_count y l false
-      have h₄ := routed_count y l true
+      have h₃ := count_routedLabels_eq_visits y l false
+      have h₄ := count_routedLabels_eq_visits y l true
       have h₅ := visits_add y l
       simp only [b,Fintype.sum_bool]
       push_cast
@@ -187,15 +191,15 @@ theorem RegularPathTruth.flat_split (h : RegularPathTruth P α c C) (hc : 0 < c)
     have hbf : (b false:ℝ) = a false+j := by
       simp only [b]
       push_cast
-      rw [routed_count y l false]
+      rw [count_routedLabels_eq_visits y l false]
     have hs : 0 < ∑ i, b i := by
       have : (0:ℝ) < ((∑ i, b i : ℝ≥0):ℝ) := by rw [hb]; positivity
       exact_mod_cast this
     have hr : splitUpdate (spikeTree w (dirichletLaw a) l) (routedLabels y l) = dirichletLaw b := by
       rw [spikeTree,hw,Icc.coe_one,spikeSlab_one]
-      exact slab_conjugate ha _
+      exact splitUpdate_eq_dirichletLaw ha _
     rw [hr]
-    have h₃ := dirichlet_deviation b false hs (mul_pos hD he)
+    have h₃ := measureReal_dirichletLaw_le_exp b false hs (mul_pos hD he)
     rw [hb,hbf] at h₃
     have h₄ : |(a false+j)/(A+m)-j/m| ≤ 2*A/c*e := by
       have h₅ : (a false+j)/(A+m)-j/m = (a false*m-j*A)/((A+m)*m) := by field_simp; ring
@@ -234,7 +238,7 @@ theorem RegularPathTruth.flat_split (h : RegularPathTruth P α c C) (hc : 0 < c)
       rw [h₅,neg_mul,neg_div]
       linarith
   change (nodePosterior (spikeTree w (dirichletLaw a)) n ∘ₘ sampleLaw P n) {u : SplitArray | u l ∈ U} ≤ _
-  rw [node_average (sampleLaw P n) l hU]
+  rw [measure_bind_nodePosterior_eq (sampleLaw P n) l hU]
   calc _ ≤ ∫⁻ y, B.indicator 1 y+ENNReal.ofReal E ∂sampleLaw P n := by
         refine lintegral_mono fun y => ?_
         by_cases hy : y ∈ B

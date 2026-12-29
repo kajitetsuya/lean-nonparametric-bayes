@@ -21,7 +21,7 @@ namespace NonparametricBayes.RegressionTree
 open InformationTheory
 open scoped Topology
 
-theorem separation_level (B : ℝ) (hb : 0 ≤ B) :
+theorem exists_separation_level (B : ℝ) (hb : 0 ≤ B) :
     ∃ δ : ℝ≥0∞, 0 < δ ∧ ∀ {X : Type*} [MeasurableSpace X]
       (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
       (S : Set X), MeasurableSet S → klDiv P Q ≤ ENNReal.ofReal B →
@@ -43,7 +43,7 @@ theorem separation_level (B : ℝ) (hb : 0 ≤ B) :
     apply (ENNReal.add_le_add_iff_left ENNReal.ofReal_ne_top).mp
     rw [hh,← hc,add_comm (P S)]
     exact add_le_add (hp.trans (ENNReal.ofReal_le_ofReal hu)) le_rfl
-  have hh := ((mul_le_mul' le_rfl hm).trans (entropy_event (P := P) (Q := Q) S hs k)).trans
+  have hh := ((mul_le_mul' le_rfl hm).trans (measure_le_klDiv (P := P) (Q := Q) S hs k)).trans
     (add_le_add he (add_le_add le_rfl (mul_le_mul' le_rfl hq)))
   rw [← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul (Nat.cast_nonneg _),
     ← ENNReal.ofReal_mul (exp_pos _).le,← ENNReal.ofReal_one,
@@ -54,7 +54,7 @@ theorem separation_level (B : ℝ) (hb : 0 ≤ B) :
     rw [mul_left_comm,← exp_add,add_neg_cancel,exp_zero,mul_one]
   linarith
 
-theorem comparison_size {u v : ℝ} (hu : u ≠ v) {m : ℕ}
+theorem exists_size {u v : ℝ} (hu : u ≠ v) {m : ℕ}
     (hd : |u-v| *(m+1:ℝ) < 1) (K : ℕ) :
     ∃ n : ℕ, m ≤ n ∧ 2*(K:ℝ) < √(n:ℝ)*|u-v| ∧
       (n:ℝ)*(u-v)^2 ≤ (2*(K:ℝ)+1)^2+1 := by

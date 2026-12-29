@@ -22,10 +22,11 @@ def InLogRegion (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure
     (k : ℝ) (u v : ℝ≥0∞) : Prop :=
   kl P Q < u ∧ ∃ h : FiniteKL P Q, centeredLogMoment P Q k h < v
 
-theorem inLogRegion_two {u v : ℝ≥0∞} : InLogRegion P Q 2 u v ↔ InKLRegion P Q u v := Iff.rfl
+theorem inLogRegion_two_iff_inKLRegion {u v : ℝ≥0∞} : InLogRegion P Q 2 u v ↔ InKLRegion P Q u v :=
+    Iff.rfl
 
 /-- The first log tail follows from any higher positive tail moment. -/
-theorem first_tail_of_higher (μ ν : Measure X) {c k : ℝ} (hc : 1 < c) (hk : 1 ≤ k) :
+theorem tailLogMoment_le_of_higher (μ ν : Measure X) {c k : ℝ} (hc : 1 < c) (hk : 1 ≤ k) :
     tailLogMoment μ ν c 1 ≤
       ENNReal.ofReal ((Real.log c)^(k-1))⁻¹ * tailLogMoment μ ν c k := by
   have hp := Real.log_pos hc
@@ -57,7 +58,7 @@ theorem inLogRegion_of_tail {c k : ℝ} (hc : 1 < c) (hk : 2 ≤ k) {r t u v : �
   have h₁ : 1 ≤ k := by linarith
   have h := lt_of_le_of_lt ((kl_le_hellinger_add_tailLogMoment (μ := P) (ν := Q) hc).trans
     (add_le_add (mul_le_mul' le_rfl hh)
-      ((first_tail_of_higher P Q hc h₁).trans (mul_le_mul' le_rfl ht)))) hu
+      ((tailLogMoment_le_of_higher P Q hc h₁).trans (mul_le_mul' le_rfl ht)))) hu
   have hf : FiniteKL P Q := h.trans_le le_top
   refine ⟨h,hf,lt_of_le_of_lt ((centeredLogMoment_le_two_rpow_logMoment P Q hk hf).trans ?_) hv⟩
   exact mul_le_mul' le_rfl ((logMoment_le_hellinger_add_tailLogMoment hc hk).trans

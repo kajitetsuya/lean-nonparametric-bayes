@@ -24,7 +24,7 @@ open UnseenBasis
 def reading (f : ℕ → ℝ) (x : ℝ) :=
   if h : ∃ j, x ∈ cell j then f h.choose else 0
 
-theorem reading_on {x : ℝ} {j : ℕ} (hx : x ∈ cell j) (f : ℕ → ℝ) :
+theorem reading_eq {x : ℝ} {j : ℕ} (hx : x ∈ cell j) (f : ℕ → ℝ) :
     reading f x = f j := by
   have h : ∃ j, x ∈ cell j := ⟨_,hx⟩
   have he : h.choose = j := by
@@ -32,13 +32,13 @@ theorem reading_on {x : ℝ} {j : ℕ} (hx : x ∈ cell j) (f : ℕ → ℝ) :
     exact disjoint_left.mp (cell_disjoint hn) h.choose_spec hx
   rw [reading,dite_eq_left h,he]
 
-theorem reading_fixed (x : ℝ) : Measurable (fun f => reading f x) := by
+theorem measurable_reading (x : ℝ) : Measurable (fun f => reading f x) := by
   unfold reading
   split
   · exact measurable_pi_apply _
   exact measurable_const
 
-theorem reading_unchanged {x : ℝ} {j : ℕ} (hx : x ∉ cell j) (f : ℕ → ℝ) (u : ℝ) :
+theorem reading_unchanged_eq {x : ℝ} {j : ℕ} (hx : x ∉ cell j) (f : ℕ → ℝ) (u : ℝ) :
     reading (Function.update f j u) x = reading f x := by
   unfold reading
   split
@@ -59,7 +59,7 @@ theorem hits_nonneg (x : Draw n) (j : ℕ) : 0 ≤ hits (cell j) x := by
   intro i _
   by_cases h : x i ∈ cell j <;> simp [flag,h]
 
-theorem logWeight_replace (V : ℝ) (x y : Draw n) (j : ℕ) (f : ℕ → ℝ) (u : ℝ) :
+theorem logWeight_sub_logWeight_eq (V : ℝ) (x y : Draw n) (j : ℕ) (f : ℕ → ℝ) (u : ℝ) :
     logWeight V x y (Function.update f j u)-logWeight V x y f =
       ((u-f j)*total x y j - hits (cell j) x * (u^2-(f j)^2)/2)/V := by
   unfold logWeight total hits
@@ -68,17 +68,18 @@ theorem logWeight_replace (V : ℝ) (x y : Draw n) (j : ℕ) (f : ℕ → ℝ) (
   apply Finset.sum_congr rfl
   intro i _
   by_cases hx : x i ∈ cell j
-  · rw [reading_on hx,reading_on hx,Function.update_self,flag,indicator_of_mem hx]
+  · rw [reading_eq hx,reading_eq hx,Function.update_self,flag,indicator_of_mem hx]
     ring
-  rw [reading_unchanged hx,flag,indicator_of_notMem hx]
+  rw [reading_unchanged_eq hx,flag,indicator_of_notMem hx]
   ring
 
-theorem cell_update {V : ℝ} (hv : 0 < V) (x y : Draw n) :
+theorem cell_update_eq {V : ℝ} (hv : 0 < V) (x y : Draw n) :
     weightedUpdate (law scale) (fun f => ENNReal.ofReal (exp (logWeight V x y f))) (law scale) =
       fitted V scale (fun j => hits (cell j) x) (total x y) := by
-  refine gaussian_product_update hv scale_pos (hits_nonneg x) ?_ ?_ (logWeight_replace V x y)
+  refine gaussian_product_update_eq hv scale_pos (hits_nonneg x) ?_ ?_
+      (logWeight_sub_logWeight_eq V x y)
   · exact Finset.measurable_fun_sum _ fun i _ =>
-      (((measurable_const.sub (reading_fixed (x i))).pow_const 2).neg.div_const _)
+      (((measurable_const.sub (measurable_reading (x i))).pow_const 2).neg.div_const _)
   intro f
   exact Finset.sum_nonpos fun i _ =>
     div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by positivity)

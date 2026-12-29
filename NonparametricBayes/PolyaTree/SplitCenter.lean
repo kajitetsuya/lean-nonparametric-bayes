@@ -25,7 +25,7 @@ theorem measurable_posteriorSplit (a : ℕ → ℝ≥0) (n : ℕ) (l : List Bool
     Measurable (fun y : TreeData n => posteriorSplit a y l) :=
   (measurable_const.add (measurable_visits _ _)).div (measurable_const.add (measurable_visits _ _))
 
-theorem split_center_deviation (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+theorem split_center_deviation_le (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
     (n : ℕ) (ha : ∀ j, 0 < a j) (l : List Bool) {t : ℝ} (ht : 0 < t) (hu : t ≤ 1) :
     (sampleLaw P n).real {y | 2*t < |posteriorSplit a y l-shrinkSplit a n P l|} ≤
       8*exp (-(expectedShape a n P l*t^2)/256) := by
@@ -35,7 +35,7 @@ theorem split_center_deviation (P : Measure (ℕ → Bool)) [IsProbabilityMeasur
   have hs : binaryCell (false::l) ⊆ binaryCell l := by
     rw [binaryCell_cons]
     exact inter_subset_left
-  have h := split_ratio_tail (P := P) (n := n) (measurableSet_binaryCell l)
+  have h := split_ratio_tail_le (P := P) (n := n) (measurableSet_binaryCell l)
     (measurableSet_binaryCell _) hs (Kernel.deterministic g hm)
     (f := id) measurable_id (a := (a l.length:ℝ)) (b := 2*(a l.length:ℝ))
     (A := expectedShape a n P l) rfl (by positivity) ⟨hp.le,by linarith⟩ ht hu

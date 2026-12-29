@@ -15,7 +15,7 @@ open MeasureTheory Real
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem fractional_scalar {x u s β : ℝ} (hx : 0 ≤ x) (hu : 0 < u)
+theorem fractional_scalar_le {x u s β : ℝ} (hx : 0 ≤ x) (hu : 0 < u)
     (hs : 0 < s) (hs' : s ≤ 1) (hb : 0 < β) :
     x^((1-s)+s*β) * exp (s*(-log u)) ≤ (1-s)*x + s*(x^β/u) := by
   have hh := sub_nonneg.mpr hs'
@@ -30,13 +30,13 @@ theorem fractional_scalar {x u s β : ℝ} (hx : 0 ≤ x) (hu : 0 < u)
   rw [he]
   exact Real.geom_mean_le_arith_mean2_weighted hh hs.le hp.le (by positivity) (by ring)
 
-theorem fractional_scaled_loss {u s : ℝ} (hu : 0 < u) (hu' : u ≤ 1) (hs : 0 < s) :
+theorem expLoss_eq {u s : ℝ} (hu : 0 < u) (hu' : u ≤ 1) (hs : 0 < s) :
     expLoss (ENNReal.ofReal s * ENNReal.ofReal (-log u)) =
       ENNReal.ofReal (exp (s*(-log u))) := by
   rw [← ENNReal.ofReal_mul hs.le,expLoss,ite_eq_right ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal (mul_nonneg hs.le (neg_nonneg.mpr (Real.log_nonpos hu.le hu')))]
 
-theorem fractional_calibration {X : Type*} [MeasurableSpace X]
+theorem fractional_calibration_le {X : Type*} [MeasurableSpace X]
     {P : Measure X} {x : X → ℝ} (hm : Measurable x) (hn : ∀ y, 0 ≤ x y)
     (h1 : (∫⁻ y, ENNReal.ofReal (x y) ∂P) ≤ 1)
     {u s β : ℝ} (hu : 0 < u) (hu' : u ≤ 1)
@@ -45,7 +45,7 @@ theorem fractional_calibration {X : Type*} [MeasurableSpace X]
     (∫⁻ y, ENNReal.ofReal (x y ^ ((1-s)+s*β)) *
       expLoss (ENNReal.ofReal s * ENNReal.ofReal (-log u)) ∂P) ≤ 1 := by
   have hp := sub_nonneg.mpr hs'
-  rw [fractional_scaled_loss hu hu' hs]
+  rw [expLoss_eq hu hu' hs]
   have hi : Measurable (fun y => ENNReal.ofReal (1-s)*ENNReal.ofReal (x y)) := by fun_prop
   calc
     _ ≤ ∫⁻ y, ENNReal.ofReal (1-s) * ENNReal.ofReal (x y) +
@@ -55,7 +55,7 @@ theorem fractional_calibration {X : Type*} [MeasurableSpace X]
       rw [← ENNReal.ofReal_mul (by positivity),
         ← ENNReal.ofReal_mul hp, ← ENNReal.ofReal_div_of_pos hu,← ENNReal.ofReal_mul hs.le,
         ← ENNReal.ofReal_add (by positivity) (by positivity)]
-      exact ENNReal.ofReal_le_ofReal (fractional_scalar h hu hs hs' hb)
+      exact ENNReal.ofReal_le_ofReal (fractional_scalar_le h hu hs hs' hb)
     _ ≤ 1 := by
       rw [lintegral_add_left hi,lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
         lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

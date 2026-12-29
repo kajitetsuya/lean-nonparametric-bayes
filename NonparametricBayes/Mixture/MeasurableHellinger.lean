@@ -24,14 +24,14 @@ theorem measurable_kernel_hellinger {X Θ : Type*} [MeasurableSpace X] [Measurab
     (measurable_ratio P K) (ratio_ae P K) (show (1:ℝ)/2 ∈ Ioo 0 1 by norm_num)
   have he (θ : Θ) : (hellingerSq P (K θ)).toReal =
       2*(1-hellingerTransform (K θ) P (1/2)) := by
-    rw [transform_half,affinity,hellingerSq_symm P]
+    rw [hellingerTransform_half_eq_affinity,affinity,hellingerSq_symm P]
     ring
   simp_rw [he]
   exact (measurable_const.mul (measurable_const.sub h)).sqrt
 
 theorem measurable_mixtureLoss (P : Measure ℝ) [IsProbabilityMeasure P] :
     Measurable (mixtureLoss P) := by
-  have hi := thinSampling_markov
+  have hi := isMarkovKernel_thinSampling
   unfold mixtureLoss
   simpa only [thinSampling_eq] using measurable_kernel_hellinger P thinSampling
 

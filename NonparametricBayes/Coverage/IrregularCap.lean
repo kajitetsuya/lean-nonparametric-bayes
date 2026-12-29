@@ -26,13 +26,13 @@ theorem irregularInflation_coverage_counterexample {u C R D : ℝ} (hu : u ∈ I
       atTop (𝓝 0) := by
   intro h
   have hx : Tendsto (fun j => (highRow j:ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp high_limit
+    tendsto_natCast_atTop_atTop.comp tendsto_highRow
   have he : allowed atTop (fun j => (highRow j:ℝ)) (fun j => oscillating C (highRow j)) C :=
-    high_limit.eventually (oscillating_allowed hc)
+    tendsto_highRow.eventually (oscillating_allowed hc)
   have hd : ∀ᶠ j in atTop, U (highRow j) ∈ Icc (0:ℝ) (2*D) :=
-    ((high_limit.eventually hU).mono fun _ hj => hj.le).and
-      (high_inflation_bound hU hslow horder)
-  exact spike_limit (U := fun j => U (highRow j)) hu hx (high_cap_limit hc) hc he hd
-    (h.comp high_limit)
+    ((tendsto_highRow.eventually hU).mono fun _ hj => hj.le).and
+      (eventually_high_inflation_le hU hslow horder)
+  exact not_tendsto_missRisk (U := fun j => U (highRow j)) hu hx (tendsto_oscillating hc) hc he hd
+    (h.comp tendsto_highRow)
 
 end NonparametricBayes.AdaptiveCredibleBall

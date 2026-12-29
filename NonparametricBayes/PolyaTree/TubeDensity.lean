@@ -23,7 +23,7 @@ def depthConstant (b C H : ℝ) :=
 variable {P Q : Measure (ℕ → Bool)} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {a : ℕ → ℝ≥0} {b c C H : ℝ} {m : ℕ}
 
-theorem RegularTree.uniform_density (h : RegularTree P a b c C)
+theorem RegularTree.densityClose_uniformPaths (h : RegularTree P a b c C)
     (hb : 0 < b) (hu : b < 1) (hc : 0 ≤ C) (hh : 0 ≤ H)
     (hp : P ≪ uniformPaths Bool) (hq : Q ≪ uniformPaths Bool)
     {u : SplitArray} (hf : BinaryFlow (binaryMass Q) (fun l => u l false))
@@ -40,7 +40,7 @@ theorem RegularTree.uniform_density (h : RegularTree P a b c C)
   have hs : ∑ i ∈ range l.length, e i ≤ H*K*b^m := by
     unfold e
     rw [← Finset.mul_sum,mul_assoc,mul_comm K]
-    exact mul_le_mul_of_nonneg_left (depthWidth_sum hb hu m _) hh
+    exact mul_le_mul_of_nonneg_left (depthWidth_sum_le hb hu m _) hh
   have hv : ∑ i ∈ range l.length, d i ≤ C*(1-b)⁻¹ := by
     unfold d
     rw [← Finset.mul_sum]
@@ -51,7 +51,7 @@ theorem RegularTree.uniform_density (h : RegularTree P a b c C)
     rw [← Finset.mul_sum,Finset.sum_add_distrib]
     refine mul_le_mul_of_nonneg_left (add_le_add hv (hs.trans ?_)) zero_le_two
     exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ hb.le hu.le)
-  refine ((binaryMass_flow P).uniform_bound hf hc
+  refine ((binaryFlow_binaryMass P).uniform_le hf hc
     (fun j => by rw [mul_comm];exact (h j).2.1)
     hd he (fun j => (h j).2.2.1) (fun j => ht j) l).trans ?_
   refine (mul_le_mul (mul_le_mul_of_nonneg_left hs (by positivity))

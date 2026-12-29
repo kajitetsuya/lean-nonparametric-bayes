@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 import NonparametricBayes.SpeciesSampling.GammaMoments
 import NonparametricBayes.SpeciesSampling.WeakTools
 import EmpiricalProcess.Probability.LindebergFeller
-import EmpiricalProcess.Literature.CubeRootBootstrap
+import EmpiricalProcess.CubeRoot.Bootstrap
 
 /-! # Averages with Dirichlet weights
 Used for GV (2017), Lemma 14.39, p. 471, and Franssen and van der Vaart (2022), Theorem 1. A row consists of independent points in any measurable space with independent gamma weights. The weighted average of a class of functions, centered at its mean, has Gaussian limits for finitely many functions. The weights can have different parameters, zero included, and the points can have different laws. The conditions are limits of averaged second moments and a Lindeberg condition for an envelope.
@@ -30,7 +30,8 @@ theorem excess_anti {R R' : ℝ} (h : R ≤ R') (x : ℝ) : excess R' x ≤ exce
   · rw [indicator_of_notMem (s := {x : ℝ | R' < x}) h']
     exact excess_nonneg R x
 
-theorem excess_add {R c x : ℝ} (hR : 0 ≤ R) (hc : c ≤ R) : excess (2*R) (x+c) ≤ 4*excess R x := by
+theorem excess_add_le {R c x : ℝ} (hR : 0 ≤ R) (hc : c ≤ R) : excess (2*R) (x+c) ≤
+    4*excess R x := by
   unfold excess
   by_cases h : 2*R < x+c
   · have h₁ : R < x := by linarith
@@ -40,7 +41,7 @@ theorem excess_add {R c x : ℝ} (hR : 0 ≤ R) (hc : c ≤ R) : excess (2*R) (x
   · rw [indicator_of_notMem (s := {x : ℝ | 2*R < x}) (a := x+c) h]
     exact mul_nonneg (by norm_num) (excess_nonneg R x)
 
-theorem excess_scale {k r x : ℝ} (hk : 0 < k) : excess r (k*x) = k^2*excess (r/k) x := by
+theorem excess_eq {k r x : ℝ} (hk : 0 < k) : excess r (k*x) = k^2*excess (r/k) x := by
   unfold excess
   by_cases h : r < k*x
   · rw [indicator_of_mem (s := {x : ℝ | r < x}) (a := k*x) h,indicator_of_mem (s := {x : ℝ | r/k < x}) ((div_lt_iff₀' hk).mpr h)]
@@ -62,7 +63,8 @@ def scaledSum (n : ℕ) (x : Fin (m n) → ℝ × Θ) (t : T) : ℝ := (√(n : 
 def scaledAverage (n : ℕ) (x : Fin (m n) → ℝ × Θ) (t : T) : ℝ := √(n : ℝ)*((∑ i, (x i).1*φ (x i).2 t)/(∑ i, (x i).1)-center a ρ φ n t)
 
 omit [MeasurableSpace Θ] in
-theorem average_identity {n : ℕ} (hn : 0 < n) {k : ℕ} (x : Fin k → ℝ × Θ) (g : Θ → ℝ) (c : ℝ) (hs : ∑ i, (x i).1 ≠ 0) :
+theorem average_identity_eq {n : ℕ} (hn : 0 < n) {k : ℕ} (x : Fin k → ℝ × Θ) (g : Θ → ℝ) (c : ℝ)
+    (hs : ∑ i, (x i).1 ≠ 0) :
     √(n : ℝ)*((∑ i, (x i).1*g (x i).2)/(∑ i, (x i).1)-c) = (n : ℝ)/(∑ i, (x i).1)*((√(n : ℝ))⁻¹*∑ i, (x i).1*(g (x i).2-c)) := by
   have h₁ : (0 : ℝ) < √(n : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hn)
   have h₂ : ∑ i, (x i).1*(g (x i).2-c) = ∑ i, (x i).1*g (x i).2-(∑ i, (x i).1)*c := by
@@ -97,7 +99,8 @@ theorem Conditions.memLp (h : Conditions a ρ φ H B V μ) (n : ℕ) (i : Fin (m
     exact (h.envelope θ t).trans (le_abs_self _))
 
 omit [∀ n i, IsProbabilityMeasure (ρ n i)] in
-theorem Conditions.center_limit (h : Conditions a ρ φ H B V μ) (t : T) : Tendsto (fun n => center a ρ φ n t) atTop (𝓝 (μ t)) := by
+theorem Conditions.tendsto_center (h : Conditions a ρ φ H B V μ) (t : T) :
+    Tendsto (fun n => center a ρ φ n t) atTop (𝓝 (μ t)) := by
   have h₁ := (h.mean t).div h.total one_ne_zero
   rw [div_one] at h₁
   refine h₁.congr' ?_
@@ -121,7 +124,8 @@ omit [∀ n i, IsProbabilityMeasure (ρ n i)] in
 theorem Conditions.centerBound_nonneg (h : Conditions a ρ φ H B V μ) (n : ℕ) : 0 ≤ centerBound a ρ H n :=
   div_nonneg (Finset.sum_nonneg fun i _ => mul_nonneg (a n i).coe_nonneg (integral_nonneg h.envelope_nonneg)) (Finset.sum_nonneg fun i _ => (a n i).coe_nonneg)
 
-theorem Conditions.centerBound_bounded (h : Conditions a ρ φ H B V μ) : ∃ C : ℝ, ∀ᶠ n in atTop, centerBound a ρ H n ≤ C := by
+theorem Conditions.exists_eventually_centerBound_le (h : Conditions a ρ φ H B V μ) : ∃ C : ℝ,
+    ∀ᶠ n in atTop, centerBound a ρ H n ≤ C := by
   obtain ⟨R,hR,hR₁⟩ := h.tail 1 one_pos
   refine ⟨R+2/R,?_⟩
   filter_upwards [hR₁,h.total.eventually (lt_mem_nhds (show (1/2 : ℝ) < 1 by norm_num)),eventually_gt_atTop 0] with n h₁ h₂ hn

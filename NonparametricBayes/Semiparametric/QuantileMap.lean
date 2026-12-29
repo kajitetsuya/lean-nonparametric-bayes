@@ -20,18 +20,18 @@ open scoped Topology
 variable {I : Type*} {l : Filter I} {P : I → ProbabilityMeasure ℝ}
     {Q : ProbabilityMeasure ℝ} {p q : ℝ}
 
-theorem quantile_value (ha : (Q : Measure ℝ) ≪ volume) (hp : p ∈ Ioo (0:ℝ) 1) :
+theorem cdf_inverseCDF_eq (ha : (Q : Measure ℝ) ≪ volume) (hp : p ∈ Ioo (0:ℝ) 1) :
     cdf (Q : Measure ℝ) (inverseCDF Q p) = p :=
-  CredibleInterval.exact_quantile hp (ha (measure_singleton _))
+  CredibleInterval.cdf_inverseCDF_eq hp (ha (measure_singleton _))
 
-theorem quantile_order (ha : (Q : Measure ℝ) ≪ volume) (hp : p ∈ Ioo (0:ℝ) 1)
+theorem inverseCDF_lt_inverseCDF (ha : (Q : Measure ℝ) ≪ volume) (hp : p ∈ Ioo (0:ℝ) 1)
     (hq : q ∈ Ioo (0:ℝ) 1) (h : p < q) : inverseCDF Q p < inverseCDF Q q := by
   by_contra! he
-  have ht := (inverseCDF_le Q hq _).mp he
-  rw [quantile_value ha hp] at ht
+  have ht := (inverseCDF_le_iff_le_cdf Q hq _).mp he
+  rw [cdf_inverseCDF_eq ha hp] at ht
   exact h.not_ge ht
 
-theorem weak_cdf (h : Tendsto P l (𝓝 Q)) (ha : (Q : Measure ℝ) ≪ volume) (x : ℝ) :
+theorem tendsto_cdf (h : Tendsto P l (𝓝 Q)) (ha : (Q : Measure ℝ) ≪ volume) (x : ℝ) :
     Tendsto (fun i => cdf (P i) x) l (𝓝 (cdf Q x)) := by
   have he : (Q : Measure ℝ) (frontier (Iic x)) = 0 :=
     ha (measure_mono_null (frontier_Iic_subset x) (measure_singleton _))
@@ -39,26 +39,28 @@ theorem weak_cdf (h : Tendsto P l (𝓝 Q)) (ha : (Q : Measure ℝ) ≪ volume) 
   exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
     (ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto' h he)
 
-theorem weak_quantile (h : Tendsto P l (𝓝 Q)) (ha : (Q : Measure ℝ) ≪ volume)
+theorem tendsto_inverseCDF (h : Tendsto P l (𝓝 Q)) (ha : (Q : Measure ℝ) ≪ volume)
     (hb : volume ≪ (Q : Measure ℝ)) (hp : p ∈ Ioo (0:ℝ) 1) :
     Tendsto (fun i => inverseCDF (P i) p) l (𝓝 (inverseCDF Q p)) := by
   refine tendsto_order.mpr ⟨?_,?_⟩
   · intro a ha'
-    have hh : cdf Q a < p := lt_of_not_ge fun he => ha'.not_ge ((inverseCDF_le Q hp a).mpr he)
-    exact ((weak_cdf h ha a).eventually (gt_mem_nhds hh)).mono fun i hi =>
-      lt_of_not_ge fun he => hi.not_ge ((inverseCDF_le (P i) hp a).mp he)
+    have hh : cdf Q a < p :=
+        lt_of_not_ge fun he => ha'.not_ge ((inverseCDF_le_iff_le_cdf Q hp a).mpr he)
+    exact ((tendsto_cdf h ha a).eventually (gt_mem_nhds hh)).mono fun i hi =>
+      lt_of_not_ge fun he => hi.not_ge ((inverseCDF_le_iff_le_cdf (P i) hp a).mp he)
   intro b hb'
   obtain ⟨a,h₁,h₂⟩ := exists_between hb'
-  have hh := ((inverseCDF_le Q hp _).mp le_rfl).trans_lt (strict_cdf_of_volume_ac hb h₁)
-  exact ((weak_cdf h ha a).eventually (lt_mem_nhds hh)).mono fun i hi =>
-    ((inverseCDF_le (P i) hp a).mpr hi.le).trans_lt h₂
+  have hh :=
+      ((inverseCDF_le_iff_le_cdf Q hp _).mp le_rfl).trans_lt (cdf_strictMono_of_volume_ac hb h₁)
+  exact ((tendsto_cdf h ha a).eventually (lt_mem_nhds hh)).mono fun i hi =>
+    ((inverseCDF_le_iff_le_cdf (P i) hp a).mpr hi.le).trans_lt h₂
 
-theorem kernel_quantile {X : Type*} [MeasurableSpace X] (K : Kernel X ℝ)
+theorem measurable_inverseCDF {X : Type*} [MeasurableSpace X] (K : Kernel X ℝ)
     [IsMarkovKernel K] (hp : p ∈ Ioo (0:ℝ) 1) :
     Measurable (fun x => inverseCDF (K x) p) := by
   apply measurable_of_Iic
   intro a
-  simp only [preimage,mem_Iic,inverseCDF_le _ hp,cdf_eq_real,measureReal_def]
+  simp only [preimage,mem_Iic,inverseCDF_le_iff_le_cdf _ hp,cdf_eq_real,measureReal_def]
   exact measurableSet_le measurable_const (K.measurable_coe measurableSet_Iic).ennreal_toReal
 
 end NonparametricBayes.FractionalPosterior

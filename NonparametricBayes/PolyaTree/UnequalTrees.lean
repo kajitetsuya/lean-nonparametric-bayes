@@ -17,13 +17,13 @@ namespace NonparametricBayes
 
 variable {a : List Bool → Bool → ℝ≥0} {r : ℕ → ℝ≥0} {δ : ℝ≥0}
 
-theorem unequal_flow_ae (ha : ∀ l, ∃ i, 0 < a l i) :
+theorem ae_binaryFlow_unequal (ha : ∀ l, ∃ i, 0 < a l i) :
     ∀ᵐ u ∂treePrior a, BinaryFlow (binaryMass (dirichletTree Bool u)) (fun l => u l false) := by
-  filter_upwards [treePrior_faces ha,dirichletTree_split ha] with u hu hv
+  filter_upwards [ae_onFace_treePrior ha,ae_measure_dirichletTree_pathCell_eq ha] with u hu hv
   let Q := dirichletTree Bool u
-  refine ⟨(binaryMass_flow Q).1,?_⟩
+  refine ⟨(binaryFlow_binaryMass Q).1,?_⟩
   intro l
-  obtain ⟨hp,_,h1,h2⟩ := (binaryMass_flow Q).2 l
+  obtain ⟨hp,_,h1,h2⟩ := (binaryFlow_binaryMass Q).2 l
   have hs := hu l
   have ht : u l false ∈ Icc (0:ℝ) 1 :=
     ⟨(hs.2 false).1,(Finset.single_le_sum (f := u l) (fun i _ => (hs.2 i).1)
@@ -32,8 +32,8 @@ theorem unequal_flow_ae (ha : ∀ l, ∃ i, 0 < a l i) :
     obtain ⟨x,hx⟩ := binaryCell_nonempty (false::l)
     have hxl := hx
     rw [binaryCell_cons] at hxl
-    have h0 := binaryCell_path x l.length
-    have h3 := binaryCell_path x (l.length+1)
+    have h0 := binaryCell_eq_pathCell x l.length
+    have h3 := binaryCell_eq_pathCell x (l.length+1)
     rw [show pathNode x l.length = l from hxl.1] at h0
     rw [show pathNode x (l.length+1) = false::l from hx] at h3
     unfold binaryMass Measure.real Q
@@ -46,14 +46,15 @@ theorem unequal_flow_ae (ha : ∀ l, ∃ i, 0 < a l i) :
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
 
 /-- Concentration of the updated tree in total variation. -/
-theorem unequal_strong_variation (h : BalancedShapes a r δ) (hp : P ≪ treeBase a) :
+theorem ae_tendsto_unequal_strong_variation (h : BalancedShapes a r δ) (hp : P ≪ treeBase a) :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ ε > 0,
       Tendsto (fun n => updatedTree a n (prefixSample n x)
         {u | ε ≤ tvDist P (dirichletTree Bool u)}) atTop (𝓝 0) := by
-  refine tv_of_unequal_updates h hp (treeBase_flow h) (dirichletTree Bool) (z := fun l u => u l)
+  refine ae_tendsto_measure_setOf_le_tvDist_of_unequal_updates h hp (binaryFlow_treeBase h)
+      (dirichletTree Bool) (z := fun l u => u l)
     (fun _ => measurable_pi_apply _) (fun n => ⇑(updatedTree a n)) fun n y => ?_
   rw [updatedTree_apply]
-  refine ⟨unequal_flow_ae fun l => ⟨false,?_⟩,fun l => ?_⟩
+  refine ⟨ae_binaryFlow_unequal fun l => ⟨false,?_⟩,fun l => ?_⟩
   · have := h.pos l false
     unfold updatedNodeShape
     positivity
@@ -64,14 +65,15 @@ abbrev unequalLawPrior (a : List Bool → Bool → ℝ≥0) := (treePrior a).map
 
 def unequalPosterior (a : List Bool → Bool → ℝ≥0) (n : ℕ) := (updatedTree a n).map (treeLawMap Bool)
 
-instance unequalPosterior_markov (n : ℕ) : IsMarkovKernel (unequalPosterior a n) :=
+instance isMarkovKernel_unequalPosterior (n : ℕ) : IsMarkovKernel (unequalPosterior a n) :=
   Kernel.IsMarkovKernel.map _ measurable_treeLawMap
 
 theorem unequalPosterior_isPosterior (h : BalancedShapes a r δ) (n : ℕ) :
     IsPosterior (unequalLawPrior a) (sampleIID (ℕ → Bool) n) (unequalPosterior a n) :=
   (updatedTree_isPosterior h.pos n).map_parameter measurable_treeLawMap (L := sampleIID (ℕ → Bool) n) (fun _ => rfl)
 
-theorem unequal_predictive (h : BalancedShapes a r δ) (hp : P ≪ treeBase a) (n : ℕ) :
+theorem absolutelyContinuous_unequal_predictive (h : BalancedShapes a r δ) (hp : P ≪ treeBase a)
+    (n : ℕ) :
     sampleLaw P n ≪ sampleIID (ℕ → Bool) n ∘ₘ unequalLawPrior a := by
   have he : sampleIID (ℕ → Bool) n ∘ₘ unequalLawPrior a = binaryTreeExperiment n ∘ₘ treePrior a := by
     ext s hs
@@ -80,10 +82,11 @@ theorem unequal_predictive (h : BalancedShapes a r δ) (hp : P ≪ treeBase a) (
       Measure.bind_apply hs (binaryTreeExperiment n).aemeasurable]
     rfl
   rw [he]
-  apply ac_predictive_of_mass
+  apply absolutelyContinuous_bind_of_mass
   intro hz
-  obtain ⟨u,hu,hbad⟩ := ((treeBase_dominated h).and (measure_eq_zero_iff_ae_notMem.mp hz)).exists
-  exact hbad (ac_pi (fun _ : Fin n => hp.trans hu))
+  obtain ⟨u,hu,hbad⟩ :=
+      ((ae_absolutelyContinuous_treeBase h).and (measure_eq_zero_iff_ae_notMem.mp hz)).exists
+  exact hbad (absolutelyContinuous_pi (fun _ : Fin n => hp.trans hu))
 
 /-- Consistency in total variation for every version of the posterior. -/
 theorem unequal_tree_consistency (h : BalancedShapes a r δ) (hp : P ≪ treeBase a)
@@ -96,16 +99,18 @@ theorem unequal_tree_consistency (h : BalancedShapes a r δ) (hp : P ≪ treeBas
   have he : ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P),
       ∀ n, R n (prefixSample n x) = unequalPosterior a n (prefixSample n x) := by
     refine ae_all_iff.mpr fun n => ?_
-    exact (prefix_preserving P n).quasiMeasurePreserving.ae
-      ((hR n).ae_eq (unequalPosterior_isPosterior h n) (unequal_predictive h hp n))
-  filter_upwards [he,unequal_strong_variation h hp] with x hx hu
+    exact (measurePreserving_prefix P n).quasiMeasurePreserving.ae
+      ((hR n).ae_eq (unequalPosterior_isPosterior h n)
+        (absolutelyContinuous_unequal_predictive h hp n))
+  filter_upwards [he,ae_tendsto_unequal_strong_variation h hp] with x hx hu
   intro ε hε
   refine (hu ε hε).congr fun n => ?_
   rw [hx n,unequalPosterior,Kernel.map_apply' _ measurable_treeLawMap _
     (measurableSet_le measurable_const (measurable_tv_law P))]
   rfl
 
-theorem balanced_of_levels {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:ℝ)⁻¹)) :
+theorem balancedShapes_symmetricShapes_of_levels {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i)
+    (hs : Summable (fun i => (r i:ℝ)⁻¹)) :
     BalancedShapes (symmetricShapes r) r 2⁻¹ where
   share_pos := by positivity
   floor_pos := hr
@@ -122,7 +127,8 @@ theorem balanced_of_levels {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i) (hs : Sum
 def centeredShapes (r : ℕ → ℝ≥0) (m : List Bool → ℝ≥0) (l : List Bool) (i : Bool) : ℝ≥0 :=
   bif i then r l.length*(1-m l) else r l.length*m l
 
-theorem balanced_of_center {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:ℝ)⁻¹))
+theorem balancedShapes_centeredShapes_and_shapeMean_eq_of_center {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i)
+    (hs : Summable (fun i => (r i:ℝ)⁻¹))
     {m : List Bool → ℝ≥0} (hδ : 0 < δ) (hm : ∀ l, δ ≤ m l ∧ δ ≤ 1-m l) :
     BalancedShapes (centeredShapes r m) r δ ∧ ∀ l, shapeMean (centeredShapes r m) l = m l := by
   have ht (l) : ∑ i, centeredShapes r m l i = r l.length := by
@@ -141,13 +147,15 @@ theorem balanced_of_center {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i) (hs : Sum
   rw [NNReal.coe_mul,mul_div_cancel_left₀ _ h0]
 
 /-- Equal shapes on each level give back the earlier theorem. -/
-theorem symmetric_of_unequal {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:ℝ)⁻¹)) (hp : P ≪ uniformPaths Bool)
+theorem ae_tendsto_symmetric_of_unequal {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i)
+    (hs : Summable (fun i => (r i:ℝ)⁻¹)) (hp : P ≪ uniformPaths Bool)
     {R : ∀ n, Kernel (TreeData n) (ProbabilityMeasure (ℕ → Bool))} [∀ n, IsMarkovKernel (R n)]
     (hR : ∀ n, IsPosterior (binaryLawPrior r) (sampleIID (ℕ → Bool) n) (R n)) :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ ε > 0,
       Tendsto (fun n => R n (prefixSample n x)
         {q : ProbabilityMeasure (ℕ → Bool) | ε ≤ tvDist P (q : Measure (ℕ → Bool))}) atTop (𝓝 0) :=
-  unequal_tree_consistency (balanced_of_levels hr hs) (by rw [← treeBase_symmetric hr] at hp; exact hp) hR
+  unequal_tree_consistency (balancedShapes_symmetricShapes_of_levels hr hs)
+      (by rw [← treeBase_eq_uniformPaths hr] at hp; exact hp) hR
 
 variable {X : Type*} [mX : MeasurableSpace X]
     {μ P : Measure X} [IsProbabilityMeasure P]
@@ -196,9 +204,9 @@ theorem coded_unequal_consistency (h : BalancedShapes a r δ)
       have hv : (sampleLaw P n).map (E n) = sampleLaw T n :=
         Measure.pi_map_pi (μ := fun _ : Fin n => P) (f := fun _ => code) (fun _ => hc.aemeasurable)
       rw [hv]
-      exact unequal_predictive h hd n
-    exact (prefix_preserving P n).quasiMeasurePreserving.ae
-      (posterior_generating_map hf (he n) (generating_map_product hc hg _) hq (hR n) hw hu)
+      exact absolutelyContinuous_unequal_predictive h hd n
+    exact (measurePreserving_prefix P n).quasiMeasurePreserving.ae
+      (posterior_generating_map hf (he n) (generating_map_product_eq hc hg _) hq (hR n) hw hu)
   let c := fun (x : ℕ → X) (i : ℕ) => code (x i)
   have hcm : Measurable c := Measurable.of_eval fun _ => hc.comp (measurable_pi_apply _)
   have hct : (Measure.infinitePi (fun _ : ℕ => P)).map c = Measure.infinitePi (fun _ : ℕ => T) :=
@@ -219,7 +227,8 @@ theorem coded_unequal_consistency (h : BalancedShapes a r δ)
   rfl
 
 /-- Equal shapes on each level give back `polyaTree_consistency`. -/
-theorem coded_symmetric_of_unequal {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i) (hs : Summable (fun i => (r i:ℝ)⁻¹))
+theorem ae_tendsto_coded_symmetric_of_unequal {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i)
+    (hs : Summable (fun i => (r i:ℝ)⁻¹))
     (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code)
     (hμ : μ.map code = uniformPaths Bool)
     (hπ : π.map (fun q => ProbabilityMeasure.map q code) = binaryLawPrior r) (hp : P ≪ μ)
@@ -228,8 +237,9 @@ theorem coded_symmetric_of_unequal {r : ℕ → ℝ≥0} (hr : ∀ i, 0 < r i) (
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ ε > 0,
       Tendsto (fun n => R n (prefixSample n x)
         {q : ProbabilityMeasure X | ε ≤ tvDist P (q : Measure X)}) atTop (𝓝 0) :=
-  coded_unequal_consistency (a := symmetricShapes r) (balanced_of_levels hr hs) hc hg
-    (hμ.trans (treeBase_symmetric hr).symm).absolutelyContinuous hπ hp hR
+  coded_unequal_consistency (a := symmetricShapes r)
+      (balancedShapes_symmetricShapes_of_levels hr hs) hc hg
+    (hμ.trans (treeBase_eq_uniformPaths hr).symm).absolutelyContinuous hπ hp hR
 
 end NonparametricBayes
 end

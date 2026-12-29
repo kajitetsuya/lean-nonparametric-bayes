@@ -28,15 +28,15 @@ theorem memLp_eval_real (D : Measure (ProbabilityMeasure X)) [IsFiniteMeasure D]
   rw [Real.norm_of_nonneg measureReal_nonneg]
   exact measureReal_le_one
 
-theorem IsDirichletProcess.mean_real (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.mean_real_eq (h : IsDirichletProcess α D)
     {s : Set X} (hs : MeasurableSet s) :
     (∫ p, (p : Measure X).real s ∂D) = α.real s / α.real univ := by
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ => measureReal_nonneg)
     (memLp_eval_real D hs 2).aestronglyMeasurable]
-  simp only [ofReal_measureReal (measure_ne_top _ _), h.mean hs, ENNReal.toReal_div]
+  simp only [ofReal_measureReal (measure_ne_top _ _), h.mean_eq hs, ENNReal.toReal_div]
   rfl
 
-theorem IsDirichletProcess.eval_covariance (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.covariance_measureReal_eq (h : IsDirichletProcess α D)
     {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t) :
     covariance (fun p : ProbabilityMeasure X => (p : Measure X).real s)
         (fun p => (p : Measure X).real t) D =
@@ -44,12 +44,12 @@ theorem IsDirichletProcess.eval_covariance (h : IsDirichletProcess α D)
         (α.real s / α.real univ) * (α.real t / α.real univ)) / (α.real univ + 1) := by
   have hs' := memLp_eval_real D hs 2
   have ht' := memLp_eval_real D ht 2
-  have he := congrArg ENNReal.toReal (h.cross_mul hs ht)
+  have he := congrArg ENNReal.toReal (h.cross_mul_eq hs ht)
   rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_add (measure_ne_top _ _) (by simp),
     ENNReal.toReal_one, ENNReal.toReal_add (by finiteness) (measure_ne_top _ _),
     ENNReal.toReal_mul] at he
   have hpos : 0 < (α univ).toReal := ENNReal.toReal_pos h.1 (measure_ne_top _ _)
-  rw [covariance_eq_sub hs' ht', h.mean_real hs, h.mean_real ht]
+  rw [covariance_eq_sub hs' ht', h.mean_real_eq hs, h.mean_real_eq ht]
   simp only [Pi.mul_apply]
   rw [integral_eq_lintegral_of_nonneg_ae
       (.of_forall fun p => mul_nonneg measureReal_nonneg measureReal_nonneg)

@@ -17,7 +17,7 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem adaptive_iid_limit {X : Type*} [MeasurableSpace X]
+theorem tendsto_adaptive_iid {X : Type*} [MeasurableSpace X]
     {P : Measure X} [IsProbabilityMeasure P]
     {Θ I Y : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] [∀ n, Countable (I n)]
     [∀ n, MeasurableSpace.CountableOrCountablyGenerated (Θ n) (Fin n → X)]
@@ -44,7 +44,7 @@ theorem adaptive_iid_limit {X : Type*} [MeasurableSpace X]
       Rejects atTop (sampleLaw P) R A := by
   suffices h : Tendsto (fun n => ∫⁻ x, R n x (A n) ∂sampleLaw P n) atTop (𝓝 0) from
     ⟨h,rejects_of_mean hA h⟩
-  have he := adaptiveRisk_zero (w := fun n => prior n (W n))
+  have he := tendsto_adaptiveRisk (w := fun n => prior n (W n))
     (u := fun n => ∑' i, ν n i (B n i)) ht hr hb
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he
     (.of_forall fun _ => bot_le) ?_
@@ -52,6 +52,6 @@ theorem adaptive_iid_limit {X : Type*} [MeasurableSpace X]
     hr.eventually (eventually_ge_atTop 0)] with n h₀ h₁ h₂ h₃
   obtain ⟨hv,hW,hp,hkl⟩ := h₀
   obtain ⟨S,d,e,u,w,m,E,T,L,ξ,hn⟩ := h₁
-  exact (hR n).adaptive_iid (hK n) (hA n) hW hp hv h₂ h₃ hkl hn
+  exact (hR n).lintegral_sampleLaw_le_adaptiveRisk (hK n) (hA n) hW hp hv h₂ h₃ hkl hn
 
 end NonparametricBayes

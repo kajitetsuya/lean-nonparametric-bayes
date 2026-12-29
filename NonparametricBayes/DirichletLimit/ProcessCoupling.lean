@@ -34,12 +34,13 @@ def Approximates {Ω : Type} [MeasurableSpace Ω] (α : Measure ℝ) [IsFiniteMe
 variable {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {K : UnitTime × ℝ≥0 → Ω → ℝ}
 
-theorem posterior_simulation (hk : ContinuousKiefer P K) (α : Measure ℝ) [IsFiniteMeasure α] :
+theorem exists_posterior_simulation (hk : ContinuousKiefer P K) (α : Measure ℝ) [IsFiniteMeasure α]
+    :
     ∃ (Ω' : Type) (_ : MeasurableSpace Ω') (Q : Measure Ω')
       (W : UnitTime × ℝ≥0 → Ω' → ℝ) (F : Generator Ω'),
       IsProbabilityMeasure Q ∧ Approximates α Q W F := by
-  obtain ⟨p,hp⟩ := common_ranks hk
-  obtain ⟨D,V,hD,hv⟩ := mixing_law α
+  obtain ⟨p,hp⟩ := exists_common_ranks hk
+  obtain ⟨D,V,hD,hv⟩ := exists_mixing_law α
   let M := P.prod (volume : Measure I)
   let W := fun i (z : Augmented (Ω × I)) => K i z.1.2.1
   let F : Generator (Augmented (Ω × I)) := fun n =>
@@ -48,8 +49,8 @@ theorem posterior_simulation (hk : ContinuousKiefer P K) (α : Measure ℝ) [IsF
       (fun k => post ⟨0,Nat.succ_pos k⟩ (V (k+1)) (p (k+1)))
   have hm : IsProbabilityMeasure M := by unfold M;infer_instance
   have h₁ : MeasurePreserving Prod.fst M P := measurePreserving_fst
-  refine ⟨Augmented (Ω × I),inferInstance,simulation D M,W,F,simulation_prob,
-    hk.pull (h₁.comp source_proj),fun n hn => ?_⟩
+  refine ⟨Augmented (Ω × I),inferInstance,simulation D M,W,F,isProbabilityMeasure_simulation,
+    hk.pull (h₁.comp measurePreserving_fst_snd),fun n hn => ?_⟩
   obtain ⟨hw,ht⟩ := hp n hn
   have hg : Measurable (fun z : Ω × I => slice K n z.1) :=
     (slice_measurable hk n).comp measurable_fst
@@ -60,7 +61,7 @@ theorem posterior_simulation (hk : ContinuousKiefer P K) (α : Measure ℝ) [IsF
     | succ k => rfl
   rw [he]
   exact ⟨post_measurable i (hv n hn).1 hw.measurable,
-    fun x _ _ hq => post_preserving hv i hw x hq,
-    fun _ hy => all_data_tail hv i hw hg ht hy⟩
+    fun x _ _ hq => measurePreserving_post hv i hw x hq,
+    fun _ hy => measure_simulation_le hv i hw hg ht hy⟩
 
 end NonparametricBayes.KieferCoupling

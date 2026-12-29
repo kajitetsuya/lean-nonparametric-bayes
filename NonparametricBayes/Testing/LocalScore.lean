@@ -44,11 +44,11 @@ private theorem score_ennreal {a b z : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
   repeat' first | rw [← ENNReal.ofReal_mul (by positivity)] | rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
   apply ENNReal.ofReal_le_ofReal
   rw [sub_sq_comm a b, sub_sq_comm a z]
-  exact testScore_bound ha hb z
+  exact sq_mul_testScore_le ha hb z
 
 /-- The exact comparison inequality behind GV D.2, in extended values.
 The integrator R may give positive mass to the common zero set of P and Q. -/
-theorem comparison_mean_bound {P Q R M : Measure X} [IsProbabilityMeasure P]
+theorem lintegral_comparison_le {P Q R M : Measure X} [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] [IsProbabilityMeasure R] [SigmaFinite M]
     (hp : P ≪ M) (hq : Q ≪ M) (hr : R ≪ M) :
     6 * (∫⁻ x, comparison P Q M x ∂R) + 1 + hellingerSq P Q ≤
@@ -86,7 +86,7 @@ theorem comparison_mean_le_exp {P Q R M : Measure X} [IsProbabilityMeasure P]
     (hp : P ≪ M) (hq : Q ≪ M) (hr : R ≪ M) :
     (∫⁻ x, comparison P Q M x ∂R) ≤ ENNReal.ofReal
       (Real.exp ((hellingerSq P R).toReal - (hellingerSq P Q).toReal / 6)) := by
-  have hh := comparison_mean_bound hp hq hr
+  have hh := lintegral_comparison_le hp hq hr
   have hpr : hellingerSq P R ≠ ∞ := ne_top_of_le_ne_top (by norm_num) (hellingerSq_le_two _ _)
   have hpq : hellingerSq P Q ≠ ∞ := ne_top_of_le_ne_top (by norm_num) (hellingerSq_le_two _ _)
   have he : (∫⁻ x, comparison P Q M x ∂R) ≠ ∞ := by

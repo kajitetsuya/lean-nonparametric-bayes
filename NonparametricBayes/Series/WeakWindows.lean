@@ -36,7 +36,7 @@ theorem slack_le (hb : 0 < β) : 3*slack β ≤ 1 := by
   rw [slack,← mul_div_assoc,div_le_one (by positivity)]
   linarith
 
-theorem flat_sum (hb : 0 < β) (hn : 0 < n) (hl : 1 ≤ log n) (hd : 0 < d) :
+theorem sq_flatWidth_le_sharpRate (hb : 0 < β) (hn : 0 < n) (hl : 1 ≤ log n) (hd : 0 < d) :
     n * (flatWidth β n)^2 ≤ sharpRate β d n := by
   have hp : 0 < (n:ℝ) := by positivity
   have hh : 0 < 2*β+1 := by positivity
@@ -72,7 +72,7 @@ theorem sobWindow_bounds (hb : 0 < β) (hd : 0 < d) :
   exact ⟨Nat.ceil_pos.mpr hp,Nat.ceil_le.mpr h.2.1,Nat.le_ceil _,
     (Nat.ceil_lt_add_one hp.le).le.trans (by linarith [h.1])⟩
 
-theorem tolerance_power (β : ℝ) (n i : ℕ) :
+theorem ofReal_sq_tolerance_le (β : ℝ) (n i : ℕ) :
     ENNReal.ofReal ((tolerance β n i)^2) ≤
       (if i < n then ENNReal.ofReal ((flatWidth β n)^2) else 0) +
       ENNReal.ofReal ((freq i)^(-(2*β)-1)) := by

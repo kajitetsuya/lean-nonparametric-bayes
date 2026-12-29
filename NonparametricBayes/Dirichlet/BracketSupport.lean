@@ -29,7 +29,7 @@ def HasContinuityBrackets (P : ProbabilityMeasure X) (C : Set (Set X)) : Prop :=
 /-- A weak neighborhood forces simultaneous accuracy on all bracketed
 events. This is a statement about weak neighborhoods of P, independent
 of any prior. -/
-theorem HasContinuityBrackets.weak_nhds (hc : HasContinuityBrackets P C)
+theorem HasContinuityBrackets.setOf_lt_mem_nhds (hc : HasContinuityBrackets P C)
     {ε : ℝ} (he : 0 < ε) :
     {Q : ProbabilityMeasure X | ∀ s ∈ C, |(Q : Measure X).real s - (P : Measure X).real s| < ε}
       ∈ 𝓝 P := by
@@ -67,7 +67,7 @@ theorem HasContinuityBrackets.support (hc : HasContinuityBrackets P C)
     {ε : ℝ} (he : 0 < ε) :
     ∃ U : Set (ProbabilityMeasure X), IsOpen U ∧ P ∈ U ∧ 0 < D U ∧
       ∀ Q : ProbabilityMeasure X, Q ∈ U → ∀ s ∈ C, |(Q : Measure X).real s - (P : Measure X).real s| < ε := by
-  obtain ⟨U,hu,ho,hp'⟩ := mem_nhds_iff.mp (hc.weak_nhds he)
+  obtain ⟨U,hu,ho,hp'⟩ := mem_nhds_iff.mp (hc.setOf_lt_mem_nhds he)
   exact ⟨U,ho,hp',(Measure.mem_support_iff_forall P).mp hp U (ho.mem_nhds hp'),
     fun _ hq => hu hq⟩
 

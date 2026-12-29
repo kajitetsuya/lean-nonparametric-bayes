@@ -42,12 +42,13 @@ theorem expNeg_logSize (r : ℝ≥0) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : ex
       simp [expNeg_zero]
     · rw [ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hr),expNeg_top,Real.zero_rpow (NNReal.coe_ne_zero.mpr hr),ENNReal.ofReal_zero]
 
-theorem chance_logJump (r : ℝ≥0) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) : 1-expNeg (r*logJump z) = ENNReal.ofReal (1-(1-z.2)^(r : ℝ)) := by
+theorem one_sub_expNeg_eq (r : ℝ≥0) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
+    1-expNeg (r*logJump z) = ENNReal.ofReal (1-(1-z.2)^(r : ℝ)) := by
   rw [logJump,expNeg_logSize r hz,← ENNReal.ofReal_one,← ENNReal.ofReal_sub _ (Real.rpow_nonneg (sub_nonneg.mpr hz.2) _)]
 
 /-- The failure probability at a jump of the cumulative hazard function is its size. -/
 theorem chance_self {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) : chance logJump z = ENNReal.ofReal z.2 := by
-  have h := chance_logJump 1 hz
+  have h := one_sub_expNeg_eq 1 hz
   rw [ENNReal.coe_one,one_mul,NNReal.coe_one,Real.rpow_one,sub_sub_cancel] at h
   exact h
 
@@ -58,7 +59,7 @@ def scaledJump (i : Fin n) (q : Θ × (ℝ × ℝ)) : ℝ≥0∞ := e i q.1*logJ
 
 open Classical in
 /-- The likelihood of survival at a point: the product of (1-s)^(e i θ) over the observations at risk. -/
-theorem tilt_formula (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
+theorem tilt_eq (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
     expNeg (riskSum (scaledJump e) ((d,θ),z)) = ENNReal.ofReal (∏ i, if AtRisk (d i) z.1 then (1-z.2)^(e i θ : ℝ) else 1) := by
   have h₀ : 0 ≤ 1-z.2 := sub_nonneg.mpr hz.2
   rw [riskSum,expNeg_sum,ENNReal.ofReal_prod_of_nonneg fun i _ => by split_ifs <;> positivity]
@@ -70,7 +71,7 @@ theorem tilt_formula (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz 
 
 open Classical in
 /-- The likelihood of the mark at a point: the product of 1-(1-s)^(e i θ) over the failures at this time and of (1-s)^(e i θ) over the other observations at risk. -/
-theorem weight_formula (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
+theorem weight_eq (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
     markWeight (scaledJump e) ((d,θ),z) = ENNReal.ofReal ((∏ i, if (d i).2 = true ∧ (d i).1 = z.1 then 1-(1-z.2)^(e i θ : ℝ) else 1)*∏ i, if AtRisk (d i) z.1 then (1-z.2)^(e i θ : ℝ) else 1) := by
   have h₀ : 0 ≤ 1-z.2 := sub_nonneg.mpr hz.2
   have h₁ (i : Fin n) : 0 ≤ 1-(1-z.2)^(e i θ : ℝ) := sub_nonneg.mpr (Real.rpow_le_one h₀ (by linarith [hz.1]) (NNReal.coe_nonneg _))
@@ -78,12 +79,13 @@ theorem weight_formula (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (h
     split_ifs
     · exact h₁ i
     · exact zero_le_one
-  rw [markWeight,tilt_formula e d θ hz,ENNReal.ofReal_mul (Finset.prod_nonneg h₂),ENNReal.ofReal_prod_of_nonneg h₂]
+  rw [markWeight,tilt_eq e d θ hz,ENNReal.ofReal_mul (Finset.prod_nonneg h₂),
+      ENNReal.ofReal_prod_of_nonneg h₂]
   congr 1
   unfold hits hit
   refine Finset.prod_congr rfl fun i _ => ?_
   split_ifs with h
-  · exact chance_logJump (e i θ) hz
+  · exact one_sub_expNeg_eq (e i θ) hz
   · exact ENNReal.ofReal_one.symm
 
 open Classical in
@@ -96,7 +98,8 @@ def atRisk (d : Fin n → ℝ × Bool) (x : ℝ) : ℕ := (Finset.univ.filter fu
 
 open Classical in
 /-- The observations at risk consist of the failures at this time and of the observations that survive this time. -/
-theorem risk_split (d : Fin n → ℝ × Bool) (x : ℝ) : atRisk d x = deaths d x+(Finset.univ.filter fun i => AtRisk (d i) x).card := by
+theorem atRisk_eq_deaths (d : Fin n → ℝ × Bool) (x : ℝ) : atRisk d x =
+    deaths d x+(Finset.univ.filter fun i => AtRisk (d i) x).card := by
   rw [atRisk,deaths,← Finset.card_union_of_disjoint]
   · congr 1
     ext i
@@ -117,25 +120,27 @@ theorem risk_split (d : Fin n → ℝ × Bool) (x : ℝ) : atRisk d x = deaths d
     · exact h'.ne h.2.symm
     · exact Bool.false_ne_true (h'.2.symm.trans h.1)
 
-theorem deaths_le (d : Fin n → ℝ × Bool) (x : ℝ) : deaths d x ≤ atRisk d x := (risk_split d x).symm ▸ Nat.le_add_right _ _
+theorem deaths_le (d : Fin n → ℝ × Bool) (x : ℝ) : deaths d x ≤ atRisk d x :=
+    (atRisk_eq_deaths d x).symm ▸ Nat.le_add_right _ _
 
 /-- Without multipliers, the likelihood of survival is (1-s)^(Y-ΔN). -/
-theorem tilt_one (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
+theorem tilt_one_eq (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
     expNeg (riskSum (scaledJump fun (_ : Fin n) (_ : Θ) => 1) ((d,θ),z)) = ENNReal.ofReal ((1-z.2)^(atRisk d z.1-deaths d z.1)) := by
   classical
-  rw [tilt_formula _ d θ hz]
+  rw [tilt_eq _ d θ hz]
   congr 1
   simp only [NNReal.coe_one,Real.rpow_one]
-  rw [← Finset.prod_filter,Finset.prod_const,risk_split,Nat.add_sub_cancel_left]
+  rw [← Finset.prod_filter,Finset.prod_const,atRisk_eq_deaths,Nat.add_sub_cancel_left]
 
 /-- Without multipliers, the likelihood of the mark is s^ΔN (1-s)^(Y-ΔN). -/
-theorem weight_one (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
+theorem weight_one_eq (d : Fin n → ℝ × Bool) (θ : Θ) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
     markWeight (scaledJump fun (_ : Fin n) (_ : Θ) => 1) ((d,θ),z) = ENNReal.ofReal (z.2^deaths d z.1*(1-z.2)^(atRisk d z.1-deaths d z.1)) := by
   classical
-  rw [weight_formula _ d θ hz]
+  rw [weight_eq _ d θ hz]
   congr 1
   simp only [NNReal.coe_one,Real.rpow_one,sub_sub_cancel]
-  rw [← Finset.prod_filter,Finset.prod_const,← Finset.prod_filter,Finset.prod_const,risk_split,Nat.add_sub_cancel_left]
+  rw [← Finset.prod_filter,Finset.prod_const,← Finset.prod_filter,Finset.prod_const,
+      atRisk_eq_deaths,Nat.add_sub_cancel_left]
   rfl
 
 end NonparametricBayes.HazardMarks

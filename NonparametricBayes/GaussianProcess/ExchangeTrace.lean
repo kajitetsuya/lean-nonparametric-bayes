@@ -22,7 +22,7 @@ open Matrix
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem exchange_integral {f g : Ω → ℝ} {a : ℝ} {e : Ω ≃ᵐ Ω}
+theorem exchange_integral_le {f g : Ω → ℝ} {a : ℝ} {e : Ω ≃ᵐ Ω}
     (he : MeasurePreserving e μ μ) (hf : Integrable f μ) (hg : Integrable g μ)
     (h : ∀ᵐ x ∂μ, f x+f (e x) ≤ a*(g x+g (e x))) :
     (∫ x, f x ∂μ) ≤ a*(∫ x, g x ∂μ) := by
@@ -38,7 +38,7 @@ variable {U V Y : Ω → Matrix ι ι ℝ} {k : ℕ} {R : ℝ}
 
 def GoodRow (R : ℝ) (A : Matrix ι ι ℝ) := A.IsHermitian ∧ (R • A - A^2).PosSemidef
 
-theorem exchange_trace {e : Ω ≃ᵐ Ω} (he : MeasurePreserving e μ μ)
+theorem integral_work_le_factor {e : Ω ≃ᵐ Ω} (he : MeasurePreserving e μ μ)
     (hrow : ∀ᵐ x ∂μ, GoodRow R (U x)) (hs : ∀ᵐ x ∂μ, (Y x).IsHermitian)
     (hu : ∀ x, U (e x) = V x) (hv : ∀ x, V (e x) = U x)
     (hd : ∀ x, Y x-Y (e x) = U x-V x)
@@ -46,11 +46,11 @@ theorem exchange_trace {e : Ω ≃ᵐ Ω} (he : MeasurePreserving e μ μ)
     (hg : Integrable (fun x => charge (U x) (V x) (Y x) k) μ) :
     (∫ x, work (U x) (V x) (Y x) k ∂μ) ≤
       factor R k * (∫ x, charge (U x) (V x) (Y x) k ∂μ) := by
-  refine exchange_integral he hf hg ?_
+  refine exchange_integral_le he hf hg ?_
   filter_upwards [hrow,hs,he.quasiMeasurePreserving.ae hrow,
     he.quasiMeasurePreserving.ae hs] with x hx hy hv' hz
   rw [hu x] at hv'
   rw [hu x,hv x]
-  exact replacement_trace hx.1 hv'.1 hx.2 hv'.2 hy hz (hd x) k
+  exact work_add_work_le_factor hx.1 hv'.1 hx.2 hv'.2 hy hz (hd x) k
 
 end NonparametricBayes.EmpiricalGram

@@ -31,7 +31,8 @@ theorem measurable_likelihood (w R : ℝ) : Measurable (likelihood w R) :=
 
 variable {q : ℝ → ℝ} {q₀ C α κ w R : ℝ}
 
-theorem size_mul (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (s : ℝ) : sizeDensity q s*likelihood w R s = weighted (failed q w) (R-w+1) s := by
+theorem sizeDensity_mul_likelihood_eq_weighted (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (s : ℝ) :
+    sizeDensity q s*likelihood w R s = weighted (failed q w) (R-w+1) s := by
   by_cases hs : s ∈ Ioo (0 : ℝ) 1
   · rw [sizeDensity,weighted,likelihood,indicator_of_mem hs,indicator_of_mem hs,← ENNReal.ofReal_mul (mul_nonneg (inv_nonneg.mpr hs.1.le) (hq s hs)),failed,CoxFactors.ratio,add_sub_cancel_right]
     congr 1
@@ -46,34 +47,42 @@ theorem lintegral_likelihood (h : Near (failed q w) q₀ C α κ) (hm : Measurab
   rw [lintegral_withDensity_eq_lintegral_mul _ (measurable_sizeDensity hm) (measurable_likelihood w R),norming,← lintegral_weighted h hα hκ (failed_nonneg hq hw) 0 hy]
   refine lintegral_congr fun s => ?_
   rw [pow_zero,ENNReal.ofReal_one,one_mul]
-  exact size_mul hq s
+  exact sizeDensity_mul_likelihood_eq_weighted hq s
 
 theorem riskJump_eq (h : Near (failed q w) q₀ C α κ) (hm : Measurable q) (hα : 0 < α) (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hw : 0 ≤ w) (y₀ : ℝ) (hy : κ < R-w+1) (hp : 0 < norming q w R) :
     riskJump q y₀ w R = (ENNReal.ofReal (norming q w R))⁻¹ • volume.withDensity (weighted (failed q w) (R-w+1)) := by
   have h₂ : (volume.withDensity (sizeDensity q)).withDensity (likelihood w R) = volume.withDensity (weighted (failed q w) (R-w+1)) := by
     rw [← withDensity_mul _ (measurable_sizeDensity hm) (measurable_likelihood w R)]
-    exact congrArg _ (funext fun s => size_mul hq s)
+    exact congrArg _ (funext fun s => sizeDensity_mul_likelihood_eq_weighted hq s)
   unfold riskJump proportional
   rw [lintegral_likelihood h hm hα hκ hq hw hy,h₂,ite_eq_left ⟨(ENNReal.ofReal_pos.mpr hp).ne',ENNReal.ofReal_ne_top⟩]
 
-theorem risk_unit (h : Near (failed q w) q₀ C α κ) (hm : Measurable q) (hα : 0 < α) (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hw : 0 ≤ w) (y₀ : ℝ) (hy : κ < R-w+1) (hp : 0 < norming q w R) : ∀ᵐ s ∂riskJump q y₀ w R, s ∈ Ioo (0 : ℝ) 1 := by
+theorem ae_risk_unit_mem_Ioo (h : Near (failed q w) q₀ C α κ) (hm : Measurable q) (hα : 0 < α)
+    (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hw : 0 ≤ w) (y₀ : ℝ) (hy : κ < R-w+1)
+      (hp : 0 < norming q w R) : ∀ᵐ s ∂riskJump q y₀ w R, s ∈ Ioo (0 : ℝ) 1 := by
   rw [riskJump_eq h hm hα hκ hq hw y₀ hy hp]
   refine Measure.ae_smul_measure ?_ _
   refine (ae_withDensity_iff (measurable_weighted h.measurable _)).mpr (ae_of_all _ fun s hs => ?_)
   by_contra h'
   exact hs (indicator_of_notMem h' _)
 
-theorem risk_moment (h : Near (failed q w) q₀ C α κ) (hm : Measurable q) (hα : 0 < α) (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hw : 0 ≤ w) (y₀ : ℝ) (k : ℕ) (hy : κ < R-w+1) (hp : 0 < norming q w R) :
+theorem integral_riskJump_eq_moment (h : Near (failed q w) q₀ C α κ) (hm : Measurable q)
+    (hα : 0 < α) (hκ : 0 ≤ κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hw : 0 ≤ w) (y₀ : ℝ) (k : ℕ)
+      (hy : κ < R-w+1) (hp : 0 < norming q w R) :
     ∫ s, s^k ∂riskJump q y₀ w R = HazardMoments.moment (failed q w) k (R-w+1)/norming q w R := by
   have h₁ : 0 ≤ HazardMoments.moment (failed q w) k (R-w+1) := setIntegral_nonneg measurableSet_Ioo fun s hs => mul_nonneg (mul_nonneg (pow_nonneg hs.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr hs.2.le) _)) (failed_nonneg hq hw s hs)
   have mk : Measurable fun s : ℝ => ENNReal.ofReal (s^k) := (measurable_id.pow_const k).ennreal_ofReal
   have h₂ : ∫⁻ s, ENNReal.ofReal (s^k) ∂riskJump q y₀ w R = ENNReal.ofReal (HazardMoments.moment (failed q w) k (R-w+1)/norming q w R) := by
     rw [riskJump_eq h hm hα hκ hq hw y₀ hy hp,lintegral_smul_measure,lintegral_withDensity_eq_lintegral_mul _ (measurable_weighted h.measurable _) mk,smul_eq_mul,div_eq_inv_mul,ENNReal.ofReal_mul (inv_nonneg.mpr hp.le),ENNReal.ofReal_inv_of_pos hp,← lintegral_weighted h hα hκ (failed_nonneg hq hw) k hy]
     exact congrArg _ (lintegral_congr fun s => mul_comm _ _)
-  rw [integral_eq_lintegral_of_nonneg_ae ((risk_unit h hm hα hκ hq hw y₀ hy hp).mono fun s hs => pow_nonneg hs.1.le _) (measurable_id.pow_const k).aestronglyMeasurable,h₂,ENNReal.toReal_ofReal (div_nonneg h₁ hp.le)]
+  rw [integral_eq_lintegral_of_nonneg_ae
+      ((ae_risk_unit_mem_Ioo h hm hα hκ hq hw y₀ hy hp).mono fun s hs => pow_nonneg hs.1.le _)
+        (measurable_id.pow_const k).aestronglyMeasurable,h₂,ENNReal.toReal_ofReal
+          (div_nonneg h₁ hp.le)]
 
 /-- Powers of nearly equal numbers. -/
-theorem power_shift {R y W : ℝ} (hW : 0 ≤ W) (hy : 0 < y) (h₁ : y ≤ R+1) (h₂ : R ≤ y+W) (hR : 1 ≤ R) (hR' : 2*W ≤ R) (k : ℕ) : |R^k-y^k| ≤ k*2^k*(1+W)*(y^k/R) := by
+theorem power_shift_le {R y W : ℝ} (hW : 0 ≤ W) (hy : 0 < y) (h₁ : y ≤ R+1) (h₂ : R ≤ y+W)
+    (hR : 1 ≤ R) (hR' : 2*W ≤ R) (k : ℕ) : |R^k-y^k| ≤ k*2^k*(1+W)*(y^k/R) := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -104,14 +113,15 @@ theorem power_shift {R y W : ℝ} (hW : 0 ≤ W) (hy : 0 < y) (h₁ : y ≤ R+1)
     linarith
 
 /-- The moments of the posterior jumps, uniformly over bounded relative risks. -/
-theorem risk_moments {l A W w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) (k : ℕ) :
+theorem exists_risk_moments {l A W w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ C) (hα : 0 < α)
+    (hα' : α ≤ 1) (hκ : 0 ≤ κ) (hw₀ : 0 < w₀) (hW : w₀ ≤ W) (k : ℕ) :
     ∃ D Y : ℝ, 0 ≤ D ∧ 1 ≤ Y ∧ ∀ q q₀, Near q q₀ C α κ → (∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) → l ≤ q₀ → q₀ ≤ A → ∀ w ∈ Icc w₀ W, ∀ R, Y ≤ R → ∀ y₀,
       (∀ᵐ s ∂riskJump q y₀ w R, s ∈ Ioo (0 : ℝ) 1) ∧ |R^k*∫ s, s^k ∂riskJump q y₀ w R-k.factorial| ≤ D*R^(-α) := by
   have hW₀ := hw₀.trans_le hW
   obtain ⟨C',hC'⟩ : ∃ C', C' = (1+W)*C+A*(W*(1+W)) := ⟨_,rfl⟩
   have hC₀ : 0 ≤ C' := by rw [hC']; positivity
   have hκ' : 0 ≤ κ+1 := by linarith
-  obtain ⟨D₁,Y₁,hD₁,hY₁,h₁⟩ := moment_ratio (a := w₀*l) (by positivity) hC₀ hα hα' hκ' k
+  obtain ⟨D₁,Y₁,hD₁,hY₁,h₁⟩ := exists_moment_ratio (a := w₀*l) (by positivity) hC₀ hα hα' hκ' k
   obtain ⟨E,hE⟩ : ∃ E, E = (k : ℝ)*2^k*(1+W) := ⟨_,rfl⟩
   have hE₀ : 0 ≤ E := by rw [hE]; positivity
   refine ⟨D₁*2^α+E*(k.factorial+D₁),max (max 1 (2*W)) (max (Y₁+W) (κ+1+W)),by positivity,(le_max_left _ _).trans (le_max_left _ _),fun q q₀ h hq hlq hqA w hw R hR y₀ => ?_⟩
@@ -125,8 +135,8 @@ theorem risk_moments {l A W w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ 
   have ha : w₀*l ≤ w*q₀ := mul_le_mul hw.1 hlq hl.le hwp.le
   obtain ⟨hm,m₁⟩ := h₁ (R-w+1) (by linarith) _ _ ha n₁
   have hy : κ+1 < R-w+1 := by linarith
-  refine ⟨risk_unit n₁ h.measurable hα hκ' hq hwp.le y₀ hy hm,?_⟩
-  rw [risk_moment n₁ h.measurable hα hκ' hq hwp.le y₀ k hy hm]
+  refine ⟨ae_risk_unit_mem_Ioo n₁ h.measurable hα hκ' hq hwp.le y₀ hy hm,?_⟩
+  rw [integral_riskJump_eq_moment n₁ h.measurable hα hκ' hq hwp.le y₀ k hy hm]
   change |(R-w+1)^k*(HazardMoments.moment (failed q w) k (R-w+1)/norming q w R)-k.factorial| ≤ D₁*(R-w+1)^(-α) at m₁
   obtain ⟨M,hM⟩ : ∃ M, M = HazardMoments.moment (failed q w) k (R-w+1)/norming q w R := ⟨_,rfl⟩
   obtain ⟨y,hy₁⟩ : ∃ y, y = R-w+1 := ⟨_,rfl⟩
@@ -136,7 +146,7 @@ theorem risk_moments {l A W w₀ : ℝ} (hl : 0 < l) (hA : 0 ≤ A) (hC : 0 ≤ 
   have y₁ : R/2 ≤ y := by linarith
   have y₂ : 1 ≤ y := by linarith
   have hy₀ : 0 < y := by linarith
-  have p₁ := power_shift hW₀.le hy₀ (by linarith) (by linarith) r₁ r₂ k
+  have p₁ := power_shift_le hW₀.le hy₀ (by linarith) (by linarith) r₁ r₂ k
   rw [← hE] at p₁
   have p₂ : y^(-α) ≤ 2^α*R^(-α) := by
     have h₂ := Real.rpow_le_rpow_of_nonpos (by linarith) y₁ (show -α ≤ 0 by linarith)

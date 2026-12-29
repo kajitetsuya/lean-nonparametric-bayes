@@ -19,12 +19,12 @@ open scoped Topology
 
 variable {A : ℕ → ℝ} {δ : ℝ}
 
-theorem slow.half (h : slow A) :
+theorem slow.tendsto_half (h : slow A) :
     Tendsto (fun n : ℕ => A (n/2)/A n) atTop (𝓝 1) := by
   refine (h (1/2) (by norm_num)).congr fun n => ?_
   rw [show (1/2:ℝ)*n = (n:ℝ)/(↑(2:ℕ):ℝ) by push_cast;ring,Nat.floor_div_eq_div]
 
-theorem dyadic_growth (hd : 0 < δ) (h : ∀ᶠ n in atTop, A n ≤ (2:ℝ)^δ*A (n/2)) :
+theorem exists_dyadic_growth (hd : 0 < δ) (h : ∀ᶠ n in atTop, A n ≤ (2:ℝ)^δ*A (n/2)) :
     ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 0 < n → A n ≤ C*(n:ℝ)^δ := by
   obtain ⟨N,hN⟩ := eventually_atTop.1 h
   obtain ⟨B,hB⟩ := ((Set.finite_Iic (N+2)).image A).bddAbove
@@ -47,10 +47,10 @@ theorem dyadic_growth (hd : 0 < δ) (h : ∀ᶠ n in atTop, A n ≤ (2:ℝ)^δ*A
       _ = C*(2*((n/2:ℕ):ℝ))^δ := by rw [mul_rpow (by norm_num) (by positivity)];ring
       _ ≤ _ := mul_le_mul_of_nonneg_left (rpow_le_rpow (by positivity) he hd.le) hc.le
 
-theorem slow.subpower (h : slow A) (hp : ∀ᶠ n in atTop, 0 < A n) (hd : 0 < δ) :
+theorem slow.exists_subpower (h : slow A) (hp : ∀ᶠ n in atTop, 0 < A n) (hd : 0 < δ) :
     ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 0 < n → A n ≤ C*(n:ℝ)^δ := by
-  refine dyadic_growth hd ?_
-  have ht := h.half.inv₀ one_ne_zero
+  refine exists_dyadic_growth hd ?_
+  have ht := h.tendsto_half.inv₀ one_ne_zero
   rw [inv_one] at ht
   have hm : Tendsto (fun n : ℕ => n/2) atTop atTop :=
     tendsto_atTop.2 fun i => (eventually_ge_atTop (i*2)).mono fun n hn => by omega

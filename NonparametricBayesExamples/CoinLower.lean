@@ -72,6 +72,7 @@ theorem coin_parametric_annulus {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1)
       (fun n => {θ | ENNReal.ofReal (m n) * ENNReal.ofReal (coinRadius n) <
         ENNReal.ofReal |p-θ| ∧ ENNReal.ofReal |p-θ| <
         ENNReal.ofReal (M n) * ENNReal.ofReal (coinRadius n)}ᶜ) :=
-  (coin_lower_of_posterior hp hR).annulus (coin_parametric_of_posterior hp hR) hm hM
+  (coin_lower_of_posterior hp hR).rejects_compl_setOf_and_lt (coin_parametric_of_posterior hp hR) hm
+      hM
 
 end NonparametricBayes.Examples

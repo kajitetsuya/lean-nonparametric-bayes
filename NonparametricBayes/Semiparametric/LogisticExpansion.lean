@@ -17,7 +17,8 @@ open Real Set
 namespace NonparametricBayes
 
 /-- A quadratic expansion with a cubic remainder when the second derivative is Lipschitz with constant one. -/
-theorem cubic_remainder {f f₁ f₂ : ℝ → ℝ} (h₁ : ∀ x, HasDerivAt f (f₁ x) x) (h₂ : ∀ x, HasDerivAt f₁ (f₂ x) x)
+theorem cubic_remainder_le {f f₁ f₂ : ℝ → ℝ} (h₁ : ∀ x, HasDerivAt f (f₁ x) x)
+    (h₂ : ∀ x, HasDerivAt f₁ (f₂ x) x)
     (h₃ : ∀ x y, |f₂ x-f₂ y| ≤ |x-y|) (x s : ℝ) : |f (x+s)-f x-s*f₁ x-s^2/2*f₂ x| ≤ |s|^3 := by
   have hs : ∀ u ∈ Icc (-|s|) |s|, |u| ≤ |s| := fun u hu => abs_le.mpr hu
   have h₀ : (0:ℝ) ∈ Icc (-|s|) |s| := ⟨neg_nonpos.mpr (abs_nonneg s),abs_nonneg s⟩
@@ -54,7 +55,8 @@ theorem cubic_remainder {f f₁ f₂ : ℝ → ℝ} (h₁ : ∀ x, HasDerivAt f 
 /-- The log-likelihood of a binary response with logit `x`. -/
 def logitScore (y : Bool) (x : ℝ) : ℝ := (if y then x else 0)-log (1+exp x)
 
-theorem exp_logitScore (y : Bool) (x : ℝ) : exp (logitScore y x) = if y then sigmoid x else 1-sigmoid x := by
+theorem exp_logitScore_eq (y : Bool) (x : ℝ) : exp (logitScore y x) =
+    if y then sigmoid x else 1-sigmoid x := by
   have h : 0 < 1+exp x := by positivity
   have e : sigmoid x = exp x/(1+exp x) := by
     rw [sigmoid_def,exp_neg]
@@ -81,7 +83,8 @@ theorem hasDerivAt_logitScore (y : Bool) (x : ℝ) : HasDerivAt (logitScore y) (
   rw [e]
   exact h₁.sub h₂
 
-theorem sigmoid_variance_lipschitz (x y : ℝ) : |sigmoid x*(1-sigmoid x)-sigmoid y*(1-sigmoid y)| ≤ |x-y| := by
+theorem abs_sigmoid_le_abs_sub (x y : ℝ) : |sigmoid x*(1-sigmoid x)-sigmoid y*(1-sigmoid y)| ≤
+    |x-y| := by
   have hd (z : ℝ) : HasDerivAt (fun x => sigmoid x*(1-sigmoid x)) (sigmoid z*(1-sigmoid z)*(1-2*sigmoid z)) z := by
     have h := (hasDerivAt_sigmoid z).mul ((hasDerivAt_sigmoid z).const_sub 1)
     refine h.congr_deriv ?_
@@ -97,12 +100,12 @@ theorem sigmoid_variance_lipschitz (x y : ℝ) : |sigmoid x*(1-sigmoid x)-sigmoi
   simpa [norm_eq_abs] using h
 
 /-- The expansion of the log-likelihood ratio for a shift of the logit. -/
-theorem logit_expansion (y : Bool) (x s : ℝ) :
+theorem abs_logitScore_le_abs_pow (y : Bool) (x s : ℝ) :
     |logitScore y x-logitScore y (x-s)-s*((if y then 1 else 0)-sigmoid x)-s^2/2*(sigmoid x*(1-sigmoid x))| ≤ |s|^3 := by
-  have h := cubic_remainder (f₂ := fun x => -(sigmoid x*(1-sigmoid x))) (hasDerivAt_logitScore y)
+  have h := cubic_remainder_le (f₂ := fun x => -(sigmoid x*(1-sigmoid x))) (hasDerivAt_logitScore y)
     (fun x => (hasDerivAt_sigmoid x).const_sub _) (fun x z => by
       rw [neg_sub_neg,abs_sub_comm]
-      exact sigmoid_variance_lipschitz x z) x (-s)
+      exact abs_sigmoid_le_abs_sub x z) x (-s)
   rw [abs_neg,← abs_neg] at h
   refine (le_of_eq (congrArg _ ?_)).trans h
   rw [← sub_eq_add_neg]

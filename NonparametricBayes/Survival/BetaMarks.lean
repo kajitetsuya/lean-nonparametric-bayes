@@ -20,7 +20,8 @@ open Classical in
 /-- The beta law with the degenerate cases. -/
 def betaMark (a b : ℝ) : Measure ℝ := if 0 < a then (if 0 < b then betaMeasure a b else Measure.dirac 1) else Measure.dirac 0
 
-theorem betaMark_of {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : betaMark a b = betaMeasure a b := by rw [betaMark,ite_eq_left ha,ite_eq_left hb]
+theorem betaMark_eq_betaMeasure {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : betaMark a b =
+    betaMeasure a b := by rw [betaMark,ite_eq_left ha,ite_eq_left hb]
 
 theorem betaMark_one {a b : ℝ} (ha : 0 < a) (hb : ¬0 < b) : betaMark a b = Measure.dirac 1 := by rw [betaMark,ite_eq_left ha,ite_eq_right hb]
 
@@ -31,7 +32,7 @@ instance (a b : ℝ) : IsProbabilityMeasure (betaMark a b) := by
   · infer_instance
   · infer_instance
 
-theorem betaMark_unit (a b : ℝ) : ∀ᵐ s ∂betaMark a b, s ∈ Icc (0 : ℝ) 1 := by
+theorem ae_betaMark_unit_mem_Icc (a b : ℝ) : ∀ᵐ s ∂betaMark a b, s ∈ Icc (0 : ℝ) 1 := by
   unfold betaMark
   split_ifs with ha hb
   · refine (ae_withDensity_iff (measurable_betaPDFReal a b).ennreal_ofReal).mpr (ae_of_all _ fun s hs => ?_)
@@ -77,14 +78,15 @@ theorem proportional_eq {Y : Type*} [MeasurableSpace Y] {μ P : Measure Y} [IsPr
   rw [proportional,h₁,ite_eq_left ⟨hr,hr'⟩,h,smul_smul,ENNReal.inv_mul_cancel hr hr',one_smul]
 
 /-- The law proportional to the unnormalized beta density times the likelihood. -/
-theorem proportional_kernel {a b : ℝ} {k m : ℕ} (ha : 0 < a+k) (hb : 0 < b+m) {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (y₀ : ℝ) :
+theorem proportional_kernel_eq {a b : ℝ} {k m : ℕ} (ha : 0 < a+k) (hb : 0 < b+m) {r : ℝ≥0∞}
+    (hr : r ≠ 0) (hr' : r ≠ ⊤) (y₀ : ℝ) :
     proportional (r • volume.withDensity (kernelDensity a b)) (fun s => ENNReal.ofReal (s^k*(1-s)^m)) y₀ = betaMark (a+k) (b+m) := by
   have := isProbabilityMeasureBeta ha hb
   have hc : 0 < 1/beta (a+k) (b+m) := one_div_pos.mpr (beta_pos ha hb)
   have h₀ : ENNReal.ofReal (1/beta (a+k) (b+m)) ≠ 0 := (ENNReal.ofReal_pos.mpr hc).ne'
   have hm : Measurable (kernelDensity a b) := measurable_kernelDensity a b
   have hw : Measurable fun s : ℝ => ENNReal.ofReal (s^k*(1-s)^m) := ((measurable_id.pow_const k).mul ((measurable_const.sub measurable_id).pow_const m)).ennreal_ofReal
-  rw [betaMark_of ha hb]
+  rw [betaMark_eq_betaMeasure ha hb]
   refine proportional_eq (r := r*(ENNReal.ofReal (1/beta (a+k) (b+m)))⁻¹) (mul_ne_zero hr (ENNReal.inv_ne_zero.mpr ENNReal.ofReal_ne_top)) (ENNReal.mul_ne_top hr' (ENNReal.inv_ne_top.mpr h₀)) ?_ y₀
   rw [withDensity_smul_measure,← withDensity_mul _ hm hw,betaMeasure_eq ha hb,smul_smul,mul_assoc,ENNReal.inv_mul_cancel h₀ ENNReal.ofReal_ne_top,mul_one]
   congr 2
@@ -92,11 +94,14 @@ theorem proportional_kernel {a b : ℝ} {k m : ℕ} (ha : 0 < a+k) (hb : 0 < b+m
   exact kernelDensity_mul a b k m s
 
 /-- The update of the beta parameters. -/
-theorem proportional_beta {a b : ℝ} (ha : 0 < a) {k m : ℕ} (hm : 0 < b ∨ m = 0) (y₀ : ℝ) : proportional (betaMark a b) (fun s => ENNReal.ofReal (s^k*(1-s)^m)) y₀ = betaMark (a+k) (b+m) := by
+theorem proportional_beta_eq {a b : ℝ} (ha : 0 < a) {k m : ℕ} (hm : 0 < b ∨ m = 0) (y₀ : ℝ) :
+    proportional (betaMark a b) (fun s => ENNReal.ofReal (s^k*(1-s)^m)) y₀ =
+      betaMark (a+k) (b+m) := by
   have ha' : 0 < a+k := add_pos_of_pos_of_nonneg ha (Nat.cast_nonneg k)
   by_cases hb : 0 < b
-  · rw [betaMark_of ha hb,betaMeasure_eq ha hb]
-    exact proportional_kernel ha' (add_pos_of_pos_of_nonneg hb (Nat.cast_nonneg m)) (ENNReal.ofReal_pos.mpr (one_div_pos.mpr (beta_pos ha hb))).ne' ENNReal.ofReal_ne_top y₀
+  · rw [betaMark_eq_betaMeasure ha hb,betaMeasure_eq ha hb]
+    exact proportional_kernel_eq ha' (add_pos_of_pos_of_nonneg hb (Nat.cast_nonneg m))
+        (ENNReal.ofReal_pos.mpr (one_div_pos.mpr (beta_pos ha hb))).ne' ENNReal.ofReal_ne_top y₀
   · obtain rfl := hm.resolve_left hb
     rw [betaMark_one ha hb,Nat.cast_zero,add_zero,betaMark_one ha' hb]
     refine proportional_eq (r := 1) one_ne_zero ENNReal.one_ne_top ?_ y₀
@@ -133,7 +138,8 @@ theorem betaKernel_apply {c : ℝ → ℝ} (hc : Measurable c) (x : ℝ) : betaK
   have h : (fun s => betaDensity c (x,s)) = ENNReal.ofReal (c x) • kernelDensity 0 (c x) := rfl
   rw [h,withDensity_smul _ (measurable_kernelDensity 0 (c x))]
 
-theorem betaKernel_unit {c : ℝ → ℝ} (hc : Measurable c) (x : ℝ) : ∀ᵐ s ∂betaKernel c x, s ∈ Icc (0 : ℝ) 1 := by
+theorem ae_betaKernel_unit_mem_Icc {c : ℝ → ℝ} (hc : Measurable c) (x : ℝ) : ∀ᵐ s ∂betaKernel c x,
+    s ∈ Icc (0 : ℝ) 1 := by
   rw [betaKernel_apply hc]
   refine Measure.ae_smul_measure ?_ _
   refine (ae_withDensity_iff (measurable_kernelDensity 0 (c x))).mpr (ae_of_all _ fun s hs => ?_)
@@ -146,7 +152,8 @@ theorem sigmaFinite_betaKernel {c : ℝ → ℝ} (hc : Measurable c) (x : ℝ) :
   exact SigmaFinite.withDensity_of_ne_top (ae_of_all _ fun s => (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (kernelDensity_lt_top _ _ _)).ne)
 
 /-- The mean of the jump sizes is one. -/
-theorem betaKernel_mean {c : ℝ → ℝ} (hc : Measurable c) {x : ℝ} (hx : 0 < c x) : ∫⁻ s, ENNReal.ofReal s ∂betaKernel c x = 1 := by
+theorem lintegral_betaKernel_eq_one {c : ℝ → ℝ} (hc : Measurable c) {x : ℝ} (hx : 0 < c x) : ∫⁻ s,
+    ENNReal.ofReal s ∂betaKernel c x = 1 := by
   have h₁ : (0 : ℝ) < 0+(1 : ℕ) := by simp
   have h₂ : 0 < c x+(0 : ℕ) := by simpa using hx
   have := isProbabilityMeasureBeta h₁ h₂
@@ -168,7 +175,13 @@ theorem betaKernel_mean {c : ℝ → ℝ} (hc : Measurable c) {x : ℝ} (hx : 0 
   exact lintegral_congr h₄
 
 /-- The new jump at a failure time. -/
-theorem proportional_new {c : ℝ → ℝ} (hc : Measurable c) {x : ℝ} (hx : 0 < c x) {k m : ℕ} (hk : 0 < k) (y₀ : ℝ) : proportional (betaKernel c x) (fun s => ENNReal.ofReal (s^k*(1-s)^m)) y₀ = betaMark k (c x+m) := by
-  rw [betaKernel_apply hc,proportional_kernel (by rw [zero_add]; exact Nat.cast_pos.mpr hk) (add_pos_of_pos_of_nonneg hx (Nat.cast_nonneg m)) (ENNReal.ofReal_pos.mpr hx).ne' ENNReal.ofReal_ne_top,zero_add]
+theorem proportional_new_eq {c : ℝ → ℝ} (hc : Measurable c) {x : ℝ} (hx : 0 < c x) {k m : ℕ}
+    (hk : 0 < k) (y₀ : ℝ) :
+      proportional (betaKernel c x) (fun s => ENNReal.ofReal (s^k*(1-s)^m)) y₀ =
+        betaMark k (c x+m) := by
+  rw [betaKernel_apply hc,
+      proportional_kernel_eq (by rw [zero_add]; exact Nat.cast_pos.mpr hk)
+        (add_pos_of_pos_of_nonneg hx (Nat.cast_nonneg m)) (ENNReal.ofReal_pos.mpr hx).ne'
+          ENNReal.ofReal_ne_top,zero_add]
 
 end NonparametricBayes.BetaMarks

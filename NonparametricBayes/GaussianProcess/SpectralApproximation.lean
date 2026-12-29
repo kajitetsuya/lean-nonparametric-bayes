@@ -23,7 +23,7 @@ def costTerm (N D s u β : ℝ) := if selected N D s then s^β*u^2/s else 0
 
 variable {β N D : ℝ}
 
-theorem cut_tradeoff (hN : 0 < N) (hD : 0 < D) (hb : β ∈ Ioc (0:ℝ) 1)
+theorem errorTerm_add_costTerm_le (hN : 0 < N) (hD : 0 < D) (hb : β ∈ Ioc (0:ℝ) 1)
     {s : ℝ} (hs : 0 ≤ s) (u : ℝ) :
     errorTerm N D s u β + (D/N)*costTerm N D s u β ≤ (D/N)^β*u^2 := by
   unfold errorTerm costTerm
@@ -39,13 +39,13 @@ theorem cut_tradeoff (hN : 0 < N) (hD : 0 < D) (hb : β ∈ Ioc (0:ℝ) 1)
   rw [ite_eq_right he,ite_eq_right he,mul_zero,add_zero]
   exact mul_le_mul_of_nonneg_right (rpow_le_rpow hs (le_of_not_ge he) hb.1.le) (sq_nonneg _)
 
-theorem finite_approximation (hN : 0 < N) (hD : 0 < D) (hb : β ∈ Ioc (0:ℝ) 1)
+theorem sum_errorTerm_le (hN : 0 < N) (hD : 0 < D) (hb : β ∈ Ioc (0:ℝ) 1)
     {ι : Type*} (F : Finset ι) (s u : ι → ℝ) (hs : ∀ i, 0 ≤ s i) :
     (∑ i ∈ F, errorTerm N D (s i) (u i) β) +
       (D/N)*(∑ i ∈ F, costTerm N D (s i) (u i) β) ≤
         (D/N)^β*∑ i ∈ F, (u i)^2 := by
   rw [Finset.mul_sum,← Finset.sum_add_distrib,Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ => cut_tradeoff hN hD hb (hs i) _
+  exact Finset.sum_le_sum fun i _ => errorTerm_add_costTerm_le hN hD hb (hs i) _
 
 theorem series_approximation (hN : 0 < N) (hD : 0 < D) (hb : β ∈ Ioc (0:ℝ) 1)
     (s u : ℕ → ℝ) (hs : ∀ i, 0 ≤ s i) (hu : Summable fun i => (u i)^2) :
@@ -57,7 +57,7 @@ theorem series_approximation (hN : 0 < N) (hD : 0 < D) (hb : β ∈ Ioc (0:ℝ) 
   let C := fun i => costTerm N D (s i) (u i) β
   have he (i) : 0 ≤ E i := by have := hs i;unfold E errorTerm;split <;> positivity
   have hc (i) : 0 ≤ C i := by have := hs i;unfold C costTerm;split <;> positivity
-  have ht (i) : E i + D/N*C i ≤ (D/N)^β*(u i)^2 := cut_tradeoff hN hD hb (hs i) _
+  have ht (i) : E i + D/N*C i ≤ (D/N)^β*(u i)^2 := errorTerm_add_costTerm_le hN hD hb (hs i) _
   have h₁ : Summable E := Summable.of_nonneg_of_le he
     (fun i => (le_add_of_nonneg_right (mul_nonneg (by positivity) (hc i))).trans (ht i))
     (hu.mul_left _)

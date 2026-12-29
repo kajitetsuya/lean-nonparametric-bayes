@@ -79,20 +79,20 @@ theorem measurable_stickMass : Measurable stickMass := by
   unfold stickMass stickWeight stickRemainder
   fun_prop
 
-theorem stickMass_total {v : ℕ → ℝ} (hv : ∀ j, v j ∈ Icc 0 1)
+theorem tsum_stickMass_eq_one {v : ℕ → ℝ} (hv : ∀ j, v j ∈ Icc 0 1)
     (hs : HasSum (stickWeight v) 1) :
     (∑' j, stickMass v j) = 1 := by
   unfold stickMass
   rw [← ENNReal.ofReal_tsum_of_nonneg (stickWeight_nonneg hv) hs.summable,
     hs.tsum_eq, ENNReal.ofReal_one]
 
-theorem stick_series_ae {P : Measure Ω} [IsFiniteMeasure P]
+theorem ae_seriesDraw_eq_atomicSeries {P : Measure Ω} [IsFiniteMeasure P]
     {V : ℕ → Ω → ℝ} (hm : ∀ j, Measurable (V j)) (hv : ∀ j, ∀ᵐ ω ∂P, V j ω ∈ Icc 0 1)
     (he : Filter.Tendsto (fun n => ∫ ω, stickRemainder (fun j => V j ω) n ∂P)
       Filter.atTop (nhds 0)) (x : Ω → ℕ → X) :
     ∀ᵐ ω ∂P, (seriesDraw (x ω) (stickMass (fun j => V j ω)) 0 : Measure X) =
       atomicSeries (x ω) (stickMass (fun j => V j ω)) := by
   filter_upwards [ae_all_iff.mpr hv, (stick_exhaustion_iff hm hv).mpr he] with ω hw hs
-  exact seriesDraw_coe _ _ (stickMass_total hw hs)
+  exact seriesDraw_coe _ _ (tsum_stickMass_eq_one hw hs)
 
 end NonparametricBayes

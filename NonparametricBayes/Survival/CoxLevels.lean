@@ -29,14 +29,15 @@ theorem shiftError_nonneg (J : ℕ) (e : List Bool → ℝ) : 0 ≤ shiftError J
   unfold shiftError tailBound
   exact Finset.sum_nonneg fun k _ => div_nonneg (levelMax_nonneg _ k) (by positivity)
 
-theorem levelMax_shift {k : ℕ} (hk : k < J) : levelMax e k ≤ 2*(√2)^k*shiftError J e := by
+theorem levelMax_le {k : ℕ} (hk : k < J) : levelMax e k ≤ 2*(√2)^k*shiftError J e := by
   have h : levelMax e k/(2*(√2)^k) ≤ shiftError J e := Finset.single_le_sum (f := fun k => levelMax e k/(2*(√2)^k)) (fun k _ => div_nonneg (levelMax_nonneg _ k) (by positivity)) (Finset.mem_Ico.mpr ⟨Nat.zero_le k,hk⟩)
   rw [div_le_iff₀ (by positivity)] at h
   linarith
 
-theorem levelMax_cut (y : List Bool → ℝ) {k : ℕ} (hk : k < J) : levelMax (cut J fun w => y w+e w) k ≤ levelMax (cut J y) k+levelMax e k := by
-  obtain ⟨w,hw⟩ := levelMax_attained (cut J fun w => y w+e w) k
-  have hl := mem_binaryLevel.mp w.2
+theorem levelMax_cut_le (y : List Bool → ℝ) {k : ℕ} (hk : k < J) :
+    levelMax (cut J fun w => y w+e w) k ≤ levelMax (cut J y) k+levelMax e k := by
+  obtain ⟨w,hw⟩ := exists_levelMax_le_abs (cut J fun w => y w+e w) k
+  have hl := mem_binaryLevel_iff_length_eq.mp w.2
   have hJ : w.1.length < J := hl.trans_lt hk
   refine hw.trans ?_
   have h₁ := le_levelMax (cut J y) hl
@@ -61,43 +62,54 @@ theorem measurable_cut (w : List Bool) : Measurable fun θ => cut J (fun w => Y 
   · exact h.measurable w
   · exact measurable_const
 
-theorem cut_transform {w : List Bool} (hw : w.length < J) {t : ℝ} (ht : |t| = √(w.length+1 : ℝ)) : ∫⁻ θ, ENNReal.ofReal (Real.exp (t*cut J (fun w => Y w θ) w)) ∂μ ≤ ENNReal.ofReal (Real.exp (Q*(w.length+1)+√(w.length+1 : ℝ)*(β*(√2)^w.length))) := by
+theorem cut_transform_le {w : List Bool} (hw : w.length < J) {t : ℝ} (ht : |t| = √(w.length+1 : ℝ))
+    : ∫⁻ θ, ENNReal.ofReal (Real.exp (t*cut J (fun w => Y w θ) w)) ∂μ ≤
+      ENNReal.ofReal (Real.exp (Q*(w.length+1)+√(w.length+1 : ℝ)*(β*(√2)^w.length))) := by
   have c (θ : Θ) : cut J (fun w => Y w θ) w = Y w θ := ite_eq_left hw
   simp only [c]
   exact h.transform w hw t ht
 
 /-- The mean of the largest coefficient of a level. -/
-theorem level_mean {k : ℕ} (hk : k < J) : ∫⁻ θ, ENNReal.ofReal (levelMax (cut J fun w => Y w θ+e w) k) ∂μ ≤ ENNReal.ofReal ((Q+2)*√(k+1 : ℝ)+β*(√2)^k+2*(√2)^k*shiftError J e) := by
+theorem lintegral_ofReal_levelMax_le {k : ℕ} (hk : k < J) : ∫⁻ θ,
+    ENNReal.ofReal (levelMax (cut J fun w => Y w θ+e w) k) ∂μ ≤
+      ENNReal.ofReal ((Q+2)*√(k+1 : ℝ)+β*(√2)^k+2*(√2)^k*shiftError J e) := by
   have hQ := h.constant_nonneg
   have hβ := h.rate_nonneg
   have hE := shiftError_nonneg J e
   have a (t : ℝ) (ht : 0 ≤ t) : |-t| = t := by rw [abs_neg,abs_of_nonneg ht]
-  have g := levelMax_mean h.mass (X := fun w θ => cut J (fun w => Y w θ) w) (measurable_cut h) (k := k) hQ (b := β*(√2)^k) (by positivity)
+  have g :=
+      TentTail.lintegral_ofReal_levelMax_le h.mass (X := fun w θ => cut J (fun w => Y w θ) w)
+        (measurable_cut h) (k := k) hQ (b := β*(√2)^k) (by positivity)
     (fun l hl => by
       subst hl
-      exact cut_transform h hk (abs_of_nonneg (Real.sqrt_nonneg _)))
+      exact cut_transform_le h hk (abs_of_nonneg (Real.sqrt_nonneg _)))
     (fun l hl => by
       subst hl
-      have := cut_transform h hk (a _ (Real.sqrt_nonneg (l.length+1 : ℝ)))
+      have := cut_transform_le h hk (a _ (Real.sqrt_nonneg (l.length+1 : ℝ)))
       simpa only [neg_mul] using this)
   have p (θ : Θ) : ENNReal.ofReal (levelMax (cut J fun w => Y w θ+e w) k) ≤ ENNReal.ofReal (levelMax (cut J fun w => Y w θ) k)+ENNReal.ofReal (2*(√2)^k*shiftError J e) := by
     rw [← ENNReal.ofReal_add (levelMax_nonneg _ k) (by positivity)]
-    exact ENNReal.ofReal_le_ofReal ((levelMax_cut _ hk).trans (add_le_add le_rfl (levelMax_shift hk)))
+    exact ENNReal.ofReal_le_ofReal
+        ((levelMax_cut_le _ hk).trans (add_le_add le_rfl (levelMax_le hk)))
   refine (lintegral_mono p).trans ?_
   rw [lintegral_add_right _ measurable_const,lintegral_const]
   refine (add_le_add g (mul_le_of_le_one_right' h.mass)).trans ?_
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
 
 /-- The mean of the bound for the high levels. -/
-theorem levels_tail_mean (J₀ : ℕ) : ∫⁻ θ, ENNReal.ofReal (tailBound (cut J fun w => Y w θ+e w) J₀ J) ∂μ ≤ ENNReal.ofReal ((Q+2)*(∑ k ∈ Finset.Ico J₀ J, √(k+1 : ℝ)/(√2)^k)+β*J+shiftError J e) := by
+theorem lintegral_ofReal_tailBound_le (J₀ : ℕ) : ∫⁻ θ,
+    ENNReal.ofReal (tailBound (cut J fun w => Y w θ+e w) J₀ J) ∂μ ≤
+      ENNReal.ofReal ((Q+2)*(∑ k ∈ Finset.Ico J₀ J, √(k+1 : ℝ)/(√2)^k)+β*J+shiftError J e) := by
   have hQ := h.constant_nonneg
   have hβ := h.rate_nonneg
   have hE := shiftError_nonneg J e
   have a (t : ℝ) (ht : 0 ≤ t) : |-t| = t := by rw [abs_neg,abs_of_nonneg ht]
-  have g := tail_mean h.mass (X := fun w θ => cut J (fun w => Y w θ) w) (measurable_cut h) (J := J₀) (K := J) hQ hβ
-    (fun l hl => cut_transform h (Finset.mem_Ico.mp hl).2 (abs_of_nonneg (Real.sqrt_nonneg _)))
+  have g :=
+      TentTail.lintegral_ofReal_tailBound_le h.mass (X := fun w θ => cut J (fun w => Y w θ) w)
+        (measurable_cut h) (J := J₀) (K := J) hQ hβ
+    (fun l hl => cut_transform_le h (Finset.mem_Ico.mp hl).2 (abs_of_nonneg (Real.sqrt_nonneg _)))
     (fun l hl => by
-      have := cut_transform h (Finset.mem_Ico.mp hl).2 (a _ (Real.sqrt_nonneg (l.length+1 : ℝ)))
+      have := cut_transform_le h (Finset.mem_Ico.mp hl).2 (a _ (Real.sqrt_nonneg (l.length+1 : ℝ)))
       simpa only [neg_mul] using this)
   have hT (z : List Bool → ℝ) : 0 ≤ tailBound z J₀ J := Finset.sum_nonneg fun k _ => div_nonneg (levelMax_nonneg _ k) (by positivity)
   have p (θ : Θ) : ENNReal.ofReal (tailBound (cut J fun w => Y w θ+e w) J₀ J) ≤ ENNReal.ofReal (tailBound (cut J fun w => Y w θ) J₀ J)+ENNReal.ofReal (shiftError J e) := by
@@ -108,7 +120,7 @@ theorem levels_tail_mean (J₀ : ℕ) : ∫⁻ θ, ENNReal.ofReal (tailBound (cu
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_le_sum fun k hk => ?_
       rw [← add_div]
-      exact div_le_div_of_nonneg_right (levelMax_cut _ (Finset.mem_Ico.mp hk).2) (by positivity)
+      exact div_le_div_of_nonneg_right (levelMax_cut_le _ (Finset.mem_Ico.mp hk).2) (by positivity)
     refine s₁.trans (add_le_add le_rfl ?_)
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.Ico_subset_Ico_left (Nat.zero_le J₀)) fun k _ _ => div_nonneg (levelMax_nonneg _ k) (by positivity)
   refine (lintegral_mono p).trans ?_
@@ -158,7 +170,10 @@ def haarGap {n : ℕ} (θ₀ : V) (l₀ : ℝ → ℝ) (J : ℕ) (M : Moments V)
 
 omit [MeasurableSpace V] in
 /-- The centered coefficient is a coefficient with the projected direction plus the score of the projection error. -/
-theorem scaled_split {n : ℕ} {θ₀ : V} {l₀ : ℝ → ℝ} {J : ℕ} {M : Moments V} {d : Fin n → ℝ × Bool × V} {a : List Bool → V} (w : List Bool) (θ : V) (l : ℝ → ℝ) : scaled θ₀ l₀ M d 0 (haar w) (a w) θ l = projectedValue θ₀ l₀ M J d (haar w) (a w) θ l+haarGap θ₀ l₀ J M d a w := by
+theorem scaled_eq_projectedValue {n : ℕ} {θ₀ : V} {l₀ : ℝ → ℝ} {J : ℕ} {M : Moments V}
+    {d : Fin n → ℝ × Bool × V} {a : List Bool → V} (w : List Bool) (θ : V) (l : ℝ → ℝ) :
+      scaled θ₀ l₀ M d 0 (haar w) (a w) θ l =
+        projectedValue θ₀ l₀ M J d (haar w) (a w) θ l+haarGap θ₀ l₀ J M d a w := by
   rw [scaled,projectedValue,haarGap]
   ring
 

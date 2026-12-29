@@ -47,11 +47,12 @@ theorem coded_projected (h : ProcessRegular (P.map code) a b d c C)
     ⟨by rw [Measure.map_apply hm .univ,preimage_univ,measure_univ]⟩
   intro δ hδ
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (h.projected_bridge hs hb hbd hd hc hC hB hL hk hw hr hδ) (fun _ => bot_le) ?_
+    (h.tendsto_measure_sampleLaw_setOf_projectedSeparated hs hb hbd hd hc hC hB hL hk hw hr hδ)
+      (fun _ => bot_le) ?_
   intro n
   have he := coded_posterior_eq (h.positive_shape hc) (h.summable hd hc) hm hg hπ
-    (h.ac hb hC) (hR n)
-  have hf := sampleCode_preserving P hm n
+    (h.absolutelyContinuous_uniformPaths hb hC) (hR n)
+  have hf := measurePreserving_sampleCode P hm n
   dsimp only
   rw [← hf.map_eq]
   refine (measure_mono_ae ?_).trans (Measure.le_map_apply hf.measurable.aemeasurable _)
@@ -59,12 +60,12 @@ theorem coded_projected (h : ProcessRegular (P.map code) a b d c C)
   rw [hx] at hx'
   exact hx'
 
-theorem ShapeProfile.floor (h : ShapeProfile a d A s) : ShapeFloor a d := by
+theorem ShapeProfile.shapeFloor_floor (h : ShapeProfile a d A s) : ShapeFloor a d := by
   intro j
   have he := pow_le_pow_left₀ zero_le_one ((h.2.2 j).1.trans (h.2.2 j).2.2.1) 2
   rwa [one_pow,mul_pow,Real.sq_sqrt (NNReal.coe_nonneg _)] at he
 
-theorem interval_projected {α c₀ H : ℝ} (ha : 0 < α)
+theorem codedProjected_interval {α c₀ H : ℝ} (ha : 0 < α)
     {f : I → ℝ} (hf : IsUnitDensity volume f) (hc : 0 < c₀) (hl : ∀ x, c₀ ≤ f x)
     (hh : 0 ≤ H) (ho : ∀ x y, |f y-f x| ≤ H*dist x y^α)
     (hs : ShapeProfile a d A s) (hd : d ∈ Ioo (0:ℝ) 1) (hbd : (2:ℝ)^(-α) ≤ d)
@@ -76,11 +77,13 @@ theorem interval_projected {α c₀ H : ℝ} (ha : 0 < α)
     {w : ℕ → ℝ} (hw : ∀ j, 0 < w j)
     (hg : Tendsto (fun j : ℕ => w j / Real.sqrt (j:ℝ)) atTop atTop) :
     CodedProjected (profileLaw volume f) dyadicCode R L (fun l => w l.length) := by
-  have := hf.probability
-  have h := (hf.interval_regular ha hc hl hh ho).process hs.floor
-  exact coded_projected h hs (dyadic_decay ha) hbd hd (lt_min hc zero_lt_one)
+  have := hf.isProbabilityMeasure_profileLaw
+  have h :=
+      (hf.regularPathTruth_map_dyadicCode ha hc hl hh ho).processRegular_two_rpow
+        hs.shapeFloor_floor
+  exact coded_projected h hs (dyadic_decay_mem_Ioo ha) hbd hd (lt_min hc zero_lt_one)
     ((div_nonneg hh hc.le).trans (le_max_right _ _)) hB hL hk
-    dyadicCode_embedding.measurable dyadicCode_embedding.comap_eq.symm hp hR
+    measurableEmbedding_dyadicCode.measurable measurableEmbedding_dyadicCode.comap_eq.symm hp hR
     (fun _ => hw _) (weightedNull_of_growth hw hg)
 
 end NonparametricBayes

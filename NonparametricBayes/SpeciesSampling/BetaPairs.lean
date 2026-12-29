@@ -33,7 +33,7 @@ theorem measurable_pairDensity (a b : ℝ) : Measurable fun p : ℝ × ℝ => pa
   exact (measurableSet_lt measurable_const measurable_fst).inter ((measurableSet_lt measurable_const measurable_snd).inter
     (measurableSet_lt (measurable_fst.add measurable_snd) measurable_const))
 
-theorem betaPDF_pair {a b x y : ℝ} (hx : x ∈ Ioo 0 1) :
+theorem betaPDF_pair_eq {a b x y : ℝ} (hx : x ∈ Ioo 0 1) :
     betaPDF a (a+b-1) x*betaPDF a b (y/(1-x)) = ENNReal.ofReal (1/beta a (a+b-1))*ENNReal.ofReal (1/beta a b)*pairDensity a b x y := by
   have h₁ : 0 < 1-x := sub_pos.mpr hx.2
   unfold pairDensity
@@ -64,7 +64,8 @@ theorem betaPDF_pair {a b x y : ℝ} (hx : x ∈ Ioo 0 1) :
       · exact betaPDF_eq_zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (not_lt.mp hy) h₁.le)
     rw [h₂,mul_zero]
 
-theorem lintegral_mul_left {c : ℝ} (hc : 0 < c) {g : ℝ → ℝ≥0∞} (hg : Measurable g) : ENNReal.ofReal c*∫⁻ t, g (c*t) = ∫⁻ y, g y := by
+theorem lintegral_mul_left_eq {c : ℝ} (hc : 0 < c) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+    ENNReal.ofReal c*∫⁻ t, g (c*t) = ∫⁻ y, g y := by
   have h := lintegral_map (μ := volume) hg (measurable_const_mul c)
   rw [Real.map_volume_mul_left hc.ne',lintegral_smul_measure,abs_of_pos (inv_pos.mpr hc)] at h
   rw [← h,smul_eq_mul,← mul_assoc,← ENNReal.ofReal_mul hc.le,mul_inv_cancel₀ hc.ne',ENNReal.ofReal_one,one_mul]
@@ -93,7 +94,8 @@ theorem lintegral_pair (a b : ℝ) {Φ : ℝ × ℝ → ℝ≥0∞} (hΦ : Measu
     have hg : Measurable g := ((measurable_betaDensity a b).comp (measurable_id.div_const (1-x))).mul hΦx
     have hmx : Measurable fun t : ℝ => ENNReal.ofReal (1-x)*Φ (x,(1-x)*t) := hm.comp measurable_prodMk_left
     have h₂ : ∫⁻ t, ENNReal.ofReal (1-x)*Φ (x,(1-x)*t) ∂betaMeasure a b = ∫⁻ y, g y := by
-      rw [lintegral_beta _ _ hmx,← lintegral_mul_left h₁ hg,← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      rw [lintegral_beta _ _ hmx,← lintegral_mul_left_eq h₁ hg,
+          ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
       refine lintegral_congr fun t => ?_
       change _ = _*(betaPDF a b ((1-x)*t/(1-x))*_)
       rw [mul_div_cancel_left₀ t h₁.ne',mul_left_comm]
@@ -101,7 +103,7 @@ theorem lintegral_pair (a b : ℝ) {Φ : ℝ × ℝ → ℝ≥0∞} (hΦ : Measu
     rw [h₂,← lintegral_const_mul' _ _ h₃,← lintegral_const_mul' _ _ hc]
     refine lintegral_congr fun y => ?_
     change _*(_*_) = _
-    rw [← mul_assoc,betaPDF_pair hx,mul_assoc]
+    rw [← mul_assoc,betaPDF_pair_eq hx,mul_assoc]
   · have h₁ : betaPDF a (a+b-1) x = 0 := by
       by_cases h : 0 < x
       · exact betaPDF_eq_zero_of_one_le (not_lt.mp fun h' => hx ⟨h,h'⟩)
@@ -109,7 +111,8 @@ theorem lintegral_pair (a b : ℝ) {Φ : ℝ × ℝ → ℝ≥0∞} (hΦ : Measu
     have h₂ (y : ℝ) : pairDensity a b x y = 0 := ite_eq_right fun h => hx ⟨h.1,by linarith [h.2.1,h.2.2]⟩
     simp only [h₁,h₂,zero_mul,lintegral_zero,mul_zero]
 
-theorem beta_pair (a b : ℝ) : PairSymmetric (betaMeasure a (a+b-1)) (betaMeasure a b) := by
+theorem pairSymmetric_betaMeasure_add_sub_one (a b : ℝ) :
+    PairSymmetric (betaMeasure a (a+b-1)) (betaMeasure a b) := by
   intro Φ hΦ
   have hpm : Measurable fun p : ℝ × ℝ => pairDensity a b p.1 p.2*Φ p := (measurable_pairDensity a b).mul hΦ
   refine (lintegral_pair a b (Φ := fun p => Φ p.swap) (hΦ.comp measurable_swap)).trans (Eq.trans ?_ (lintegral_pair a b hΦ).symm)
@@ -119,7 +122,8 @@ theorem beta_pair (a b : ℝ) : PairSymmetric (betaMeasure a (a+b-1)) (betaMeasu
   rw [pairDensity_comm]
   rfl
 
-theorem beta_last (a : ℝ) : PairSymmetric (betaMeasure a (a-1)) (Measure.dirac 1) := by
+theorem pairSymmetric_betaMeasure_sub_one (a : ℝ) :
+    PairSymmetric (betaMeasure a (a-1)) (Measure.dirac 1) := by
   intro Φ hΦ
   let D (x : ℝ) : ℝ≥0∞ := if 0 < x ∧ x < 1 then ENNReal.ofReal (1/beta a (a-1)*(x^(a-1)*(1-x)^(a-1))) else 0
   have hD (x : ℝ) : betaPDF a (a-1) x*ENNReal.ofReal (1-x) = D x := by
@@ -159,7 +163,8 @@ theorem beta_last (a : ℝ) : PairSymmetric (betaMeasure a (a-1)) (Measure.dirac
   rw [hDs,sub_sub_cancel]
   rfl
 
-theorem one_pair (ν : Measure ℝ) [SFinite ν] : PairSymmetric (Measure.dirac 1) ν := by
+theorem pairSymmetric_dirac_one (ν : Measure ℝ) [SFinite ν] :
+    PairSymmetric (Measure.dirac 1) ν := by
   intro Φ hΦ
   simp [lintegral_dirac]
 

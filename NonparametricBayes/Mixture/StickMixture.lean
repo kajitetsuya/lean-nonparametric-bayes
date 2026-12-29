@@ -62,13 +62,14 @@ theorem stream_eq : (parameters hm).stream G = sticks m G := by
   simp
 
 include hm in
-theorem factor_probability : IsProbabilityMeasure ((betaMeasure 1 (m : ℝ)).prod G) := by
+theorem isProbabilityMeasure_prod_betaMeasure_one :
+    IsProbabilityMeasure ((betaMeasure 1 (m : ℝ)).prod G) := by
   have := isProbabilityMeasureBeta zero_lt_one (NNReal.coe_pos.mpr hm)
   infer_instance
 
 include hm in
-theorem sticks_probability : IsProbabilityMeasure (sticks m G) := by
-  have := factor_probability G hm
+theorem isProbabilityMeasure_sticks : IsProbabilityMeasure (sticks m G) := by
+  have := isProbabilityMeasure_prod_betaMeasure_one G hm
   unfold sticks
   infer_instance
 
@@ -80,15 +81,15 @@ structure Good (Θ : Set E) (z : ℕ → ℝ × E) : Prop where
 
 include hm in
 theorem ae_good {Θ : Set E} (hΘ : ∀ᵐ x ∂G, x ∈ Θ) : ∀ᵐ z ∂sticks m G, Good Θ z := by
-  have := factor_probability G hm
+  have := isProbabilityMeasure_prod_betaMeasure_one G hm
   have h₁ : ∀ᵐ z ∂sticks m G, ∀ i, (z i).1 ∈ Ioo (0 : ℝ) 1 ∧ (z i).2 ∈ Θ := by
     refine ae_all_iff.mpr fun i => ?_
     have h₂ : ∀ᵐ p ∂(betaMeasure 1 (m : ℝ)).prod G, p.1 ∈ Ioo (0 : ℝ) 1 ∧ p.2 ∈ Θ := by
       have := isProbabilityMeasureBeta zero_lt_one (NNReal.coe_pos.mpr hm)
       filter_upwards [Measure.quasiMeasurePreserving_fst.ae (beta_mem 1 m),Measure.quasiMeasurePreserving_snd.ae hΘ] with p hp hq using ⟨hp,hq⟩
     exact (measurePreserving_eval_infinitePi (fun _ : ℕ => (betaMeasure 1 (m : ℝ)).prod G) i).quasiMeasurePreserving.ae h₂
-  have h₂ := (parameters hm).exhaustion G
-  have h₃ := (parameters hm).realization G
+  have h₂ := (parameters hm).ae_hasSum_stickWeight G
+  have h₃ := (parameters hm).ae_streamDraw_eq_atomicSeries G
   rw [stream_eq] at h₂ h₃
   filter_upwards [h₁,h₂,h₃] with z hz hs he
   exact ⟨fun i => (hz i).1,fun i => (hz i).2,fun i => stickWeight_nonneg (fun i => Ioo_subset_Icc_self (hz i).1) i,hs,he⟩
@@ -103,10 +104,11 @@ theorem sum_weight (z : ℕ → ℝ × E) (n : ℕ) : ∑ k ∈ Finset.range n, 
 variable (G) in
 include hm in
 /-- The mass left after `n` atoms is small with high probability. -/
-theorem remainder_tail {u : ℝ} (hu : 0 < u) (n : ℕ) : (sticks m G).real {z | u ≤ remainder z n} ≤ ((m : ℝ)/(m+1))^n/u := by
-  have := sticks_probability G hm
+theorem measureReal_sticks_le {u : ℝ} (hu : 0 < u) (n : ℕ) :
+    (sticks m G).real {z | u ≤ remainder z n} ≤ ((m : ℝ)/(m+1))^n/u := by
+  have := isProbabilityMeasure_sticks G hm
   have h₁ : ∫ z, remainder z n ∂sticks m G = ((m : ℝ)/(m+1))^n := by
-    have h₂ := (parameters hm).expected_residual G n
+    have h₂ := (parameters hm).integral_stream_eq_prod_range G n
     rw [stream_eq] at h₂
     refine h₂.trans ?_
     simp [parameters,div_pow]

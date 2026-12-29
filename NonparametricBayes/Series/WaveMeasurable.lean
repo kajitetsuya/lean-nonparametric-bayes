@@ -16,11 +16,12 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
-attribute [local instance] scale_probability productPrior_prob waveData_markov data_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_waveData isMarkovKernel_dataLaw
 
 variable {X : Type*} {ψ : Wave → X → ℝ} {C d : ℝ}
 
-theorem restricted_bad (hψ : Localized ψ C) (hd : 0 < d)
+theorem measurableSet_setOf_regularWave_min_uniformBad (hψ : Localized ψ C) (hd : 0 < d)
     (g : Wave → ℝ) (r : ℝ) (m : ℕ) :
     MeasurableSet ({f | RegularWave f d m} ∩ uniformBad ψ g r) := by
   let S := {f | RegularWave f d m}
@@ -35,7 +36,7 @@ theorem restricted_bad (hψ : Localized ψ C) (hd : 0 < d)
     refine continuous_tsum h ((dyad_summable hd).mul_left (m*C)) fun l f => ?_
     have hp := zero_lt_one.trans_le (dyad_ge l)
     rw [Real.norm_eq_abs]
-    refine (hψ.row_bound (by positivity : 0 ≤ (m:ℝ)*(dyad l)^(-(1/2+d)))
+    refine (hψ.abs_row_le_sqrt_dyad (by positivity : 0 ≤ (m:ℝ)*(dyad l)^(-(1/2+d)))
       l (fun k => f.property.2 ⟨l,k⟩) z).trans_eq ?_
     have he : dyad l^(-(1/2+d))*√(dyad l) = dyad l^(-d) := by
       rw [sqrt_eq_rpow,← rpow_add hp];congr 1;ring
@@ -47,13 +48,13 @@ theorem restricted_bad (hψ : Localized ψ C) (hd : 0 < d)
   rw [← Subtype.image_preimage_val]
   exact MeasurableSet.subtype_image hs ho.measurableSet
 
-theorem measurable_uniform_region (hψ : Localized ψ C) (hd : 0 < d)
+theorem measurableSet_regularSet_min_uniformBad (hψ : Localized ψ C) (hd : 0 < d)
     (g : Wave → ℝ) (r : ℝ) :
     MeasurableSet (regularSet d ∩ uniformBad ψ g r) := by
   rw [regularSet,ofPred_exists,iUnion_inter]
-  exact MeasurableSet.iUnion (restricted_bad hψ hd g r)
+  exact MeasurableSet.iUnion (measurableSet_setOf_regularWave_min_uniformBad hψ hd g r)
 
-theorem uniform_risk_measurable {β q M : ℝ} {H : Measure ℝ} [IsProbabilityMeasure H]
+theorem aemeasurable_measure_uniformBad {β q M : ℝ} {H : Measure ℝ} [IsProbabilityMeasure H]
     {s : ℕ → Wave → ℝ} {g : Wave → ℝ} (hψ : Localized ψ C)
     (hb : 0 < β) (hq : 1 ≤ q) (hg : RegularWave g β M)
     (hs : Fits waveFreq s (β+1/q)) (hm : moment H q ≠ ∞)
@@ -62,18 +63,18 @@ theorem uniform_risk_measurable {β q M : ℝ} {H : Measure ℝ} [IsProbabilityM
     AEMeasurable (fun y => R y (uniformBad ψ g r)) (waveData n g) := by
   have hu (i : Wave) : |(fun _ : Wave => √(n:ℝ)) i| ≤ √(n:ℝ) :=
     (abs_of_nonneg (sqrt_nonneg _)).le
-  have hf : seriesPower 2 g ≠ ∞ := wave_decay zero_lt_two
+  have hf : seriesPower 2 g ≠ ∞ := wave_decay_ne_top zero_lt_two
     (by linarith : 1 < (1/2+β)*2) hg.1 0 (fun i _ => hg.2 i)
-  have he := prior_energy (le_min hq (by norm_num)) (min_le_right _ _)
-    (wave_power hb hq hs n) (moment_lower (by positivity) (min_le_left _ _) hm) hu
+  have he := ae_energy_ne_top (le_min hq (by norm_num)) (min_le_right _ _)
+    (wave_power_ne_top hb hq hs n) (moment_ne_top (by positivity) (min_le_left _ _) hm) hu
   have ha : waveData n g ≪ waveData n ∘ₘ Measure.infinitePi (productPrior H (s n)) := by
-    apply ac_predictive_of_mass
+    apply absolutelyContinuous_bind_of_mass
     intro hz
     obtain ⟨f,hf',hh⟩ := (he.and (measure_eq_zero_iff_ae_notMem.mp hz)).exists
-    exact hh (data_ac _ hf' (energy_finite (by norm_num) le_rfl hf hu))
-  have hz := hr.null_set ha (regularSet_measurable (β/2)).compl
-    (ae_iff.mp (wave_regular_ae hb hq hm hs n))
-  refine (R.measurable_coe (measurable_uniform_region hψ
+    exact hh (absolutelyContinuous_dataLaw _ hf' (energy_ne_top (by norm_num) le_rfl hf hu))
+  have hz := hr.ae_null_set_eq_zero ha (measurableSet_regularSet (β/2)).compl
+    (ae_iff.mp (ae_mem_regularSet hb hq hm hs n))
+  refine (R.measurable_coe (measurableSet_regularSet_min_uniformBad hψ
     (by positivity : 0 < β/2) g r)).aemeasurable.congr ?_
   filter_upwards [hz] with y hy
   apply measure_congr

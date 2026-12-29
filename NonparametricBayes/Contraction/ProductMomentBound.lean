@@ -62,9 +62,9 @@ theorem centeredLogMoment_pi_le {p : ℝ} (hp : 2 ≤ p) (h : ∀ i, FiniteKL (P
   have hu : centeredLogMoment (Measure.pi P) (Measure.pi Q) p (finiteKL_pi h) =
       ∫⁻ z, ENNReal.ofReal (|∑ i, F i z|^p) ∂Measure.pi P := by
     unfold centeredLogMoment F g
-    rw [kl_pi, ENNReal.toReal_sum (fun i _ => (h i).ne)]
+    rw [kl_eq_sum, ENNReal.toReal_sum (fun i _ => (h i).ne)]
     apply lintegral_congr_ae
-    filter_upwards [llr_pi (fun i => finiteKL_ac (h i))] with z hz'
+    filter_upwards [llr_pi_ae_eq_sum (fun i => absolutelyContinuous_finiteKL (h i))] with z hz'
     rw [hz', Finset.sum_sub_distrib]
   rw [hu,productMomentConstant,ite_eq_right he]
   apply (marcinkiewicz_zygmund hp hm hi hj hz).trans

@@ -20,10 +20,10 @@ namespace NonparametricBayes.HeavyTailedSeries
 def observe (t : ℝ) : Kernel ℝ ℝ :=
   (gaussianObservation 1).comap (fun f => t*f) (by fun_prop)
 
-theorem observe_markov (t : ℝ) : IsMarkovKernel (observe t) := by
+theorem isMarkovKernel_observe (t : ℝ) : IsMarkovKernel (observe t) := by
   unfold observe;infer_instance
 
-attribute [local instance] observe_markov
+attribute [local instance] isMarkovKernel_observe
 
 theorem observe_apply (t f : ℝ) : observe t f = gaussianReal (t*f) 1 := rfl
 
@@ -36,9 +36,9 @@ theorem likelihood_measurable (t : ℝ) : Measurable (Function.uncurry (likeliho
   unfold Function.uncurry likelihood score
   fun_prop
 
-theorem score_square (t y f : ℝ) : score t y f = y^2/2-(y-t*f)^2/2 := by unfold score;ring
+theorem score_eq (t y f : ℝ) : score t y f = y^2/2-(y-t*f)^2/2 := by unfold score;ring
 
-theorem sample_likelihood (t f : ℝ) :
+theorem observe_eq_withDensity_gaussianReal (t f : ℝ) :
     observe t f = (gaussianReal 0 1).withDensity (fun y => likelihood t y f) := by
   rw [observe_apply,gaussianReal_of_var_ne_zero 0 one_ne_zero,
     gaussianReal_of_var_ne_zero (t*f) one_ne_zero,
@@ -53,7 +53,7 @@ theorem sample_likelihood (t f : ℝ) :
   congr 3
   ring
 
-theorem likelihood_mean (t f g : ℝ) :
+theorem lintegral_observe_eq_ofReal_exp (t f g : ℝ) :
     (∫⁻ y, likelihood t y f ∂observe t g) = ENNReal.ofReal (exp ((t*f)*(t*g))) := by
   have he (y) : likelihood t y f = ENNReal.ofReal (exp (-((t*f)^2/2))) *
       ENNReal.ofReal (exp ((t*f)*y)) := by
@@ -72,17 +72,17 @@ variable (M : Measure ℝ) [IsProbabilityMeasure M]
 def reverseLaw (t : ℝ) :=
   updateKernel M (likelihood t) (likelihood_measurable t) (Kernel.const _ M)
 
-theorem reverse_markov (t : ℝ) : IsMarkovKernel (reverseLaw M t) := by
+theorem isMarkovKernel_reverseLaw (t : ℝ) : IsMarkovKernel (reverseLaw M t) := by
   unfold reverseLaw
   infer_instance
 
-attribute [local instance] reverse_markov
+attribute [local instance] isMarkovKernel_reverseLaw
 
-theorem scalar_bayes (t : ℝ) : IsPosterior M (observe t) (reverseLaw M t) :=
+theorem isPosterior_observe (t : ℝ) : IsPosterior M (observe t) (reverseLaw M t) :=
   isPosterior_updateKernel (ν := gaussianReal 0 1) (likelihood_measurable t)
-    (ae_of_all _ (sample_likelihood t)) _
+    (ae_of_all _ (observe_eq_withDensity_gaussianReal t)) _
 
-theorem scalar_evidence (t y : ℝ) :
+theorem lintegral_likelihood_mem_Ioo_zero (t y : ℝ) :
     (∫⁻ f, likelihood t y f ∂M) ∈ Ioo 0 ∞ := by
   have hm : Measurable (likelihood t y) := (likelihood_measurable t).comp measurable_prodMk_left
   constructor
@@ -93,14 +93,15 @@ theorem scalar_evidence (t y : ℝ) :
       (show ENNReal.ofReal (exp (score t y f)) = 0 from hf)
   refine lt_of_le_of_lt (lintegral_mono (g := fun _ => ENNReal.ofReal (exp (y^2/2))) ?_) ?_
   · intro f
-    rw [likelihood,score_square]
+    rw [likelihood,score_eq]
     exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (sub_le_self _ (by positivity)))
   simp
 
-theorem reverse_integral (t y : ℝ) {G : ℝ → ℝ≥0∞} (hg : Measurable G) :
+theorem lintegral_reverseLaw_eq_lintegral_likelihood (t y : ℝ) {G : ℝ → ℝ≥0∞} (hg : Measurable G) :
     (∫⁻ f, G f ∂reverseLaw M t y) =
       (∫⁻ f, likelihood t y f*G f ∂M)/(∫⁻ f, likelihood t y f ∂M) := by
-  rw [reverseLaw,updateKernel_apply,weightedUpdate,ite_eq_left (scalar_evidence M t y),
+  rw [reverseLaw,updateKernel_apply,weightedUpdate,
+      ite_eq_left (lintegral_likelihood_mem_Ioo_zero M t y),
     lintegral_smul_measure,lintegral_withDensity_eq_lintegral_mul M
       (show Measurable (likelihood t y) from (likelihood_measurable t).comp measurable_prodMk_left) hg,smul_eq_mul,ENNReal.div_eq_inv_mul]
   rfl

@@ -15,7 +15,7 @@ exponential decay at the printed evidence threshold.
 open Real
 namespace NonparametricBayes
 
-theorem quarter_coefficient {y M : ℝ} (hy : 0 ≤ y) (hm : 1 ≤ M) (hu : y^4 ≤ M) :
+theorem quarter_coefficient_le {y M : ℝ} (hy : 0 ≤ y) (hm : 1 ≤ M) (hu : y^4 ≤ M) :
     2*(4*y^3+3*y^2+2*y+1) ≤ 5*M*(y+1)^2 := by
   rcases le_total y 1 with h|h
   · have hp : 0 ≤ (1-y)*(8*y^2+9*y+3) :=
@@ -27,7 +27,7 @@ theorem quarter_coefficient {y M : ℝ} (hy : 0 ≤ y) (hm : 1 ≤ M) (hu : y^4 
   have hs : 4 ≤ (y+1)^2 := by nlinarith
   linarith [mul_le_mul_of_nonneg_left hs (show 0 ≤ M by linarith)]
 
-theorem quarter_remainder {x M : ℝ} (hx : 0 ≤ x) (hm : 1 ≤ M) (hu : x ≤ M) :
+theorem quarter_remainder_le {x M : ℝ} (hx : 0 ≤ x) (hm : 1 ≤ M) (hu : x ≤ M) :
     x * exp ((1/4) * log x) + 1/4 ≤ (5/4)*x + (5/8)*M*(√x-1)^2 := by
   rcases hx.eq_or_lt with e|hp
   · subst x
@@ -41,7 +41,7 @@ theorem quarter_remainder {x M : ℝ} (hx : 0 ≤ x) (hm : 1 ≤ M) (hu : x ≤ 
       Real.exp_log hp]
   have h2 : √x = y^2 := by
     rw [← h4,show y^4 = (y^2)^2 by ring,Real.sqrt_sq (sq_nonneg _)]
-  have h := quarter_coefficient hy.le hm (h4.le.trans hu)
+  have h := quarter_coefficient_le hy.le hm (h4.le.trans hu)
   change x*y+1/4 ≤ _
   rw [h2,← h4]
   linarith only [mul_le_mul_of_nonneg_right h (sq_nonneg (y-1))]

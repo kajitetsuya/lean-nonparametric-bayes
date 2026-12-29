@@ -28,9 +28,11 @@ def withConcentration (s : StickParameters) (M : ℝ) : StickParameters where
   range := s.range
   lower := by have := s.range.1; split_ifs <;> linarith
 
-theorem withConcentration_of_pos (s : StickParameters) {M : ℝ} (hM : 0 < M) : (withConcentration s M).concentration = M := ite_eq_left hM
+theorem concentration_eq_of_pos (s : StickParameters) {M : ℝ} (hM : 0 < M) :
+    (withConcentration s M).concentration = M := ite_eq_left hM
 
-theorem withConcentration_advance (s : StickParameters) {M : ℝ} (hM : 0 < M) : advance (withConcentration s M) 1 = withConcentration s (M+s.discount) := by
+theorem advance_eq_withConcentration (s : StickParameters) {M : ℝ} (hM : 0 < M) :
+    advance (withConcentration s M) 1 = withConcentration s (M+s.discount) := by
   have h : 0 < M+s.discount := add_pos_of_pos_of_nonneg hM s.range.1
   unfold advance withConcentration
   simp only [ite_eq_left hM,ite_eq_left h,Nat.cast_one,one_mul]
@@ -47,10 +49,11 @@ theorem scaledSeries_zero (M : ℝ) : constantCoeff (scaledSeries s G h M) = 1 :
   rw [← coeff_zero_eq_constantCoeff_apply,scaledSeries,cellSeries,coeff_mk]
   simp [rising,powerMean]
 
-theorem beta_ratio {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (j k : ℕ) : beta (a+j) (b+k)/beta a b = rising a j*rising b k/rising (a+b) (j+k) := by
-  have h₁ := gamma_rising ha j
-  have h₂ := gamma_rising hb k
-  have h₃ := gamma_rising (add_pos ha hb) (j+k)
+theorem beta_eq_rising {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (j k : ℕ) : beta (a+j) (b+k)/beta a b =
+    rising a j*rising b k/rising (a+b) (j+k) := by
+  have h₁ := gamma_add_eq_rising ha j
+  have h₂ := gamma_add_eq_rising hb k
+  have h₃ := gamma_add_eq_rising (add_pos ha hb) (j+k)
   have h₄ : a+j+(b+k) = a+b+((j+k : ℕ) : ℝ) := by push_cast; ring
   unfold beta
   rw [h₄,h₁,h₂,h₃]
@@ -66,7 +69,8 @@ theorem beta_ratio {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (j k : ℕ) : beta (a+j
   generalize Real.Gamma (a+b) = z at *
   field_simp
 
-theorem scaledSeries_derivative (hh : Measurable h) {B : ℝ≥0} (hB : ∀ x, h x ≤ B) {M : ℝ} (hM₀ : 0 ≤ M) :
+theorem derivative_scaledSeries_eq_C (hh : Measurable h) {B : ℝ≥0} (hB : ∀ x, h x ≤ B) {M : ℝ}
+    (hM₀ : 0 ≤ M) :
     d⁄dX (scaledSeries s G h M) = C M*(pickSeries s G h*scaledSeries s G h (M+s.discount)) := by
   rcases hM₀.eq_or_lt with hM | hM
   · subst hM
@@ -80,8 +84,8 @@ theorem scaledSeries_derivative (hh : Measurable h) {B : ℝ≥0} (hB : ∀ x, h
     refine (lintegral_mono fun x => pow_le_pow_left (hB x) (j+1)).trans_eq ?_
     rw [lintegral_const,measure_univ,mul_one]
   ext n
-  have h₁ := moment_succ (withConcentration s M) G hh n
-  rw [withConcentration_advance s hM,withConcentration_of_pos s hM] at h₁
+  have h₁ := moment_succ_eq (withConcentration s M) G hh n
+  rw [advance_eq_withConcentration s hM,concentration_eq_of_pos s hM] at h₁
   change powerMean ((withConcentration s M).law G) h (n+1) = ∑ j ∈ Finset.range (n+1), (n.choose j : ℝ≥0∞)*(ENNReal.ofReal (beta (1-s.discount+j) (M+s.discount+(n-j : ℕ))/beta (1-s.discount) (M+s.discount))*
     ((∫⁻ y, h y^(j+1) ∂G)*powerMean ((withConcentration s (M+s.discount)).law G) h (n-j))) at h₁
   have h₂ (j : ℕ) : 0 ≤ beta (1-s.discount+j) (M+s.discount+(n-j : ℕ))/beta (1-s.discount) (M+s.discount) := (div_pos (beta_pos (by positivity) (by positivity)) (beta_pos hσ hb)).le
@@ -92,7 +96,8 @@ theorem scaledSeries_derivative (hh : Measurable h) {B : ℝ≥0} (hB : ∀ x, h
   rw [h₃,Finset.mul_sum,Finset.mul_sum,Finset.sum_div,Finset.sum_mul]
   refine Finset.sum_congr rfl fun j hj => ?_
   have hj₁ : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-  rw [ENNReal.toReal_mul,ENNReal.toReal_mul,ENNReal.toReal_mul,ENNReal.toReal_natCast,ENNReal.toReal_ofReal (h₂ j),beta_ratio hσ hb,rising_succ,Nat.add_sub_cancel' hj₁]
+  rw [ENNReal.toReal_mul,ENNReal.toReal_mul,ENNReal.toReal_mul,ENNReal.toReal_natCast,
+      ENNReal.toReal_ofReal (h₂ j),beta_eq_rising hσ hb,rising_succ,Nat.add_sub_cancel' hj₁]
   have h₄ : 1-s.discount+(M+s.discount) = M+1 := by ring
   rw [h₄]
   have h₅ : (n.choose j : ℝ)*(j ! : ℝ)*((n-j) ! : ℝ) = (n ! : ℝ) := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial hj₁
@@ -108,12 +113,13 @@ theorem scaledSeries_derivative (hh : Measurable h) {B : ℝ≥0} (hB : ∀ x, h
 /-- The series of a finite sum of scaled independent processes. -/
 theorem scaledSeries_prod (hh : Measurable h) {B : ℝ≥0} (hB : ∀ x, h x ≤ B) {I : Type*} [Fintype I] {M : I → ℝ} (hM : ∀ i, 0 ≤ M i) :
     ∏ i, scaledSeries s G h (M i) = scaledSeries s G h (∑ i, M i) :=
-  MomentConvolution.family_prod s.range.1 (fun M _ => scaledSeries_zero s G M) (fun _ h₁ => scaledSeries_derivative s G hh hB h₁) Finset.univ hM
+  MomentConvolution.family_prod s.range.1 (fun M _ => scaledSeries_zero s G M)
+      (fun _ h₁ => derivative_scaledSeries_eq_C s G hh hB h₁) Finset.univ hM
 
 /-- Proposition 14.35, last assertion. A Dirichlet mixture of independent Pitman–Yor processes with the same discount and center measure is a Pitman–Yor process. -/
-theorem pitmanYor_mixture {I : Type*} [Fintype I] [Nonempty I] {M : I → ℝ≥0} (hM : 0 < ∑ i, M i) :
+theorem mixtureLaw_eq_law {I : Type*} [Fintype I] [Nonempty I] {M : I → ℝ≥0} (hM : 0 < ∑ i, M i) :
     mixtureLaw M (fun i => (withConcentration s (M i)).law G) = (withConcentration s (∑ i, M i : ℝ≥0)).law G := by
-  rw [← mixtureLaw_unit hM ((withConcentration s (∑ i, M i : ℝ≥0)).law G)]
+  rw [← mixtureLaw_eq hM ((withConcentration s (∑ i, M i : ℝ≥0)).law G)]
   refine mixtureLaw_ext _ _ hM _ _ (by simp) fun h hh hB => ?_
   obtain ⟨B,hB⟩ := hB
   have h₁ := scaledSeries_prod s G hh hB fun i => (M i).coe_nonneg

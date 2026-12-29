@@ -25,7 +25,7 @@ def upper (q : ℚ) := (Ici (q:ℝ)).indicator fun _ => (1:ℝ)
 def extend (x : Fin n → ℝ) (i : ℕ) := if h : i < n then x ⟨i,h⟩ else 0
 
 def partialGap (P : Measure ℝ) (u : Fin (n+1) × ℚ) (x : Fin n → ℝ) :=
-  centredPartialSum P (upper u.2) (extend x) u.1.val
+  centeredPartialSum P (upper u.2) (extend x) u.1.val
 
 def maxGap (P : Measure ℝ) (n : ℕ) (x : Fin n → ℝ) :=
   ⨆ u, |partialGap P u x|
@@ -33,14 +33,14 @@ def maxGap (P : Measure ℝ) (n : ℕ) (x : Fin n → ℝ) :=
 theorem upper_measurable (q : ℚ) : Measurable (upper q) :=
   measurable_const.indicator measurableSet_Ici
 
-theorem upper_difference (q : ℚ) (x y : ℝ) : |upper q x-upper q y| ≤ 1 := by
+theorem abs_upper_le_one (q : ℚ) (x y : ℝ) : |upper q x-upper q y| ≤ 1 := by
   simp only [upper,indicator]
   split_ifs <;> norm_num
 
-theorem partialGap_changes (P : Measure ℝ) (u : Fin (n+1) × ℚ) :
+theorem hasBoundedDifferences_partialGap (P : Measure ℝ) (u : Fin (n+1) × ℚ) :
     HasBoundedDifferences (partialGap P u) (fun _ => 1) := by
   intro i x y h
-  unfold partialGap centredPartialSum
+  unfold partialGap centeredPartialSum
   rw [← Finset.sum_sub_distrib]
   have he : ∀ j ∈ Finset.range u.1.val, j ≠ i.val → extend x j = extend y j := by
     intro j hj hji
@@ -49,7 +49,7 @@ theorem partialGap_changes (P : Measure ℝ) (u : Fin (n+1) × ℚ) :
     exact h _ fun h' => hji (congrArg Fin.val h')
   by_cases hn : i.val ∈ Finset.range u.1.val
   · rw [Finset.sum_eq_single_of_mem i.val hn,sub_sub_sub_cancel_right]
-    · exact upper_difference _ _ _
+    · exact abs_upper_le_one _ _ _
     intro j hj hji
     rw [he j hj hji,sub_self]
   rw [Finset.sum_eq_zero]
@@ -61,7 +61,7 @@ theorem maxGap_measurable (P : Measure ℝ) (n : ℕ) : Measurable (maxGap P n) 
   have hm (i : ℕ) : Measurable (fun x : Fin n → ℝ => extend x i) := by
     unfold extend
     split_ifs <;> fun_prop
-  unfold maxGap partialGap centredPartialSum
+  unfold maxGap partialGap centeredPartialSum
   refine Measurable.iSup fun u => ?_
   simpa only [Real.norm_eq_abs,Pi.sub_apply,Function.comp_apply] using (Finset.measurable_sum (Finset.range u.1.val)
     fun i _ => ((upper_measurable u.2).comp (hm i)).sub
@@ -70,30 +70,31 @@ theorem maxGap_measurable (P : Measure ℝ) (n : ℕ) : Measurable (maxGap P n) 
 variable (P : Measure ℝ) [IsProbabilityMeasure P]
 
 omit [IsProbabilityMeasure P] in
-theorem upper_mean (q : ℚ) : (∫ z, upper q z ∂P) = P.real (Ici (q:ℝ)) := by
+theorem integral_upper_eq_measureReal_Ici (q : ℚ) : (∫ z, upper q z ∂P) = P.real (Ici (q:ℝ)) := by
   exact integral_indicator_one measurableSet_Ici
 
 theorem partial_le (u : Fin (n+1) × ℚ) (x : Fin n → ℝ) :
     |partialGap P u x| ≤ (n:ℝ) := by
   have h (z : ℝ) : |upper u.2 z - ∫ t, upper u.2 t ∂P| ≤ 1 := by
-    rw [upper_mean]
+    rw [integral_upper_eq_measureReal_Ici]
     have h₁ : P.real (Ici (u.2:ℝ)) ≤ 1 := measureReal_le_one
     have h₂ : 0 ≤ P.real (Ici (u.2:ℝ)) := measureReal_nonneg
     simp only [upper,indicator]
     split_ifs <;> exact abs_le.mpr ⟨by linarith,by linarith⟩
-  unfold partialGap centredPartialSum
+  unfold partialGap centeredPartialSum
   refine (Finset.abs_sum_le_sum_abs _ (Finset.range u.1.val)).trans ((Finset.sum_le_sum fun i _ => h (extend x i)).trans ?_)
   simp only [Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_one]
   exact Nat.cast_le.mpr (Nat.le_of_lt_succ u.1.isLt)
 
-theorem maxGap_changes (n : ℕ) : HasBoundedDifferences (maxGap P n) (fun _ => 1) :=
-  hasBoundedDifferences_ciSup (fun _ => zero_le_one) (fun u => (partialGap_changes P u).abs)
+theorem hasBoundedDifferences_maxGap (n : ℕ) : HasBoundedDifferences (maxGap P n) (fun _ => 1) :=
+  hasBoundedDifferences_ciSup (fun _ => zero_le_one)
+      (fun u => (hasBoundedDifferences_partialGap P u).abs)
     (partial_le P)
 
 omit [IsProbabilityMeasure P] in
 theorem partial_eq (u : Fin (n+1) × ℚ) (ω : ℕ → ℝ) :
-    partialGap P u (fun i : Fin n => ω i) = centredPartialSum P (upper u.2) ω u.1.val := by
-  unfold partialGap centredPartialSum
+    partialGap P u (fun i : Fin n => ω i) = centeredPartialSum P (upper u.2) ω u.1.val := by
+  unfold partialGap centeredPartialSum
   apply Finset.sum_congr rfl
   intro i hi
   have h : i < n := by have := Finset.mem_range.mp hi;omega
@@ -102,7 +103,7 @@ theorem partial_eq (u : Fin (n+1) × ℚ) (ω : ℕ → ℝ) :
 def points (n : ℕ) (ω : ℕ → ℝ) :=
   seqEmpProcLInf P ((memLp_const (1:ℝ)).integrable one_le_two) ratHalfLineClass_le_one n ω
 
-theorem partial_norm (hn : 0 < n) (ω : ℕ → ℝ) (u : Fin (n+1) × ℚ) :
+theorem abs_partialGap_le_sqrt (hn : 0 < n) (ω : ℕ → ℝ) (u : Fin (n+1) × ℚ) :
     |partialGap P u (fun i : Fin n => ω i)| ≤ √n*‖points P n ω‖ := by
   let s : Icc (0:ℝ) 1 :=
     ⟨(u.1.val:ℝ)/n,div_nonneg (by positivity) (by positivity),
@@ -118,7 +119,7 @@ theorem partial_norm (hn : 0 < n) (ω : ℕ → ℝ) (u : Fin (n+1) × ℚ) :
   rw [partial_eq]
   exact he
 
-theorem quantile :
+theorem exists_quantile :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ n : ℕ in atTop,
       (Measure.pi fun _ : Fin n => P).real {x | √n*M < maxGap P n x} ≤ 1/4 := by
   obtain ⟨ν,hν,_,hw,_⟩ := exists_weakConv_seqEmpProcLInf_ratHalfLine P
@@ -132,7 +133,7 @@ theorem quantile :
   refine (ENNReal.toReal_le_of_le_ofReal (by norm_num) ?_)
   refine (measure_mono ?_).trans hn
   intro ω hω
-  have he := ciSup_le (partial_norm P hn' ω)
+  have he := ciSup_le (abs_partialGap_le_sqrt P hn' ω)
   change (M:ℝ≥0∞) < ‖points P n ω‖ₑ
   have hl : (M:ℝ) < ‖points P n ω‖ :=
     lt_of_mul_lt_mul_left (lt_of_lt_of_le hω he) (sqrt_nonneg _)
@@ -149,7 +150,7 @@ theorem mean_le {M : ℝ} (hn : 0 < n)
   let A := {x | √(n:ℝ)*M < maxGap P n x}
   have hm : MeasurableSet A := measurableSet_lt measurable_const (maxGap_measurable P n)
   have hl := measureReal_sub_integral_le_neg_le (fun _ : Fin n => P)
-    (maxGap_measurable P n) (maxGap_changes P n) (sqrt_nonneg (n:ℝ))
+    (maxGap_measurable P n) (hasBoundedDifferences_maxGap P n) (sqrt_nonneg (n:ℝ))
   have h₁ : -2*(n:ℝ)/n = -2 := mul_div_cancel_right₀ _ (by positivity)
   simp only [sq_sqrt (Nat.cast_nonneg _),one_pow,Finset.sum_const,Finset.card_univ,
     Fintype.card_fin,nsmul_eq_mul,mul_one,h₁] at hl
@@ -168,16 +169,16 @@ theorem mean_le {M : ℝ} (hn : 0 < n)
   change Q.real A ≤ 1/4 at h
   linarith
 
-theorem maxGap_tail :
+theorem exists_eventually_measure_canonLaw_le :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in atTop, ∀ t : ℝ, 0 ≤ t →
       canonLaw P {ω | √n*(C+t) ≤ maxGap P n (fun i => ω i)} ≤ ENNReal.ofReal (exp (-2*t^2)) := by
-  obtain ⟨M,hM,h⟩ := quantile P
+  obtain ⟨M,hM,h⟩ := exists_quantile P
   refine ⟨M+1,by positivity,?_⟩
   filter_upwards [h,eventually_gt_atTop 0] with n hn hp
   intro t ht
   have he := mean_le P hp hn
   have hs := measureReal_sub_integral_ge_le (fun _ : Fin n => P)
-    (maxGap_measurable P n) (maxGap_changes P n) (mul_nonneg (sqrt_nonneg (n:ℝ)) ht)
+    (maxGap_measurable P n) (hasBoundedDifferences_maxGap P n) (mul_nonneg (sqrt_nonneg (n:ℝ)) ht)
   simp only [mul_pow,sq_sqrt (Nat.cast_nonneg _),one_pow,Finset.sum_const,Finset.card_univ,
     Fintype.card_fin,nsmul_eq_mul,mul_one] at hs
   rw [show -2*((n:ℝ)*t^2)/n = -2*t^2 by field_simp] at hs
@@ -195,9 +196,9 @@ theorem maxGap_tail :
   exact (ENNReal.ofReal_toReal (measure_ne_top Q B)).symm.trans_le (ENNReal.ofReal_le_ofReal hu)
 
 
-theorem maximal_input :
+theorem exists_maximalBound_canonLaw :
     ∃ C : ℝ, 0 < C ∧ KieferCoupling.MaximalBound (canonLaw P) P id C := by
-  obtain ⟨C,hC,h⟩ := maxGap_tail P
+  obtain ⟨C,hC,h⟩ := exists_eventually_measure_canonLaw_le P
   refine ⟨C,hC,?_⟩
   filter_upwards [h] with n hn
   intro t ht
@@ -210,11 +211,11 @@ theorem maximal_input :
   rw [partial_eq]
   exact hq
 
-theorem empirical_lil :
+theorem exists_ae_eventually_abs_empiricalCdf_le_frequency :
     ∃ C : ℝ, 0 < C ∧ ∀ᵐ ω ∂canonLaw P, ∀ᶠ n : ℕ in atTop, ∀ t : ℝ,
       |(KieferCoupling.empiricalCdf (KieferCoupling.observed ω n) t:ℝ)-(KieferCoupling.populationCdf P t:ℝ)| ≤
         C*KieferCoupling.frequency n := by
-  obtain ⟨C,hC,h⟩ := maximal_input P
+  obtain ⟨C,hC,h⟩ := exists_maximalBound_canonLaw P
   exact ⟨2*(C+2),by positivity,KieferCoupling.ae_eventually_empiricalCdf_error_le h hC.le⟩
 
 end NonparametricBayes.CdfMax

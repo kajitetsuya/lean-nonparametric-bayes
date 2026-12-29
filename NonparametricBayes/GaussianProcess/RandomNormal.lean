@@ -23,7 +23,8 @@ def normalKernel {f : X → ℝ} {v : X → ℝ≥0} (hf : Measurable f) (hv : M
   toFun x := gaussianReal (f x) (v x)
   measurable' := measurable_gaussianReal.comp (hf.prodMk hv)
 
-instance normalKernel_markov {f : X → ℝ} {v : X → ℝ≥0} (hf : Measurable f) (hv : Measurable v) :
+instance isMarkovKernel_normalKernel {f : X → ℝ} {v : X → ℝ≥0} (hf : Measurable f)
+    (hv : Measurable v) :
     IsMarkovKernel (normalKernel hf hv) :=
   ⟨fun _ => inferInstanceAs (IsProbabilityMeasure (gaussianReal _ _))⟩
 
@@ -32,37 +33,37 @@ variable {f g : X → ℝ} {v w : X → ℝ≥0} {G : Measure X} [IsProbabilityM
     (hp : ∀ᵐ x ∂G, v x ≠ 0) (hq : ∀ᵐ x ∂G, w x ≠ 0)
 include hp hq
 
-theorem joint_normal_kl :
+theorem kl_eq :
     kl (G ⊗ₘ normalKernel hf hv) (G ⊗ₘ normalKernel hg hw) =
       ∫⁻ x, ENNReal.ofReal (normalKL (f x) (g x) (v x) (w x)) ∂G := by
   have ha : ∀ᵐ x ∂G, normalKernel hf hv x ≪ normalKernel hg hw x := by
     filter_upwards [hp,hq] with x hx hy
-    exact normal_ac _ _ hx hy
-  rw [kernel_kl ha]
+    exact absolutelyContinuous_gaussianReal _ _ hx hy
+  rw [kl_eq_lintegral_kl ha]
   refine lintegral_congr_ae ?_
   filter_upwards [hp,hq] with x hx hy
-  obtain ⟨h,hk,_⟩ := normal_information (f x) (g x) hx hy
+  obtain ⟨h,hk,_⟩ := exists_toReal_kl_eq_normalKL (f x) (g x) hx hy
   rw [← hk,ENNReal.ofReal_toReal h.ne]
   rfl
 
-theorem joint_normal_hellinger :
+theorem hellingerSq_eq :
     hellingerSq (G ⊗ₘ normalKernel hf hv) (G ⊗ₘ normalKernel hg hw) =
       ∫⁻ x, ENNReal.ofReal (2-2*normalOverlap (f x) (g x) (v x) (w x)) ∂G := by
   have ha : ∀ᵐ x ∂G, normalKernel hf hv x ≪ normalKernel hg hw x := by
     filter_upwards [hp,hq] with x hx hy
-    exact normal_ac _ _ hx hy
-  rw [kernel_hellinger ha]
+    exact absolutelyContinuous_gaussianReal _ _ hx hy
+  rw [hellingerSq_eq_lintegral_hellingerSq ha]
   apply lintegral_congr_ae
   filter_upwards [hp,hq] with x hx hy
   let H := hellingerSq (gaussianReal (f x) (v x)) (gaussianReal (g x) (w x))
   have hn : H ≠ ∞ := ne_top_of_le_ne_top (by norm_num) (hellingerSq_le_two _ _)
-  have he := normal_affinity (f x) (g x) hx hy
+  have he := affinity_eq_normalOverlap (f x) (g x) hx hy
   change 1-H.toReal/2 = _ at he
   rw [show 2-2*normalOverlap (f x) (g x) (v x) (w x) = H.toReal by linarith,
     ENNReal.ofReal_toReal hn]
   rfl
 
-theorem joint_normal_variance
+theorem joint_normal_variance_eq
     (h : FiniteKL (G ⊗ₘ normalKernel hf hv) (G ⊗ₘ normalKernel hg hw)) :
     let d := (kl (G ⊗ₘ normalKernel hf hv) (G ⊗ₘ normalKernel hg hw)).toReal
     centeredLogMoment (G ⊗ₘ normalKernel hf hv) (G ⊗ₘ normalKernel hg hw) 2 h =
@@ -71,9 +72,9 @@ theorem joint_normal_variance
   intro d
   have ha : ∀ᵐ x ∂G, normalKernel hf hv x ≪ normalKernel hg hw x := by
     filter_upwards [hp,hq] with x hx hy
-    exact normal_ac _ _ hx hy
+    exact absolutelyContinuous_gaussianReal _ _ hx hy
   simp only [centeredLogMoment,Real.rpow_two,sq_abs]
-  rw [kernel_log_square ha]
+  rw [lintegral_compProd_eq ha]
   apply lintegral_congr_ae
   filter_upwards [hp,hq] with x hx hy
   obtain ⟨hi,he⟩ := normal_second_ratio (f x) (g x) d hx hy

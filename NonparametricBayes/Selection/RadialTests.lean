@@ -54,7 +54,8 @@ theorem convex_event_laws (μ : Measure X) (S : Set X) (v : ℝ) :
   linarith [mul_lt_mul_of_pos_left ha h,mul_le_mul_of_nonneg_left hb.le b.coe_nonneg,
     congrArg (fun r => r*v) he]
 
-theorem radialVariation_test [SigmaFinite μ] [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem testable_radialVariation_test [SigmaFinite μ] [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q]
     (B : Measure X) (hp : P ≪ μ) (n : ℕ) {ε c : ℝ} (he : 0 < ε)
     (hc : 0 < c) (hd : ε ≤ radialVariation B P Q) :
     Testable (sampleLaw P n) (fun R => sampleLaw R n)
@@ -77,7 +78,7 @@ theorem radialVariation_test [SigmaFinite μ] [IsProbabilityMeasure P] [IsProbab
       exact and_congr_right fun _ => by constructor <;> intro h <;> linarith
     rw [hset]
     exact convex_event_laws _ _ _
-  have hh := convex_ball_test n hp (F := F) (fun _ h => h.1) (fun _ h => h.2)
+  have hh := testable_convex_ball_test n hp (F := F) (fun _ h => h.1) (fun _ h => h.2)
     d Q he hc hu (fun R _ => by unfold d; linarith) (fun R h => by
       have := h.1
       have ht := tvDist_le_hellinger P R

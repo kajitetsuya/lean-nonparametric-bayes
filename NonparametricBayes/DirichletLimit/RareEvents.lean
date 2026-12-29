@@ -19,7 +19,7 @@ namespace NonparametricBayes.KieferCoupling
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-theorem rare_outside {A : ℕ → Set Ω} {C : ℝ}
+theorem ae_eventually_notMem_of_rare_outside {A : ℕ → Set Ω} {C : ℝ}
     (h : ∀ᶠ n : ℕ in atTop, P (A n) ≤ ENNReal.ofReal (C*((n:ℝ)^2)⁻¹)) :
     ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ω ∉ A n := by
   obtain ⟨N,hN⟩ := eventually_atTop.1 h
@@ -41,7 +41,7 @@ theorem exp_log_neg_two {n : ℕ} (hn : 0 < n) :
   rw [neg_mul,exp_neg,show (2:ℝ) = ↑(2:ℕ) by norm_num,exp_natCast_mul,
     exp_log (by positivity)]
 
-theorem finite_family {J : Type*} [Fintype J] (A : J → Set Ω) {a : ℝ}
+theorem family_le {J : Type*} [Fintype J] (A : J → Set Ω) {a : ℝ}
     (h : ∀ i, P (A i) ≤ ENNReal.ofReal a) :
     P {ω | ∃ i, ω ∈ A i} ≤ ENNReal.ofReal (Fintype.card J*a) := by
   simp only [ofPred_exists,ofPred_mem_eq]

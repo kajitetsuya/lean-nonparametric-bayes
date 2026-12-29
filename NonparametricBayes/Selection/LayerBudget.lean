@@ -23,7 +23,7 @@ theorem layerDecay_pow (t : ℝ) (k : ℕ) :
     layerDecay t ^ k = ENNReal.ofReal (Real.exp (-t * k)) := by
   rw [layerDecay, ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul, mul_comm]
 
-theorem layer_size {N k : ℕ} {t : ℝ} (ht : 0 < t) (hN : (N : ℝ) ≤ Real.exp t) :
+theorem layer_size_le {N k : ℕ} {t : ℝ} (ht : 0 < t) (hN : (N : ℝ) ≤ Real.exp t) :
     (N : ℝ≥0∞) * ENNReal.ofReal (Real.exp (-6*t*((k:ℝ)+1)^2)) ≤ layerDecay t ^ (k+1) := by
   rw [layerDecay_pow, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   apply ENNReal.ofReal_le_ofReal
@@ -34,7 +34,7 @@ theorem layer_size {N k : ℕ} {t : ℝ} (ht : 0 < t) (hN : (N : ℝ) ≤ Real.e
     mul_nonneg ht.le (sq_nonneg (k:ℝ))]
 
 /-- A local prior ratio may grow exponentially at half the testing exponent. -/
-theorem layer_miss {t : ℝ} {k : ℕ} {w m : ℝ≥0∞} (ht : 0 < t) (hw : w ≠ ∞)
+theorem layer_miss_le {t : ℝ} {k : ℕ} {w m : ℝ≥0∞} (ht : 0 < t) (hw : w ≠ ∞)
     (hm : m ≤ w * ENNReal.ofReal (Real.exp (3*t*((k:ℝ)+1)^2))) :
     ENNReal.ofReal (Real.exp (-6*t*((k:ℝ)+1)^2)) * m ≤
       (ENNReal.ofReal (Real.exp (-(t+t))) * ENNReal.ofReal (w.toReal/2)) *

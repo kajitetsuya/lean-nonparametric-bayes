@@ -32,7 +32,7 @@ variable {n J : ℕ} {θ₀ θ : V} {M : Moments V} {e : Fin k → V} {d : Fin n
 include hn hs hl hl₀
 
 theorem path_continuous : Continuous (CoxCenter.path J θ₀ l₀ M d l) := by
-  rw [CoxTightness.path_tent hn hs hl hl₀]
+  rw [CoxTightness.path_eq_tentPath hn hs hl hl₀]
   exact continuous_tentPath _ _ _
 
 theorem joint_apply (t : Point k) : joint J θ₀ l₀ M e d θ l t = jointAt J θ₀ l₀ M e d θ l t := by
@@ -45,7 +45,8 @@ theorem joint_apply (t : Point k) : joint J θ₀ l₀ M e d θ l t = jointAt J 
   · exact (hb ⟨s,rfl⟩).trans (le_max_right _ _)
 
 /-- Every joint path is uniformly continuous on the index set. -/
-theorem joint_uniform {ε : ℝ} (hε : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∀ s t : Point k, dist s t < δ → |joint J θ₀ l₀ M e d θ l s-joint J θ₀ l₀ M e d θ l t| ≤ ε := by
+theorem exists_abs_joint_le {ε : ℝ} (hε : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∀ s t : Point k, dist s t < δ →
+    |joint J θ₀ l₀ M e d θ l s-joint J θ₀ l₀ M e d θ l t| ≤ ε := by
   obtain ⟨δ,hδ,h⟩ := Metric.uniformContinuous_iff.mp (CompactSpace.uniformContinuous_of_continuous (path_continuous (θ₀ := θ₀) (M := M) (d := d) hn hs hl hl₀)) ε hε
   refine ⟨min 1 δ,lt_min one_pos hδ,fun s t hst => ?_⟩
   rw [joint_apply hn hs hl hl₀,joint_apply hn hs hl hl₀]
@@ -76,7 +77,9 @@ theorem joint_measurable (j : ℕ) (t : Point k) : Measurable fun θ => joint (K
   rcases t with i | s
   · exact measurable_scaled (h.measurable_vector _) (h.measurable _) h.measurable_true (functionalAt_measurable (linear i)) θ₀ _ _ _ _
   · change Measurable fun θ => CoxCenter.path (K (N j)) θ₀ l₀ M (d j) (lam (N j) θ) s
-    simp only [CoxTightness.path_tent (hd.size_pos j) (hf.step _ _) (h.integrable _ _) h.integrable_true]
+    simp only
+        [CoxTightness.path_eq_tentPath (hd.size_pos j) (hf.step _ _) (h.integrable _ _)
+          h.integrable_true]
     have h₁ : Measurable fun θ => CoxCenter.coefficientAt θ₀ l₀ M (d j) base (lam (N j) θ) := measurable_scaled (th := fun _ : Θ (N j) => θ₀) measurable_const (h.measurable _) h.measurable_true (measurable_one.indicator measurableSet_Ioc) θ₀ M (d j) 0 (leastVector l₀ M 0 base)
     have h₂ := measurable_coefficients (N := N) (d := d) (θ₀ := θ₀) (M := M) h j
     unfold tentPath tentLevel
@@ -84,17 +87,24 @@ theorem joint_measurable (j : ℕ) (t : Point k) : Measurable fun θ => joint (K
 
 omit [BorelSpace V] in
 /-- At the linear functions and the dyadic times, the joint process has the values of the functionals. -/
-theorem joint_value {t : Point k} (ht : t ∈ dyadic k) : ∀ᶠ j in atTop, ∀ θ, joint (K (N j)) θ₀ l₀ M e (d j) (th (N j) θ) (lam (N j) θ) t = valueAt θ₀ l₀ M (d j) (functionalAt l₀ M e t) (th (N j) θ) (lam (N j) θ) := by
+theorem eventually_joint_eq_valueAt {t : Point k} (ht : t ∈ dyadic k) : ∀ᶠ j in atTop, ∀ θ,
+    joint (K (N j)) θ₀ l₀ M e (d j) (th (N j) θ) (lam (N j) θ) t =
+      valueAt θ₀ l₀ M (d j) (functionalAt l₀ M e t) (th (N j) θ) (lam (N j) θ) := by
   rcases ht with ⟨i,rfl⟩ | ⟨p,rfl⟩
   · exact Eventually.of_forall fun j θ => joint_apply (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true _
   · filter_upwards [(hf.depth.comp hd.size).eventually_ge_atTop p.1] with j hj θ
     rw [joint_apply (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true]
-    exact (CoxCenter.path_value h.smooth h.information_pos h.information (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true ((before_isStep p).mono hj)).trans (CoxCenter.scaled_vector _).symm
+    exact (CoxCenter.path_eq_coefficientAt h.smooth h.information_pos h.information (hd.size_pos j)
+        (hf.step _ θ) (h.integrable _ θ) h.integrable_true ((before_isStep p).mono hj)).trans
+          (CoxCenter.scaled_eq_coefficientAt _).symm
 
 include hs hr hg
 
 /-- Equicontinuity of the joint process. -/
-theorem joint_equicontinuous : AsymptoticallyEquicontinuous (fun j => TiltPosterior.posterior (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j)))) (fun j θ => joint (K (N j)) θ₀ l₀ M e (d j) (th (N j) θ) (lam (N j) θ)) atTop := by
+theorem asymptoticallyEquicontinuous_posterior :
+    AsymptoticallyEquicontinuous
+      (fun j => TiltPosterior.posterior (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j))))
+        (fun j θ => joint (K (N j)) θ₀ l₀ M e (d j) (th (N j) θ) (lam (N j) θ)) atTop := by
   let t₀ : Point k := instant (time (0,1))
   have ht : t₀ ∈ dyadic k := Or.inr ⟨(0,1),rfl⟩
   have one (y : Index V) : ∑ _i : Fin 1, ((1 : ℚ) : ℝ) • y = y := by rw [Finset.univ_unique,Finset.sum_singleton,Rat.cast_one,one_smul]
@@ -107,11 +117,11 @@ theorem joint_equicontinuous : AsymptoticallyEquicontinuous (fun j => TiltPoster
   have e₁ : (fun j (θ : Θ (N j)) => valueAt θ₀ l₀ M (d j) (∑ _i : Fin 1, ((1 : ℚ) : ℝ) • functionalAt l₀ M e t₀) (th (N j) θ) (lam (N j) θ)) = fun j θ => CoxCenter.coefficientAt θ₀ l₀ M (d j) base (lam (N j) θ) := by
     funext j θ
     rw [one]
-    refine (CoxCenter.scaled_vector (b := before (time (0,1))) (th (N j) θ)).trans ?_
+    refine (CoxCenter.scaled_eq_coefficientAt (b := before (time (0,1))) (th (N j) θ)).trans ?_
     rw [time_one]
     rfl
   rw [e₁] at E
-  have hq := posterior_equicontinuous h hf hd hs E
+  have hq := CoxTightness.asymptoticallyEquicontinuous_posterior h hf hd hs E
   intro η ρ hη hρ
   obtain ⟨r,hr₀,h₁⟩ := hq η ρ hη hρ
   refine ⟨min 1 r,lt_min one_pos hr₀,lt_of_le_of_lt (limsup_le_limsup (Eventually.of_forall fun j => measure_mono fun θ hθ => ?_)) h₁⟩
@@ -126,17 +136,26 @@ theorem joint_equicontinuous : AsymptoticallyEquicontinuous (fun j => TiltPoster
     exact hv
 
 /-- The weak limit of the joint process for a sequence of data. -/
-theorem sequence_limit : ∃ Q : Measure (LInf (Point k)), GaussianLimit (fun s t => covariance l₀ M (functionalAt l₀ M e s) (functionalAt l₀ M e t)) Q ∧ (∀ᵐ z ∂Q, Continuous fun s : I => z (instant s)) ∧
+theorem exists_sequence : ∃ Q : Measure (LInf (Point k)),
+    GaussianLimit (fun s t => covariance l₀ M (functionalAt l₀ M e s) (functionalAt l₀ M e t)) Q ∧
+      (∀ᵐ z ∂Q, Continuous fun s : I => z (instant s)) ∧
     WeakConv (fun j => TiltPosterior.posterior (Pi (N j)) (logLikelihood (d j) (th (N j)) (lam (N j)))) (fun j θ => joint (K (N j)) θ₀ l₀ M e (d j) (th (N j) θ) (lam (N j) θ)) atTop Q := by
-  have hp := posterior_isProbability h hd
-  obtain ⟨Q,q₁,q₂,q₃,q₄⟩ := family_limit h hd totallyBounded_point dense_dyadic (x := functionalAt l₀ M e) (fun t ht => functionalAt_admissible h.smooth h.integrable_true h.information_pos h.information hf.depth hf.cutoff ht)
-    (continuous_covariance h.smooth h.integrable_true h.information_pos h.information h.nonneg_true hf.bound) (joint_measurable h hf hd) (fun t ht => joint_value h hf hd ht)
+  have hp := isProbabilityMeasure_posterior h hd
+  obtain ⟨Q,q₁,q₂,q₃,q₄⟩ :=
+      exists_family h hd totallyBounded_point dense_dyadic (x := functionalAt l₀ M e)
+        (fun t ht => functionalAt_admissible h.smooth h.integrable_true h.information_pos
+          h.information hf.depth hf.cutoff ht)
+    (continuous_covariance h.smooth h.integrable_true h.information_pos h.information h.nonneg_true
+      hf.bound) (joint_measurable h hf hd) (fun t ht => eventually_joint_eq_valueAt h hf hd ht)
     (fun t ht => by
       have h₃ := hg ⟨1,fun _ => ⟨t,ht⟩,fun _ => 1⟩
       simpa [combined] using h₃)
-    (fun a s hs q => hr ⟨a,fun i => ⟨s i,hs i⟩,q⟩) (joint_equicontinuous h hf hd hs hr hg)
+    (fun a s hs q => hr ⟨a,fun i => ⟨s i,hs i⟩,q⟩)
+      (asymptoticallyEquicontinuous_posterior h hf hd hs hr hg)
   refine ⟨Q,⟨q₁,q₂,q₃⟩,?_,q₄⟩
-  filter_upwards [limit_paths q₄ fun j θ η hη => joint_uniform (hd.size_pos j) (hf.step _ θ) (h.integrable _ θ) h.integrable_true hη] with z hz
+  filter_upwards
+      [exists_paths q₄ fun j θ η hη => exists_abs_joint_le (hd.size_pos j) (hf.step _ θ)
+        (h.integrable _ θ) h.integrable_true hη] with z hz
   refine Metric.continuous_iff.mpr fun b η hη => ?_
   obtain ⟨r,hr₀,h₁⟩ := hz (η/2) (by positivity)
   exact ⟨r,hr₀,fun a hab => (h₁ (instant a) (instant b) hab).trans_lt (by linarith)⟩
@@ -152,14 +171,24 @@ def goodAll (Pi : ∀ n, Measure (Θ n)) (th : ∀ n, Θ n → V) (lam : ∀ n, 
       TiltPosterior.changeRatio (Pi n) (logLikelihood d (th n) (lam n)) (A n) (movedLikelihood d (th n) (lam n) (haarVector l₀ M w) (projection (K n) M (haarVector l₀ M w) (haar w)) t) ≤ ENNReal.ofReal (Real.exp (R*(1+t^2)))}
 
 /-- Every condition holds with probability tending to one. -/
-theorem goodAll_likely [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ) (hP : Compensated P unit θ₀ l₀) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) (hx : ∀ t ∈ D, Admissible K l₀ M ε (x t).1 (x t).2.1 (x t).2.2) (hc : Conditions P Pi th lam A K M D x) (hl : Levels P Pi th lam A K l₀ M R) (o : Kind D ⊕ Option ℕ) :
+theorem tendsto_measure_pi_compl_goodAll [IsProbabilityMeasure P]
+    (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ)
+      (hP : Compensated P unit θ₀ l₀) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c)
+        (hx : ∀ t ∈ D, Admissible K l₀ M ε (x t).1 (x t).2.1 (x t).2.2)
+          (hc : Conditions P Pi th lam A K M D x) (hl : Levels P Pi th lam A K l₀ M R)
+            (o : Kind D ⊕ Option ℕ) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (goodAll Pi th lam A K θ₀ l₀ M c R x n o)ᶜ) atTop (𝓝 0) := by
   rcases o with o | _ | i
-  · exact good_likely h hP hz hx hc o
+  · exact tendsto_measure_pi_compl_good h hP hz hx hc o
   · refine hl.shift.congr fun n => congrArg _ ?_
     ext d
     simp [goodAll]
-  · refine (haarGap_small (a := haarVector l₀ M) (H := F*C*m⁻¹/κ) h.smooth hP h.integrable_true h.nonneg_true h.covariate_nonneg hz (fun w => leastVector_bound h.smooth h.integrable_true h.information_pos h.information h.nonneg_true hf.bound (haar_isStep w).measurable (haar_bound w) (HazardBounds.integral_haar_abs w)) hf.depth (by positivity : (0 : ℝ) < 1/((i : ℝ)+1))).congr fun n => congrArg _ ?_
+  · refine (tendsto_haarGap (a := haarVector l₀ M) (H := F*C*m⁻¹/κ) h.smooth hP h.integrable_true
+      h.nonneg_true h.covariate_nonneg hz
+        (fun w => norm_leastVector_le_inv_div h.smooth h.integrable_true h.information_pos
+          h.information h.nonneg_true hf.bound (haar_isStep w).measurable (abs_haar_le_sqrt w)
+            (HazardBounds.integral_haar_abs_le w)) hf.depth
+              (by positivity : (0 : ℝ) < 1/((i : ℝ)+1))).congr fun n => congrArg _ ?_
     ext d
     simp [goodAll]
 
@@ -171,7 +200,9 @@ theorem typical_all (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : 
       ∀ o : Comb D, Tendsto (fun j => gapAt θ₀ l₀ (K (N (j+a))) M (d (j+a)) (combined x o)) atTop (𝓝 0) := by
   obtain ⟨a,h₁,h₂,h₃⟩ := typical h hN (fun o => hd (.inl o)) hδ hr
   refine ⟨a,h₁,⟨hR,?_,?_⟩,h₂,h₃⟩
-  · filter_upwards [(tendsto_add_atTop_nat a).eventually (hd (.inr none)),h₁.size.eventually (depth_log hf.scale hf.depth)] with j h₄ h₅ w hw t ht
+  · filter_upwards
+      [(tendsto_add_atTop_nat a).eventually (hd (.inr none)),
+        h₁.size.eventually (eventually_depth_log_le hf.scale hf.depth)] with j h₄ h₅ w hw t ht
     refine h₄ w hw t (ht.le.trans (le_trans (Real.sqrt_le_sqrt ?_) h₅))
     exact_mod_cast hw
   · refine Metric.tendsto_nhds.mpr fun η hη => ?_
@@ -184,21 +215,29 @@ theorem typical_all (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hf : 
     exact lt_of_le_of_lt hj hi
 
 /-- Ning and Castillo, Theorem 2. The limit is the Gaussian law with the covariance of the efficient limits. Its paths are continuous. -/
-theorem theorem_two [IsProbabilityMeasure P] {ρ B : ℝ} (hD : Design P c B ρ) (hP : Compensated P unit θ₀ l₀) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ P) C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ) (e : Fin k → V)
+theorem bernstein_von_mises_joint [IsProbabilityMeasure P] {ρ B : ℝ} (hD : Design P c B ρ)
+    (hP : Compensated P unit θ₀ l₀) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ P) C m L c κ ε)
+      (hf : Fine lam A K l₀ F S ε ζ) (e : Fin k → V)
     (hc : Conditions P Pi th lam A K (population θ₀ P) (dyadic k) (functionalAt l₀ (population θ₀ P) e)) (hl : Levels P Pi th lam A K l₀ (population θ₀ P) R) :
     ∃ Q : Measure (LInf (Point k)), GaussianLimit (fun s t => covariance l₀ (population θ₀ P) (functionalAt l₀ (population θ₀ P) e s) (functionalAt l₀ (population θ₀ P) e t)) Q ∧ (∀ᵐ z ∂Q, Continuous fun s : I => z (instant s)) ∧
       ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | η < distance (TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n))) (fun θ => joint (K n) θ₀ l₀ (population θ₀ P) e d (th n θ) (lam n θ)) Q}) atTop (𝓝 0) := by
   have : Countable (dyadic k) := countable_dyadic.to_subtype
-  have hC := goodAll_likely h hf hP hD.covariate (fun t ht => functionalAt_admissible h.smooth h.integrable_true h.information_pos h.information hf.depth hf.cutoff ht) hc hl
-  have hU (η : ℝ≥0∞) (hη : 0 < η) := close_likely hD θ₀ hη
+  have hC :=
+      tendsto_measure_pi_compl_goodAll h hf hP hD.covariate
+        (fun t ht => functionalAt_admissible h.smooth h.integrable_true h.information_pos
+          h.information hf.depth hf.cutoff ht) hc hl
+  have hU (η : ℝ≥0∞) (hη : 0 < η) := exists_eventually_close_likely_le hD θ₀ hη
   have key (r : ℕ) (N : ℕ → ℕ) (hN : StrictMono N) (d : ∀ j, Fin (N j) → ℝ × Bool × V) (hd : ∀ o : Kind (dyadic k) ⊕ Option ℕ, ∀ᶠ j in atTop, d j ∈ goodAll Pi th lam A K θ₀ l₀ (population θ₀ P) c R (functionalAt l₀ (population θ₀ P) e) (N j) o) (hu : ∀ j, d j ∈ closeData θ₀ P r (N j)) :
       ∃ (a : ℕ) (Q : Measure (LInf (Point k))), GaussianLimit (fun s t => covariance l₀ (population θ₀ P) (functionalAt l₀ (population θ₀ P) e s) (functionalAt l₀ (population θ₀ P) e t)) Q ∧ (∀ᵐ z ∂Q, Continuous fun s : I => z (instant s)) ∧
         (∀ j, IsProbabilityMeasure (TiltPosterior.posterior (Pi (N (j+a))) (logLikelihood (d (j+a)) (th (N (j+a))) (lam (N (j+a)))))) ∧
         WeakConv (fun j => TiltPosterior.posterior (Pi (N (j+a))) (logLikelihood (d (j+a)) (th (N (j+a))) (lam (N (j+a))))) (fun j θ => joint (K (N (j+a))) θ₀ l₀ (population θ₀ P) e (d (j+a)) (th (N (j+a)) θ) (lam (N (j+a)) θ)) atTop Q := by
     obtain ⟨a,h₁,h₂,h₃,h₄⟩ := typical_all h hf hl.shift_nonneg hN hd (by positivity) hu
-    obtain ⟨Q,q₁,q₂,q₃⟩ := sequence_limit h hf h₁ h₂ h₃ h₄
-    exact ⟨a,Q,q₁,q₂,posterior_isProbability h h₁,q₃⟩
-  obtain ⟨Q,hQ,hd⟩ := in_probability (P := P) (μ := fun n d => TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n))) (X := fun n d θ => joint (K n) θ₀ l₀ (population θ₀ P) e d (th n θ) (lam n θ))
+    obtain ⟨Q,q₁,q₂,q₃⟩ := exists_sequence h hf h₁ h₂ h₃ h₄
+    exact ⟨a,Q,q₁,q₂,isProbabilityMeasure_posterior h h₁,q₃⟩
+  obtain ⟨Q,hQ,hd⟩ :=
+      exists_in (P := P)
+        (μ := fun n d => TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n)))
+          (X := fun n d θ => joint (K n) θ₀ l₀ (population θ₀ P) e d (th n θ) (lam n θ))
     (C := fun (o : Kind (dyadic k) ⊕ Option ℕ) n => goodAll Pi th lam A K θ₀ l₀ (population θ₀ P) c R (functionalAt l₀ (population θ₀ P) e) n o) (U := fun r n => closeData θ₀ P r n) hC hU fun r N hN d hd hu => by
       obtain ⟨a,Q,q₁,-,q₂,q₃⟩ := key r N hN d hd hu
       exact ⟨a,Q,q₁,q₂,q₃⟩

@@ -24,7 +24,7 @@ theorem coordinateKernel_apply (K : ∀ i, Kernel (X i) (Y i))
     [∀ i, IsMarkovKernel (K i)] (x : ∀ i, X i) :
     coordinateKernel K x = Measure.infinitePi (fun i => K i (x i)) := rfl
 
-theorem coordinate_joint_box (I : Finset ι)
+theorem measure_compProd_infinitePi_eq (I : Finset ι)
     {A : ∀ i, Set (X i)} {B : ∀ i, Set (Y i)}
     (ha : ∀ i, MeasurableSet (A i)) (hb : ∀ i, MeasurableSet (B i)) :
     (Measure.infinitePi π ⊗ₘ coordinateKernel K)
@@ -64,26 +64,27 @@ theorem coordinate_joint_box (I : Finset ι)
       rw [Measure.compProd_apply_prod (ha i) (hb i)]
       exact lintegral_indicator (ha i) _
 
-theorem coordinate_joint {ν : ∀ i, Measure (Y i)} [∀ i, IsProbabilityMeasure (ν i)]
+theorem compProd_infinitePi_eq_map_swap {ν : ∀ i, Measure (Y i)} [∀ i, IsProbabilityMeasure (ν i)]
     {R : ∀ i, Kernel (Y i) (X i)} [∀ i, IsMarkovKernel (R i)]
     (h : ∀ i, ν i ⊗ₘ R i = (π i ⊗ₘ K i).map Prod.swap) :
     Measure.infinitePi ν ⊗ₘ coordinateKernel R =
       (Measure.infinitePi π ⊗ₘ coordinateKernel K).map Prod.swap := by
   classical
   refine ext_of_generate_finite (image2 (· ×ˢ ·) (coordinateBoxes Y) (coordinateBoxes X))
-    (generateFrom_eq_prod coordinateBoxes_generate coordinateBoxes_generate
-      coordinateBoxes_span coordinateBoxes_span).symm
-    (coordinateBoxes_pi.prod coordinateBoxes_pi) ?_ (by simp [Measure.map_apply measurable_swap])
+    (generateFrom_eq_prod generateFrom_coordinateBoxes_eq_pi generateFrom_coordinateBoxes_eq_pi
+      isCountablySpanning_coordinateBoxes isCountablySpanning_coordinateBoxes).symm
+    (isPiSystem_coordinateBoxes.prod isPiSystem_coordinateBoxes) ?_
+      (by simp [Measure.map_apply measurable_swap])
   rintro _ ⟨_,⟨I,B,hB,hb,rfl⟩,_,⟨J,A,hA,ha,rfl⟩,rfl⟩
   let S := I ∪ J
   have he : univ.pi B = Set.pi (S : Set ι) B :=
-    box_restrict (fun i hi => hb i (fun h => hi (Finset.mem_union_left _ h)))
+    box_restrict_eq (fun i hi => hb i (fun h => hi (Finset.mem_union_left _ h)))
   have hf : univ.pi A = Set.pi (S : Set ι) A :=
-    box_restrict (fun i hi => ha i (fun h => hi (Finset.mem_union_right _ h)))
+    box_restrict_eq (fun i hi => ha i (fun h => hi (Finset.mem_union_right _ h)))
   have hm := (MeasurableSet.pi (Finset.countable_toSet S) (fun i _ => hB i)).prod
     (MeasurableSet.pi (Finset.countable_toSet S) (fun i _ => hA i))
   rw [he,hf,Measure.map_apply measurable_swap hm,preimage_swap_prod,
-    coordinate_joint_box S hB hA,coordinate_joint_box S hA hB]
+    measure_compProd_infinitePi_eq S hB hA,measure_compProd_infinitePi_eq S hA hB]
   refine Finset.prod_congr rfl fun i _ => ?_
   rw [h i,Measure.map_apply measurable_swap ((hB i).prod (hA i)),preimage_swap_prod]
 
@@ -91,7 +92,7 @@ theorem coordinate_posterior {ν : ∀ i, Measure (Y i)} [∀ i, IsProbabilityMe
     {R : ∀ i, Kernel (Y i) (X i)} [∀ i, IsMarkovKernel (R i)]
     (h : ∀ i, ν i ⊗ₘ R i = (π i ⊗ₘ K i).map Prod.swap) :
     IsPosterior (Measure.infinitePi π) (coordinateKernel K) (coordinateKernel R) := by
-  have he := coordinate_joint h
+  have he := compProd_infinitePi_eq_map_swap h
   have hm : Measure.infinitePi ν = coordinateKernel K ∘ₘ Measure.infinitePi π := by
     ext s hs
     have ht := congrArg (fun μ : Measure ((∀ i, Y i) × (∀ i, X i)) => μ (s ×ˢ univ)) he

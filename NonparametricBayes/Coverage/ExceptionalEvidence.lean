@@ -20,21 +20,21 @@ open scoped Topology
 variable {X : Type*} [MeasurableSpace X] {ρ F : Measure X}
     {E : Set X} {w : X → ℝ≥0∞}
 
-theorem exceptional_normalizer (hE : MeasurableSet E)
+theorem exceptional_normalizer_mem_Ioo (hE : MeasurableSet E)
     (he : (∫⁻ x in E, w x ∂ρ) ∈ Ioo (0:ℝ≥0∞) ∞)
     (ho : (∫⁻ x in Eᶜ, w x ∂ρ) < ∞) :
     (∫⁻ x, w x ∂ρ) ∈ Ioo (0:ℝ≥0∞) ∞ := by
   rw [← lintegral_add_compl _ hE]
   exact ⟨he.1.trans_le le_self_add,ENNReal.add_lt_top.mpr ⟨he.2,ho⟩⟩
 
-theorem residual_ratio (hE : MeasurableSet E)
+theorem measure_weightedUpdate_compl_le (hE : MeasurableSet E)
     (he : (∫⁻ x in E, w x ∂ρ) ∈ Ioo (0:ℝ≥0∞) ∞)
     (ho : (∫⁻ x in Eᶜ, w x ∂ρ) < ∞) :
     weightedUpdate ρ w F Eᶜ ≤ (∫⁻ x in Eᶜ, w x ∂ρ)/(∫⁻ x in E, w x ∂ρ) := by
-  rw [weightedUpdate_apply (exceptional_normalizer hE he ho) hE.compl]
+  rw [weightedUpdate_apply (exceptional_normalizer_mem_Ioo hE he ho) hE.compl]
   exact ENNReal.div_le_div_left (setLIntegral_le_lintegral E w) _
 
-theorem exceptional_limit {I : Type*} {l : Filter I} {X : I → Type*}
+theorem tendsto_measureReal_weightedUpdate {I : Type*} {l : Filter I} {X : I → Type*}
     [∀ i, MeasurableSpace (X i)] {ρ F : ∀ i, Measure (X i)}
     [∀ i, IsProbabilityMeasure (F i)] {E : ∀ i, Set (X i)}
     {w : ∀ i, X i → ℝ≥0∞} {r : I → ℝ≥0∞}
@@ -47,7 +47,8 @@ theorem exceptional_limit {I : Type*} {l : Filter I} {X : I → Type*}
   have he : Tendsto (fun i => weightedUpdate (ρ i) (w i) (F i) (E i)ᶜ) l (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hr
       (.of_forall fun _ => bot_le) ?_
-    filter_upwards [h] with i hi using (residual_ratio hi.1 hi.2.1 hi.2.2.1).trans hi.2.2.2
+    filter_upwards [h] with i hi using (measure_weightedUpdate_compl_le hi.1 hi.2.1 hi.2.2.1).trans
+      hi.2.2.2
   have hx := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp he).const_sub 1
   rw [ENNReal.toReal_zero,sub_zero] at hx
   refine hx.congr' ?_

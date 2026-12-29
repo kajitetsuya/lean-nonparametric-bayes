@@ -23,7 +23,7 @@ variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
   [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
 /-- Chernoff bound for the reciprocal likelihood evaluated under the truth. -/
-theorem likelihood_lower_tail_exp (hac : P ≪ Q) {δ z : ℝ} (hδ : 0 < δ)
+theorem likelihood_tail_exp_le (hac : P ≪ Q) {δ z : ℝ} (hδ : 0 < δ)
     (h : (∫⁻ x, ENNReal.ofReal (Real.exp (δ * llr P Q x)) ∂P) ≤ ENNReal.ofReal (Real.exp z))
     (t : ℝ) :
     P {x | Q.rnDeriv P x < ENNReal.ofReal (Real.exp (-t))} ≤
@@ -45,7 +45,8 @@ theorem likelihood_lower_tail_exp (hac : P ≪ Q) {δ z : ℝ} (hδ : 0 < δ)
 
 /-- Two deterministic budgets on the squared distance and the power tail
 give an exponential transform estimate with no global boundedness. -/
-theorem mgf_of_power_tail {δ c : ℝ} (hc : 1 < c) (hδ : 0 < δ) (hd : δ ≤ 1)
+theorem absolutelyContinuous_and_lintegral_le_of_power_tail {δ c : ℝ} (hc : 1 < c) (hδ : 0 < δ)
+    (hd : δ ≤ 1)
     {r a : ℝ} (hr : 0 ≤ r) (ha : 0 ≤ a)
     (h₁ : hellingerSq P Q ≤ ENNReal.ofReal r)
     (h₂ : tailPower P Q c δ ≤ ENNReal.ofReal a) :
@@ -64,7 +65,8 @@ theorem mgf_of_power_tail {δ c : ℝ} (hc : 1 < c) (hδ : 0 < δ) (hd : δ ≤ 
     ← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 2),
     ← ENNReal.ofReal_add (by positivity) (by positivity)] at hB
   have hf : FiniteKL P Q := hK.trans_lt ENNReal.ofReal_lt_top
-  refine ⟨finiteKL_ac hf, (likelihood_mgf_le hf (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hB)).trans ?_⟩
+  refine ⟨absolutelyContinuous_finiteKL hf,
+      (likelihood_mgf_le hf (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hB)).trans ?_⟩
   have hk' := ENNReal.toReal_mono ENNReal.ofReal_ne_top hK
   have hb' := ENNReal.toReal_mono ENNReal.ofReal_ne_top hB
   rw [ENNReal.toReal_ofReal (by positivity)] at hk' hb'
@@ -79,19 +81,19 @@ variable {ι Θ : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace
     [∀ i, IsProbabilityMeasure (Q i)]
 
 /-- Product Chernoff inequality, allowing one-sided domination. -/
-theorem likelihood_pi_lower_tail_exp (h : ∀ i, P i ≪ Q i)
+theorem likelihood_pi_tail_exp_le (h : ∀ i, P i ≪ Q i)
     {δ : ℝ} (hδ : 0 < δ) {z : ι → ℝ}
     (hm : ∀ i, (∫⁻ x, ENNReal.ofReal (Real.exp (δ * llr (P i) (Q i) x)) ∂P i) ≤
       ENNReal.ofReal (Real.exp (z i))) (t : ℝ) :
     Measure.pi P {x | (Measure.pi Q).rnDeriv (Measure.pi P) x < ENNReal.ofReal (Real.exp (-t))} ≤
       ENNReal.ofReal (Real.exp ((∑ i, z i) - δ*t)) := by
-  apply likelihood_lower_tail_exp (ac_pi h) hδ _ t
+  apply likelihood_tail_exp_le (absolutelyContinuous_pi h) hδ _ t
   let f := fun i x => ENNReal.ofReal (Real.exp (δ * llr (P i) (Q i) x))
   have hf (i) : Measurable (f i) := by unfold f; fun_prop
   calc
     _ = ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi P := by
       apply lintegral_congr_ae
-      filter_upwards [llr_pi h] with x hx
+      filter_upwards [llr_pi_ae_eq_sum h] with x hx
       rw [hx, Finset.mul_sum, Real.exp_sum,
         ENNReal.ofReal_prod_of_nonneg (fun _ _ => (Real.exp_pos _).le)]
     _ ≤ _ := by
@@ -102,7 +104,7 @@ theorem likelihood_pi_lower_tail_exp (h : ∀ i, P i ≪ Q i)
 /-- Exponential failure bound for a prior witness, with no joint measurability
 assumption on the coordinate derivatives. The chosen kernel supplies a jointly
 measurable derivative on the whole experiment. -/
-theorem evidence_exp_product [MeasurableSpace Θ]
+theorem evidence_exp_product_le [MeasurableSpace Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ (∀ i, X i)]
     {π : Measure Θ} [SFinite π] {K : Kernel Θ (∀ i, X i)} [IsMarkovKernel K]
     (q : Θ → ∀ i, Measure (X i)) [∀ θ i, IsProbabilityMeasure (q θ i)]
@@ -118,7 +120,7 @@ theorem evidence_exp_product [MeasurableSpace Θ]
   rw [← setLIntegral_const]
   refine lintegral_mono_ae ?_
   filter_upwards [ae_restrict_mem hW] with θ hθ
-  refine le_trans ?_ (likelihood_pi_lower_tail_exp (fun i => (hm θ hθ i).1)
+  refine le_trans ?_ (likelihood_pi_tail_exp_le (fun i => (hm θ hθ i).1)
     hδ (fun i => (hm θ hθ i).2) t)
   apply measure_mono_ae
   filter_upwards [ratio_ae (Measure.pi P) K θ] with x hx

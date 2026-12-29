@@ -16,7 +16,7 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem residual_exponential_path {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem ae_eventually_residual_exponential_path_lt {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {Θ X : ℕ → Type*} [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSpace (Θ i)]
     [∀ i, MeasurableSpace.CountableOrCountablyGenerated (Θ i) (X i)]
     {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)]
@@ -43,8 +43,8 @@ theorem residual_exponential_path {Ω : Type*} [MeasurableSpace Ω] {μ : Measur
     filter_upwards [ht,h] with i hi hw
     rw [ENNReal.ofReal_add (by positivity) (Real.exp_pos _).le,
       ← Real.mul_rpow ha.le (Real.sqrt_nonneg _)]
-    exact residual_two_bound (hR i) hw.1 hw.2.1 hi hk hγ hw.2.2.1 hw.2.2.2
-  filter_upwards [ae_eventually_outside hy E hu he] with ω hw
+    exact residual_two_le (hR i) hw.1 hw.2.1 hi hk hγ hw.2.2.1 hw.2.2.2
+  filter_upwards [ae_eventually_notMem_of_measurePreserving hy E hu he] with ω hw
   exact hw.mono fun _ hn => lt_of_not_ge hn
 
 end NonparametricBayes

@@ -41,7 +41,7 @@ theorem prior_pos (a : ℝ) (i : ℕ) : 0 < prior a i := by
   have h := zero_lt_one.trans_le (freq_ge i)
   exact show (0:ℝ) < freq i ^ (-(1+2*a)) by positivity
 
-theorem prior_sum {a : ℝ} (ha : 0 < a) : Summable fun i => (prior a i:ℝ) := by
+theorem summable_prior {a : ℝ} (ha : 0 < a) : Summable fun i => (prior a i:ℝ) := by
   have ht := (summable_nat_rpow.mpr (by linarith : -(1+2*a) < -1)).comp_injective
     (show Function.Injective (fun i : ℕ => i+1) from fun _ _ h => Nat.add_right_cancel h)
   simpa [prior_coe,freq,Function.comp_def] using ht
@@ -89,9 +89,9 @@ theorem variance_le (k : Seq) (n a : ℝ) (i : ℕ) : variance k n a i ≤ prior
   rw [div_le_iff₀ (by positivity),mul_add]
   exact le_add_self
 
-theorem variance_sum (k : Seq) (n : ℝ) (ha : 0 < a) :
+theorem summable_variance (k : Seq) (n : ℝ) (ha : 0 < a) :
     Summable (fun i => (variance k n a i:ℝ)) :=
   Summable.of_nonneg_of_le (fun _ => NNReal.coe_nonneg _)
-    (fun i => show (variance k n a i:ℝ) ≤ prior a i from variance_le k n a i) (prior_sum ha)
+    (fun i => show (variance k n a i:ℝ) ≤ prior a i from variance_le k n a i) (summable_prior ha)
 
 end NonparametricBayes.AdaptiveCredibleBall

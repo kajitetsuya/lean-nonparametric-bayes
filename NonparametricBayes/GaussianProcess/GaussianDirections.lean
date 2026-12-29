@@ -71,7 +71,7 @@ theorem covDirection_add (μ : Measure E) [IsGaussian μ] (L M : StrongDual ℝ 
   simp_rw [add_apply,add_smul]
   exact integral_add (covDirection_integrable μ L) (covDirection_integrable μ M)
 
-theorem centered_dual_mgf (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) (t : ℝ) :
+theorem mgf_eq_exp (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) (t : ℝ) :
     mgf L μ t = exp (dualSize μ L ^ 2*t^2/2) := by
   have hl : HasLaw L (gaussianReal (∫ x, L x ∂μ) (variance L μ).toNNReal) μ :=
     ⟨L.measurable.aemeasurable,IsGaussian.map_eq_gaussianReal L⟩

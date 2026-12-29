@@ -23,7 +23,8 @@ def form (V : T → T → ℝ) {k : ℕ} (s : Fin k → T) (v : Fin k → ℝ) :
 /-- The characteristic function of a linear combination of values. -/
 def pathChar (μ : ∀ j, Measure (Ω j)) (X : ∀ j, Ω j → LInf T) {k : ℕ} (s : Fin k → T) (v : Fin k → ℝ) (j : ℕ) : ℂ := ∫ ω, Complex.exp (((∑ i, v i*X j ω (s i) : ℝ) : ℂ)*Complex.I) ∂μ j
 
-theorem norm_exp_sub (x y : ℝ) : ‖Complex.exp ((x : ℂ)*Complex.I)-Complex.exp ((y : ℂ)*Complex.I)‖ ≤ |x-y| := by
+theorem norm_exp_sub_le (x y : ℝ) :
+    ‖Complex.exp ((x : ℂ)*Complex.I)-Complex.exp ((y : ℂ)*Complex.I)‖ ≤ |x-y| := by
   have e : Complex.exp ((x : ℂ)*Complex.I)-Complex.exp ((y : ℂ)*Complex.I) = Complex.exp ((y : ℂ)*Complex.I)*(Complex.exp (Complex.I*((x-y : ℝ) : ℂ))-1) := by
     rw [mul_sub,mul_one,← Complex.exp_add]
     congr 2
@@ -33,7 +34,9 @@ theorem norm_exp_sub (x y : ℝ) : ‖Complex.exp ((x : ℂ)*Complex.I)-Complex.
   exact Real.norm_exp_I_mul_ofReal_sub_one_le
 
 /-- Two random variables that are close with high probability have close characteristic functions. -/
-theorem char_close {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {f g : Ω → ℝ} (hf : Measurable f) (hg : Measurable g) {ε η : ℝ} (hε : 0 ≤ ε) (hη : 0 ≤ η) (h : μ {ω | ε < |f ω-g ω|} ≤ ENNReal.ofReal η) :
+theorem char_close_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {f g : Ω → ℝ} (hf : Measurable f) (hg : Measurable g) {ε η : ℝ} (hε : 0 ≤ ε) (hη : 0 ≤ η)
+      (h : μ {ω | ε < |f ω-g ω|} ≤ ENNReal.ofReal η) :
     ‖∫ ω, Complex.exp ((f ω : ℂ)*Complex.I) ∂μ-∫ ω, Complex.exp ((g ω : ℂ)*Complex.I) ∂μ‖ ≤ ε+2*η := by
   have m {f : Ω → ℝ} (hf : Measurable f) : Integrable (fun ω => Complex.exp ((f ω : ℂ)*Complex.I)) μ := Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun ω => (Complex.norm_exp_ofReal_mul_I _).le)
   have hs : MeasurableSet {ω | ε < |f ω-g ω|} := measurableSet_lt measurable_const (continuous_abs.measurable.comp (hf.sub hg))
@@ -45,7 +48,7 @@ theorem char_close {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbab
       rw [Complex.norm_exp_ofReal_mul_I,Complex.norm_exp_ofReal_mul_I]
       linarith
     · rw [indicator_of_notMem (s := {ω | ε < |f ω-g ω|}) hω,add_zero]
-      exact (norm_exp_sub _ _).trans (not_lt.mp hω)
+      exact (norm_exp_sub_le _ _).trans (not_lt.mp hω)
   have i₁ : Integrable (fun ω => {ω | ε < |f ω-g ω|}.indicator (fun _ => (2 : ℝ)) ω) μ := (integrable_const (2 : ℝ)).indicator hs
   refine (norm_integral_le_of_norm_le ((integrable_const ε).add i₁) (ae_of_all _ b)).trans ?_
   have e : ∫ ω, (ε+{ω | ε < |f ω-g ω|}.indicator (fun _ => (2 : ℝ)) ω) ∂μ = ε+μ.real {ω | ε < |f ω-g ω|}*2 := by
@@ -62,7 +65,8 @@ theorem continuous_form (hV : Continuous (Function.uncurry V)) {k : ℕ} (v : Fi
   exact hV.comp hp
 
 /-- The convergence of the characteristic functions at a dense set of times extends to all times. -/
-theorem char_extend (hm : ∀ j t, Measurable fun ω => X j ω t) (hD : Dense D) (hV : Continuous (Function.uncurry V)) (he : AsymptoticallyEquicontinuous μ X atTop)
+theorem tendsto_char_extend (hm : ∀ j t, Measurable fun ω => X j ω t) (hD : Dense D)
+    (hV : Continuous (Function.uncurry V)) (he : AsymptoticallyEquicontinuous μ X atTop)
     (hc : ∀ k (s : Fin k → T), (∀ i, s i ∈ D) → ∀ v, Tendsto (pathChar μ X s v) atTop (𝓝 ((Real.exp (-(form V s v/2)) : ℝ) : ℂ))) {k : ℕ} (s : Fin k → T) (v : Fin k → ℝ) :
     Tendsto (pathChar μ X s v) atTop (𝓝 ((Real.exp (-(form V s v/2)) : ℝ) : ℂ)) := by
   rw [Metric.tendsto_atTop']
@@ -95,7 +99,8 @@ theorem char_extend (hm : ∀ j t, Measurable fun ω => X j ω t) (hD : Dense D)
       rw [← mul_sub,abs_mul]
       exact mul_le_mul_of_nonneg_left (h₄ i) (abs_nonneg _)
     exact (not_lt.mpr h₆) hω
-  have h₇ : ‖pathChar μ X s v j-pathChar μ X r v j‖ ≤ c*e+2*(ε/16) := char_close (m s) (m r) (by positivity) (by positivity) h₃
+  have h₇ : ‖pathChar μ X s v j-pathChar μ X r v j‖ ≤ c*e+2*(ε/16) :=
+      char_close_le (m s) (m r) (by positivity) (by positivity) h₃
   have h₈ : c*e ≤ ε/8 := by
     change c*(ε/(8*(c+1))) ≤ ε/8
     rw [mul_div_assoc',div_le_div_iff₀ (by positivity) (by positivity)]
@@ -111,7 +116,9 @@ theorem char_extend (hm : ∀ j t, Measurable fun ω => X j ω t) (hD : Dense D)
 
 omit [∀ j, IsProbabilityMeasure (μ j)] in
 /-- Paths that are equicontinuous and start at zero are bounded with high probability. -/
-theorem path_bounded {X : ∀ j, Ω j → LInf unitInterval} (he : AsymptoticallyEquicontinuous μ X atTop) (h₀ : ∀ j ω, X j ω 0 = 0) {η : ℝ} (hη : 0 < η) : ∃ R : ℝ, 0 ≤ R ∧ ∀ᶠ j in atTop, μ j {ω | ∃ t, R < |X j ω t|} ≤ ENNReal.ofReal η := by
+theorem exists_path {X : ∀ j, Ω j → LInf unitInterval} (he : AsymptoticallyEquicontinuous μ X atTop)
+    (h₀ : ∀ j ω, X j ω 0 = 0) {η : ℝ} (hη : 0 < η) : ∃ R : ℝ, 0 ≤ R ∧ ∀ᶠ j in atTop,
+      μ j {ω | ∃ t, R < |X j ω t|} ≤ ENNReal.ofReal η := by
   obtain ⟨δ,hδ,hl⟩ := he 1 η one_pos hη
   obtain ⟨M,hM⟩ := exists_nat_gt (1/δ)
   have hM₀ : (0 : ℝ) < M := (one_div_pos.mpr hδ).trans hM
@@ -153,7 +160,10 @@ theorem path_bounded {X : ∀ j, Ω j → LInf unitInterval} (he : Asymptoticall
 
 omit [PseudoMetricSpace T] in
 /-- Rational linear combinations are enough if the coordinates are bounded in probability. -/
-theorem char_rational_bounded (hm : ∀ j t, Measurable fun ω => X j ω t) {k : ℕ} {s : Fin k → T} (hR : ∀ η : ℝ, 0 < η → ∃ R : ℝ, 0 ≤ R ∧ ∀ᶠ j in atTop, μ j {ω | ∃ i, R < |X j ω (s i)|} ≤ ENNReal.ofReal η)
+theorem tendsto_char_rational_bounded (hm : ∀ j t, Measurable fun ω => X j ω t) {k : ℕ}
+    {s : Fin k → T}
+      (hR : ∀ η : ℝ, 0 < η → ∃ R : ℝ, 0 ≤ R ∧ ∀ᶠ j in atTop, μ j {ω | ∃ i, R < |X j ω (s i)|} ≤
+        ENNReal.ofReal η)
     (hc : ∀ q : Fin k → ℚ, Tendsto (pathChar μ X s fun i => q i) atTop (𝓝 ((Real.exp (-(form V s (fun i => q i)/2)) : ℝ) : ℂ))) (v : Fin k → ℝ) :
     Tendsto (pathChar μ X s v) atTop (𝓝 ((Real.exp (-(form V s v/2)) : ℝ) : ℂ)) := by
   rw [Metric.tendsto_atTop']
@@ -184,7 +194,8 @@ theorem char_rational_bounded (hm : ∀ j t, Measurable fun ω => X j ω t) {k :
       refine mul_le_mul ?_ (h₄ _) (abs_nonneg _) he₀.le
       exact ((dist_comm _ _).trans_le (dist_le_pi_dist (fun i => (q i : ℝ)) v i)).trans hq₁.le
     exact (not_lt.mpr h₆) hω
-  have h₇ : ‖pathChar μ X s v j-pathChar μ X s (fun i => q i) j‖ ≤ k*(e*R)+2*(ε/16) := char_close (m v) (m fun i => q i) (by positivity) (by positivity) h₃
+  have h₇ : ‖pathChar μ X s v j-pathChar μ X s (fun i => q i) j‖ ≤ k*(e*R)+2*(ε/16) :=
+      char_close_le (m v) (m fun i => q i) (by positivity) (by positivity) h₃
   have h₈ : k*(e*R) ≤ ε/8 := by
     have e₁ : k*(e*R) = ε/8*(((k : ℝ)/(k+1))*(R/(R+1))) := by
       change k*(ε/(8*(k+1)*(R+1))*R) = _
@@ -203,11 +214,14 @@ theorem char_rational_bounded (hm : ∀ j t, Measurable fun ω => X j ω t) {k :
         linarith
 
 /-- Rational linear combinations are enough for equicontinuous paths on the unit interval that start at zero. -/
-theorem char_rational {X : ∀ j, Ω j → LInf unitInterval} {V : unitInterval → unitInterval → ℝ} (hm : ∀ j t, Measurable fun ω => X j ω t) (he : AsymptoticallyEquicontinuous μ X atTop) (h₀ : ∀ j ω, X j ω 0 = 0) {k : ℕ} {s : Fin k → unitInterval}
+theorem tendsto_char_rational {X : ∀ j, Ω j → LInf unitInterval}
+    {V : unitInterval → unitInterval → ℝ} (hm : ∀ j t, Measurable fun ω => X j ω t)
+      (he : AsymptoticallyEquicontinuous μ X atTop) (h₀ : ∀ j ω, X j ω 0 = 0) {k : ℕ}
+        {s : Fin k → unitInterval}
     (hc : ∀ q : Fin k → ℚ, Tendsto (pathChar μ X s fun i => q i) atTop (𝓝 ((Real.exp (-(form V s (fun i => q i)/2)) : ℝ) : ℂ))) (v : Fin k → ℝ) :
     Tendsto (pathChar μ X s v) atTop (𝓝 ((Real.exp (-(form V s v/2)) : ℝ) : ℂ)) := by
-  refine char_rational_bounded hm (fun η hη => ?_) hc v
-  obtain ⟨R,hR,hb⟩ := path_bounded he h₀ hη
+  refine tendsto_char_rational_bounded hm (fun η hη => ?_) hc v
+  obtain ⟨R,hR,hb⟩ := exists_path he h₀ hη
   refine ⟨R,hR,hb.mono fun j hj => (measure_mono fun ω hω => ?_).trans hj⟩
   obtain ⟨i,hi⟩ := hω
   exact ⟨s i,hi⟩
@@ -228,7 +242,9 @@ theorem form_eq (V : T → T → ℝ) {k : ℕ} (s : Fin k → T) (v : Fin k →
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 /-- The weak limit of the paths. -/
-theorem path_limit [Nonempty T] (hT : TotallyBounded (univ : Set T)) (hm : ∀ j t, Measurable fun ω => X j ω t) (hD : Dense D) (hV : Continuous (Function.uncurry V)) (hs : ∀ s t, V s t = V t s) (he : AsymptoticallyEquicontinuous μ X atTop)
+theorem exists_isProbabilityMeasure [Nonempty T] (hT : TotallyBounded (univ : Set T))
+    (hm : ∀ j t, Measurable fun ω => X j ω t) (hD : Dense D) (hV : Continuous (Function.uncurry V))
+      (hs : ∀ s t, V s t = V t s) (he : AsymptoticallyEquicontinuous μ X atTop)
     (hc : ∀ k (s : Fin k → T), (∀ i, s i ∈ D) → ∀ v, Tendsto (pathChar μ X s v) atTop (𝓝 ((Real.exp (-(form V s v/2)) : ℝ) : ℂ))) :
     ∃ L : Measure (LInf T), IsProbabilityMeasure L ∧ (∀ ε : ℝ, 0 < ε → ∃ K : Set (LInf T), IsCompact K ∧ ENNReal.ofReal (1-ε) ≤ L K) ∧
       (∀ k (c : Fin k → T), L.map (coordVec c) = multivariateGaussian 0 (Matrix.of fun i j => V (c i) (c j))) ∧ WeakConv μ X atTop L := by
@@ -237,12 +253,12 @@ theorem path_limit [Nonempty T] (hT : TotallyBounded (univ : Set T)) (hm : ∀ j
       refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (Matrix.IsHermitian.ext fun i j => ?_) fun v => ?_
       · simp [hs (c i) (c j)]
       · rw [star_trivial,form_eq]
-        exact form_nonneg (char_extend hm hD hV he hc c v)
+        exact form_nonneg (tendsto_char_extend hm hD hV he hc c v)
     have hX (j : ℕ) : Measurable fun ω => coordVec c (X j ω) := (MeasurableEquiv.toLp 2 (Fin k → ℝ)).measurable.comp (Measurable.of_eval fun i => hm j (c i))
     have hw := weakConv_iff_tendstoInDistribution (μ := μ) (l := atTop) hX (μ' := multivariateGaussian 0 (Matrix.of fun i j => V (c i) (c j))) measurable_id
     rw [Measure.map_id] at hw
     refine hw.mpr (TendstoInDistribution.of_tendsto_charFun (fun j => (hX j).aemeasurable) aemeasurable_id fun v => ?_)
-    have h := char_extend hm hD hV he hc c v
+    have h := tendsto_char_extend hm hD hV he hc c v
     have e : charFun ((multivariateGaussian 0 (Matrix.of fun i j => V (c i) (c j))).map id) v = ((Real.exp (-(form V c v/2)) : ℝ) : ℂ) := by
       rw [Measure.map_id,charFun_multivariateGaussian hS,← form_eq]
       push_cast

@@ -19,7 +19,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {S : Set (ℝ × X)} {L : ℝ × X → ℝ≥0∞} {A : Set ℝ} {p : ℝ → ℝ≥0∞}
     {d : ℝ}
 
-theorem weightedUpdate_capture (hA : MeasurableSet A) (hS : MeasurableSet S)
+theorem captures_map_fst (hA : MeasurableSet A) (hS : MeasurableSet S)
     (hL : Measurable L) (hp : Measurable p)
     (hπ : π₀.restrict A = (volume.restrict A).withDensity p)
     (he : (∫⁻ z, L z ∂(π₀ ⊗ₘ K)) ∈ Ioo 0 ⊤)
@@ -27,9 +27,9 @@ theorem weightedUpdate_capture (hA : MeasurableSet A) (hS : MeasurableSet S)
     (hl : 1-d ≤ (weightedUpdate (π₀ ⊗ₘ K) L M).real (region A S)) :
     Captures ((weightedUpdate (π₀ ⊗ₘ K) L M).map Prod.fst) (retained p K A S L)
       ((∫⁻ z, L z ∂(π₀ ⊗ₘ K)).toReal)⁻¹ d := by
-  refine capture_map measurable_fst hl (by positivity) ?_
+  refine captures_map measurable_fst hl (by positivity) ?_
   intro B hB
-  rw [measureReal_def,weightedUpdate_apply he ((region_measurable hA hS).inter
+  rw [measureReal_def,weightedUpdate_apply he ((measurableSet_region hA hS).inter
     (hB.preimage measurable_fst)),← retained_apply hA hS hL hp hπ K hB,
     ENNReal.toReal_div,div_eq_inv_mul,measureReal_def]
 
@@ -46,7 +46,7 @@ theorem map_update {priorY : Measure Y} {g : Y → ℝ × X} (hg : Measurable g)
   rfl
 
 omit [IsFiniteMeasure π₀] [IsMarkovKernel K] in
-theorem functional_update {priorY : Measure X} {χ : X → ℝ} (hχ : Measurable χ)
+theorem map_weightedUpdate_eq_map_fst {priorY : Measure X} {χ : X → ℝ} (hχ : Measurable χ)
     (hπ : priorY.map (fun z => (χ z,z)) = π₀ ⊗ₘ K)
     {f : X → ℝ≥0∞} (hf : Measurable f) (he : (∫⁻ z, f z ∂priorY) ∈ Ioo 0 ⊤)
     (M : Measure X) (N : Measure (ℝ × X)) :

@@ -30,14 +30,14 @@ theorem depth_iff (L N : ℕ) : depthOK L N ↔ 2^L ≤ N := by
     have hp : 0 < 2^L := by positivity
     omega
 
-theorem median_rank (N : ℕ) : (N-1+1)/2 = N/2 := by omega
+theorem median_rank_eq (N : ℕ) : (N-1+1)/2 = N/2 := by omega
 
 def route : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0,a,N,_ => a+N
   | L+1,a,N,i =>
     if i ≤ a+N/2 then route L a (N/2) i else route L (a+N/2) (N-N/2) i
 
-theorem route_grid (L a s i j : ℕ) (hj : j < 2^L)
+theorem route_grid_eq (L a s i j : ℕ) (hj : j < 2^L)
     (hl : a+j*s < i) (hu : i ≤ a+(j+1)*s) :
     route L a (2^L*s) i = a+(j+1)*s := by
   induction L generalizing a j with
@@ -63,14 +63,14 @@ theorem route_grid (L a s i j : ℕ) (hj : j < 2^L)
     rw [← h₂]
     exact ih _ _ (by omega) (h₁.trans_lt hl) (hu.trans_eq h₂.symm)
 
-theorem first_leaf {L a s i : ℕ} (hl : a < i) (hu : i ≤ a+s) :
+theorem route_eq_add {L a s i : ℕ} (hl : a < i) (hu : i ≤ a+s) :
     route L a (2^L*s) i = a+s := by
-  simpa using route_grid L a s i 0 (by positivity) (by simpa) (by simpa)
+  simpa using route_grid_eq L a s i 0 (by positivity) (by simpa) (by simpa)
 
-theorem last_leaf {L a s i : ℕ} (hl : a+(2^L-1)*s < i) (hu : i ≤ a+2^L*s) :
+theorem last_leaf_eq {L a s i : ℕ} (hl : a+(2^L-1)*s < i) (hu : i ≤ a+2^L*s) :
     route L a (2^L*s) i = a+2^L*s := by
   have hp : 0 < 2^L := by positivity
   simpa only [Nat.sub_add_cancel hp] using
-    route_grid L a s i (2^L-1) (by omega) hl (by rwa [Nat.sub_add_cancel hp])
+    route_grid_eq L a s i (2^L-1) (by omega) hl (by rwa [Nat.sub_add_cancel hp])
 
 end NonparametricBayes.RegressionTree

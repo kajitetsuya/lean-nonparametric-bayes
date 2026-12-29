@@ -17,14 +17,14 @@ namespace NonparametricBayes.AdaptiveCredibleBall
 open HeavyTailedSeries
 variable {N a H M : ℝ} {f : Seq}
 
-theorem power_tail {J : ℕ} (hj : 0 < J) (ha : 0 < a) :
+theorem power_tail_le {J : ℕ} (hj : 0 < J) (ha : 0 < a) :
     ∑' i : ℕ, (prior a (J+i):ℝ) ≤ (J:ℝ)^(-2*a)/(2*a) := by
-  have h := (prior_sum ha).comp_injective (show Function.Injective (fun i => J+i) from
+  have h := (summable_prior ha).comp_injective (show Function.Injective (fun i => J+i) from
     fun _ _ h => Nat.add_left_cancel h)
   refine le_of_tendsto' h.hasSum.tendsto_sum_nat fun m => ?_
   let g := fun i : ℕ => ((J+i:ℕ):ℝ)^(-(2*a))/(2*a)
   have hu (i : ℕ) : (prior a (J+i):ℝ) ≤ g i-g (i+1) := by
-    have hx := next_power_bound (show 0 < ((J+i:ℕ):ℝ) by positivity)
+    have hx := next_power_le (show 0 < ((J+i:ℕ):ℝ) by positivity)
       (show 0 < 2*a by positivity)
     unfold g
     rw [prior_coe,freq,show -(1+2*a) = -(2*a)-1 by ring,← Nat.add_assoc J i 1,
@@ -35,7 +35,7 @@ theorem power_tail {J : ℕ} (hj : 0 < J) (ha : 0 < a) :
   exact (he.trans (sub_le_self _ (by unfold g;positivity : 0 ≤ g m))).trans_eq
     (by simp [g,neg_mul])
 
-theorem real_split (hN : 1 ≤ N) (ha : 0 < a) (hH : 0 ≤ H) (hM : 0 ≤ M)
+theorem tsum_le (hN : 1 ≤ N) (ha : 0 < a) (hH : 0 ≤ H) (hM : 0 ≤ M)
     (hs : Summable f)
     (hh : ∀ i, freq i ≤ N → f i ≤ H*N^(-2*a)/N)
     (ht : ∀ i, N ≤ freq i → f i ≤ M*(prior a i:ℝ)) :
@@ -59,7 +59,7 @@ theorem real_split (hN : 1 ≤ N) (ha : 0 < a) (hH : 0 ≤ H) (hM : 0 ≤ M)
     rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul] at hb
     exact (hb.trans (mul_le_mul_of_nonneg_right hx (by positivity))).trans_eq (by field_simp)
   have hr : (∑' i, f (J+i)) ≤ M/(2*a)*N^(-2*a) := by
-    have hf := (prior_sum ha).comp_injective (show Function.Injective (fun i => J+i) from
+    have hf := (summable_prior ha).comp_injective (show Function.Injective (fun i => J+i) from
       fun _ _ h => Nat.add_left_cancel h)
     have h₁ := (hs.comp_injective (show Function.Injective (fun i => J+i) from
       fun _ _ h => Nat.add_left_cancel h)).tsum_le_tsum
@@ -67,7 +67,7 @@ theorem real_split (hN : 1 ≤ N) (ha : 0 < a) (hH : 0 ≤ H) (hM : 0 ≤ M)
       (hf.mul_left M)
     simp only [tsum_mul_left] at h₁
     have he := rpow_le_rpow_of_nonpos hp hu (by linarith : -2*a ≤ 0)
-    refine h₁.trans ((mul_le_mul_of_nonneg_left ((power_tail hj ha).trans
+    refine h₁.trans ((mul_le_mul_of_nonneg_left ((power_tail_le hj ha).trans
       (div_le_div_of_nonneg_right he (by positivity))) hM).trans_eq (by ring))
   rw [← hs.sum_add_tsum_nat_add J,add_mul]
   simpa only [add_comm J] using add_le_add hl hr

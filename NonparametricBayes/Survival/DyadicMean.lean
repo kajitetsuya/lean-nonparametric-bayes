@@ -42,7 +42,7 @@ theorem measurableSet_cell (J : ℕ) (x : ℝ) : MeasurableSet (cell J x) := by
   rw [cell_eq]
   exact measurableSet_Ioc
 
-theorem volume_cell (J : ℕ) (x : ℝ) : volume.real (cell J x) = ((2 : ℝ)^J)⁻¹ := by
+theorem volume_cell_eq (J : ℕ) (x : ℝ) : volume.real (cell J x) = ((2 : ℝ)^J)⁻¹ := by
   have hp : (0 : ℝ) < 2^J := by positivity
   rw [cell_eq,Real.volume_real_Ioc_of_le (div_le_div_of_nonneg_right (by linarith) hp.le)]
   field_simp
@@ -52,7 +52,7 @@ theorem volume_cell_ne_top (J : ℕ) (x : ℝ) : volume (cell J x) ≠ ⊤ := by
   rw [cell_eq]
   exact measure_Ioc_lt_top.ne
 
-theorem dist_cell {y : ℝ} (h : y ∈ cell J x) : |y-x| ≤ ((2 : ℝ)^J)⁻¹ := by
+theorem dist_cell_le {y : ℝ} (h : y ∈ cell J x) : |y-x| ≤ ((2 : ℝ)^J)⁻¹ := by
   have hp : (0 : ℝ) < 2^J := by positivity
   have h₁ := h
   have h₂ := mem_cell J x
@@ -61,7 +61,7 @@ theorem dist_cell {y : ℝ} (h : y ∈ cell J x) : |y-x| ≤ ((2 : ℝ)^J)⁻¹ 
   rw [abs_le]
   constructor <;> linarith [h₁.1,h₁.2,h₂.1,h₂.2]
 
-theorem cell_unit (hx : x ∈ Ioc (0 : ℝ) 1) : cell J x ⊆ Ioc 0 1 := by
+theorem cell_unit_le (hx : x ∈ Ioc (0 : ℝ) 1) : cell J x ⊆ Ioc 0 1 := by
   have hp : (0 : ℝ) < 2^J := by positivity
   rw [cell_eq]
   have h₁ : (1 : ℤ) ≤ ⌈(2 : ℝ)^J*x⌉ := Int.one_le_ceil_iff.mpr (mul_pos hp hx.1)
@@ -87,7 +87,7 @@ theorem measurable_cellMean (J : ℕ) (g : ℝ → ℝ) : Measurable (cellMean J
 
 theorem cellMean_const (J : ℕ) (c x : ℝ) : cellMean J (fun _ => c) x = c := by
   have hp : (2 : ℝ)^J ≠ 0 := by positivity
-  rw [cellMean,setIntegral_const,volume_cell,smul_eq_mul,mul_inv_cancel_left₀ hp]
+  rw [cellMean,setIntegral_const,volume_cell_eq,smul_eq_mul,mul_inv_cancel_left₀ hp]
 
 /-- The mean over a cell is close to every value in the cell if the function oscillates little in the cell. -/
 theorem cellMean_sub_le (hg : IntegrableOn g (cell J x)) {c w : ℝ} (h : ∀ y ∈ cell J x, |g y-c| ≤ w) : |cellMean J g x-c| ≤ w := by
@@ -97,11 +97,12 @@ theorem cellMean_sub_le (hg : IntegrableOn g (cell J x)) {c w : ℝ} (h : ∀ y 
     rw [cellMean,cellMean,← mul_sub,integral_sub hg (integrableOn_const (volume_cell_ne_top J x))]
   rw [e,abs_mul,abs_of_pos hp]
   have h₁ : ‖∫ y in cell J x, (g y-c)‖ ≤ w*volume.real (cell J x) := norm_setIntegral_le_of_norm_le_const (lt_top_iff_ne_top.mpr (volume_cell_ne_top J x)) h
-  rw [volume_cell,Real.norm_eq_abs] at h₁
+  rw [volume_cell_eq,Real.norm_eq_abs] at h₁
   calc 2^J*|∫ y in cell J x, (g y-c)| ≤ 2^J*(w*((2 : ℝ)^J)⁻¹) := mul_le_mul_of_nonneg_left h₁ hp.le
     _ = w := by field_simp
 
-theorem cellMean_bound (hg : IntegrableOn g (cell J x)) {w : ℝ} (h : ∀ y ∈ cell J x, |g y| ≤ w) : |cellMean J g x| ≤ w := by
+theorem abs_cellMean_le (hg : IntegrableOn g (cell J x)) {w : ℝ} (h : ∀ y ∈ cell J x, |g y| ≤ w) :
+    |cellMean J g x| ≤ w := by
   have := cellMean_sub_le (c := 0) hg (w := w) (by simpa using h)
   simpa using this
 
@@ -117,7 +118,9 @@ theorem IsStep.cellMean_eq (h : IsStep J b) (x : ℝ) : cellMean J b x = b x := 
   simpa [cellMean_const] using this
 
 /-- The error of the projection of the product of a step function and a function with a small oscillation in the cells. -/
-theorem IsStep.projection_error (h : IsStep J b) (hg : IntegrableOn g (cell J x)) {w : ℝ} (hw : ∀ y ∈ cell J x, |g y-g x| ≤ w) : |b x*g x-cellMean J (fun y => b y*g y) x| ≤ abs (b x)*w := by
+theorem IsStep.abs_sub_cellMean_le_abs_mul (h : IsStep J b) (hg : IntegrableOn g (cell J x)) {w : ℝ}
+    (hw : ∀ y ∈ cell J x, |g y-g x| ≤ w) : |b x*g x-cellMean J (fun y => b y*g y) x| ≤
+      abs (b x)*w := by
   rw [h.cellMean_mul,← mul_sub,abs_mul,abs_sub_comm]
   exact mul_le_mul_of_nonneg_left (cellMean_sub_le hg hw) (abs_nonneg _)
 

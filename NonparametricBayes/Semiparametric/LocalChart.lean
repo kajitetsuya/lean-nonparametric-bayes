@@ -46,15 +46,15 @@ theorem Chart.certified (h : Chart S θ s I G c L t) (hc : 0 < c)
 variable {J : Type*} {l : Filter J} {X : J → Type*} [∀ j, MeasurableSpace (X j)]
     {θ₀ sₙ Iₙ : J → ℝ} {Z : ∀ j, X j → ℝ}
 
-theorem chart_limit (μ : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (μ j)]
+theorem tendsto_chart (μ : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (μ j)]
     (S : ∀ j, Kernel (X j) ℝ) [∀ j, IsMarkovKernel (S j)] (hz : ∀ j, Measurable (Z j))
     (h : ∀ ε : ℝ, 0 < ε → ∃ c L : ℝ, 0 < c ∧ ∀ t : ℝ, 0 < t → ∀ᶠ j in l,
       (μ j).real {x | ¬ Chart (S j x) (θ₀ j) (sₙ j) (Iₙ j) (Z j x) c L t} ≤ ε) :
     Tendsto (fun j => meanTV (μ j) (S j) (comparison (θ₀ j) (sₙ j) (Iₙ j) (hz j))) l (𝓝 0) := by
-  refine meanTV_limit μ S _ ?_
+  refine tendsto_meanTV μ S _ ?_
   intro ε he
   obtain ⟨c,L,hc,hu⟩ := h ε he
-  obtain ⟨t,ht,ht',hb⟩ := small_cost hc L he
+  obtain ⟨t,ht,ht',hb⟩ := exists_cost hc L he
   let a := min t 1
   have ha : 0 < a := lt_min ht one_pos
   have ha' : a ≤ t := min_le_left _ _
@@ -67,6 +67,6 @@ theorem chart_limit (μ : ∀ j, Measure (X j)) [∀ j, IsProbabilityMeasure (μ
   intro x hx
   have hh : 2*a ≤ c/8 := by linarith
   have hs := Chart.certified hx hc ha.le hh (min_le_right _ _)
-  exact (hs.tv hc ha.le hh ha.le ha.le).trans (h₀.trans hb)
+  exact (hs.tvDist_target_le_cost hc ha.le hh ha.le ha.le).trans (h₀.trans hb)
 
 end NonparametricBayes.LocalAsymptoticNormality

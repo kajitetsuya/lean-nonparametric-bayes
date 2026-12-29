@@ -18,7 +18,7 @@ open Hellinger
 /-- If each parameter in a positive prior witness eventually gives enough
 weight, then almost surely the integrated evidence eventually exceeds every
 strictly smaller mass times that same threshold. The threshold may vary. -/
-theorem evidence_eventually_lower {Θ Ω : Type*} [MeasurableSpace Θ] [MeasurableSpace Ω]
+theorem ae_eventually_le_evidence {Θ Ω : Type*} [MeasurableSpace Θ] [MeasurableSpace Ω]
     {π : Measure Θ} [IsFiniteMeasure π] {μ : Measure Ω} [SFinite μ]
     {W : Set Θ} {d : ℝ≥0∞} (hd : d < π W)
     {w : ℕ → Ω → Θ → ℝ≥0∞} (hw : ∀ n, Measurable (Function.uncurry (w n)))

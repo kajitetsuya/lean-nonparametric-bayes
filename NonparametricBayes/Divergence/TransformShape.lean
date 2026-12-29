@@ -16,7 +16,7 @@ namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {P Q R : Measure X}
   [IsFiniteMeasure P] [IsFiniteMeasure Q]
 
-theorem transform_convex (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
+theorem convexOn_transform (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
     ConvexOn ℝ (Icc 0 1) (hellingerTransform P Q) := by
   refine ⟨convex_Icc _ _, ?_⟩
   intro x hx y hy a b ha hb hab
@@ -30,9 +30,9 @@ theorem transform_convex (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure 
   refine integral_mono (integrable_transformDensity P Q (P+Q) hz)
     ((hi.const_mul a).add (hj.const_mul b)) ?_
   intro w
-  exact (geometricKernel_convex _ _).2 (mem_univ x) (mem_univ y) ha hb hab
+  exact (convexOn_geometricKernel _ _).2 (mem_univ x) (mem_univ y) ha hb hab
 
-theorem transform_continuous (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
+theorem continuousOn_hellingerTransform (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
     ContinuousOn (hellingerTransform P Q) (Icc 0 1) := by
   intro t _
   let R := P+Q
@@ -50,9 +50,9 @@ theorem transform_continuous (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeas
   rw [Real.norm_of_nonneg (geometricKernel_nonneg _ _ _)]
   exact geometricKernel_le ENNReal.toReal_nonneg ENNReal.toReal_nonneg hs
 
-theorem transform_zero [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
+theorem transform_zero_eq [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
     hellingerTransform P Q 0 = Q.real {x | 0 < (P.rnDeriv R x).toReal} := by
-  rw [transform_reference hp hq,← Measure.setIntegral_toReal_rnDeriv hq,
+  rw [hellingerTransform_eq_integral_transformDensity hp hq,← Measure.setIntegral_toReal_rnDeriv hq,
     ← integral_indicator (measurableSet_lt measurable_const
       (Measure.measurable_rnDeriv P R).ennreal_toReal)]
   apply integral_congr_ae
@@ -60,22 +60,22 @@ theorem transform_zero [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
   simp only [transformDensity, geometricKernel_zero ENNReal.toReal_nonneg,
     Set.indicator_apply,Set.mem_ofPred_eq]
 
-theorem transform_one [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
+theorem transform_one_eq [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
     hellingerTransform P Q 1 = P.real {x | 0 < (Q.rnDeriv R x).toReal} := by
-  rw [transform_symm,sub_self,transform_zero hq hp]
+  rw [transform_symm,sub_self,transform_zero_eq hq hp]
 
-theorem transform_right_limit [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
+theorem tendsto_transform_right [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
     Tendsto (hellingerTransform P Q) (𝓝[>] 0)
       (𝓝 (Q.real {x | 0 < (P.rnDeriv R x).toReal})) := by
-  rw [← transform_zero hp hq]
-  exact (transform_continuous P Q).continuousWithinAt
+  rw [← transform_zero_eq hp hq]
+  exact (continuousOn_hellingerTransform P Q).continuousWithinAt
     (left_mem_Icc.mpr zero_le_one) |>.mono_of_mem_nhdsWithin (Icc_mem_nhdsGT zero_lt_one)
 
-theorem transform_left_limit [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
+theorem tendsto_transform_left [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
     Tendsto (hellingerTransform P Q) (𝓝[<] 1)
       (𝓝 (P.real {x | 0 < (Q.rnDeriv R x).toReal})) := by
-  rw [← transform_one hp hq]
-  exact (transform_continuous P Q).continuousWithinAt
+  rw [← transform_one_eq hp hq]
+  exact (continuousOn_hellingerTransform P Q).continuousWithinAt
     (right_mem_Icc.mpr zero_le_one) |>.mono_of_mem_nhdsWithin (Icc_mem_nhdsLT zero_lt_one)
 
 end NonparametricBayes

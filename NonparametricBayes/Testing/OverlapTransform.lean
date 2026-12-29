@@ -43,7 +43,7 @@ theorem integrable_geometricKernel (hp : Integrable p μ) (hq : Integrable q μ)
   rw [Real.norm_of_nonneg (geometricKernel_nonneg _ _ _)]
   exact geometricKernel_le hx hy ht
 
-theorem densityOverlap_transform (hp : Integrable p μ) (hq : Integrable q μ)
+theorem densityOverlap_le (hp : Integrable p μ) (hq : Integrable q μ)
     (hn : ∀ᵐ x ∂μ, 0 ≤ p x) (hk : ∀ᵐ x ∂μ, 0 ≤ q x)
     (ha : 0 ≤ a) (hb : 0 ≤ b) (ht : t ∈ Ioo (0:ℝ) 1) :
     densityOverlap μ p q a b ≤

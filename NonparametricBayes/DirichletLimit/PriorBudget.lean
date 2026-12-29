@@ -46,7 +46,7 @@ theorem betaFactor_mean {a : ℝ} (ha : 0 < a) (hn : 0 < n)
   rw [priorCost]
   unfold betaFactor
   rw [integral_const_mul]
-  exact mul_le_mul_of_nonneg_left (beta_bound ha hn' (by positivity) hv)
+  exact mul_le_mul_of_nonneg_left (integral_betaMeasure_le_exp_cumulant ha hn' (by positivity) hv)
     (price_nonneg hT hM (by positivity) hδ)
 
 theorem priorFactor_mean (h : IsDirichletProcess α D) (ht : EnvelopeTail α G C c)
@@ -58,8 +58,8 @@ theorem priorFactor_mean (h : IsDirichletProcess α D) (ht : EnvelopeTail α G C
       (∫ p, priorFactor G n T M (p,r) ∂D) ≤ betaFactor (α.real univ) C c M T u δ n r := by
   filter_upwards [betaMeasure_support (α.real univ) n] with r hr
   have hs := mul_nonneg (show 0 ≤ T*√n by positivity) hr.1
-  obtain ⟨hi,he⟩ := multiplier_mean h ht hm hp hs hM
-  exact ⟨hi,he.trans (price_bound (by positivity : 0 < (n:ℝ)) hc hT hM
+  obtain ⟨hi,he⟩ := integrable_multiplier_and_integral_multiplier_le h ht hm hp hs hM
+  exact ⟨hi,he.trans (sqrt_mul_one_le_price (by positivity : 0 < (n:ℝ)) hc hT hM
     (div_nonneg hC measureReal_nonneg) hδ hd hr)⟩
 
 end NonparametricBayes.LaplaceTransform

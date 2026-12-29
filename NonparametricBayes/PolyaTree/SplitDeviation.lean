@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal NNReal
 namespace NonparametricBayes
 
-theorem averaged_event_bound {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+theorem averaged_event_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     (P : Measure X) [IsProbabilityMeasure P] (K : Kernel X Y) [IsMarkovKernel K]
     {E : Set Y} (he : MeasurableSet E) {B : Set X} (hb : MeasurableSet B)
     {a : ℝ} (ha : 0 ≤ a) (h : ∀ x ∉ B, (K x).real E ≤ a) :
@@ -40,7 +40,7 @@ theorem averaged_event_bound {X Y : Type*} [MeasurableSpace X] [MeasurableSpace 
   rw [integral_add' hi hj,integral_const,probReal_univ,one_smul]
   exact congrArg (· + a) (integral_indicator_one hb)
 
-theorem split_ratio_tail {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+theorem split_ratio_tail_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {P : Measure X} [IsProbabilityMeasure P] {n : ℕ} {S E : Set X}
     (hs : MeasurableSet S) (he : MeasurableSet E) (hsub : E ⊆ S)
     (K : Kernel (Fin n → X) Y) [IsMarkovKernel K] {f : Y → ℝ} (hf : Measurable f)
@@ -64,10 +64,10 @@ theorem split_ratio_tail {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     exact ⟨add_nonneg ha.1 (mul_nonneg (Nat.cast_nonneg _) measureReal_nonneg),by linarith [ha.2]⟩
   have hh (U : Set X) (hU : MeasurableSet U) (h₃ : n*P.real U ≤ A) :
       (sampleLaw P n).real (B U) ≤ 2*exp (-(A*t^2)/256) := by
-    refine (event_count_deviation hU h₃ (by positivity : 0 < t/4) (by linarith)).trans ?_
+    refine (event_count_deviation_le hU h₃ (by positivity : 0 < t/4) (by linarith)).trans ?_
     exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr (by
       linarith [mul_nonneg hA'.le (sq_nonneg t)])) zero_le_two
-  refine (averaged_event_bound (sampleLaw P n) K
+  refine (averaged_event_le (sampleLaw P n) K
     (measurableSet_lt measurable_const (by fun_prop))
     ((hm E he).union (hm S hs)) (by positivity : 0 ≤ 4*exp (-(A*t^2)/256)) ?_).trans ?_
   · intro y hy
@@ -75,7 +75,7 @@ theorem split_ratio_tail {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     have hz : |eventCount S y-n*P.real S| < A*(t/4) := lt_of_not_ge fun h => hy (Or.inr h)
     have hd : A/2 ≤ b+eventCount S y := by
       linarith [(abs_lt.mp hz).1,mul_le_mul_of_nonneg_left hu hA'.le]
-    have hg := fraction_deviation (x := a+eventCount E y) (y := b+eventCount S y)
+    have hg := fraction_deviation_lt (x := a+eventCount E y) (y := b+eventCount S y)
       hc hA' ht hu (by rwa [add_sub_add_left_eq_sub]) (by rw [hA,add_sub_add_left_eq_sub];rwa [hA] at hz)
     refine (measureReal_mono ?_).trans ((hk y).trans ?_)
     · intro z h

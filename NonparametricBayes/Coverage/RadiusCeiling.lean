@@ -27,14 +27,14 @@ theorem tracePrice_pos (hb : 0 < B) (hβ : 0 < β) : 0 < tracePrice B β := by
 theorem radiusPrice_pos (hb : 0 < B) (hβ : 0 < β) (hu : u ∈ Ioo (0:ℝ) 1) :
     0 < radiusPrice B β u := div_pos (tracePrice_pos hb hβ) (sub_pos.mpr hu.2)
 
-theorem variance_trace (h : mild k p B) (hn : 1 ≤ n) (hβ : 0 < β) (ha : β ≤ a) :
+theorem tsum_variance_le_tracePrice (h : mild k p B) (hn : 1 ≤ n) (hβ : 0 < β) (ha : β ≤ a) :
     ∑' i, (variance k n a i:ℝ) ≤ tracePrice B β*rateSq a p n := by
   have hu := zero_lt_one.trans_le hn
   have hp := hβ.trans_le ha
-  have hx := zero_lt_one.trans_le (dimension_range hp.le h.1 hn).1
-  refine le_trans (real_split (dimension_range hp.le h.1 hn).1 hp h.pos.le zero_le_one
-    (variance_sum k n hp) (fun i hi => ?_) (fun i _ => ?_)) ?_
-  · have hh := variance_head h hu hp.le hi
+  have hx := zero_lt_one.trans_le (dimension_range_bounds hp.le h.1 hn).1
+  refine le_trans (tsum_le (dimension_range_bounds hp.le h.1 hn).1 hp h.pos.le zero_le_one
+    (summable_variance k n hp) (fun i hi => ?_) (fun i _ => ?_)) ?_
+  · have hh := variance_head_le h hu hp.le hi
     rw [rate_eq hp.le h.1 hu,← mul_div_assoc] at hh
     exact hh
   · rw [one_mul]
@@ -43,18 +43,18 @@ theorem variance_trace (h : mild k p B) (hn : 1 ≤ n) (hβ : 0 < β) (ha : β �
   exact mul_le_mul_of_nonneg_right (add_le_add le_rfl
     (one_div_le_one_div_of_le (by positivity) (by linarith))) (by positivity)
 
-theorem radius_ceiling (h : mild k p B) (hn : 1 ≤ n) (hβ : 0 < β)
+theorem cutoff_le_radiusPrice (h : mild k p B) (hn : 1 ≤ n) (hβ : 0 < β)
     (ha : β ≤ a) (hu : u ∈ Ioo (0:ℝ) 1) :
     cutoff (variance k n a) u ≤ radiusPrice B β u*rateSq a p n := by
-  refine upper_cutoff (variance_sum _ _ (hβ.trans_le ha)) hu
+  refine cutoff_le (summable_variance _ _ (hβ.trans_le ha)) hu
     (mul_pos (radiusPrice_pos h.pos hβ hu) (rate_pos a p (zero_lt_one.trans_le hn))) ?_
   rw [radiusPrice,← mul_assoc,mul_div_cancel₀ _ (sub_pos.mpr hu.2).ne']
-  exact variance_trace h hn hβ ha
+  exact tsum_variance_le_tracePrice h hn hβ ha
 
 theorem rate_mono (hp : 0 ≤ p) (hn : 1 ≤ n) (hβ : 0 ≤ β) (ha : β ≤ a) :
     rateSq a p n ≤ rateSq β p n :=
   div_le_div_of_nonneg_right (rpow_le_rpow (zero_le_one.trans
-    (dimension_range (hβ.trans ha) hp hn).1) (dimension_anti hβ hp hn ha)
+    (dimension_range_bounds (hβ.trans ha) hp hn).1) (dimension_anti hβ hp hn ha)
       (by positivity)) (zero_le_one.trans hn)
 
 end NonparametricBayes.AdaptiveCredibleBall

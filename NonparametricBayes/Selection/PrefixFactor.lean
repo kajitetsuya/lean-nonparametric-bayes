@@ -35,7 +35,7 @@ def prefixFiltration (X : Type*) [MeasurableSpace X] :
     have hg : Measurable g := Measurable.of_eval fun _ => measurable_pi_apply _
     exact ⟨g ⁻¹' t,hg ht,rfl⟩
 
-theorem prefixFiltration_generates (X : Type*) [MeasurableSpace X] :
+theorem iSup_seq_prefixFiltration_eq_pi (X : Type*) [MeasurableSpace X] :
     (⨆ n, prefixFiltration X n) = MeasurableSpace.pi := by
   refine le_antisymm (iSup_le fun n => (prefixFiltration X).le n) ?_
   refine le_trans pi_eq_generateFrom_projections.le (generateFrom_le ?_)
@@ -47,35 +47,35 @@ theorem prefixFiltration_generates (X : Type*) [MeasurableSpace X] :
 def iidMixture (q : Kernel Θ X) [IsMarkovKernel q] (p : Measure Θ) :=
   independentKernel (fun _ : ℕ => q) ∘ₘ p
 
-theorem iidMixture_probability (q : Kernel Θ X) [IsMarkovKernel q]
+theorem isProbabilityMeasure_iidMixture (q : Kernel Θ X) [IsMarkovKernel q]
     (p : Measure Θ) [IsProbabilityMeasure p] : IsProbabilityMeasure (iidMixture q p) := by
   unfold iidMixture
   infer_instance
 
-theorem iidMixture_prefix (q : Kernel Θ X) [IsMarkovKernel q] (p : Measure Θ) (n : ℕ) :
+theorem iidMixture_prefix_eq (q : Kernel Θ X) [IsMarkovKernel q] (p : Measure Θ) (n : ℕ) :
     (iidMixture q p).map (prefixSample n) =
       p.bind (fun θ => sampleLaw (q θ) n) := by
   unfold iidMixture
   rw [Measure.map_bind (independentKernel (fun _ : ℕ => q)).aemeasurable
     (measurable_prefixSample X n).aemeasurable]
-  exact Measure.bind_congr_right (ae_of_all _ fun θ => (prefix_preserving (q θ) n).map_eq)
+  exact Measure.bind_congr_right (ae_of_all _ fun θ => (measurePreserving_prefix (q θ) n).map_eq)
 
 def pointFactor (P : Measure X) (q : Kernel Θ X) (p : Measure Θ) (n : ℕ) :=
   bayesFactor (sampleLaw P n) (p.bind (fun θ => sampleLaw (q θ) n))
 
-theorem pointFactor_dichotomy (P : Measure X) [IsProbabilityMeasure P]
+theorem tendsto_pointFactor_dichotomy (P : Measure X) [IsProbabilityMeasure P]
     (q : Kernel Θ X) [IsMarkovKernel q] (p : Measure Θ) [IsProbabilityMeasure p]
     (h : Measure.infinitePi (fun _ : ℕ => P) ⟂ₘ iidMixture q p) :
     (∀ᵐ z ∂Measure.infinitePi (fun _ : ℕ => P),
       Tendsto (fun n => pointFactor P q p n (prefixSample n z)) atTop (𝓝 ∞)) ∧
     (∀ᵐ z ∂iidMixture q p,
       Tendsto (fun n => pointFactor P q p n (prefixSample n z)) atTop (𝓝 0)) := by
-  have := iidMixture_probability q p
-  have ht := bayesFactor_singular_limit h (measurable_prefixSample X)
-    (F := prefixFiltration X) (fun _ => rfl) (prefixFiltration_generates X)
+  have := isProbabilityMeasure_iidMixture q p
+  have ht := tendsto_bayesFactor_singular h (measurable_prefixSample X)
+    (F := prefixFiltration X) (fun _ => rfl) (iSup_seq_prefixFiltration_eq_pi X)
   have hp (n) : (Measure.infinitePi (fun _ : ℕ => P)).map (prefixSample n) = sampleLaw P n :=
-    (prefix_preserving P n).map_eq
-  simp_rw [hp,iidMixture_prefix] at ht
+    (measurePreserving_prefix P n).map_eq
+  simp_rw [hp,iidMixture_prefix_eq] at ht
   exact ht
 
 end NonparametricBayes

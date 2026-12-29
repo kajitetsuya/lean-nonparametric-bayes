@@ -16,7 +16,7 @@ open MeasureTheory Set Real
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem shifted_product_test {ι Θ : Type*} [Fintype ι] {X : ι → Type*}
+theorem testable_shifted_product_test {ι Θ : Type*} [Fintype ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] {P Q M : ∀ i, Measure (X i)}
     [∀ i, IsProbabilityMeasure (P i)] [∀ i, IsProbabilityMeasure (Q i)]
     [∀ i, SigmaFinite (M i)] (hp : ∀ i, P i ≪ M i) (hq : ∀ i, Q i ≪ M i)

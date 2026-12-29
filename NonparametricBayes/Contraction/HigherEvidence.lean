@@ -17,7 +17,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem iid_moment_algebra {n ε : ℝ} (hn : 0 < n) (he : 0 < ε) (p : ℝ) :
+theorem iid_moment_algebra_eq {n ε : ℝ} (hn : 0 < n) (he : 0 < ε) (p : ℝ) :
     n^(p/2-1) * (n * ε^p) = (Real.sqrt n * ε)^p := by
   rw [Real.mul_rpow (Real.sqrt_nonneg _) he.le, Real.sqrt_eq_rpow, ← Real.rpow_mul hn.le,
     Real.rpow_sub_one hn.ne', ← mul_assoc, div_mul_cancel₀ _ hn.ne',
@@ -27,7 +27,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {n : ℕ} {p ε : ℝ}
 
-theorem iid_higher_information (hn : 0 < n) (hp : 2 ≤ p) (he : 0 < ε)
+theorem exists_toReal_kl_le_sq_and_centeredLogMoment_le (hn : 0 < n) (hp : 2 ≤ p) (he : 0 < ε)
     (hf : FiniteKL P Q) (hk : (kl P Q).toReal ≤ ε^2)
     (hv : centeredLogMoment P Q p hf ≤ ENNReal.ofReal (ε^p)) :
     ∃ h : FiniteKL (sampleLaw P n) (sampleLaw Q n),
@@ -38,7 +38,7 @@ theorem iid_higher_information (hn : 0 < n) (hp : 2 ≤ p) (he : 0 < ε)
   have hh := fun _ : Fin n => hf
   refine ⟨finiteKL_pi (P := fun _ : Fin n => P) (Q := fun _ => Q) hh,?_,?_⟩
   · unfold sampleLaw
-    rw [kl_pi,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
+    rw [kl_eq_sum,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
       ENNReal.toReal_mul,ENNReal.toReal_natCast]
     exact mul_le_mul_of_nonneg_left hk hn'.le
   refine (centeredLogMoment_pi_le (P := fun _ : Fin n => P) (Q := fun _ => Q) hp hh).trans ?_
@@ -47,10 +47,10 @@ theorem iid_higher_information (hn : 0 < n) (hp : 2 ≤ p) (he : 0 < ε)
   apply mul_le_mul' le_rfl
   apply (mul_le_mul' le_rfl (mul_le_mul' le_rfl hv)).trans_eq
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul hn'.le,
-    ← ENNReal.ofReal_mul (by positivity), iid_moment_algebra hn' he]
+    ← ENNReal.ofReal_mul (by positivity), iid_moment_algebra_eq hn' he]
 
 /-- Full-mass lower tail, with no positivity requirement on the witness. -/
-theorem evidence_iid_higher_weights
+theorem evidence_iid_higher_weights_le
     {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K]
     (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     {W : Set Θ} (hW : MeasurableSet W) (hK : ∀ θ ∈ W, K θ = sampleLaw (q θ) n)
@@ -68,13 +68,13 @@ theorem evidence_iid_higher_weights
       centeredLogMoment (sampleLaw P n) (K θ) p hf ≤
         ENNReal.ofReal (productMomentConstant p) * ENNReal.ofReal ((Real.sqrt n * ε)^p) := by
     obtain ⟨hf,hk,hv⟩ := hm θ hθ
-    have hi := iid_higher_information hn hp he hf hk hv
+    have hi := exists_toReal_kl_le_sq_and_centeredLogMoment_le hn hp he hf hk hv
     unfold centeredLogMoment at hi ⊢
     rw [hK θ hθ]
     exact hi
   have ht : 0 < D*(n*ε^2) := by positivity
   rw [show (1+D)*(n*ε^2) = n*ε^2 + D*(n*ε^2) by ring]
-  apply (evidence_full_moment hw hW hV
+  apply (measure_lintegral_lt_le_of_moment hw hW hV
     ht (by linarith : 1 ≤ p) hh).trans_eq
   rw [← ENNReal.ofReal_mul (productMomentConstant_pos p).le,
     ← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos ht p), mul_div_assoc,
@@ -96,7 +96,7 @@ theorem evidence_iid_higher [MeasurableSpace.CountableOrCountablyGenerated Θ (F
     sampleLaw P n {x | (∫⁻ θ, ratio (sampleLaw P n) K x θ ∂π) <
         ENNReal.ofReal (Real.exp (-((1+D)*(n*ε^2)))) * π W} ≤
       ENNReal.ofReal (productMomentConstant p * (D * Real.sqrt n * ε)^(-p)) :=
-  evidence_iid_higher_weights q hW hK (measurable_ratio _ _) (fun θ _ => ratio_ae _ _ θ)
+  evidence_iid_higher_weights_le q hW hK (measurable_ratio _ _) (fun θ _ => ratio_ae _ _ θ)
     hn hp he hd hm
 
 end NonparametricBayes

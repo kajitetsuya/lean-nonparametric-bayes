@@ -12,7 +12,7 @@ Theorems 1, 2, and 3 of Ning and Castillo, arXiv:2205.12489v3, for data from the
 open MeasureTheory ProbabilityTheory EmpiricalProcess Set Filter unitInterval
 open scoped ENNReal Topology
 noncomputable section
-namespace NonparametricBayes.CoxModelLimits
+namespace NonparametricBayes.CoxModel
 open CoxJointLimit HazardPath CoxMarginal CoxFamily CoxMoments CoxSequence CoxTypicality CoxTightness CoxDonsker CoxRate CoxPoint CoxStudy CoxExpansion CoxLevels LimitTransfer HazardDonsker
 
 /-- The rate in the supremum norm in the condition (P). -/
@@ -29,7 +29,8 @@ structure Rates (β : ℝ) (K : ℕ → ℕ) (ε : ℕ → ℝ) : Prop where
   uniform : Tendsto (fun n => uniformRate β K ε n*(K n : ℝ)^2) atTop (𝓝 0)
 
 /-- The conditions on the rates in the structures Scheme, Fine, and Regularity. -/
-theorem Rates.consequences {β : ℝ} {K : ℕ → ℕ} {ε : ℕ → ℝ} (h : Rates β K ε) {r : ℝ} (hr : 0 ≤ r) :
+theorem Rates.scheme_fine_regularity_conditions {β : ℝ} {K : ℕ → ℕ} {ε : ℕ → ℝ} (h : Rates β K ε)
+    {r : ℝ} (hr : 0 ≤ r) :
     (Tendsto ε atTop (𝓝 0) ∧ Tendsto (fun n : ℕ => √(n : ℝ)*ε n^2) atTop (𝓝 0) ∧ (∀ᶠ n : ℕ in atTop, 1 ≤ √(n : ℝ)*ε n)) ∧
     (Tendsto (fun n => r*uniformRate β K ε n) atTop (𝓝 0) ∧ (∀ᶠ n : ℕ in atTop, (K n : ℝ)*2^(K n) ≤ 1^2*n) ∧ Tendsto (fun n => ε n*K n) atTop (𝓝 0) ∧ Tendsto (fun n : ℕ => √(n : ℝ)*ε n*((2 : ℝ)^(K n))⁻¹*K n) atTop (𝓝 0) ∧ Tendsto (fun n : ℕ => √(n : ℝ)*ε n*((2 : ℝ)^(K n))⁻¹) atTop (𝓝 0)) ∧
     (∀ᶠ n in atTop, ε n*(√2)^(K n) ≤ 1) ∧ ∀ᶠ n in atTop, r*uniformRate β K ε n*K n ≤ 1 := by
@@ -84,27 +85,37 @@ theorem Rates.consequences {β : ℝ} {K : ℕ → ℕ} {ε : ℕ → ℝ} (h : 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] {Pi : ∀ n, Measure (Θ n)} {th : ∀ n, Θ n → V} {lam : ∀ n, Θ n → ℝ → ℝ} {A : ∀ n, Set (Θ n)} {K : ℕ → ℕ} {θ₀ : V} {l₀ : ℝ → ℝ} {C m L c κ F S D β B R M₁ D₁ : ℝ} {ε ζ : ℕ → ℝ} {Q : Measure V} {T G : ProbabilityTheory.Kernel V ℝ} [IsProbabilityMeasure Q] [ProbabilityTheory.IsMarkovKernel T] [ProbabilityTheory.IsMarkovKernel G]
 
 /-- Ning and Castillo, Theorem 1, in the Cox model, for a finite family of functionals. -/
-theorem theorem_one {J : Type*} [Finite J] [Nonempty J] (hm : Model Q T G θ₀ l₀ c M₁ D₁) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ (law Q T G)) C m L c κ ε) {x : J → Index V} (hx : ∀ t, Admissible K l₀ (population θ₀ (law Q T G)) ε (x t).1 (x t).2.1 (x t).2.2)
+theorem bernstein_von_mises_finite {J : Type*} [Finite J] [Nonempty J]
+    (hm : Model Q T G θ₀ l₀ c M₁ D₁)
+      (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ (law Q T G)) C m L c κ ε) {x : J → Index V}
+        (hx : ∀ t, Admissible K l₀ (population θ₀ (law Q T G)) ε (x t).1 (x t).2.1 (x t).2.2)
     (hc : Conditions (law Q T G) Pi th lam A K (population θ₀ (law Q T G)) (univ : Set J) x) :
     ∃ q : Measure (LInf J), GaussianLimit (fun s t => covariance l₀ (population θ₀ (law Q T G)) (x s) (x t)) q ∧
       ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => law Q T G) {d | η < distance (TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n))) (fun θ => values θ₀ l₀ (population θ₀ (law Q T G)) d x (th n θ) (lam n θ)) q}) atTop (𝓝 0) := by
-  have := law_probability (Q := Q) (F := T) (G := G)
-  exact CoxJointLimit.theorem_one hm.design (hm.compensated h.measurable_true) h hx hc
+  have := isProbabilityMeasure_law (Q := Q) (F := T) (G := G)
+  exact CoxJointLimit.bernstein_von_mises_finite hm.design (hm.compensated h.measurable_true) h hx
+      hc
 
 /-- Ning and Castillo, Theorem 2, in the Cox model. -/
-theorem theorem_two {k : ℕ} (hm : Model Q T G θ₀ l₀ c M₁ D₁) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ (law Q T G)) C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ) (e : Fin k → V)
+theorem bernstein_von_mises_joint {k : ℕ} (hm : Model Q T G θ₀ l₀ c M₁ D₁)
+    (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ (law Q T G)) C m L c κ ε)
+      (hf : Fine lam A K l₀ F S ε ζ) (e : Fin k → V)
     (hc : Conditions (law Q T G) Pi th lam A K (population θ₀ (law Q T G)) (dyadic k) (functionalAt l₀ (population θ₀ (law Q T G)) e)) (hl : Levels (law Q T G) Pi th lam A K l₀ (population θ₀ (law Q T G)) R) :
     ∃ q : Measure (LInf (Point k)), GaussianLimit (fun s t => covariance l₀ (population θ₀ (law Q T G)) (functionalAt l₀ (population θ₀ (law Q T G)) e s) (functionalAt l₀ (population θ₀ (law Q T G)) e t)) q ∧ (∀ᵐ z ∂q, Continuous fun s : I => z (instant s)) ∧
       ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => law Q T G) {d | η < distance (TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n))) (fun θ => joint (K n) θ₀ l₀ (population θ₀ (law Q T G)) e d (th n θ) (lam n θ)) q}) atTop (𝓝 0) := by
-  have := law_probability (Q := Q) (F := T) (G := G)
-  exact CoxDonsker.theorem_two hm.design (hm.compensated h.measurable_true) h hf e hc hl
+  have := isProbabilityMeasure_law (Q := Q) (F := T) (G := G)
+  exact CoxDonsker.bernstein_von_mises_joint hm.design (hm.compensated h.measurable_true) h hf e hc
+      hl
 
 /-- Ning and Castillo, Theorem 3, in the Cox model. -/
-theorem theorem_three (hm : Model Q T G θ₀ l₀ c M₁ D₁) (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ (law Q T G)) C m L c κ ε) (hf : Fine lam A K l₀ F S ε ζ) (hr : Regularity K l₀ D β B ε ζ)
+theorem hazardRate_contraction_sup (hm : Model Q T G θ₀ l₀ c M₁ D₁)
+    (h : Scheme Pi th lam A K θ₀ l₀ (population θ₀ (law Q T G)) C m L c κ ε)
+      (hf : Fine lam A K l₀ F S ε ζ) (hr : Regularity K l₀ D β B ε ζ)
     (hc : ∀ η : ℝ, 0 < η → Tendsto (fun n => (Measure.pi fun _ : Fin n => law Q T G) {d | TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n)) (A n) < ENNReal.ofReal (1-η)}) atTop (𝓝 0)) (hl : Levels (law Q T G) Pi th lam A K l₀ (population θ₀ (law Q T G)) R)
     (z : V) {Mn : ℕ → ℝ} (hMn : Tendsto Mn atTop atTop) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => law Q T G) {d | ENNReal.ofReal η < TiltPosterior.posterior (Pi n) (logLikelihood d (th n) (lam n)) {θ | ∃ x ∈ Ioc (0 : ℝ) 1, Mn n*rate β n (K n) (ε n) < |link (th n θ) z*lam n θ x-link θ₀ z*l₀ x|}}) atTop (𝓝 0) := by
-  have := law_probability (Q := Q) (F := T) (G := G)
-  exact CoxRate.theorem_three hm.design (hm.compensated h.measurable_true) h hf hr hc hl z hMn hη
+  have := isProbabilityMeasure_law (Q := Q) (F := T) (G := G)
+  exact CoxRate.hazardRate_contraction_sup hm.design (hm.compensated h.measurable_true) h hf hr hc
+      hl z hMn hη
 
-end NonparametricBayes.CoxModelLimits
+end NonparametricBayes.CoxModel

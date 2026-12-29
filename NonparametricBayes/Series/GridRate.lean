@@ -39,16 +39,16 @@ theorem contracts_uniform_log_histograms (J : ℕ → ℕ) [∀ n, NeZero (J n)]
       (fun _ u => ENNReal.ofReal √(hellingerSq P (exponentialLaw unitBase
         (centeredSeries (cellBasis gridBin) u))).toReal)
       (fun n => ENNReal.ofReal (sobolevRate α n)) := by
-  have hμ := unitBase_probability
+  have hμ := isProbabilityMeasure_unitBase
   have hf' : BoundedTilt unitBase P f (M/2) := by
     refine ⟨hf,?_,0,by rw [abs_zero]; positivity,by simpa using hp⟩
     exact (ae_restrict_mem measurableSet_Ico).mono hb
   refine contracts_log_histograms (I := fun n => Fin (J n)) hR
     (fun _ => gridBin) ha (by positivity : 0 ≤ M/2) hc zero_lt_one hA hc' ht le_rfl
-    hf' (fun n => gridBin_balanced (J n)) ?_
+    hf' (fun n => balancedCells_unitBase (J n)) ?_
   filter_upwards [h] with n hn
   refine ⟨hn.1,hn.2.1,?_,?_⟩
   · simpa only [Fintype.card_fin] using hn.2.2
-  simpa only [Fintype.card_fin] using gridBin_oscillation (J := J n) ha.le hA hα
+  simpa only [Fintype.card_fin] using gridBin_oscillation_le (J := J n) ha.le hA hα
 
 end NonparametricBayes

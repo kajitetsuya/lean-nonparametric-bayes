@@ -26,7 +26,7 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω]
     {P Q : Measure Ω} [IsFiniteMeasure P] [IsFiniteMeasure Q]
     {Y : ∀ n, Ω → X n} {F : Filtration ℕ mΩ}
 
-theorem projected_likelihood_limit (hp : P ≪ Q) (hy : ∀ n, Measurable (Y n))
+theorem ae_tendsto_projected_likelihood (hp : P ≪ Q) (hy : ∀ n, Measurable (Y n))
     (hf : ∀ n, (mX n).comap (Y n) = F n) (hg : (⨆ n, F n) = mΩ) :
     ∀ᵐ z ∂Q, Tendsto (fun n => (P.map (Y n)).rnDeriv (Q.map (Y n)) (Y n z))
       atTop (𝓝 (P.rnDeriv Q z)) := by
@@ -44,7 +44,7 @@ theorem projected_likelihood_limit (hp : P ≪ Q) (hy : ∀ n, Measurable (Y n))
   rw [ENNReal.ofReal_toReal hf'] at hh
   exact hh.congr fun n => ENNReal.ofReal_toReal (hn' n)
 
-theorem bayesFactor_singular_limit (hs : P ⟂ₘ Q) (hy : ∀ n, Measurable (Y n))
+theorem tendsto_bayesFactor_singular (hs : P ⟂ₘ Q) (hy : ∀ n, Measurable (Y n))
     (hf : ∀ n, (mX n).comap (Y n) = F n) (hg : (⨆ n, F n) = mΩ) :
     (∀ᵐ z ∂P, Tendsto (fun n => bayesFactor (P.map (Y n)) (Q.map (Y n)) (Y n z))
       atTop (𝓝 ∞)) ∧
@@ -52,8 +52,8 @@ theorem bayesFactor_singular_limit (hs : P ⟂ₘ Q) (hy : ∀ n, Measurable (Y 
       atTop (𝓝 0)) := by
   have hp : P ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right _
   have hq : Q ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right' _
-  have ht := projected_likelihood_limit hp hy hf hg
-  have hu := projected_likelihood_limit hq hy hf hg
+  have ht := ae_tendsto_projected_likelihood hp hy hf hg
+  have hu := ae_tendsto_projected_likelihood hq hy hf hg
   have h₁ : P.rnDeriv (P+Q) =ᵐ[P] 1 :=
     (Measure.rnDeriv_add_right_of_mutuallySingular hs).trans (Measure.rnDeriv_self _)
   have h₂ : Q.rnDeriv (P+Q) =ᵐ[Q] 1 := by

@@ -52,7 +52,7 @@ include h
 
 /-- A subset of large posterior mass on which the supremum distance is bounded satisfies the conditions for the bounds of the levels. -/
 theorem near (hA' : MeasurableSet A') (hs : A' ⊆ A) (hm : posterior Pi unit d lam A'ᶜ ≤ 2⁻¹) (hζ : 0 ≤ ζ) (hu : ∀ θ ∈ A', ∀ x ∈ Ioc (0 : ℝ) 1, |lam θ x-l₀ x| ≤ ζ) : Near K Pi A' d lam l₀ m c C M ε ζ δ S (R+1) := by
-  have hp := posterior_probability h.nonzero h.finite
+  have hp := isProbabilityMeasure_posterior h.nonzero h.finite
   refine ⟨h.size_pos,h.regular,h.measurable_true,h.integrable_true,h.bound_nonneg,h.bound,hA',h.measurable,h.integrable,h.pos,fun θ hθ => h.close θ (hs hθ),hu,h.rate_nonneg,hζ,h.risk,h.scale_nonneg,h.scale,by linarith [h.shift_nonneg],fun w hw t ht => ?_⟩
   have h₁ : (posterior Pi unit d lam A')⁻¹ ≤ 2 := by
     rw [ENNReal.inv_le_iff_inv_le,show posterior Pi unit d lam A' = 1-posterior Pi unit d lam A'ᶜ by rw [← prob_compl_eq_one_sub hA'.compl,compl_compl]]
@@ -66,8 +66,9 @@ theorem near (hA' : MeasurableSet A') (hs : A' ⊆ A) (hm : posterior Pi unit d 
     _ = _ := by rw [← Real.exp_add]; congr 1; ring
 
 /-- The first bound for the supremum distance. -/
-theorem first {b : ℝ} (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell K x, |l₀ y-l₀ x| ≤ b) {θ : Θ} (hθ : θ ∈ A) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |lam θ x-l₀ x| ≤ 2^K*ε+b := by
-  have hc := cell_unit (J := K) hx
+theorem first_le {b : ℝ} (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell K x, |l₀ y-l₀ x| ≤ b) {θ : Θ}
+    (hθ : θ ∈ A) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |lam θ x-l₀ x| ≤ 2^K*ε+b := by
+  have hc := cell_unit_le (J := K) hx
   have i₁ : IntegrableOn (lam θ) (cell K x) := IntegrableOn.mono_set (h.integrable θ) hc
   have i₂ : IntegrableOn l₀ (cell K x) := IntegrableOn.mono_set h.integrable_true hc
   have e : lam θ x-l₀ x = 2^K*(∫ y in cell K x, (lam θ y-l₀ y))+(cellMean K l₀ x-l₀ x) := by
@@ -82,7 +83,9 @@ theorem first {b : ℝ} (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell K x, |l�
   refine mul_le_mul_of_nonneg_left ((abs_integral_le_integral_abs).trans (le_trans ?_ (h.close θ hθ))) (by positivity)
   exact setIntegral_mono_set ((h.integrable θ).sub h.integrable_true).abs (Filter.Eventually.of_forall fun y => abs_nonneg _) (Filter.Eventually.of_forall hc)
 
-theorem uniform_radius {b : ℝ} (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell K x, |l₀ y-l₀ x| ≤ b) {θ : Θ} (hθ : θ ∈ A) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |lam θ x-l₀ x| ≤ radius K l₀ m d b ε (lam θ) :=
+theorem abs_sub_le_radius {b : ℝ} (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell K x, |l₀ y-l₀ x| ≤ b)
+    {θ : Θ} (hθ : θ ∈ A) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : |lam θ x-l₀ x| ≤
+      radius K l₀ m d b ε (lam θ) :=
   supremum_le h.size_pos d (h.step θ) (h.integrable θ) h.integrable_true hx (hb x hx) (h.close θ hθ)
 
 theorem measurable_weighted : Measurable fun θ => weighted (projected K l₀ m d (lam θ)) K := by
@@ -94,7 +97,9 @@ theorem measurable_weighted : Measurable fun θ => weighted (projected K l₀ m 
   exact Finset.measurable_fun_sum _ fun k _ => (TentTail.measurable_levelMax (X := fun w θ => projected K l₀ m d (lam θ) w) h₁ k).const_mul _
 
 /-- One step of the iteration. -/
-theorem improve {b : ℝ} (hA' : MeasurableSet A') (hs : A' ⊆ A) (hm : posterior Pi unit d lam A'ᶜ ≤ 2⁻¹) (hζ : 0 ≤ ζ) (hu : ∀ θ ∈ A', ∀ x ∈ Ioc (0 : ℝ) 1, |lam θ x-l₀ x| ≤ ζ) {t q : ℝ} (ht : 0 < t)
+theorem improve_le {b : ℝ} (hA' : MeasurableSet A') (hs : A' ⊆ A)
+    (hm : posterior Pi unit d lam A'ᶜ ≤ 2⁻¹) (hζ : 0 ≤ ζ)
+      (hu : ∀ θ ∈ A', ∀ x ∈ Ioc (0 : ℝ) 1, |lam θ x-l₀ x| ≤ ζ) {t q : ℝ} (ht : 0 < t)
     (hq : b+ε+(t*meanBound n K c C M ε δ S (R+1) ζ+weighted (scoreLevels K l₀ m d) K/√(n : ℝ)) ≤ q) :
     posterior Pi unit d lam {θ | radius K l₀ m d b ε (lam θ) ≤ q}ᶜ ≤ posterior Pi unit d lam A'ᶜ+ENNReal.ofReal (1/t) := by
   have hn := h.near hA' hs hm hζ hu
@@ -111,7 +116,7 @@ theorem improve {b : ℝ} (hA' : MeasurableSet A') (hs : A' ⊆ A) (hm : posteri
   rw [add_comm]
   refine add_le_add le_rfl ?_
   -- Markov's inequality
-  have h₁ := projected_mean hn
+  have h₁ := lintegral_localLaw_le hn
   have h₂ : ∀ θ ∈ {θ | radius K l₀ m d b ε (lam θ) ≤ q}ᶜ, t*W < weighted (projected K l₀ m d (lam θ)) K := fun θ hθ => by
     have h₃ : q < radius K l₀ m d b ε (lam θ) := not_le.mp hθ
     have h₄ := lt_of_le_of_lt hq h₃
@@ -163,13 +168,14 @@ theorem radii_le {q v₀ : ℝ} (hq : 0 ≤ q) (hq' : 2*q ≤ 1) (hv : 0 ≤ v�
     nlinarith [mul_le_mul_of_nonneg_left ih hq,mul_nonneg hq hp]
 
 /-- After j steps, the supremum distance is at most the radius outside a set of small posterior mass. -/
-theorem iterate {b : ℝ} (hb₀ : 0 ≤ b) (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell K x, |l₀ y-l₀ x| ≤ b) {t q : ℝ} (ht : 0 < t) (hq₀ : 0 ≤ q)
+theorem exists_iterate {b : ℝ} (hb₀ : 0 ≤ b)
+    (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ cell K x, |l₀ y-l₀ x| ≤ b) {t q : ℝ} (ht : 0 < t) (hq₀ : 0 ≤ q)
     (hq : ∀ v, 0 ≤ v → b+ε+(t*meanBound n K c C M ε δ S (R+1) v+weighted (scoreLevels K l₀ m d) K/√(n : ℝ)) ≤ q*(1+v)) (j : ℕ)
     (hj : (j : ℝ≥0∞)*(posterior Pi unit d lam Aᶜ+ENNReal.ofReal (1/t))+posterior Pi unit d lam Aᶜ ≤ 2⁻¹) :
     ∃ A' : Set Θ, MeasurableSet A' ∧ A' ⊆ A ∧ (∀ θ ∈ A', ∀ x ∈ Ioc (0 : ℝ) 1, |lam θ x-l₀ x| ≤ radii q (2^K*ε+b) j) ∧ posterior Pi unit d lam A'ᶜ ≤ (j : ℝ≥0∞)*(posterior Pi unit d lam Aᶜ+ENNReal.ofReal (1/t))+posterior Pi unit d lam Aᶜ := by
   have hv : 0 ≤ 2^K*ε+b := add_nonneg (mul_nonneg (by positivity) h.rate_nonneg) hb₀
   induction j with
-  | zero => exact ⟨A,h.measurableSet,subset_rfl,fun θ hθ x hx => h.first hb hθ hx,by simp⟩
+  | zero => exact ⟨A,h.measurableSet,subset_rfl,fun θ hθ x hx => h.first_le hb hθ hx,by simp⟩
   | succ j ih =>
     have e : ((j+1 : ℕ) : ℝ≥0∞)*(posterior Pi unit d lam Aᶜ+ENNReal.ofReal (1/t))+posterior Pi unit d lam Aᶜ = ((j : ℝ≥0∞)*(posterior Pi unit d lam Aᶜ+ENNReal.ofReal (1/t))+posterior Pi unit d lam Aᶜ)+(posterior Pi unit d lam Aᶜ+ENNReal.ofReal (1/t)) := by
       push_cast
@@ -177,9 +183,13 @@ theorem iterate {b : ℝ} (hb₀ : 0 ≤ b) (hb : ∀ x ∈ Ioc (0 : ℝ) 1, ∀
     rw [e] at hj ⊢
     obtain ⟨A',hA',hs,hu,hm⟩ := ih (le_self_add.trans hj)
     have hr := radii_nonneg hq₀ hv j
-    have h₁ := h.improve (b := b) (q := q*(1+radii q (2^K*ε+b) j)) hA' hs (hm.trans (le_self_add.trans hj)) hr hu ht (hq _ hr)
+    have h₁ :=
+        h.improve_le (b := b) (q := q*(1+radii q (2^K*ε+b) j)) hA' hs
+          (hm.trans (le_self_add.trans hj)) hr hu ht (hq _ hr)
     have mr : Measurable fun θ => radius K l₀ m d b ε (lam θ) := measurable_const.add ((h.measurable_weighted.add measurable_const).div_const _)
-    refine ⟨A ∩ {θ | radius K l₀ m d b ε (lam θ) ≤ q*(1+radii q (2^K*ε+b) j)},h.measurableSet.inter (measurableSet_le mr measurable_const),inter_subset_left,fun θ hθ x hx => (h.uniform_radius hb hθ.1 hx).trans hθ.2,?_⟩
+    refine ⟨A ∩ {θ | radius K l₀ m d b ε (lam θ) ≤ q*(1+radii q (2^K*ε+b) j)},
+        h.measurableSet.inter (measurableSet_le mr measurable_const),inter_subset_left,fun θ hθ x hx
+          => (h.abs_sub_le_radius hb hθ.1 hx).trans hθ.2,?_⟩
     rw [compl_inter]
     refine (measure_union_le _ _).trans ?_
     calc posterior Pi unit d lam Aᶜ+posterior Pi unit d lam {θ | radius K l₀ m d b ε (lam θ) ≤ q*(1+radii q (2^K*ε+b) j)}ᶜ ≤ posterior Pi unit d lam Aᶜ+(((j : ℝ≥0∞)*(posterior Pi unit d lam Aᶜ+ENNReal.ofReal (1/t))+posterior Pi unit d lam Aᶜ)+ENNReal.ofReal (1/t)) := add_le_add le_rfl (h₁.trans (add_le_add hm le_rfl))

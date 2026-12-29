@@ -29,13 +29,13 @@ def StableBasis (μ : Measure X) (B : I → X → ℝ) (D : ℝ) : Prop :=
     ENNReal.ofReal ((∑ i, (u i)^2)/Fintype.card I) ≤
       ENNReal.ofReal D * squareEnergy μ (basisSeries B u)
 
-theorem UnityBasis.bound (h : UnityBasis μ B) {u : centeredSpace I} {M : ℝ}
+theorem UnityBasis.ae_abs_centeredSeries_le (h : UnityBasis μ B) {u : centeredSpace I} {M : ℝ}
     (hu : u ∈ seriesBox I M) : ∀ᵐ x ∂μ, |centeredSeries B u x| ≤ M :=
   h.2.mono fun _ hx => basisSeries_abs_le hx.1 hx.2 hu
 
-theorem UnityBasis.bounded (h : UnityBasis μ B) (u : centeredSpace I) :
+theorem UnityBasis.exists_ae_abs_centeredSeries_le (h : UnityBasis μ B) (u : centeredSpace I) :
     ∃ M : ℝ, ∀ᵐ x ∂μ, |centeredSeries B u x| ≤ M := by
-  refine ⟨∑ i, |u.val i|,h.bound ?_⟩
+  refine ⟨∑ i, |u.val i|,h.ae_abs_centeredSeries_le ?_⟩
   intro i
   exact Finset.single_le_sum (f := fun j => |u.val j|) (fun j _ => abs_nonneg _) (Finset.mem_univ i)
 
@@ -46,26 +46,26 @@ theorem UnityBasis.measurable [MeasurableSpace (centeredSpace I)]
     ((continuous_centered_coordinate i).measurable.comp measurable_fst).mul
       ((h.1 i).comp measurable_snd)
 
-theorem UnityBasis.shift_energy (h : UnityBasis μ B) (u v : centeredSpace I) (c : ℝ) :
+theorem UnityBasis.shift_energy_eq (h : UnityBasis μ B) (u v : centeredSpace I) (c : ℝ) :
     squareEnergy μ (fun x => centeredSeries B u x-centeredSeries B v x-c) =
       squareEnergy μ (basisSeries B (fun i => u.val i-v.val i-c)) := by
   refine lintegral_congr_ae ?_
   filter_upwards [h.2] with x hx
   simp only [centeredSeries,basisSeries_sub_const hx.2]
 
-theorem StableBasis.centered (h : StableBasis μ B D) (hb : UnityBasis μ B)
+theorem StableBasis.stableLogFamily_centeredSeries (h : StableBasis μ B D) (hb : UnityBasis μ B)
     (S : Set (centeredSpace I)) :
     StableLogFamily μ (centeredSeries B) S D (√(Fintype.card I : ℝ)) := by
   intro u _ v _
   rw [div_pow,sq_sqrt (Nat.cast_nonneg _)]
   constructor
-  · have he := hb.shift_energy u v 0
+  · have he := hb.shift_energy_eq u v 0
     simp only [sub_zero] at he
     rw [he,centered_dist_sq]
     exact (h _).1
   intro c
-  rw [hb.shift_energy]
-  exact (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right (centered_dist_shift u v c)
+  rw [hb.shift_energy_eq]
+  exact (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right (centered_dist_shift_le u v c)
     (Nat.cast_nonneg _))).trans (h _).2
 
 end NonparametricBayes

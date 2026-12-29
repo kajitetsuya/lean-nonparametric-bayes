@@ -19,9 +19,9 @@ variable {n : ℕ}
 
 def above (w : Path n) := {i | w i = true}
 
-theorem terminal_card (w : Path n) :
+theorem prefixSum_eq (w : Path n) :
     prefixSum w n = 2*(Fintype.card (above w):ℤ)-n := by
-  rw [terminal]
+  rw [prefixSum_eq_sum]
   have he (i) : step (w i) = (if w i = true then (2:ℤ) else 0)-1 := by
     cases h : w i <;> norm_num [step]
   simp_rw [he]
@@ -32,14 +32,14 @@ theorem terminal_card (w : Path n) :
   simp only [mem_ofPred_eq]
   ring
 
-theorem terminal_perm (w : Path n) (σ : Equiv.Perm (Fin n)) :
+theorem terminal_perm_eq (w : Path n) (σ : Equiv.Perm (Fin n)) :
     prefixSum (w ∘ σ) n = prefixSum w n := by
-  rw [terminal,terminal]
+  rw [prefixSum_eq_sum,prefixSum_eq_sum]
   exact Equiv.sum_comp σ (fun i => step (w i))
 
-theorem perm_exists {w u : Path n} (h : prefixSum w n = prefixSum u n) :
+theorem exists_perm_eq {w u : Path n} (h : prefixSum w n = prefixSum u n) :
     ∃ σ : Equiv.Perm (Fin n), w ∘ σ = u := by
-  rw [terminal_card,terminal_card] at h
+  rw [prefixSum_eq,prefixSum_eq] at h
   have hh : Fintype.card (above u) = Fintype.card (above w) := by omega
   have he : Fintype.card ↥((above u)ᶜ) = Fintype.card ↥((above w)ᶜ) := by
     change Fintype.card {i // ¬i ∈ above u} = Fintype.card {i // ¬i ∈ above w}
@@ -64,8 +64,8 @@ theorem perm_exists {w u : Path n} (h : prefixSum w n = prefixSum u n) :
 
 def initialSigns (m : ℕ) : Path (2*m) := fun i => decide (i.val < m)
 
-theorem initial_balanced (m : ℕ) : prefixSum (initialSigns m) (2*m) = 0 := by
-  rw [terminal_card]
+theorem initial_balanced_eq_zero (m : ℕ) : prefixSum (initialSigns m) (2*m) = 0 := by
+  rw [prefixSum_eq]
   unfold above
   simp only [Fintype.card_subtype,mem_ofPred_eq,initialSigns,decide_eq_true_eq]
   rw [Fin.card_filter_val_lt,min_eq_right (by omega)]

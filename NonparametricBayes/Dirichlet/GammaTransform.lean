@@ -57,7 +57,7 @@ theorem law_eq_of_mgf_near_zero {Ω Ω' : Type*} [MeasurableSpace Ω] [Measurabl
   exact he (by simp [S, h₁, h₂])
 
 /-- Real transform of each unit-rate gamma component, including zero shape. -/
-theorem mgf_gammaCell (a : ℝ≥0) {t : ℝ} (ht : t < 1) :
+theorem mgf_gammaCell_eq (a : ℝ≥0) {t : ℝ} (ht : t < 1) :
     mgf id (gammaCell a) t = ((1-t) ^ (a:ℝ))⁻¹ := by
   by_cases ha : a = 0
   · simp [ha, gammaCell, mgf]

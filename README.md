@@ -41,7 +41,7 @@ The last command visits every declaration of the library and of the examples, pr
 
 The [GitHub Actions workflow](.github/workflows/build.yml) runs these checks on pull requests to `main` and can also be started manually.
 
-The toolchain is Lean `4.37.1`. In `lake-manifest.json`, Mathlib is pinned to commit `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`, and lean-empirical-process to version `0.2.0`.
+The toolchain is Lean `4.37.1`. In `lake-manifest.json`, Mathlib is pinned to commit `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`, lean-empirical-process to version `0.3.0` (commit `aa2dc05f7c4aa2c8715e90c4b5a2fc324dcfa845`), and lean-stochastic-limit, which lean-empirical-process requires, to version `0.1.0` (commit `a747b283247dbe545c61c8d7075f729000daad20`).
 A project that depends on this package must use the same Mathlib commit.
 To use the tagged release, add the following to your project’s `lakefile.toml`.
 
@@ -63,7 +63,7 @@ open NonparametricBayes
 #check @contracts_iid
 #check @IsDirichletProcess.posterior_iid
 #check @LocalAsymptoticNormality.functional_bernstein_von_mises
-#check @DirichletDonsker.conditional_outer_as
+#check @DirichletDonsker.bernstein_von_mises_outerAS
 ```
 
 The files are grouped by topic, for example in `NonparametricBayes/Dirichlet` and `NonparametricBayes/GaussianProcess`.

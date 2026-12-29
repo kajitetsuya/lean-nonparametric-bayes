@@ -19,18 +19,18 @@ namespace NonparametricBayes
 
 def holderSupRate (α : ℝ) (n : ℕ) := (log n/(n:ℝ))^(α/(1+2*α))
 
-theorem log_sample_ratio_zero :
+theorem tendsto_log_sample_ratio_zero :
     Tendsto (fun n : ℕ => log n/(n:ℝ)) atTop (𝓝 0) :=
   (isLittleO_log_id_atTop.tendsto_div_nhds_zero).comp tendsto_natCast_atTop_atTop
 
-theorem holderSupRate_zero {α : ℝ} (ha : 0 < α) :
+theorem tendsto_holderSupRate {α : ℝ} (ha : 0 < α) :
     Tendsto (holderSupRate α) atTop (𝓝 0) := by
   have he : 0 < α/(1+2*α) := by positivity
-  have h := ((continuous_rpow_const he.le).tendsto 0).comp log_sample_ratio_zero
+  have h := ((continuous_rpow_const he.le).tendsto 0).comp tendsto_log_sample_ratio_zero
   rw [zero_rpow he.ne'] at h
   exact h
 
-theorem balanced_power_cut {b d γ : ℝ} (hb : 0 < b) (hd : 1 < d)
+theorem exists_balanced_power_cut {b d γ : ℝ} (hb : 0 < b) (hd : 1 < d)
     (hg : 0 < γ) (he : d = 2/b^2) (hf : b = d^(-γ)) :
     ∃ A : ℝ, 0 < A ∧ ∀ᶠ n : ℕ in atTop, ∃ m : ℕ,
       (m+1:ℝ)*2^m ≤ n*(b^m)^2 ∧ b^m ≤ A*(log n/(n:ℝ))^γ := by
@@ -40,7 +40,7 @@ theorem balanced_power_cut {b d γ : ℝ} (hb : 0 < b) (hd : 1 < d)
   have hk : 0 < K := by unfold K; positivity
   have hk' : 1 ≤ K := le_add_of_nonneg_left (by positivity)
   refine ⟨(d*K)^γ,by positivity,?_⟩
-  have h₁ := log_sample_ratio_zero.const_mul K
+  have h₁ := tendsto_log_sample_ratio_zero.const_mul K
   rw [mul_zero] at h₁
   have h₂ := (tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually
     (eventually_ge_atTop 1)
@@ -74,7 +74,7 @@ theorem balanced_power_cut {b d γ : ℝ} (hb : 0 < b) (hd : 1 < d)
   field_simp
   linarith
 
-theorem holderSupRate_cut {α : ℝ} (ha : 0 < α) :
+theorem exists_holderSupRate_cut {α : ℝ} (ha : 0 < α) :
     ∃ A : ℝ, 0 < A ∧ ∀ᶠ n : ℕ in atTop, ∃ m : ℕ,
       (m+1:ℝ)*2^m ≤ n*(((2:ℝ)^(-α))^m)^2 ∧ ((2:ℝ)^(-α))^m ≤ A*holderSupRate α n := by
   let b := (2:ℝ)^(-α)
@@ -91,6 +91,6 @@ theorem holderSupRate_cut {α : ℝ} (ha : 0 < α) :
     rw [← rpow_mul (by norm_num : (0:ℝ) ≤ 2)]
     congr 1
     field_simp
-  exact balanced_power_cut (by positivity) hd (by positivity : 0 < α/(1+2*α)) he hf
+  exact exists_balanced_power_cut (by positivity) hd (by positivity : 0 < α/(1+2*α)) he hf
 
 end NonparametricBayes

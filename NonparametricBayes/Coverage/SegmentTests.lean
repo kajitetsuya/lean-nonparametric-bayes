@@ -16,7 +16,7 @@ namespace NonparametricBayes.SieveCoverage
 
 variable {n : ℝ} {j : ℕ}
 
-theorem ordinary_neighbor (hn : 0 ≤ n) {s x y : ℝ}
+theorem ordinary_neighbor_le (hn : 0 ≤ n) {s x y : ℝ}
     (h : |s*x-s*y| ≤ |s*x|/2) :
     ordinary n s y ≤ ENNReal.ofReal (exp (-(n*|s*x|^2/4))) := by
   have hd : |s*x|/2 ≤ |s*y| := by
@@ -27,7 +27,7 @@ theorem ordinary_neighbor (hn : 0 ≤ n) {s x y : ℝ}
   apply exp_le_exp.mpr
   linarith [mul_le_mul_of_nonneg_left hp hn]
 
-theorem entropy_cost (hn : 0 < n) (hl : 8*log 9 ≤ log n)
+theorem entropy_cost_le (hn : 0 < n) (hl : 8*log 9 ≤ log n)
     {u : ℝ} (hu : oracleScale n ≤ u) : log 9 ≤ n*u^2/8 := by
   have ht := pow_le_pow_left₀ (sqrt_nonneg _) hu 2
   have hp : 0 ≤ log n := (mul_nonneg (by norm_num : (0:ℝ) ≤ 8)
@@ -35,7 +35,7 @@ theorem entropy_cost (hn : 0 < n) (hl : 8*log 9 ≤ log n)
   rw [sq_sqrt (div_nonneg hp hn.le),div_le_iff₀ hn] at ht
   linarith
 
-theorem shell_scale (hn : 1 ≤ n) (hj : (↑(j+1):ℝ) ≤ n^8) :
+theorem shell_scale_le (hn : 1 ≤ n) (hj : (↑(j+1):ℝ) ≤ n^8) :
     √((↑(j+1):ℝ)*log n/n) ≤ n^4 := by
   have hp := zero_lt_one.trans_le hn
   apply sqrt_le_iff.mpr
@@ -43,7 +43,7 @@ theorem shell_scale (hn : 1 ≤ n) (hj : (↑(j+1):ℝ) ≤ n^8) :
   rw [← pow_mul]
   exact mul_le_mul hj (by linarith [log_le_sub_one_of_pos hp]) (log_nonneg hn) (by positivity)
 
-theorem ordinary_small (hn : 1 ≤ n) (hj : (↑(j+1):ℝ) ≤ n^8)
+theorem measure_openUniform_le_ofReal_exp_neg (hn : 1 ≤ n) (hj : (↑(j+1):ℝ) ≤ n^8)
     {γ : ℝ} (hγ : 0 ≤ γ) (hk : 7+γ ≤ (↑(j+1):ℝ))
     {S : Set ℝ} (hs : ∀ x ∈ S, |stretch n j*x| ≤ √((↑(j+1):ℝ)*log n/n)) :
     openUniform S ≤ ENNReal.ofReal (exp (-((3+γ)*log n))) := by
@@ -54,7 +54,7 @@ theorem ordinary_small (hn : 1 ≤ n) (hj : (↑(j+1):ℝ) ≤ n^8)
     linarith
   have hu : S ⊆ Iic (exp (-((3+γ)*log n))) := by
     intro x hx
-    have ht := (le_abs_self _).trans ((hs x hx).trans (shell_scale hn hj))
+    have ht := (le_abs_self _).trans ((hs x hx).trans (shell_scale_le hn hj))
     rw [stretch,ite_eq_right h₀] at ht
     change x ≤ _
     apply le_of_mul_le_mul_left _ (pow_pos hp (j+1))
@@ -63,7 +63,7 @@ theorem ordinary_small (hn : 1 ≤ n) (hj : (↑(j+1):ℝ) ≤ n^8)
     rw [he 4,he (j+1),← exp_add,exp_le_exp]
     push_cast at hk ⊢
     linarith [mul_le_mul_of_nonneg_right hk (log_nonneg hn)]
-  exact (measure_mono hu).trans_eq (uniform_start (exp_le_one_iff.mpr
+  exact (measure_mono hu).trans_eq (measure_openUniform_Iic_eq (exp_le_one_iff.mpr
     (neg_nonpos.mpr (mul_nonneg (by linarith) (log_nonneg hn)))))
 
 end NonparametricBayes.SieveCoverage

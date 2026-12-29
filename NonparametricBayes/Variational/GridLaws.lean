@@ -22,10 +22,10 @@ attribute [local instance] cells_nonempty
 
 def coeffLaw {m : ℕ} (v : Axis m → ℝ≥0) := normalProduct (fun _ => 0) v
 
-theorem coeffLaw_probability {m : ℕ} (v : Axis m → ℝ≥0) :
+theorem isProbabilityMeasure_coeffLaw {m : ℕ} (v : Axis m → ℝ≥0) :
     IsProbabilityMeasure (coeffLaw v) := by unfold coeffLaw;infer_instance
 
-attribute [local instance] coeffLaw_probability
+attribute [local instance] isProbabilityMeasure_coeffLaw
 
 def codePrior (m : ℕ) : Measure (Code m) :=
   (uniformOn univ).prod (coeffLaw (fun _ => 1))
@@ -40,54 +40,55 @@ def pathComponent {m : ℕ} (S : Label m) (v : Axis m → ℝ≥0) :=
 
 variable {m : ℕ} {v : Axis m → ℝ≥0}
 
-theorem codePrior_probability (m : ℕ) : IsProbabilityMeasure (codePrior m) := by
+theorem isProbabilityMeasure_codePrior (m : ℕ) : IsProbabilityMeasure (codePrior m) := by
   unfold codePrior
   infer_instance
 
-theorem codeComponent_probability (S : Label m) (v : Axis m → ℝ≥0) :
+theorem isProbabilityMeasure_codeComponent (S : Label m) (v : Axis m → ℝ≥0) :
     IsProbabilityMeasure (codeComponent S v) := by
   constructor
   rw [codeComponent,Measure.map_apply measurable_prodMk_left MeasurableSet.univ]
   simp
 
-attribute [local instance] codePrior_probability codeComponent_probability
+attribute [local instance] isProbabilityMeasure_codePrior isProbabilityMeasure_codeComponent
 
-theorem pathPrior_probability (m : ℕ) : IsProbabilityMeasure (pathPrior m) := by
+theorem isProbabilityMeasure_pathPrior (m : ℕ) : IsProbabilityMeasure (pathPrior m) := by
   constructor
   rw [pathPrior,Measure.map_apply (measurable_encode _) MeasurableSet.univ]
   simp
 
-theorem pathComponent_probability (S : Label m) (v : Axis m → ℝ≥0) :
+theorem isProbabilityMeasure_pathComponent (S : Label m) (v : Axis m → ℝ≥0) :
     IsProbabilityMeasure (pathComponent S v) := by
   constructor
   rw [pathComponent,Measure.map_apply (measurable_encode _) MeasurableSet.univ]
   simp
 
-attribute [local instance] pathPrior_probability pathComponent_probability
+attribute [local instance] isProbabilityMeasure_pathPrior isProbabilityMeasure_pathComponent
 
-theorem pathComponent_law (S : Label m) (v : Axis m → ℝ≥0) :
+theorem pathComponent_eq_map_signal (S : Label m) (v : Axis m → ℝ≥0) :
     pathComponent S v = (coeffLaw v).map (signal S) := by
   rw [pathComponent,codeComponent,Measure.map_map (measurable_encode _) measurable_prodMk_left]
   rfl
 
-theorem coeffLaw_last (v : Axis m → ℝ≥0) :
+theorem measurePreserving_coeffLaw_last (v : Axis m → ℝ≥0) :
     MeasurePreserving (fun z => z none) (coeffLaw v) (gaussianReal 0 (v none)) :=
   measurePreserving_eval (fun i => gaussianReal 0 (v i)) none
 
-theorem coeffLaw_active (hv : v none ≠ 0) : ∀ᵐ z ∂coeffLaw v, z none ≠ 0 := by
+theorem ae_coeffLaw_active_ne_zero (hv : v none ≠ 0) : ∀ᵐ z ∂coeffLaw v, z none ≠ 0 := by
   have hh : ∀ᵐ x ∂gaussianReal 0 (v none), x ∉ ({0} : Set ℝ) :=
     measure_eq_zero_iff_ae_notMem.mp (gaussianReal_absolutelyContinuous _ hv (measure_singleton _))
-  exact (coeffLaw_last v).quasiMeasurePreserving.ae hh
+  exact (measurePreserving_coeffLaw_last v).quasiMeasurePreserving.ae hh
 
-theorem codeComponent_active (S : Label m) (hv : v none ≠ 0) :
+theorem ae_codeComponent_active_mem_active (S : Label m) (hv : v none ≠ 0) :
     ∀ᵐ z ∂codeComponent S v, z ∈ active m := by
   exact (ae_map_iff (show Measurable (Prod.mk S : Coeff m → Code m) from
-    measurable_prodMk_left).aemeasurable (measurable_active m)).mpr (coeffLaw_active hv)
+    measurable_prodMk_left).aemeasurable (measurableSet_active m)).mpr
+      (ae_coeffLaw_active_ne_zero hv)
 
-theorem codePrior_active (m : ℕ) : ∀ᵐ z ∂codePrior m, z ∈ active m :=
+theorem ae_codePrior_active_mem_active (m : ℕ) : ∀ᵐ z ∂codePrior m, z ∈ active m :=
   (measurePreserving_snd (μ := uniformOn (univ : Set (Label m)))
     (ν := coeffLaw (m := m) (fun _ => 1))).quasiMeasurePreserving.ae
-      (coeffLaw_active (v := fun _ => 1) one_ne_zero)
+      (ae_coeffLaw_active_ne_zero (v := fun _ => 1) one_ne_zero)
 
 def varianceCharge (v : ℝ≥0) := normalKL 0 0 v 1
 
@@ -95,7 +96,7 @@ theorem coeffLaw_kl (hv : ∀ i, v i ≠ 0) :
     klDiv (coeffLaw v) (coeffLaw (m := m) (fun _ => 1)) ≠ ∞ ∧
     (klDiv (coeffLaw v) (coeffLaw (m := m) (fun _ => 1))).toReal =
       ∑ i, varianceCharge (v i) := by
-  obtain ⟨hf,he,_⟩ := normalProduct_information (fun _ => 0) (fun _ => 0) hv
+  obtain ⟨hf,he,_⟩ := exists_normalProduct_information (fun _ => 0) (fun _ => 0) hv
     (w := fun _ => 1) (fun _ => one_ne_zero)
   exact ⟨hf.ne,he⟩
 
@@ -103,8 +104,8 @@ theorem component_kl (S : Label m) (hv : ∀ i, v i ≠ 0) :
     klDiv (pathComponent S v) (pathComponent S (fun _ => 1)) ≠ ∞ ∧
     (klDiv (pathComponent S v) (pathComponent S (fun _ => 1))).toReal =
       ∑ i, varianceCharge (v i) := by
-  have he := code_kl (codeComponent_active S (hv none))
-    (codeComponent_active (v := fun _ => 1) S one_ne_zero)
+  have he := klDiv_map_encode_eq_klDiv (ae_codeComponent_active_mem_active S (hv none))
+    (ae_codeComponent_active_mem_active (v := fun _ => 1) S one_ne_zero)
   unfold pathComponent
   rw [he,codeComponent,codeComponent,kl_map_recover measurable_prodMk_left measurable_snd
     (ae_of_all _ fun _ => rfl) (ae_of_all _ fun _ => rfl)]
@@ -116,17 +117,19 @@ theorem hierarchical_kl (S : Label m) (hv : ∀ i, v i ≠ 0) :
       (∑ i, varianceCharge (v i)) + log (Fintype.card (Label m)) := by
   have hh := uniform_label_kl S (coeffLaw_kl hv).1
   rw [(coeffLaw_kl hv).2] at hh
-  rw [pathComponent,pathPrior,code_kl (codeComponent_active S (hv none)) (codePrior_active _)]
+  rw [pathComponent,pathPrior,
+      klDiv_map_encode_eq_klDiv (ae_codeComponent_active_mem_active S (hv none))
+        (ae_codePrior_active_mem_active _)]
   exact hh
 
-theorem pathComponent_mass (S : Label m) (r : ℝ) :
+theorem measureReal_pathComponent_eq_euclideanMass (S : Label m) (r : ℝ) :
     (pathComponent S (fun _ => 1)).real {f | √(energy f) ≤ r} = euclideanMass (Axis m) r := by
   have he : Measurable (signal S) := (measurable_encode m).comp measurable_prodMk_left
-  rw [measureReal_def,pathComponent_law,
+  rw [measureReal_def,pathComponent_eq_map_signal,
     Measure.map_apply he (measurableSet_le measurable_energy.sqrt measurable_const)]
   have hh : signal S ⁻¹' {f | √(energy f) ≤ r} = {z | √(rowEnergy z) ≤ r} := by
     ext z
-    rw [mem_preimage,mem_ofPred_eq,energy,signal_energy]
+    rw [mem_preimage,mem_ofPred_eq,energy,integral_design_eq_sum]
     rfl
   rw [hh]
   rfl

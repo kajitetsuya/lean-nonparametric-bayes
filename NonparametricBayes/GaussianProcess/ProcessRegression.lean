@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-attribute [local instance] fittedExperiment_markov
+attribute [local instance] isMarkovKernel_fittedExperiment
 
 theorem gaussianProcess_regression_contraction {Θ E : ℕ → Type*}
     [∀ n, MeasurableSpace (Θ n)] [∀ n, NormedAddCommGroup (E n)] [∀ n, NormedSpace ℝ (E n)]
@@ -59,14 +59,15 @@ theorem gaussianProcess_regression_contraction {Θ E : ℕ → Type*}
       (fittedExperiment (hqm n)) ((R n).map (f n)) := by
     apply (hR n).map_signal (hT n) (L := fittedExperiment (hqm n))
     filter_upwards [hk n] with z h
-    rw [h,fittedExperiment_law]
+    rw [h,fittedExperiment_eq_fixedRegressionLaw]
   obtain ⟨D,hD⟩ := regression_costs_exist ha b L 1
   have hpos := hD.positive
   have h₁ : ∀ᶠ n in atTop, 0 < r n ∧ r n ≤ 1 :=
     hr.and (hz.eventually (ge_mem_nhds zero_lt_one))
-  obtain ⟨hu,hd⟩ := gaussian_regression_limits he hc hw ha hs hν hq
-    (fun n x _ => fittedExperiment_law (hqm n) x) h₁ hφ hL hl (half_pos hc') zero_le_one
-    (regression_scale_input hs hab hc' hlb hr hz) hD
+  obtain ⟨hu,hd⟩ := rejects_gaussian_regression he hc hw ha hs hν hq
+    (fun n x _ => fittedExperiment_eq_fixedRegressionLaw (hqm n) x) h₁ hφ hL hl (half_pos hc')
+      zero_le_one
+    (eventually_regression_scale_input_le hs hab hc' hlb hr hz) hD
   have hb := ha.trans hab
   refine ⟨64*b*√D,4*D,by positivity,by positivity,?_,?_⟩
   · exact hu.preimage hf (fun _ => measurableSet_lt measurable_const (by fun_prop))

@@ -26,7 +26,7 @@ def late (t : ℝ) : Set (EReal × Bool) := {d | (t : EReal) < d.1 ∨ d.1 = t �
 theorem measurableSet_late (t : ℝ) : MeasurableSet (late t) :=
   (measurableSet_lt measurable_const measurable_fst).union ((measurable_fst (measurableSet_singleton _)).inter (measurable_snd (measurableSet_singleton false)))
 
-theorem sight_late {t : ℝ} {c x : EReal} (h : sight (c,x) ∈ late t) : (t : EReal) < x := by
+theorem sight_late_lt {t : ℝ} {c x : EReal} (h : sight (c,x) ∈ late t) : (t : EReal) < x := by
   by_cases h₁ : x ≤ c
   · have h₂ : sight (c,x) = (x,true) := ite_eq_left (c := x ≤ c) h₁
     rw [h₂] at h
@@ -36,7 +36,8 @@ theorem sight_late {t : ℝ} {c x : EReal} (h : sight (c,x) ∈ late t) : (t : E
     exact lt_of_le_of_lt (h.elim le_of_lt fun h => h.1.ge) (not_le.mp h₁)
 
 /-- The early observations do not change if the times after t are replaced by infinity. -/
-theorem sight_cap {t : ℝ} {B : Set (EReal × Bool)} (hB : B ⊆ (late t)ᶜ) (c x : EReal) : sight (c,cap t x) ∈ B ↔ sight (c,x) ∈ B := by
+theorem sight_cap_iff {t : ℝ} {B : Set (EReal × Bool)} (hB : B ⊆ (late t)ᶜ) (c x : EReal) :
+    sight (c,cap t x) ∈ B ↔ sight (c,x) ∈ B := by
   by_cases hx : x ≤ t
   · rw [show cap t x = x from ite_eq_left hx]
   · rw [show cap t x = ⊤ from ite_eq_right hx]
@@ -79,7 +80,8 @@ theorem measurable_restricted {A X : Type*} {m : MeasurableSpace A} [MeasurableS
   simp only [Measure.restrict_apply hB]
   exact (Measure.measurable_coe (hB.inter hD)).comp h
 
-theorem seen_early (G κ : Measure EReal) [SFinite κ] (t : ℝ) : (seen G κ).restrict (late t)ᶜ = (seen G (κ.map (cap t))).restrict (late t)ᶜ := by
+theorem seen_early_eq (G κ : Measure EReal) [SFinite κ] (t : ℝ) : (seen G κ).restrict (late t)ᶜ =
+    (seen G (κ.map (cap t))).restrict (late t)ᶜ := by
   refine Measure.ext fun B hB => ?_
   have hB' := hB.inter (measurableSet_late t).compl
   rw [Measure.restrict_apply hB,Measure.restrict_apply hB,seen_apply _ _ hB',seen_apply _ _ hB']
@@ -88,18 +90,20 @@ theorem seen_early (G κ : Measure EReal) [SFinite κ] (t : ℝ) : (seen G κ).r
   rw [Measure.map_apply (measurable_cap t) hm]
   congr 1
   ext x
-  exact (sight_cap inter_subset_right c x).symm
+  exact (sight_cap_iff inter_subset_right c x).symm
 
 variable {A : Type*} [MeasurableSpace A] {P : A → Measure EReal} (hP : Measurable P) [∀ p, IsProbabilityMeasure (P p)]
 
 omit [MeasurableSpace A] in
-theorem seen_late (G : Measure EReal) (t : ℝ) {p : A} (hp : surv P t p ≠ 0) : (seen G (P p)).restrict (late t) = surv P t p • (seen G (residual P t p)).restrict (late t) := by
+theorem restrict_seen_eq_surv (G : Measure EReal) (t : ℝ) {p : A} (hp : surv P t p ≠ 0) :
+    (seen G (P p)).restrict (late t) =
+      surv P t p • (seen G (residual P t p)).restrict (late t) := by
   have h₀ : surv P t p ≠ ⊤ := measure_ne_top (P p) _
   refine Measure.ext fun B hB => ?_
   have hB' := hB.inter (measurableSet_late t)
   rw [smul_apply,Measure.restrict_apply hB,Measure.restrict_apply hB,seen_apply _ _ hB',seen_apply _ _ hB',smul_eq_mul,← lintegral_const_mul' _ _ h₀]
   refine lintegral_congr fun c => ?_
-  have h₁ : {x | sight (c,x) ∈ B ∩ late t} ⊆ Ioi (t : EReal) := fun x hx => sight_late hx.2
+  have h₁ : {x | sight (c,x) ∈ B ∩ late t} ⊆ Ioi (t : EReal) := fun x hx => sight_late_lt hx.2
   have hm : MeasurableSet {x | sight (c,x) ∈ B ∩ late t} := (measurable_sight.comp measurable_prodMk_left) hB'
   rw [NeutralRight.residual,ite_eq_right hp,smul_apply,Measure.restrict_apply hm,inter_eq_left.mpr h₁,smul_eq_mul,← mul_assoc,ENNReal.mul_inv_cancel hp h₀,one_mul]
 
@@ -116,16 +120,21 @@ def observations (G : Fin n → Measure EReal) [∀ i, IsProbabilityMeasure (G i
 instance (G : Fin n → Measure EReal) [∀ i, IsProbabilityMeasure (G i)] : IsMarkovKernel (observations hP G) := by unfold observations; infer_instance
 
 /-- At a fixed time and for fixed events, independence of the past and the future is preserved in the posterior. -/
-theorem split_at {π : Measure A} [IsProbabilityMeasure π] (h : Neutral π P) (G : Fin n → Measure EReal) [∀ i, IsProbabilityMeasure (G i)] {Q : Kernel (Fin n → EReal × Bool) A} [IsMarkovKernel Q] (hQ : IsPosterior π (observations hP G) Q)
+theorem ae_measure_setOf_ne_eq {π : Measure A} [IsProbabilityMeasure π] (h : Neutral π P)
+    (G : Fin n → Measure EReal) [∀ i, IsProbabilityMeasure (G i)]
+      {Q : Kernel (Fin n → EReal × Bool) A} [IsMarkovKernel Q]
+        (hQ : IsPosterior π (observations hP G) Q)
     (t : ℝ) {B C : Set A} (hB : MeasurableSet[pastSpace P t] B) (hC : MeasurableSet[futureSpace P t] C) :
     ∀ᵐ d ∂(observations hP G ∘ₘ π), Q d ({p | surv P t p ≠ 0} ∩ (B ∩ C))*Q d {p | surv P t p ≠ 0} = Q d ({p | surv P t p ≠ 0} ∩ B)*Q d ({p | surv P t p ≠ 0} ∩ C) := by
   have hl := measurableSet_late t
-  refine posterior_split (K := observation hP G) (K₁ := fun i p => (seen (G i) ((P p).map (cap t))).restrict (late t)ᶜ) (K₂ := fun i p => (seen (G i) (residual P t p)).restrict (late t)) (S := surv P t)
+  refine ae_posterior_split_eq (K := observation hP G)
+      (K₁ := fun i p => (seen (G i) ((P p).map (cap t))).restrict (late t)ᶜ)
+        (K₂ := fun i p => (seen (G i) (residual P t p)).restrict (late t)) (S := surv P t)
     (pastSpace_le hP t) (futureSpace_le hP t) (measurableSet_alive hP t) ((split_iff hP t).mp (h t)) hl (past_measurable le_rfl) (fun p => prob_le_one) (fun i => ?_) (fun i => ?_) (fun i p => ?_) (fun i p => ?_) (fun i p hp => ?_) (fun p => rfl) hQ hB hC
   · exact measurable_restricted (measurable_seen (G i) (measurable_capped t)) hl.compl
   · exact measurable_restricted (measurable_seen (G i) (measurable_residual t)) hl
   · exact (Measure.restrict_apply_le _ _).trans prob_le_one
-  · exact seen_early (G i) (P p) t
-  · exact seen_late (G i) t hp
+  · exact seen_early_eq (G i) (P p) t
+  · exact restrict_seen_eq_surv (G i) t hp
 
 end NonparametricBayes.NeutralPosterior

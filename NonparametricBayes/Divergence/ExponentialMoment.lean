@@ -43,7 +43,7 @@ theorem likelihood_mgf_le (hk : FiniteKL P Q) {δ : ℝ} (hb : bernsteinSq P Q �
   have hg : Measurable g := by unfold g bernsteinKernel; fun_prop
   have hgn : 0 ≤ᵐ[P] g := .of_forall fun x => bernsteinKernel_nonneg _ _
   have he : bernsteinSq P Q δ = ∫⁻ x, ENNReal.ofReal (g x) ∂P :=
-    bernsteinSq_of_ac (finiteKL_ac hk) δ
+    bernsteinSq_of_ac (absolutelyContinuous_finiteKL hk) δ
   have hi : Integrable g P :=
     (lintegral_ofReal_ne_top_iff_integrable hg.aestronglyMeasurable hgn).mp
       (he ▸ hb)

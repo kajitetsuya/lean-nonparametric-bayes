@@ -42,14 +42,15 @@ theorem logField_of_dual (ν : Measure X) (L : X → StrongDual ℝ E)
   exact he _ _
 
 omit [NormedSpace ℝ E] [BorelSpace E] [SecondCountableTopology E] in
-theorem LogField.probability (h : LogField ν F) (w : E) :
+theorem LogField.isProbabilityMeasure_exponentialLaw (h : LogField ν F) (w : E) :
     IsProbabilityMeasure (exponentialLaw ν (F w)) := by
   obtain ⟨M,hM⟩ := h.2.1 w
   exact (logPartition_bound (f := F w) (h.1.comp measurable_prodMk_left) hM).1
 
 omit [NormedSpace ℝ E] [BorelSpace E] [SecondCountableTopology E] in
-theorem LogField.markov (h : LogField ν F) : IsMarkovKernel (exponentialKernel ν h.1) :=
-  exponentialKernel_markov h.1 h.2.1
+theorem LogField.isMarkovKernel_exponentialKernel (h : LogField ν F) :
+    IsMarkovKernel (exponentialKernel ν h.1) :=
+  NonparametricBayes.isMarkovKernel_exponentialKernel h.1 h.2.1
 
 omit [NormedSpace ℝ E] [BorelSpace E] [SecondCountableTopology E] in
 theorem LogField.geometry (h : LogField ν F) (w y : E)
@@ -69,7 +70,7 @@ theorem LogField.geometry (h : LogField ν F) (w y : E)
   simpa only [rpow_two] using ht 2 zero_lt_two
 
 omit [NormedSpace ℝ E] [BorelSpace E] [SecondCountableTopology E] in
-theorem LogField.witness (h : LogField ν F) (w : E) {r : ℝ} (hr : 0 < r)
+theorem LogField.inKLRegion_exponentialLaw (h : LogField ν F) (w : E) {r : ℝ} (hr : 0 < r)
     [∀ z, IsProbabilityMeasure (exponentialLaw ν (F z))] :
     ∀ y ∈ ball w (2*r), InKLRegion (exponentialLaw ν (F w)) (exponentialLaw ν (F y))
       (ENNReal.ofReal (25*r^2)) (ENNReal.ofReal (25*r^2)) := by

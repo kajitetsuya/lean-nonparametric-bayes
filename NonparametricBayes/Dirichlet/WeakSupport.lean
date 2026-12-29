@@ -38,7 +38,7 @@ theorem IsDirichletProcess.support_subset [HasOuterApproxClosed X]
     hl P 0 (hx V (hV.mem_nhds hxV))
   have hpos := (Measure.mem_support_iff_forall P).mp hp _ he
   exact hpos.ne' (measure_mono_null (fun q hq => (show 0 < (q : Measure X) V from hq).ne')
-    (ae_iff.mp (h.eval_zero hV.measurableSet hz)))
+    (ae_iff.mp (h.ae_eval_zero_eq_zero hV.measurableSet hz)))
 
 variable [SecondCountableTopology X]
 
@@ -58,7 +58,7 @@ theorem IsDirichletProcess.mem_support_of_continuity_tests (h : IsDirichletProce
     exact ((Measure.mem_support_iff_forall x).mp (hp hx') U (ho.mem_nhds hx)).ne' hz
   rw [Measure.mem_support_iff_forall]
   intro U hU
-  obtain ⟨s,V,hV,hu⟩ := weak_nhds_of_countable_tests S hs hm hb hU
+  obtain ⟨s,V,hV,hu⟩ := exists_mem_nhds_of_countable_tests S hs hm hb hU
   let e := Fintype.equivFin (↥s)
   have hpos := h.continuity_positive P hP (fun i => S (e.symm i).val)
     (fun i => hm _) (fun i => hn _) (fun i => V (e.symm i).val) (fun i => hV _)
@@ -83,7 +83,7 @@ theorem IsDirichletProcess.mem_support_iff [PseudoMetrizableSpace X]
     exact ⟨s ∪ t, by ext x; simp [S]; grind⟩
   · intro s
     exact MeasurableSet.biInter s.countable_toSet fun i _ => (ht.isOpen i.property).measurableSet
-  · exact null_frontier_finset_inter _ (fun i : ↥C => i.val) (fun i => hb _ i.property)
+  · exact measure_frontier_iInter_eq_zero _ (fun i : ↥C => i.val) (fun i => hb _ i.property)
   · intro U hU x hx
     obtain ⟨V,hV,hxV,hVU⟩ := ht.exists_subset_of_mem_open hx hU
     refine ⟨{⟨V,hV⟩}, ?_⟩

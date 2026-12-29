@@ -17,7 +17,7 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem stable_budget (M D B : ℝ) (hd : 0 ≤ D) (hb : 0 ≤ B) :
+theorem exists_stable_budget (M D B : ℝ) (hd : 0 ≤ D) (hb : 0 ≤ B) :
     ∃ U A : ℝ, 1 ≤ U ∧ 1 ≤ A ∧ exp (4*M)*D ≤ U^2 ∧ D*(4*exp (2*M)) ≤ U^2 ∧
       4*exp (4*M)*D ≤ A ∧
       ∀ {C x : ℝ} {d : ℕ}, 0 ≤ C → 0 ≤ x → C ≤ exp (B*x) → (d:ℝ) ≤ B*x →
@@ -77,7 +77,7 @@ theorem contracts_stable_series {ι : Type*} {l : Filter ι}
     Contracts l (fun i => sampleLaw (P i) (n i)) R
       (fun i θ => ENNReal.ofReal √(hellingerSq (P i) (exponentialLaw (μ i) (F i θ))).toReal)
       (fun i => ENNReal.ofReal (r i)) := by
-  obtain ⟨U,A,hu,ha,hu₁,hu₂,ht,he⟩ := stable_budget M D B hd hb
+  obtain ⟨U,A,hu,ha,hu₁,hu₂,ht,he⟩ := exists_stable_budget M D B hd hb
   let q := fun i θ => exponentialLaw (μ i) (F i θ)
   have hm' (i : ι) (θ : E i) : Measurable (F i θ) := (hm i).comp measurable_prodMk_left
   have hi : ∀ i θ, IsProbabilityMeasure (q i θ) := by
@@ -93,7 +93,8 @@ theorem contracts_stable_series {ι : Type*} {l : Filter ι}
   have hq (θ : E i) (hθ : θ ∈ S i) : BoundedTilt (μ i) (q i θ) (F i θ) M :=
     (logPartition_bound (hm' i θ) (hM θ hθ)).2
   obtain ⟨he₁,he₂⟩ := he hc (by positivity) hc' hd'
-  exact ⟨hprior,hK,fun θ hθ => (hq θ hθ).ac,hg.localGeometry hf₀ hq hu hd hs hr₀ hu₁ hu₂
+  exact ⟨hprior,hK,fun θ hθ => (hq θ hθ).absolutelyContinuous,
+      hg.localGeometry hf₀ hq hu hd hs hr₀ hu₁ hu₂
     hz hz' hc hg' he₁ he₂ (mul_le_mul_of_nonneg_right ht (sq_nonneg _))⟩
 
 end NonparametricBayes

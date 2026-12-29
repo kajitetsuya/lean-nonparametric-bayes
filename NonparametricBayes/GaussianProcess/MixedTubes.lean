@@ -23,13 +23,13 @@ variable {A X : Type*} [MeasurableSpace A] [MeasurableSpace X]
     {G : Set A} {S : Set X}
 
 omit [IsProbabilityMeasure ν] [IsMarkovKernel K] in
-theorem mixture_lower (hg : MeasurableSet G) (hs : MeasurableSet S)
+theorem le_mixture (hg : MeasurableSet G) (hs : MeasurableSet S)
     {u : ℝ≥0∞} (h : ∀ a ∈ G, u ≤ K a S) :
     u * ν G ≤ (K ∘ₘ ν) S := by
   rw [Measure.bind_apply hs K.aemeasurable,← setLIntegral_const]
   exact (setLIntegral_mono' hg h).trans (setLIntegral_le_lintegral _ _)
 
-theorem mixture_upper (hg : MeasurableSet G) (hs : MeasurableSet S)
+theorem mixture_le (hg : MeasurableSet G) (hs : MeasurableSet S)
     {u : ℝ≥0∞} (h : ∀ a ∈ G, K a S ≤ u) :
     (K ∘ₘ ν) S ≤ u + ν Gᶜ := by
   rw [Measure.bind_apply hs K.aemeasurable,← lintegral_add_compl _ hg]
@@ -59,7 +59,8 @@ theorem mixedTube_open (K : Kernel A E) (G : Set A) (M r : ℝ) :
   isOpen_iUnion fun _ => isOpen_iUnion fun _ => isOpen_covarianceTube _ _ _
 
 omit [CompleteSpace E] [SecondCountableTopology E] [IsMarkovKernel K] in
-theorem mixedTube_cover {F : Finset E} (hr : 0 < r) (hf : (F : Set E) ⊆ mixedBody K G M)
+theorem coe_le_mixedTube_and_strictNet_mixedTube {F : Finset E} (hr : 0 < r)
+    (hf : (F : Set E) ⊆ mixedBody K G M)
     (h : StrictNet (mixedBody K G M) dist s F) :
     (F : Set E) ⊆ mixedTube K G M r ∧ StrictNet (mixedTube K G M r) dist (s+r) F := by
   constructor
@@ -73,26 +74,27 @@ theorem mixedTube_cover {F : Finset E} (hr : 0 < r) (hf : (F : Set E) ⊆ mixedB
   exact ⟨z,hz,by linarith [dist_triangle z y x,mem_ball.mp hd,dist_comm x y]⟩
 
 omit [IsProbabilityMeasure ν] [IsMarkovKernel K] in
-theorem mixed_witness (hh : MeasurableSet H) (hr : 0 < r)
+theorem mixed_witness_le (hh : MeasurableSet H) (hr : 0 < r)
     {d b : ℝ} (hv : ENNReal.ofReal (exp (-d)) ≤ ν H)
     (h : ∀ a ∈ H, IsGaussian (K a) ∧ (∫ y, y ∂K a) = 0 ∧ w ∈ (K a).support ∧
       gaussianConcentration (K a) w r ≤ b) :
     ENNReal.ofReal (exp (-(b+d))) ≤ (K ∘ₘ ν) (ball w (2*r)) := by
   rw [neg_add,exp_add,ENNReal.ofReal_mul (exp_pos _).le]
-  refine (mul_le_mul' le_rfl hv).trans (mixture_lower hh measurableSet_ball ?_)
+  refine (mul_le_mul' le_rfl hv).trans (le_mixture hh measurableSet_ball ?_)
   intro a ha
   obtain ⟨hg,hc,hw,hb⟩ := h a ha
   exact (gaussian_concentration_mass hc hw hr hb).2
 
-theorem mixed_escape (ν : Measure A) [IsProbabilityMeasure ν] (hg : MeasurableSet G)
+theorem mixed_escape_le (ν : Measure A) [IsProbabilityMeasure ν] (hg : MeasurableSet G)
     (hr : 0 < r) (hm : 0 < M)
     (h : ∀ a ∈ G, IsGaussian (K a) ∧ (∫ y, y ∂K a) = 0 ∧
       ENNReal.ofReal (exp (-t)) ≤ K a (ball 0 r)) :
     (K ∘ₘ ν) (mixedTube K G M r)ᶜ ≤ ENNReal.ofReal (exp (t-M^2/5)) + ν Gᶜ := by
-  refine mixture_upper hg (mixedTube_open _ _ _ _).measurableSet.compl ?_
+  refine mixture_le hg (mixedTube_open _ _ _ _).measurableSet.compl ?_
   intro a ha
   obtain ⟨ha',hc,ht⟩ := h a ha
-  refine (measure_mono (compl_subset_compl.mpr ?_)).trans (gaussian_tube_tail hc hm hr ht)
+  refine (measure_mono (compl_subset_compl.mpr ?_)).trans
+      (measure_compl_covarianceTube_le hc hm hr ht)
   exact subset_iUnion₂_of_subset a ha (Subset.refl _)
 
 end NonparametricBayes

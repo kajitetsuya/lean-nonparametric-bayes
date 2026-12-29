@@ -21,12 +21,12 @@ variable {Y X : Type*} [MeasurableSpace Y] [MeasurableSpace X]
 def refresh (G : Kernel Y X) : Kernel (Y × X) (Y × X) :=
   Kernel.deterministic Prod.fst measurable_fst ×ₖ G.comap Prod.fst measurable_fst
 
-instance refresh_markov (G : Kernel Y X) [IsMarkovKernel G] :
+instance isMarkovKernel_refresh (G : Kernel Y X) [IsMarkovKernel G] :
     IsMarkovKernel (refresh G) := by unfold refresh;infer_instance
 
 variable {J : Measure (Y × X)} [IsFiniteMeasure J] {G : Kernel Y X} [IsMarkovKernel G]
 
-theorem refresh_flow (h : J.fst ⊗ₘ G = J) {A B : Set (Y × X)}
+theorem refresh_flow_eq (h : J.fst ⊗ₘ G = J) {A B : Set (Y × X)}
     (ha : MeasurableSet A) (hb : MeasurableSet B) :
     (∫⁻ z in A, refresh G z B ∂J) =
       ∫⁻ y, G y (Prod.mk y ⁻¹' B) * G y (Prod.mk y ⁻¹' A) ∂J.fst := by
@@ -45,7 +45,7 @@ theorem refresh_flow (h : J.fst ⊗ₘ G = J) {A B : Set (Y × X)}
 
 theorem refresh_reversible (h : J.fst ⊗ₘ G = J) : (refresh G).IsReversible J := by
   intro A B ha hb
-  rw [refresh_flow h ha hb,refresh_flow h hb ha]
+  rw [refresh_flow_eq h ha hb,refresh_flow_eq h hb ha]
   exact lintegral_congr fun _ => mul_comm _ _
 
 theorem refresh_invariant (h : J.fst ⊗ₘ G = J) : (refresh G).Invariant J :=

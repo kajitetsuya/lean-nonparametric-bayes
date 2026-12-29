@@ -102,7 +102,8 @@ theorem measurable_term [SFinite ν] (hl : Integrable l ν) (hh : Measurable h) 
     exact (measurable_stopped fun x => ENNReal.ofReal (l x)*ENNReal.ofReal (h x)).ennreal_toReal.sub (measurable_stopped fun x => ENNReal.ofReal (l x)*ENNReal.ofReal (-h x)).ennreal_toReal
   exact m₁.sub (m₂.comp measurable_fst)
 
-theorem term_bound (hl : Integrable l ν) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) (z : ℝ × Bool) : |term ν l h z| ≤ B*(1+∫ x, l x ∂ν) := by
+theorem term_le (hl : Integrable l ν) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) (z : ℝ × Bool) :
+    |term ν l h z| ≤ B*(1+∫ x, l x ∂ν) := by
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have h₁ : |if z.2 = true then h z.1 else 0| ≤ B := by
     split_ifs
@@ -158,10 +159,11 @@ theorem integral_term [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P 
 theorem scoreAt_eq {n : ℕ} (d : Fin n → ℝ × Bool) : scoreAt ν l d h = (∑ i, term ν l h (d i))/√(n : ℝ) := rfl
 
 /-- The second moment of the score of n independent observations. -/
-theorem score_square [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P ν l) (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) (n : ℕ) :
+theorem score_square_le [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P ν l)
+    (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) (n : ℕ) :
     ∫ d, scoreAt ν l d h^2 ∂Measure.pi (fun _ : Fin n => P) ≤ (B*(1+∫ x, l x ∂ν))^2 := by
   have ht := measurable_term (ν := ν) hl hh hB hp
-  have hb := term_bound (ν := ν) hl hB hp
+  have hb := term_le (ν := ν) hl hB hp
   have hL : MemLp (term ν l h) 2 P := MemLp.of_bound ht.aestronglyMeasurable (B*(1+∫ x, l x ∂ν)) (Filter.Eventually.of_forall hb)
   have h₀ := integral_term hP hl hh hB hp
   have hV : Var[term ν l h; P] ≤ (B*(1+∫ x, l x ∂ν))^2 := by

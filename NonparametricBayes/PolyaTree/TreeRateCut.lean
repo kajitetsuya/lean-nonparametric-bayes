@@ -37,7 +37,7 @@ def SupPosteriorRate (P : Measure (ℕ → Bool))
   ∀ M : ℕ → ℝ, Tendsto M atTop atTop →
     Tendsto (fun n => ∫⁻ y, R n y (pathSupBall P (M n*r n)) ∂sampleLaw P n) atTop (𝓝 1)
 
-theorem RegularTree.rate_of_cut {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
+theorem RegularTree.supPosteriorRate_rate_of_cut {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
     {a : ℕ → ℝ≥0} {b c C : ℝ} (h : RegularTree P a b c C)
     (hb : 0 < b) (hu : b < 1) (hc : 0 < c) (hC : 0 ≤ C)
     (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:ℝ)⁻¹)) (hp : P ≪ uniformPaths Bool)
@@ -72,7 +72,7 @@ theorem RegularTree.rate_of_cut {P : Measure (ℕ → Bool)} [IsProbabilityMeasu
       refine (mul_le_mul_of_nonneg_left hb' hk).trans ?_
       rw [← mul_assoc]
       exact mul_le_mul_of_nonneg_right hM' hr'
-    exact (h.mean_tail hb hu hc hC ha hs hp hm hH ht hd (hR n) hδ).trans_lt he
+    exact (h.mean_tail_le hb hu hc hC ha hs hp hm hH ht hd (hR n) hδ).trans_lt he
   have h₁ := ENNReal.Tendsto.sub (tendsto_const_nhds (x := (1:ℝ≥0∞))) hh (by simp)
   rw [tsub_zero] at h₁
   refine h₁.congr fun n => ?_

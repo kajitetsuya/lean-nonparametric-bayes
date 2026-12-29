@@ -16,7 +16,7 @@ variable {Ω Y : Type*} [MeasurableSpace Ω] [MeasurableSpace Y]
 
 /-- A statistic computed on the whole remaining sequence has its original
 law and is independent of the first innovation. -/
-theorem iid_tail_statistic (η : Measure Ω) [IsProbabilityMeasure η]
+theorem map_infinitePi_eq (η : Measure Ω) [IsProbabilityMeasure η]
     {F : (ℕ → Ω) → Y} (hF : Measurable F) :
     (Measure.infinitePi (fun _ : ℕ => η)).map (fun z => (F (fun i => z (i+1)), z 0)) =
       ((Measure.infinitePi (fun _ : ℕ => η)).map F).prod η := by

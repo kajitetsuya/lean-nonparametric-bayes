@@ -42,7 +42,7 @@ theorem doob_consistent {Θ Z : Type*} [MeasurableSpace Θ] [StandardBorelSpace 
     refine ⟨fun p => f (g p), (hf.comp hg).stronglyMeasurable, ?_⟩
     filter_upwards [hrec] with p hp
     exact congrArg f hp.symm
-  filter_upwards [doob_events π K hy F hF U hu he] with θ hθ
+  filter_upwards [ae_tendsto_doob_events π K hy F hF U hu he] with θ hθ
   filter_upwards [hθ] with z hz
   intro V hV
   obtain ⟨s, hs, hθs, hsv⟩ := (isBasis_countableBasis Θ).mem_nhds_iff.mp hV

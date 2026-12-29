@@ -13,7 +13,12 @@ public import NonparametricBayes.Posterior.WeakBorel
 
 /-! # Consistency and inconsistency of the Pitman–Yor posterior
 GV (2017), Theorem 14.38, p. 470. The observations are independent with law `P₀`, which can have atoms and a part without atoms. The posterior distribution converges almost surely to `P₀ᵈ+(1-σ)*P₀ᶜ+σ*ξ*G`, where `ξ` is the mass of the part `P₀ᶜ` without atoms. The discount is nonnegative and less than one. For every bounded measurable function, the posterior law of its integral concentrates almost surely at the integral under this limit. The exceptional null set can depend on the function. For the weak topology there is one null set for all neighborhoods. The posterior distribution is consistent if and only if the discount is zero, `P₀` is discrete, or `P₀ᶜ` is a multiple of the center measure. This is proved for consistency almost surely and in probability. If `P₀` is discrete, then `P₀ᶜ = 0` and the last condition holds with the multiple zero. The case is listed separately, as in the book.
-The theorems are about the version `speciesPosterior`, which is the law of the random measure (14.21) by `pitmanYor_posterior_law`. By `pitmanYor_posterior`, it is a posterior distribution if the center measure has no atoms, as the book assumes. If the center measure has atoms, the theorems still hold for this kernel, but it is in general not a posterior distribution. The choice of the version matters, because the law of the observations under `P₀` can be singular to their predictive law. This is so for every discrete `P₀` if the center measure has no atoms.
+The theorems are about the version `speciesPosterior`, which is the law of the random measure
+(14.21) by `speciesPosterior_eq_map_posteriorDraw`. By `pitmanYor_posterior`, it is a posterior
+distribution if the center measure has no atoms, as the book assumes. If the center measure has
+atoms, the theorems still hold for this kernel, but it is in general not a posterior distribution.
+The choice of the version matters, because the law of the observations under `P₀` can be singular to
+their predictive law. This is so for every discrete `P₀` if the center measure has no atoms.
 -/
 @[expose] public section
 noncomputable section
@@ -33,11 +38,11 @@ theorem sum_distinct (f : S → ℝ) (ω : ℕ → S) (n : ℕ) : ∑ j, f (dist
   have hinj : Function.Injective (distinctValue x) := by
     intro j k h
     have hv (j : Fin (distinctCount x)) : ∃ i, x i = distinctValue x j ∧ labels x i = j :=
-      ⟨_,rfl,((isPath_blockLabels (Setoid.ker x)).exists_label j.isLt).choose_spec⟩
+      ⟨_,rfl,((isPath_blockLabels (Setoid.ker x)).exists_label_eq j.isLt).choose_spec⟩
     obtain ⟨a,ha,ha'⟩ := hv j
     obtain ⟨b,hb,hb'⟩ := hv k
     have h₁ : Setoid.ker x a b := ha.trans (h.trans hb.symm)
-    rw [← ker_blockLabels (Setoid.ker x)] at h₁
+    rw [← ker_blockLabels_eq (Setoid.ker x)] at h₁
     exact Fin.ext (ha'.symm.trans (Eq.trans h₁ hb'))
   have himg : Finset.univ.image (distinctValue x) = (Finset.range n).image ω := by
     ext y
@@ -46,7 +51,7 @@ theorem sum_distinct (f : S → ℝ) (ω : ℕ → S) (n : ℕ) : ∑ j, f (dist
     · rintro ⟨j,rfl⟩
       exact ⟨_,Fin.isLt _,rfl⟩
     · rintro ⟨i,hi,rfl⟩
-      exact ⟨_,distinctValue_label x ⟨i,hi⟩⟩
+      exact ⟨_,distinctValue_eq x ⟨i,hi⟩⟩
   unfold distinctSum
   rw [← himg,Finset.sum_image fun j _ k _ h => hinj h]
 
@@ -56,11 +61,12 @@ def limitMeasure (P₀ G : Measure S) : Measure S :=
 
 variable [MeasurableSingletonClass S]
 
-instance limitMeasure_probability (P₀ G : Measure S) [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] : IsProbabilityMeasure (limitMeasure s P₀ G) := by
+instance isProbabilityMeasure_limitMeasure (P₀ G : Measure S) [IsProbabilityMeasure P₀]
+    [IsProbabilityMeasure G] : IsProbabilityMeasure (limitMeasure s P₀ G) := by
   refine ⟨?_⟩
   have h : ENNReal.ofReal (1-s.discount)+ENNReal.ofReal s.discount = 1 := by
     rw [← ENNReal.ofReal_add (sub_nonneg.mpr s.range.2.le) s.range.1,sub_add_cancel,ENNReal.ofReal_one]
-  have h₁ := congrArg (fun μ : Measure S => μ univ) (discrete_add_diffuse P₀)
+  have h₁ := congrArg (fun μ : Measure S => μ univ) (discretePart_add_diffusePart_eq P₀)
   simp only [add_apply,measure_univ] at h₁
   simp only [limitMeasure,add_apply,smul_apply,smul_eq_mul,measure_univ,mul_one]
   rw [add_assoc,← add_mul,h,one_mul,h₁]
@@ -68,13 +74,14 @@ instance limitMeasure_probability (P₀ G : Measure S) [IsProbabilityMeasure P�
 /-- The limit as a probability measure. -/
 def posteriorLimit (P₀ G : Measure S) [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] : ProbabilityMeasure S := ⟨limitMeasure s P₀ G,inferInstance⟩
 
-theorem atMeasure_posteriorLimit (P₀ G : Measure S) [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ y, abs (f y) ≤ B) :
+theorem atMeasure_posteriorLimit_eq (P₀ G : Measure S) [IsProbabilityMeasure P₀]
+    [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ y, abs (f y) ≤ B) :
     atMeasure f (posteriorLimit s P₀ G) = ∫ y, f y ∂P₀-s.discount*∫ y, f y ∂diffusePart P₀+s.discount*(diffusePart P₀).real univ*∫ y, f y ∂G := by
   have hd : IsFiniteMeasure (discretePart P₀) := inferInstanceAs (IsFiniteMeasure (P₀.restrict _))
   have hc : IsFiniteMeasure (diffusePart P₀) := inferInstanceAs (IsFiniteMeasure (P₀.restrict _))
   have hi (μ : Measure S) [IsFiniteMeasure μ] : Integrable f μ := Integrable.of_bound hf.aestronglyMeasurable B (ae_of_all _ hB)
   have h₁ : ∫ y, f y ∂P₀ = ∫ y, f y ∂discretePart P₀+∫ y, f y ∂diffusePart P₀ := by
-    rw [← integral_add_measure (hi _) (hi _),discrete_add_diffuse]
+    rw [← integral_add_measure (hi _) (hi _),discretePart_add_diffusePart_eq]
   have h₂ : ENNReal.ofReal s.discount*diffusePart P₀ univ ≠ ∞ := by finiteness
   have h₃ : atMeasure f (posteriorLimit s P₀ G) = ∫ y, f y ∂(discretePart P₀+ENNReal.ofReal (1-s.discount) • diffusePart P₀+(ENNReal.ofReal s.discount*diffusePart P₀ univ) • G) := rfl
   rw [h₃,integral_add_measure ((hi _).add_measure ((hi _).smul_measure ENNReal.ofReal_ne_top)) ((hi _).smul_measure h₂),
@@ -84,15 +91,20 @@ theorem atMeasure_posteriorLimit (P₀ G : Measure S) [IsProbabilityMeasure P₀
   ring
 
 /-- The centers of the posterior distribution converge almost surely. -/
-theorem posteriorCenter_limit [StandardBorelSpace S] (P₀ G : Measure S) [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ y, abs (f y) ≤ B) :
+theorem ae_tendsto_posteriorCenter [StandardBorelSpace S] (P₀ G : Measure S)
+    [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) {B : ℝ}
+      (hB : ∀ y, abs (f y) ≤ B) :
     ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P₀), Tendsto (fun n => posteriorCenter s G f (prefixSample n ω)) atTop (𝓝 (atMeasure f (posteriorLimit s P₀ G))) := by
   have hi : Integrable f P₀ := Integrable.of_bound hf.aestronglyMeasurable B (ae_of_all _ hB)
-  filter_upwards [average_limit P₀ hf hi,distinctSum_limit P₀ hf hB,distinctSum_limit P₀ (measurable_const (a := (1 : ℝ))) (B := 1) fun _ => (abs_one).le] with ω h₁ h₂ h₃
+  filter_upwards
+      [ae_tendsto_average P₀ hf hi,tendsto_distinctSum_limit P₀ hf hB,
+        tendsto_distinctSum_limit P₀ (measurable_const (a := (1 : ℝ))) (B := 1) fun _ =>
+          (abs_one).le] with ω h₁ h₂ h₃
   rw [integral_const,smul_eq_mul,mul_one] at h₃
   have h₄ : Tendsto (fun n : ℕ => s.concentration/n) atTop (𝓝 0) := tendsto_const_div_atTop_nhds_zero_nat _
   have h₅ := ((h₁.sub (h₂.const_mul s.discount)).add ((h₄.add (h₃.const_mul s.discount)).mul_const (∫ y, f y ∂G))).div (h₄.add_const 1) (by norm_num)
   have h₆ : (∫ y, f y ∂P₀-s.discount*∫ y, f y ∂diffusePart P₀+(0+s.discount*(diffusePart P₀).real univ)*∫ y, f y ∂G)/(0+1) = atMeasure f (posteriorLimit s P₀ G) := by
-    rw [atMeasure_posteriorLimit s P₀ G hf hB]
+    rw [atMeasure_posteriorLimit_eq s P₀ G hf hB]
     ring
   rw [h₆] at h₅
   refine h₅.congr' ?_
@@ -112,10 +124,12 @@ theorem posteriorCenter_limit [StandardBorelSpace S] (P₀ G : Measure S) [IsPro
   field_simp
 
 /-- The posterior law of the integral of a bounded measurable function concentrates almost surely at the integral under the limit. -/
-theorem pitmanYor_integral_concentrates [StandardBorelSpace S] (P₀ G : Measure S) [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ y, abs (f y) ≤ B) :
+theorem ae_tendsto_measure_speciesPosterior_prefixSample [StandardBorelSpace S] (P₀ G : Measure S)
+    [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) {B : ℝ}
+      (hB : ∀ y, abs (f y) ≤ B) :
     ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P₀), ∀ ε : ℝ, 0 < ε →
       Tendsto (fun n => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω) {P | ε ≤ abs (atMeasure f P-atMeasure f (posteriorLimit s P₀ G))}) atTop (𝓝 0) := by
-  filter_upwards [posteriorCenter_limit s P₀ G hf hB] with ω h ε hε
+  filter_upwards [ae_tendsto_posteriorCenter s P₀ G hf hB] with ω h ε hε
   have h₁ : Tendsto (fun n : ℕ => ENNReal.ofReal (10*B^2/(s.concentration+n)/(ε/2)^2)) atTop (𝓝 0) := by
     have h₂ : Tendsto (fun n : ℕ => 10*B^2/(s.concentration+n)/(ε/2)^2) atTop (𝓝 0) := by
       have h₃ := (tendsto_atTop_add_const_left atTop s.concentration (tendsto_natCast_atTop_atTop (R := ℝ))).const_div_atTop (10*B^2)
@@ -125,7 +139,8 @@ theorem pitmanYor_integral_concentrates [StandardBorelSpace S] (P₀ G : Measure
     exact h₃
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₁ (Eventually.of_forall fun _ => zero_le) ?_
   filter_upwards [eventually_gt_atTop 0,(Metric.tendsto_nhds.mp h) (ε/2) (half_pos hε)] with n hn h₂
-  refine (measure_mono fun P hP => ?_).trans (posterior_far s G hf hB hn (prefixSample n ω) (half_pos hε))
+  refine (measure_mono fun P hP => ?_).trans
+      (measure_speciesPosterior_le s G hf hB hn (prefixSample n ω) (half_pos hε))
   rw [Real.dist_eq] at h₂
   have h₃ := abs_sub_le (atMeasure f P) (posteriorCenter s G f (prefixSample n ω)) (atMeasure f (posteriorLimit s P₀ G))
   have h₄ : ε ≤ abs (atMeasure f P-atMeasure f (posteriorLimit s P₀ G)) := hP
@@ -138,7 +153,8 @@ def posteriorVersion [MeasurableEq S] (G : Measure S) [IsProbabilityMeasure G] (
 variable [TopologicalSpace S] [PseudoMetrizableSpace S] [SecondCountableTopology S] [BorelSpace S]
 
 /-- Theorem 14.38, the limit. The laws `speciesPosterior`, which are the posterior distribution if `G` has no atoms, converge almost surely to the point mass at `P₀ᵈ+(1-σ)*P₀ᶜ+σ*ξ*G` in the weak topology. -/
-theorem pitmanYor_converges [StandardBorelSpace S] (P₀ G : Measure S) [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] :
+theorem consistentOnPaths_pitmanYor [StandardBorelSpace S] (P₀ G : Measure S)
+    [IsProbabilityMeasure P₀] [IsProbabilityMeasure G] :
     ConsistentOnPaths atTop (Measure.infinitePi fun _ : ℕ => P₀) prefixSample (posteriorVersion s G) (posteriorLimit s P₀ G) := by
   obtain ⟨C,hc,ht,hb⟩ := exists_continuity_basis (limitMeasure s P₀ G)
   have : Countable (↥C) := hc.to_subtype
@@ -147,9 +163,11 @@ theorem pitmanYor_converges [StandardBorelSpace S] (P₀ G : Measure S) [IsProba
   have hB (t : Finset (↥C)) (y : S) : abs ((A t).indicator (1 : S → ℝ) y) ≤ 1 := by
     by_cases h : y ∈ A t <;> simp [h]
   have he (t : Finset (↥C)) (P : ProbabilityMeasure S) : atMeasure ((A t).indicator 1) P = (P (A t) : ℝ) := integral_indicator_one (hA t)
-  have h := ae_all_iff.mpr fun t => pitmanYor_integral_concentrates s P₀ G (measurable_one.indicator (hA t)) (hB t)
+  have h :=
+      ae_all_iff.mpr fun t => ae_tendsto_measure_speciesPosterior_prefixSample s P₀ G
+        (measurable_one.indicator (hA t)) (hB t)
   filter_upwards [h] with ω hω U hU
-  obtain ⟨t,V,hV,hu⟩ := weak_nhds_of_countable_tests A
+  obtain ⟨t,V,hV,hu⟩ := exists_mem_nhds_of_countable_tests A
     (by rintro _ ⟨a,rfl⟩ _ ⟨b,rfl⟩ _; exact ⟨a ∪ b,by ext x; simp [A]; grind⟩) hA
     (by
       intro U hU x hx
@@ -184,7 +202,7 @@ theorem posteriorLimit_eq_iff (P₀ G : Measure S) [IsProbabilityMeasure P₀] [
   have hc : IsFiniteMeasure (diffusePart P₀) := inferInstanceAs (IsFiniteMeasure (P₀.restrict _))
   have hd : IsFiniteMeasure (discretePart P₀) := inferInstanceAs (IsFiniteMeasure (P₀.restrict _))
   have hr (A : Set S) : (limitMeasure s P₀ G A).toReal = (P₀ A).toReal-s.discount*(diffusePart P₀ A).toReal+s.discount*((diffusePart P₀ univ).toReal*(G A).toReal) := by
-    have h₁ := congrArg (fun μ : Measure S => (μ A).toReal) (discrete_add_diffuse P₀)
+    have h₁ := congrArg (fun μ : Measure S => (μ A).toReal) (discretePart_add_diffusePart_eq P₀)
     simp only [add_apply] at h₁
     rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at h₁
     simp only [limitMeasure,add_apply,smul_apply,smul_eq_mul]
@@ -218,7 +236,7 @@ theorem pitmanYor_consistent_iff [StandardBorelSpace S] (P₀ G : Measure S) [Is
     ConsistentOnPaths atTop (Measure.infinitePi fun _ : ℕ => P₀) prefixSample (posteriorVersion s G) (⟨P₀,inferInstance⟩ : ProbabilityMeasure S) ↔
       s.discount = 0 ∨ diffusePart P₀ = 0 ∨ diffusePart P₀ = diffusePart P₀ univ • G := by
   rw [← posteriorLimit_eq_iff s P₀ G]
-  have h := pitmanYor_converges s P₀ G
+  have h := consistentOnPaths_pitmanYor s P₀ G
   constructor
   · intro h₁
     by_contra h₂
@@ -241,10 +259,11 @@ theorem pitmanYor_consistent_iff_probability [StandardBorelSpace S] (P₀ G : Me
   have : OpensMeasurableSpace (ProbabilityMeasure S) := ⟨weak_borel_le_of_secondCountable⟩
   have hP {θ : ProbabilityMeasure S} (h : ConsistentOnPaths atTop (Measure.infinitePi fun _ : ℕ => P₀) prefixSample (posteriorVersion s G) θ) :
       ConsistentInProbability atTop (sampleLaw P₀) (posteriorVersion s G) θ :=
-    path_consistency_implies_probability (R := fun n => speciesPosterior (pitmanYorWeights s) G n) (prefix_preserving P₀) h
+    path_consistency_implies_probability (R := fun n => speciesPosterior (pitmanYorWeights s) G n)
+      (measurePreserving_prefix P₀) h
   refine ⟨fun h₁ => ?_,fun h => hP ((pitmanYor_consistent_iff s P₀ G).mpr h)⟩
   rw [← posteriorLimit_eq_iff s P₀ G]
-  have h := hP (pitmanYor_converges s P₀ G)
+  have h := hP (consistentOnPaths_pitmanYor s P₀ G)
   by_contra h₂
   have h₃ : posteriorLimit s P₀ G ≠ ⟨P₀,inferInstance⟩ := fun h₄ => h₂ (congrArg Subtype.val h₄)
   obtain ⟨U,V,hU,hV,hUV⟩ := t2_separation_nhds h₃

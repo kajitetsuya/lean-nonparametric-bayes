@@ -55,7 +55,7 @@ theorem heavyLoss_summable : Summable heavyLoss := by
   have he := add_one_le_exp (inflation j/8)
   linarith [mul_le_mul_of_nonneg_left he (mass_pos j).le,mass_pos j]
 
-theorem mass_sum : HasSum mass 1 := by
+theorem hasSum_mass : HasSum mass 1 := by
   rw [hasSum_iff_tendsto_nat_of_nonneg (fun j => (mass_pos j).le)]
   have ht := tendsto_const_nhds (x := (1:ℝ)) |>.sub tendsto_one_div_add_atTop_nhds_zero_nat
   rw [sub_zero] at ht

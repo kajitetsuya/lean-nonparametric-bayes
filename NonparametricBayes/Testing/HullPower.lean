@@ -33,7 +33,7 @@ theorem powerIntegral_mul {q : X → ℝ} (hq : ∀ x, 0 ≤ q x)
 
 /-- Convert a convex-hull bound into a homogeneous bound on all finite
 nonnegative combinations. Zero weights and empty index types are allowed. -/
-theorem powerIntegral_weighted [Fintype J] {q : J → X → ℝ}
+theorem powerIntegral_weighted_le [Fintype J] {q : J → X → ℝ}
     (hq : ∀ j, q j ∈ S) (hn : ∀ j x, 0 ≤ q j x) {w : J → ℝ} (hw : ∀ j, 0 ≤ w j)
     (hb : 0 < b) (h : ∀ g ∈ convexHull ℝ S, powerIntegral μ p g a b ≤ U) :
     powerIntegral μ p (fun x => ∑ j, w j * q j x) a b ≤ ENNReal.ofReal ((∑ j, w j)^b) * U := by

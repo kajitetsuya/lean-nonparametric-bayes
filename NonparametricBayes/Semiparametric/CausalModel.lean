@@ -52,18 +52,19 @@ def influenceTerm (a b : Z → ℝ) (x : Z × Response) : ℝ := b x.1+a x.1*(su
 theorem observed_mem (o : Response) : observed o ∈ Icc (0:ℝ) 1 := by
   cases o <;> simp [observed]
 
-theorem response_expansion (o : Response) (x s : ℝ) :
+theorem abs_responseScore_le_abs_pow (o : Response) (x s : ℝ) :
     |responseScore o x-responseScore o (x-s)-s*(success o-observed o*sigmoid x)-s^2/2*(observed o*(sigmoid x*(1-sigmoid x)))| ≤ |s|^3 := by
   cases o with
   | missing => simp [responseScore,success,observed]
   | recorded y =>
-    have h := logit_expansion y x s
+    have h := abs_logitScore_le_abs_pow y x s
     simpa [responseScore,success,observed] using h
 
 theorem mul_le_one_of_nonneg {o p : ℝ} (ho : o ∈ Icc (0:ℝ) 1) (hq : 0 ≤ p*(1-p)) (hp : 0 ≤ p ∧ p ≤ 1) : o*(p*(1-p)) ≤ 1 :=
   (mul_le_of_le_one_left hq ho.2).trans (by nlinarith [hp.1,hp.2])
 
-theorem bernoulli_variance_close {p q : ℝ} (hp : p ∈ Icc (0:ℝ) 1) (hq : q ∈ Icc (0:ℝ) 1) : |p*(1-p)-q*(1-q)| ≤ |p-q| := by
+theorem bernoulli_variance_close_le {p q : ℝ} (hp : p ∈ Icc (0:ℝ) 1) (hq : q ∈ Icc (0:ℝ) 1) :
+    |p*(1-p)-q*(1-q)| ≤ |p-q| := by
   have h : p*(1-p)-q*(1-q) = (p-q)*(1-p-q) := by ring
   rw [h,abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg _) (abs_le.mpr ⟨by linarith [hp.2,hq.2],by linarith [hp.1,hq.1]⟩)
@@ -77,7 +78,8 @@ theorem mean_abs_le {f : Fin n → ℝ} {δ : ℝ} (hδ : 0 ≤ δ) (h : ∑ i, 
     _ = _ := by ring
 
 /-- The exponent of the posterior transform after the shift is close to its limit. -/
-theorem exponent_bound (hn : 0 < n) {η a b : Z → ℝ} {A δ V c : ℝ} (ha : ∀ z, |a z| ≤ A) (hb : ∀ z, b z ∈ Icc (0:ℝ) 1)
+theorem exponent_le (hn : 0 < n) {η a b : Z → ℝ} {A δ V c : ℝ} (ha : ∀ z, |a z| ≤ A)
+    (hb : ∀ z, b z ∈ Icc (0:ℝ) 1)
     (hδ : 0 ≤ δ) (x : Fin n → Z × Response) (h₁ : |∑ i, multiplierError a (x i)*(sigmoid (η (x i).1)-b (x i).1)| ≤ δ*√n)
     (h₂ : ∑ i, (sigmoid (η (x i).1)-b (x i).1)^2 ≤ δ^2*n)
     (h₃ : |(n:ℝ)⁻¹*∑ i, observed (x i).2*a (x i).1^2*(b (x i).1*(1-b (x i).1))-V| ≤ δ)
@@ -102,7 +104,8 @@ theorem exponent_bound (hn : 0 < n) {η a b : Z → ℝ} {A δ V c : ℝ} (ha : 
   let R := ∑ i, (responseScore (x i).2 (η (x i).1)-responseScore (x i).2 (η (x i).1-s*a' i)-s*a' i*(success (x i).2-o i*p i)-
     (s*a' i)^2/2*(o i*(p i*(1-p i))))
   have hR : |R| ≤ |t|^3*A^3/√n := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ => (response_expansion _ _ _).trans
+    refine (Finset.abs_sum_le_sum_abs _ _).trans
+        ((Finset.sum_le_sum fun i _ => (abs_responseScore_le_abs_pow _ _ _).trans
       (show |s*a' i|^3 ≤ (abs s*A)^3 from ?_)).trans_eq ?_)
     · rw [abs_mul]
       have h := ha (x i).1
@@ -118,7 +121,7 @@ theorem exponent_bound (hn : 0 < n) {η a b : Z → ℝ} {A δ V c : ℝ} (ha : 
       rw [abs_mul,abs_mul,abs_of_nonneg (observed_mem _).1,abs_of_nonneg (sq_nonneg _)]
       have h₅ : a' i^2 ≤ A^2 := sq_le_sq' (abs_le.mp (ha _)).1 (abs_le.mp (ha _)).2
       have h₆ : o i*a' i^2 ≤ A^2 := (mul_le_of_le_one_left (sq_nonneg _) (observed_mem _).2).trans h₅
-      exact mul_le_mul h₆ (bernoulli_variance_close (hp i) (hb _)) (abs_nonneg _) (sq_nonneg _)
+      exact mul_le_mul h₆ (bernoulli_variance_close_le (hp i) (hb _)) (abs_nonneg _) (sq_nonneg _)
     rw [abs_mul,abs_of_pos (inv_pos.mpr hn₀)]
     calc _ ≤ (n:ℝ)⁻¹*(A^2*(δ*n)) := mul_le_mul_of_nonneg_left h (by positivity)
       _ = _ := by field_simp

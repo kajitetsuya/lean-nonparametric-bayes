@@ -21,10 +21,10 @@ open Hellinger
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
     [IsFiniteMeasure P] [IsFiniteMeasure Q]
 
-theorem pinsker_test (h : FiniteKL P Q) (t : ℝ) :
+theorem pinsker_test_le (h : FiniteKL P Q) (t : ℝ) :
     2*t*tvDist P Q ≤ (kl P Q).toReal +
       t^2 * ((4 * Q.real univ + 2 * P.real univ) / 3) := by
-  have ha := finiteKL_ac h
+  have ha := absolutelyContinuous_finiteKL h
   let r := fun x => (P.rnDeriv Q x).toReal
   have hi : Integrable r Q := Measure.integrable_toReal_rnDeriv
   have hk : Integrable (fun x => klFun (r x)) Q :=
@@ -34,7 +34,7 @@ theorem pinsker_test (h : FiniteKL P Q) (t : ℝ) :
   have hr : Integrable (fun x => (4+2*r x)/3) Q :=
     ((integrable_const _).add (hi.const_mul _)).div_const _
   have he : (∫ x, 2*t*|1-r x| ∂Q) ≤ ∫ x, klFun (r x) + t^2 * ((4+2*r x)/3) ∂Q :=
-    integral_mono hl (hk.add (hr.const_mul _)) (fun x => pinsker_linear ENNReal.toReal_nonneg t)
+    integral_mono hl (hk.add (hr.const_mul _)) (fun x => two_le_klFun ENNReal.toReal_nonneg t)
   rw [integral_const_mul, integral_add hk (hr.const_mul _), integral_const_mul,
     integral_div, integral_add (integrable_const _) (hi.const_mul 2), integral_const_mul,
     integral_const,smul_eq_mul] at he
@@ -43,7 +43,8 @@ theorem pinsker_test (h : FiniteKL P Q) (t : ℝ) :
   rw [tvDist_eq_integral_abs_rnDeriv_of_ac ha, kl, toReal_klDiv_eq_integral_klFun ha]
   exact he
 
-theorem pinsker_finite (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
+theorem sq_etvDist_le_ofReal_measureReal_univ (P Q : Measure X) [IsFiniteMeasure P]
+    [IsFiniteMeasure Q] :
     etvDist P Q ^ 2 ≤ ENNReal.ofReal ((4 * Q.real univ + 2 * P.real univ) / 3) * kl P Q := by
   let m := (4 * Q.real univ + 2 * P.real univ) / 3
   have hn : 0 ≤ m := by unfold m; positivity
@@ -61,7 +62,7 @@ theorem pinsker_finite (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q]
   by_cases hk : kl P Q = ∞
   · rw [hk, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hp).ne']
     exact le_top
-  have hh := pinsker_test (show FiniteKL P Q from lt_top_iff_ne_top.mpr hk) (tvDist P Q / m)
+  have hh := pinsker_test_le (show FiniteKL P Q from lt_top_iff_ne_top.mpr hk) (tvDist P Q / m)
   change 2 * (tvDist P Q / m) * tvDist P Q ≤ (kl P Q).toReal + (tvDist P Q / m)^2 * m at hh
   have hle : tvDist P Q ^ 2 ≤ m * (kl P Q).toReal := by
     field_simp at hh
@@ -71,9 +72,10 @@ theorem pinsker_finite (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q]
     ENNReal.ofReal_mul hp.le,ENNReal.ofReal_toReal hk] at he
   exact he
 
-theorem pinsker_probability (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+theorem sq_etvDist_le_two_mul_kl (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    :
     etvDist P Q ^ 2 ≤ 2 * kl P Q := by
-  have h := pinsker_finite P Q
+  have h := sq_etvDist_le_ofReal_measureReal_univ P Q
   norm_num at h
   exact h
 

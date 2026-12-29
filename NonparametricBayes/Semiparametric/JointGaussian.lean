@@ -26,9 +26,11 @@ variable {J : Type*} [Fintype J] [DecidableEq J]
 def gaussianLaw (S : Matrix J J ℝ) : ProbabilityMeasure (EuclideanSpace ℝ J) := ⟨multivariateGaussian 0 S,inferInstance⟩
 
 /-- A linear combination of the coordinates of a centered normal vector. -/
-theorem gaussian_projected {S : Matrix J J ℝ} (hS : S.PosSemidef) (t : EuclideanSpace ℝ J) :
+theorem projected_eq_centered {S : Matrix J J ℝ} (hS : S.PosSemidef) (t : EuclideanSpace ℝ J) :
     projected (gaussianLaw S) t = centered (t.ofLp ⬝ᵥ S.mulVec t.ofLp).toNNReal := by
-  refine Subtype.ext (@measure_dense ℝ _ _ _ _ _ _ _ (projected _ t).2 (centered _).2 _ dense_univ fun u _ => ?_)
+  refine Subtype.ext
+      (@measure_dense_eq ℝ _ _ _ _ _ _ _ (projected _ t).2 (centered _).2 _ dense_univ fun u _ =>
+        ?_)
   change charFun ((multivariateGaussian 0 S).map fun x => inner ℝ t x) u = charFun (gaussianReal 0 _) u
   have h₁ : charFun ((multivariateGaussian 0 S).map fun x => inner ℝ t x) u = charFun (multivariateGaussian 0 S) (u • t) := by
     rw [charFun_apply,charFun_apply,integral_map (measurable_inner_left t).aemeasurable (by fun_prop)]
@@ -42,10 +44,11 @@ theorem gaussian_projected {S : Matrix J J ℝ} (hS : S.PosSemidef) (t : Euclide
   ring
 
 /-- Joint normality along any filter follows from the normal limits of all linear combinations. -/
-theorem joint_normal {A : Type*} {l : Filter A} {P : A → ProbabilityMeasure (EuclideanSpace ℝ J)} {S : Matrix J J ℝ} (hS : S.PosSemidef)
+theorem tendsto_joint_normal {A : Type*} {l : Filter A}
+    {P : A → ProbabilityMeasure (EuclideanSpace ℝ J)} {S : Matrix J J ℝ} (hS : S.PosSemidef)
     (h : ∀ t : EuclideanSpace ℝ J, Tendsto (fun i => projected (P i) t) l (𝓝 (centered (t.ofLp ⬝ᵥ S.mulVec t.ofLp).toNNReal))) :
     Tendsto P l (𝓝 (gaussianLaw S)) :=
-  weak_of_projected fun t => by rw [gaussian_projected hS t]; exact h t
+  tendsto_weak_of_projected fun t => by rw [projected_eq_centered hS t]; exact h t
 
 variable {X : Type*} [MeasurableSpace X]
 
@@ -59,7 +62,8 @@ def familyLaw (P : Measure X) [IsProbabilityMeasure P] {f : J → X → ℝ} (hf
 
 omit [DecidableEq J] in
 /-- A linear combination of the coordinates has the law of the linear combination of the functions. -/
-theorem family_projected (P : Measure X) [IsProbabilityMeasure P] {f : J → X → ℝ} (hf : ∀ j, Measurable (f j)) (t : EuclideanSpace ℝ J)
+theorem projected_eq_law (P : Measure X) [IsProbabilityMeasure P] {f : J → X → ℝ}
+    (hf : ∀ j, Measurable (f j)) (t : EuclideanSpace ℝ J)
     {g : X → ℝ} (hg : Measurable g) (h : ∀ᵐ x ∂P, g x = ∑ j, t j*f j x) : projected (familyLaw P hf) t = law P hg := by
   refine Subtype.ext ?_
   change (P.map _).map _ = P.map _
@@ -73,7 +77,8 @@ theorem family_projected (P : Measure X) [IsProbabilityMeasure P] {f : J → X �
 def moments (P : Measure X) (f : J → X → ℝ) : Matrix J J ℝ := Matrix.of fun i j => ∫ x, f i x*f j x ∂P
 
 omit [DecidableEq J] in
-theorem moments_quadratic {P : Measure X} {f : J → X → ℝ} (hf : ∀ j, MemLp (f j) 2 P) (t : J → ℝ) :
+theorem dotProduct_mulVec_moments_eq {P : Measure X} {f : J → X → ℝ} (hf : ∀ j, MemLp (f j) 2 P)
+    (t : J → ℝ) :
     t ⬝ᵥ (moments P f).mulVec t = ∫ x, (∑ j, t j*f j x)^2 ∂P := by
   have h (i j) : Integrable (fun x => t i*f i x*(t j*f j x)) P := ((hf i).const_mul (t i)).integrable_mul ((hf j).const_mul (t j))
   simp_rw [sq,Finset.sum_mul_sum]
@@ -89,7 +94,7 @@ omit [DecidableEq J] in
 theorem moments_posSemidef {P : Measure X} {f : J → X → ℝ} (hf : ∀ j, MemLp (f j) 2 P) : (moments P f).PosSemidef := by
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (Matrix.ext fun i j => ?_) fun t => ?_
   · simp [moments,Matrix.conjTranspose_apply,mul_comm]
-  · rw [star_trivial,moments_quadratic hf]
+  · rw [star_trivial,dotProduct_mulVec_moments_eq hf]
     exact integral_nonneg fun _ => sq_nonneg _
 
 end NonparametricBayes.LaplaceVector

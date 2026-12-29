@@ -153,7 +153,8 @@ theorem riskMean_sub_le (hn : 0 < n) {f f' : V → ℝ → ℝ} (h : ∀ z, Inte
   exact riskMean_le hn hF hb
 
 /-- The bilinear form with the averages of the data is an average over the data. -/
-theorem sample_pairing (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hk : Integrable k ν) (hl₀ : Integrable l₀ ν) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) :
+theorem riskMean_eq_pairing (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c)
+    (hk : Integrable k ν) (hl₀ : Integrable l₀ ν) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) :
     riskMean ν d (fun z x => link θ₀ z*(k x+l₀ x*inner ℝ u z)*joint a g z x) = pairing ν l₀ (sample θ₀ d) u k a g := by
   have hS := sample_bounded hn hc hz θ₀
   have k₁ : Integrable (fun x => k x*g x) ν := integrable_mul hk hg hB
@@ -179,7 +180,9 @@ theorem sample_pairing (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ 
     ring
 
 /-- The bilinear forms of the data and of the limits. -/
-theorem pairing_close (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K) (hd : Close θ₀ d M δ) (hk : Integrable k ν) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) :
+theorem pairing_close_le (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K)
+    (hd : Close θ₀ d M δ) (hk : Integrable k ν) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x)
+      (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) :
     √(n : ℝ)*|pairing ν l₀ (sample θ₀ d) u k a g-pairing ν l₀ M u k a g| ≤ δ*(mass ν ‖a‖ g (fun x => |k x|)+‖u‖*mass ν ‖a‖ g l₀) := by
   have hr := Real.sqrt_nonneg (n : ℝ)
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
@@ -225,7 +228,8 @@ theorem pairing_close (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ �
   linarith
 
 /-- The difference of the hazard rates and its linear part. -/
-theorem hazard_linear (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) {y y₀ : ℝ} (hy₀ : 0 ≤ y₀) :
+theorem abs_link_le_exp (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1)
+    {y y₀ : ℝ} (hy₀ : 0 ≤ y₀) :
     |(link θ z*y-link θ₀ z*y₀)-link θ₀ z*((y-y₀)+y₀*inner ℝ (θ-θ₀) z)| ≤ Real.exp (‖θ₀‖*c)*(ε*c*Real.exp c*|y-y₀|+(ε*c)^2*Real.exp c*y₀) := by
   set v : ℝ := inner ℝ (θ-θ₀) z
   have hε₀ : 0 ≤ ε := (norm_nonneg _).trans hu
@@ -271,7 +275,10 @@ theorem hazard_linear (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (hu : ‖θ-θ
 def linearError (n : ℕ) (θ₀ : V) (c δ ε D₁ D₀ : ℝ) : ℝ := δ*(D₁+ε*D₀)+√(n : ℝ)*(Real.exp (‖θ₀‖*c)*Real.exp c*(ε*c*D₁+(ε*c)^2*D₀))
 
 /-- The integral of the difference of the hazard rates against a direction is close to the bilinear form. -/
-theorem linear_error (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K) (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l ν) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) :
+theorem abs_le_linearError (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hM : M.Bounded K)
+    (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l ν) (hl₀ : Integrable l₀ ν)
+      (hp₀ : ∀ x, 0 ≤ l₀ x) (hg : Measurable g) (hB : ∀ x, |g x| ≤ B) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1)
+        :
     |√(n : ℝ)*riskMean ν d (fun z x => (link θ z*l x-link θ₀ z*l₀ x)*joint a g z x)-√(n : ℝ)*pairing ν l₀ M (θ-θ₀) (fun x => l x-l₀ x) a g| ≤
       linearError n θ₀ c δ ε (mass ν (‖a‖*(1+c)) g fun x => |l x-l₀ x|) (mass ν (‖a‖*(1+c)) g l₀) := by
   have hr := Real.sqrt_nonneg (n : ℝ)
@@ -281,7 +288,7 @@ theorem linear_error (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ �
   have mono {k : ℝ → ℝ} (hk : Integrable k ν) (hp : ∀ x, 0 ≤ k x) : mass ν ‖a‖ g k ≤ mass ν (‖a‖*(1+c)) g k :=
     integral_mono (integrable_size hk hg hB _) (integrable_size hk hg hB _) fun x => mul_le_mul_of_nonneg_left (add_le_add ha le_rfl) (hp x)
   have mj (z : V) := measurable_joint hg a z
-  have bj (z : V) := joint_bound hB a z
+  have bj (z : V) := abs_joint_le hB a z
   have f₁ (z : V) : Integrable (fun x => (link θ z*l x-link θ₀ z*l₀ x)*joint a g z x) ν := integrable_mul ((hl.const_mul _).sub (hl₀.const_mul _)) (mj z) (bj z)
   have f₂ (z : V) : Integrable (fun x => link θ₀ z*((l x-l₀ x)+l₀ x*inner ℝ (θ-θ₀) z)*joint a g z x) ν := integrable_mul ((i₀.add (hl₀.mul_const _)).const_mul _) (mj z) (bj z)
   let W : ℝ := Real.exp (‖θ₀‖*c)*Real.exp c
@@ -296,15 +303,16 @@ theorem linear_error (hn : 0 < n) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ �
       refine (abs_add_le _ _).trans (add_le_add ((abs_real_inner_le_norm a _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg a))) le_rfl)
       linarith [hz i]
     rw [← sub_mul,abs_mul]
-    refine (mul_le_mul (hazard_linear hc (hz i) hu hε (hp₀ x)) h₁ (abs_nonneg _) (by have := hp₀ x; positivity)).trans (le_of_eq ?_)
+    refine (mul_le_mul (abs_link_le_exp hc (hz i) hu hε (hp₀ x)) h₁ (abs_nonneg _)
+        (by have := hp₀ x; positivity)).trans (le_of_eq ?_)
     simp only [F,W]
     ring
   have s₂ : ∫ x, F x ∂ν = W*(ε*c*mass ν (‖a‖*(1+c)) g (fun x => |l x-l₀ x|)+(ε*c)^2*mass ν (‖a‖*(1+c)) g l₀) := by
     simp only [F]
     rw [integral_add (j₁.const_mul _) (j₀.const_mul _),integral_const_mul,integral_const_mul,mass,mass]
     ring
-  rw [sample_pairing (a := a) (u := θ-θ₀) hn hc hz i₀ hl₀ hg hB,s₂] at s₁
-  have s₃ := pairing_close (a := a) (u := θ-θ₀) hn hc hz hM hd i₀ hl₀ hp₀ hg hB
+  rw [riskMean_eq_pairing (a := a) (u := θ-θ₀) hn hc hz i₀ hl₀ hg hB,s₂] at s₁
+  have s₃ := pairing_close_le (a := a) (u := θ-θ₀) hn hc hz hM hd i₀ hl₀ hp₀ hg hB
   have m₀ : 0 ≤ mass ν ‖a‖ g l₀ := mass_nonneg (norm_nonneg a) hp₀
   have s₄ : δ*(mass ν ‖a‖ g (fun x => |l x-l₀ x|)+‖θ-θ₀‖*mass ν ‖a‖ g l₀) ≤ δ*(mass ν (‖a‖*(1+c)) g (fun x => |l x-l₀ x|)+ε*mass ν (‖a‖*(1+c)) g l₀) :=
     mul_le_mul_of_nonneg_left (add_le_add (mono i₀.abs fun x => abs_nonneg _) (mul_le_mul hu (mono hl₀ hp₀) m₀ hε₀)) hδ

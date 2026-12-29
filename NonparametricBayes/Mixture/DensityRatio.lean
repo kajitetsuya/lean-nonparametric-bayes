@@ -28,7 +28,8 @@ theorem law_eq (hp : Measurable p) (hq : Measurable q) (h₀ : ∀ x, 0 < p x) :
   funext x
   rw [Pi.mul_apply,← ENNReal.ofReal_mul (h₀ x).le,mul_div_cancel₀ _ (h₀ x).ne']
 
-theorem law_ac (hp : Measurable p) (hq : Measurable q) (h₀ : ∀ x, 0 < p x) : law ρ q ≪ law ρ p := by
+theorem absolutelyContinuous_law (hp : Measurable p) (hq : Measurable q) (h₀ : ∀ x, 0 < p x) :
+    law ρ q ≪ law ρ p := by
   rw [← law_eq hp hq h₀]
   exact withDensity_absolutelyContinuous _ _
 
@@ -38,7 +39,7 @@ theorem mean_eq [SigmaFinite ρ] (hp : Measurable p) (hq : Measurable q) (h₀ :
   have h₂ : (law ρ q).rnDeriv (law ρ p) =ᵐ[law ρ p] fun x => ENNReal.ofReal (q x/p x) := by
     conv_lhs => rw [← law_eq hp hq h₀]
     exact Measure.rnDeriv_withDensity _ (hq.div hp).ennreal_ofReal
-  rw [lintegral_congr_ae ((law_ac hp hq h₀).ae_le h₂)]
+  rw [lintegral_congr_ae ((absolutelyContinuous_law hp hq h₀).ae_le h₂)]
   have h₃ : Measurable fun x => ENNReal.ofReal (q x/p x) := (hq.div hp).ennreal_ofReal
   unfold law
   rw [lintegral_withDensity_eq_lintegral_mul _ hq.ennreal_ofReal h₃]

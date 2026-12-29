@@ -27,7 +27,7 @@ theorem generated_apply {F : X → Ω → B} (hf : Measurable (Function.uncurry 
     Measure.dirac_prod,Measure.map_map hf measurable_prodMk_left]
   rfl
 
-theorem generated_markov {F : X → Ω → B} (hf : Measurable (Function.uncurry F)) :
+theorem isMarkovKernel_generated {F : X → Ω → B} (hf : Measurable (Function.uncurry F)) :
     IsMarkovKernel (generated P F) := by
   constructor
   intro x
@@ -35,7 +35,7 @@ theorem generated_markov {F : X → Ω → B} (hf : Measurable (Function.uncurry
   exact (Measure.isProbabilityMeasure_map_iff (hf.comp measurable_prodMk_left).aemeasurable).mpr
     inferInstance
 
-theorem simulated_joint {F : X → Ω → B} (hf : Measurable (Function.uncurry F))
+theorem map_prod_eq_compProd_generated {F : X → Ω → B} (hf : Measurable (Function.uncurry F))
     {Z : A → X} (hz : MeasurePreserving Z μ Q) :
     (μ.prod P).map (fun z => (Z z.1,F (Z z.1) z.2)) = Q ⊗ₘ generated P F := by
   have hp := hz.prod (MeasurePreserving.id P)
@@ -44,7 +44,7 @@ theorem simulated_joint {F : X → Ω → B} (hf : Measurable (Function.uncurry 
   have h : (μ.prod P).map (fun z => (Z z.1,F (Z z.1) z.2)) = (Q.prod P).map g := by
     rw [← hp.map_eq,Measure.map_map hg hp.measurable]
     rfl
-  have := generated_markov (P := P) hf
+  have := isMarkovKernel_generated (P := P) hf
   rw [h]
   ext s hs
   rw [Measure.map_apply hg hs,Measure.prod_apply (hs.preimage hg),Measure.compProd_apply hs]
@@ -54,7 +54,7 @@ theorem simulated_joint {F : X → Ω → B} (hf : Measurable (Function.uncurry 
     (show Measurable (F x) from hf.comp measurable_prodMk_left) (hs.preimage measurable_prodMk_left)]
   rfl
 
-theorem generated_dp {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+theorem exists_generated_dp {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {K : UnitTime × ℝ≥0 → Ω → ℝ} {F : Generator Ω} {α : Measure ℝ} [IsFiniteMeasure α]
     (h : Approximates α P K F) {n : ℕ} (hn : 0 < n) (x : Fin n → ℝ) :
     ∃ Q : Measure Draw, ∃ _ : IsProbabilityMeasure Q,

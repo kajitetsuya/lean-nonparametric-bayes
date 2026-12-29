@@ -30,7 +30,7 @@ theorem defect_eq {x : ℝ} (hx : 0 ≤ x) : defect x = x/(1+x)^2 := by
 theorem defect_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ defect x := by
   rw [defect_eq hx];positivity
 
-theorem defect_charge {x y z C : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hc : 0 < C)
+theorem defect_charge_le {x y z C : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hc : 0 < C)
     (hy : y ≤ C*x) (hz : 0 ≤ z) (hl : 2*z ≤ x) :
     defect y ≤ 2*C*(fit x - fit z) := by
   have hp := hx.trans hxy

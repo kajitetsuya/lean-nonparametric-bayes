@@ -23,11 +23,11 @@ def shiftSum (x : ℝ) (a : Fin (m+1) → ℝ) (y : ℝ) :=
 def shiftPrimitive (c : ℝ) (a : Fin (m+1) → ℝ) : Fin (m+1+1) → ℝ :=
   Fin.cons c (fun k => -a k/(k.val+1:ℝ))
 
-theorem shiftPrimitive_eval (c x : ℝ) (a : Fin (m+1) → ℝ) :
+theorem shiftSum_eq (c x : ℝ) (a : Fin (m+1) → ℝ) :
     shiftSum x (shiftPrimitive c a) x = c := by
   simp [shiftSum,shiftPrimitive,Fin.sum_univ_succ]
 
-theorem shiftPrimitive_derivative (c x y : ℝ) (a : Fin (m+1) → ℝ) :
+theorem hasDerivAt_shiftSum (c x y : ℝ) (a : Fin (m+1) → ℝ) :
     HasDerivAt (shiftSum x (shiftPrimitive c a)) (shiftSum x a y) y := by
   have he : shiftSum x (shiftPrimitive c a) =
       (fun z => c+∑ k : Fin (m+1), (-a k/(k.val+1:ℝ))*(x-z)^(k.val+1)) := by
@@ -43,7 +43,7 @@ theorem shiftPrimitive_derivative (c x y : ℝ) (a : Fin (m+1) → ℝ) :
   convert h using 1
   field_simp
 
-theorem HolderTower.taylor (h : HolderTower m β f) (hb : 0 < β) :
+theorem HolderTower.exists_polynomialError_Icc_zero (h : HolderTower m β f) (hb : 0 < β) :
     ∃ A : ℝ, 0 ≤ A ∧ PolynomialError (Icc 0 1) f m (m+β) A := by
   induction m generalizing f with
   | zero =>
@@ -65,7 +65,7 @@ theorem HolderTower.taylor (h : HolderTower m β f) (hb : 0 < β) :
     have hs := uIcc_subset_Icc hx hy
     have hd (z : ℝ) (hz : z ∈ uIcc x y) :
         HasDerivWithinAt (f-p) ((g-q) z) (uIcc x y) z :=
-      ((hg z (hs hz)).mono hs).sub (shiftPrimitive_derivative (f x) x z a).hasDerivWithinAt
+      ((hg z (hs hz)).mono hs).sub (hasDerivAt_shiftSum (f x) x z a).hasDerivWithinAt
     have hc (z : ℝ) (hz : z ∈ uIcc x y) :
         ‖(g-q) z‖ ≤ A*|y-x|^(m+β) := by
       rw [Real.norm_eq_abs]
@@ -73,7 +73,7 @@ theorem HolderTower.taylor (h : HolderTower m β f) (hb : 0 < β) :
         (abs_sub_left_of_mem_uIcc hz) (by positivity)) ha)
     have hm := (convex_Icc _ _).norm_image_sub_le_of_norm_hasDerivWithin_le hd hc
       left_mem_uIcc right_mem_uIcc
-    rw [Pi.sub_apply,Pi.sub_apply,show p x = f x from shiftPrimitive_eval _ _ _,
+    rw [Pi.sub_apply,Pi.sub_apply,show p x = f x from shiftSum_eq _ _ _,
       sub_self,sub_zero,Real.norm_eq_abs,Real.norm_eq_abs] at hm
     rw [Nat.cast_succ,show (m:ℝ)+1+β = m+β+1 by ring,
       rpow_add_of_nonneg (abs_nonneg _) (by positivity) zero_le_one,rpow_one,← mul_assoc]

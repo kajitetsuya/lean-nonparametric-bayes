@@ -40,13 +40,14 @@ def UniformDiameter (μ : Measure X) (F : Set (X → ℝ)) (A : ∀ n : ℕ, (Fi
 variable [IsProbabilityMeasure μ] [∀ n, IsProbabilityMeasure (Γ n)] [∀ n, IsMarkovKernel (S n)]
 
 /-- Closeness of the dyadic means at every depth gives closeness of the densities. -/
-theorem means_close (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
+theorem densityClose_means (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code)
+    (hμ : μ.map code = uniformPaths Bool)
     {q q' : ProbabilityMeasure X} (hq : (q : Measure X) ≪ μ) (hq' : (q' : Measure X) ≪ μ) {δ : ℝ}
     (h : ∀ (j : ℕ) (x : ℕ → Bool), |dyadicMean ((q' : Measure X).map code) j x-dyadicMean ((q : Measure X).map code) j x| ≤ δ) :
     DensityClose μ (q : Measure X) q' δ := by
   have hi : IsProbabilityMeasure ((q : Measure X).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
   have hi' : IsProbabilityMeasure ((q' : Measure X).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
-  refine coded_density_event hc hg hq hq' ?_
+  refine densityClose_coded_event hc hg hq hq' ?_
   rw [hμ]
   refine densityClose_of_prefix (by rw [← hμ]; exact hq.map hc) (by rw [← hμ]; exact hq'.map hc) fun l => ?_
   obtain ⟨x,hx⟩ := binaryCell_nonempty l
@@ -55,7 +56,7 @@ theorem means_close (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap c
   rwa [dyadicMean,dyadicMean,hx₁] at h₁
 
 /-- The cutoff is above the depth of the tree. -/
-theorem cut_shallow {G : ℝ} (hα : 0 < α) (hG : 0 < G) {J : ℕ → ℕ}
+theorem eventually_cut_shallow_le {G : ℝ} (hα : 0 < α) (hG : 0 < G) {J : ℕ → ℕ}
     (hJ : ∀ᶠ n : ℕ in atTop, cutSize α G (log n/n) ≤ 2^J n ∧ (2:ℝ)^J n ≤ 2*cutSize α G (log n/n)) (hL : DeepEnough L) :
     ∀ᶠ n : ℕ in atTop, J n ≤ L n := by
   have hγ : 0 < 1/(1+2*α) := by positivity
@@ -94,15 +95,22 @@ theorem credible_set {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurab
   let C₁ := max C (H/(2*c))
   have hC₁ : c ≤ C₁ := hC.trans (le_max_left _ _)
   have hC₀ : 0 < C₁ := hc₀.trans_le hC₁
-  obtain ⟨κ₀,hκ₀,ht⟩ := beta_thick ha (η := c/(4*C₁)) (by positivity) (by rw [div_le_iff₀ (by positivity)]; linarith)
-  have hB : BridgeGaps v α c C₁ := slab_gaps (a := a) fun ε hε => bridge_gap hα hc₀ hC₀ ha hκ₀ ht hκ hw hm hm₁ hv hL₁ hL hε
+  obtain ⟨κ₀,hκ₀,ht⟩ :=
+      exists_beta_thick ha (η := c/(4*C₁)) (by positivity)
+        (by rw [div_le_iff₀ (by positivity)]; linarith)
+  have hB : BridgeGaps v α c C₁ :=
+      bridgeGaps_slab (a := a) fun ε hε => exists_measure_slabUniformLaw_le hα hc₀ hC₀ ha hκ₀ ht hκ
+        hw hm hm₁ hv hL₁ hL hε
   have hG : SampleGaps v L α c C₁ := sample_gaps hα hC₀ hv hL₂ hL
-  have hU : UniformWeakLimit μ code S v L α H c C := spike_tree_bridge ha hc hg hμ hα hc₀ hC hκ hw hm hm₁ hw₁ hv hL₁ hL hΓ hS
+  have hU : UniformWeakLimit μ code S v L α H c C :=
+      uniformWeakLimit_spike_tree_bridge ha hc hg hμ hα hc₀ hC hκ hw hm hm₁ hw₁ hv hL₁ hL hΓ hS
   have hv₁ : ∀ᶠ k in atTop, 1 ≤ v k := by
     filter_upwards [hv.root 1,eventually_ge_atTop 1] with k h₁ h₂
     have : (1:ℝ) ≤ √k := Real.one_le_sqrt.mpr (by exact_mod_cast h₂)
     linarith
-  obtain ⟨T,hT,M,hM,hR⟩ := posterior_regularity (H := H) (j₀ := j₀) ha hc hg hμ hα₀ hα₁ hc₀ hC hε hκ hw hm hw₁ hL hΓ hS
+  obtain ⟨T,hT,M,hM,hR⟩ :=
+      exists_posterior_regularity (H := H) (j₀ := j₀) ha hc hg hμ hα₀ hα₁ hc₀ hC hε hκ hw hm hw₁ hL
+        hΓ hS
   have hu₁ := hu.eventually_ge_atTop M
   refine ⟨fun η hη => ?_,?_,fun η hη => ?_⟩
   · filter_upwards [ball_coverage hc hμ hα hc₀ hv.pos hv₁ hL₁ hB hG hU hp (half_pos hη),hR (η/2) (half_pos hη),hu₁] with n h₁ h₂ h₃ f hf h
@@ -130,19 +138,20 @@ theorem credible_set {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurab
     rw [abs_le]
     constructor <;> linarith [h₉.1,h₉.2]
   · obtain ⟨A,hA,hV⟩ := hV
-    obtain ⟨M₂,hM₂,hr⟩ := radius_bounded hc hμ hc₀ hv.pos hB hU hp
-    obtain ⟨G,hG₁,K,hK,J,hJ,hJ₁,-⟩ := law_selection (H := H) ha hc hg hμ hα hc₀ hC hκ hw hm hw₁ hΓ hS
+    obtain ⟨M₂,hM₂,hr⟩ := exists_radius_bound hc hμ hc₀ hv.pos hB hU hp
+    obtain ⟨G,hG₁,K,hK,J,hJ,hJ₁,-⟩ :=
+        exists_law_selection (H := H) ha hc hg hμ hα hc₀ hC hκ hw hm hw₁ hΓ hS
     have hG₀ : 0 < G := one_pos.trans_le hG₁
     let R := √(2*G^(1/(1+2*α)))
-    have hb : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay hα).2]
-    have hd : 0 < 1-(2:ℝ)^(-α₀) := by linarith [(dyadic_decay hα₀).2]
+    have hb : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay_mem_Ioo hα).2]
+    have hd : 0 < 1-(2:ℝ)^(-α₀) := by linarith [(dyadic_decay_mem_Ioo hα₀).2]
     let γ := α/(1+2*α)
     have hγ : 0 < γ := by positivity
     have hγ₁ : γ < 1 := (div_lt_one (by linarith)).mpr (by linarith)
     refine ⟨6*M₂*A*R+2*2^T/(1-(2:ℝ)^(-α))+2/(1-(2:ℝ)^(-α₀)),by positivity,fun η hη => ?_⟩
     filter_upwards [hr (η/2) (half_pos hη),hR (η/2) (half_pos hη),hV,hJ₁,hJ.eventually (gt_mem_nhds one_pos),hL₂ γ hγ₁,
       hu.eventually_ge_atTop 0,eventually_ge_atTop 3,(tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop (1:ℝ),
-      cut_shallow hα hG₀ hJ₁ hL₂] with n h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ hJL f hf
+      eventually_cut_shallow_le hα hG₀ hJ₁ hL₂] with n h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ hJL f hf
     have hn₀ : (0:ℝ) < n := by exact_mod_cast (by lia : 0 < n)
     have hl : 1 ≤ log n := h₉
     have hz : 0 < log n/(n:ℝ) := div_pos (by linarith) hn₀
@@ -160,11 +169,12 @@ theorem credible_set {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurab
     rw [mem_union,not_or] at hn'
     have r₁ : credibleRadius code v (L n) p y (S n y) ≤ M₂ := not_lt.mp hn'.1
     obtain ⟨r₂,-,-⟩ := not_not.mp hn'.2
-    refine hy fun q hq q' hq' => means_close hc hg hμ hq.1 hq'.1 fun j x => ?_
+    refine hy fun q hq q' hq' => densityClose_means hc hg hμ hq.1 hq'.1 fun j x => ?_
     have hi : IsProbabilityMeasure ((q : Measure X).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
     have hi' : IsProbabilityMeasure ((q' : Measure X).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
     have hV₀ : 0 ≤ A*√(log n)*u n := by positivity
-    refine (diameter_bound (M := 2*M₂) (V := A*√(log n)*u n) (n := n) (J := J n) hα hα₀ h₇ (by positivity) hV₀ (Nat.pos_of_ne_zero (by rintro rfl; norm_num at h₈)) r₂ (fun l hl => ?_)
+    refine (abs_dyadicMean_le_sqrt (M := 2*M₂) (V := A*√(log n)*u n) (n := n) (J := J n) hα hα₀ h₇
+        (by positivity) hV₀ (Nat.pos_of_ne_zero (by rintro rfl; norm_num at h₈)) r₂ (fun l hl => ?_)
       hq'.2.2 hq.2.2 j x).trans ?_
     · have g₁ := hq'.2.1 l
       have g₂ := hq.2.1 l
@@ -182,10 +192,11 @@ theorem credible_set {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurab
       linarith
     · have s₁ : √(log n)*√(2^J n/n) ≤ R*holderSupRate α n := by
         rw [← sqrt_mul (by linarith)]
-        refine (le_of_eq (congrArg _ ?_)).trans (cut_variance hα hG₀ hz h₄.2)
+        refine (le_of_eq (congrArg _ ?_)).trans (cut_variance_le hα hG₀ hz h₄.2)
         ring
       have s₂ : ((2:ℝ)^(-α))^J n ≤ holderSupRate α n :=
-        (cut_power hG₀ hz h₄.1 hα.le).trans (rpow_le_rpow (by positivity) (div_le_self hz.le hG₁) hγ.le)
+        (cut_power_le hG₀ hz h₄.1 hα.le).trans
+          (rpow_le_rpow (by positivity) (div_le_self hz.le hG₁) hγ.le)
       have s₃ : (1/2:ℝ)^L n ≤ holderSupRate α n := by
         rw [one_div,inv_pow]
         refine (inv_anti₀ (by positivity) h₆.le).trans ?_
@@ -201,8 +212,11 @@ theorem credible_set {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurab
       calc _ ≤ 6*M₂*A*u n*(R*holderSupRate α n)+2*u n*2^T*(holderSupRate α n/(1-(2:ℝ)^(-α)))+
             2*u n*(holderSupRate α n/(1-(2:ℝ)^(-α₀))) := by linarith
         _ = _ := by ring
-  · have hN (n : ℕ) (f : X → ℝ) (hf : HaarRegular μ code f α H c C) := coded_draws ha hc hg hμ hw₁ hΓ hS hv.pos n hf
-    filter_upwards [multiscale_ball_content hc hμ hc₀ hv.pos hB hU (fun n f hf => (hN n f hf).mono fun y hy => hy.mono fun q hq => hq.2) hp
+  · have hN (n : ℕ) (f : X → ℝ) (hf : HaarRegular μ code f α H c C) :=
+      ae_ae_absolutelyContinuous_and_weightedNull_lawHaar ha hc hg hμ hw₁ hΓ hS hv.pos n hf
+    filter_upwards
+      [eventually_multiscale_ball_content_le hc hμ hc₀ hv.pos hB hU
+        (fun n f hf => (hN n f hf).mono fun y hy => hy.mono fun q hq => hq.2) hp
       (η := η/2) (half_pos hη),hR (η/2) (half_pos hη),hu₁] with n h₁ h₂ h₃ f hf
     refine (measure_mono_ae (t := {y | ¬|(S n y).real (credibleBall code v (L n) p y (S n y))-p| ≤ η/2} ∪ _) ?_).trans
       ((measure_union_le _ _).trans ((add_le_add (h₁ f hf.1) (h₂ f hf.1 hf.2)).trans_eq ?_))

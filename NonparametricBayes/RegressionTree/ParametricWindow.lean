@@ -55,18 +55,18 @@ theorem price_bounds :
     nlinarith [mul_le_mul hx (log_le_self hp.le) hl.le hp.le]
   exact le_of_not_gt fun he => hb.not_gt (one_lt_pow₀ he (by decide))
 
-theorem rate_bound (p : ℝ) : ∀ᶠ n : ℕ in atTop, √(n:ℝ)*rate p n ≤ √(log p)+1 := by
+theorem eventually_rate_le (p : ℝ) : ∀ᶠ n : ℕ in atTop, √(n:ℝ)*rate p n ≤ √(log p)+1 := by
   filter_upwards [price_bounds,eventually_gt_atTop (0:ℕ)] with n h hn
   rw [rate,mul_add,← sqrt_mul (by positivity),mul_div_cancel₀ _ (by positivity)]
   exact add_le_add le_rfl h.2.2
 
-theorem rate_zero (p : ℝ) : Tendsto (rate p) atTop (𝓝 0) := by
+theorem tendsto_rate_zero (p : ℝ) : Tendsto (rate p) atTop (𝓝 0) := by
   have ht : Tendsto (fun n : ℕ => (√(log p)+1)/√(n:ℝ)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ht ?_ ?_
   · filter_upwards [price_bounds] with n hn
     exact add_nonneg (sqrt_nonneg _) (hn.1.le.trans hn.2.1)
-  filter_upwards [rate_bound p,eventually_gt_atTop (0:ℕ)] with n h hn
+  filter_upwards [eventually_rate_le p,eventually_gt_atTop (0:ℕ)] with n h hn
   rw [le_div_iff₀ (by positivity),mul_comm]
   exact h
 
@@ -89,7 +89,7 @@ theorem countable_success (hd : ∀ n u, Measurable fun θ => D n θ u)
   obtain ⟨K,hK⟩ := exists_nat_gt (M*(√(log p)+1))
   refine ⟨K,tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he
     (.of_forall fun _ => bot_le) ?_⟩
-  filter_upwards [rate_bound p] with n hn
+  filter_upwards [eventually_rate_le p] with n hn
   refine lintegral_mono fun _ => measure_mono fun θ hθ => ?_
   change (K:ℝ) < √(n:ℝ)*D n θ u at hθ
   apply lt_of_mul_lt_mul_left _ (sqrt_nonneg (n:ℝ))

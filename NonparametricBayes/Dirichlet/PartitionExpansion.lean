@@ -26,7 +26,7 @@ theorem planPrice_sum_attach :
   refine Finset.sum_congr rfl fun j _ => ?_
   have hs : classSize p j = (Finset.univ.filter (fun i => p.label i = j)).card := by
     simp [classSize,Subtype.ext_iff,ClassPlan.label]
-  rw [planPrice_attach,hs,← nsmul_eq_mul,← Finset.sum_const]
+  rw [planPrice_eq_classSize,hs,← nsmul_eq_mul,← Finset.sum_const]
   refine Finset.sum_congr rfl fun i hi => ?_
   have he : p.root i = j.val := congrArg Subtype.val (Finset.mem_filter.mp hi).2
   have hu := planPrice_join α p g f i
@@ -64,13 +64,14 @@ theorem clusterSum_partitions :
 variable {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D]
 
-theorem IsDirichletProcess.mixture_partition_ratio (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.lintegral_weightedUpdate_eq (h : IsDirichletProcess α D)
     {f : Fin n → X → ℝ≥0∞} (hf : ∀ i, Measurable (f i))
     (hz : (∫⁻ p, dpProduct f p ∂D) ∈ Ioo (0:ℝ≥0∞) ∞)
     (F : Measure (ProbabilityMeasure X)) {g : X → ℝ≥0∞} (hg : Measurable g) :
     (∫⁻ p, ∫⁻ x, g x ∂(p : Measure X) ∂weightedUpdate D (dpProduct f) F) =
       (∑ p : ClassPlan (n+1), planPrice α p (Fin.cons g f)) /
         ((α univ+n) * ∑ p : ClassPlan n, planPrice α p f) := by
-  rw [h.mixture_mean hf hz F hg,clusterSum_partitions,clusterSum_partitions]
+  rw [h.lintegral_weightedUpdate_eq_clusterSum hf hz F hg,clusterSum_partitions,
+      clusterSum_partitions]
 
 end NonparametricBayes

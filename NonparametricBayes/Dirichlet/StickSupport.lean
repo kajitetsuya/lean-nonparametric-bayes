@@ -23,7 +23,7 @@ theorem continuous_stickWeight : Continuous stickWeight := by
   fun_prop
 
 /-- Explicit inverse, using zero after the first exhaustive break. -/
-theorem stickWeight_surjective {p : ℕ → ℝ} (hp : ∀ i, 0 ≤ p i) (hs : HasSum p 1) :
+theorem exists_stickWeight_surjective {p : ℕ → ℝ} (hp : ∀ i, 0 ≤ p i) (hs : HasSum p 1) :
     ∃ v : ℕ → ℝ, (∀ i, v i ∈ Icc 0 1) ∧ stickWeight v = p := by
   let r := fun n => 1 - ∑ i ∈ Finset.range n, p i
   let v := fun n => p n / r n
@@ -75,7 +75,7 @@ theorem stick_l1_support {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {V :
     (hf : ∀ v : ℕ → ℝ, (∀ i, v i ∈ Icc 0 1) → ∀ U ∈ 𝓝 v, 0 < P (V ⁻¹' U))
     {p : ℕ → ℝ} (hp : ∀ i, 0 ≤ p i) (hs : HasSum p 1) {ε : ℝ} (hε : 0 < ε) :
     0 < P {ω | (∑' i, |p i - stickWeight (V ω) i|) < ε} := by
-  obtain ⟨v,hv',he⟩ := stickWeight_surjective hp hs
+  obtain ⟨v,hv',he⟩ := exists_stickWeight_surjective hp hs
   obtain ⟨n,hn⟩ := (hs.tendsto_sum_nat.eventually
     (Ioi_mem_nhds (show 1 - ε/2 < 1 by linarith))).exists
   let F := fun z => ∑ i ∈ Finset.range n, min (p i) (stickWeight z i)

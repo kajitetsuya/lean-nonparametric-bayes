@@ -37,7 +37,8 @@ theorem prokhorov_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProba
   · exact Or.inl (Metric.mem_thickening_iff.mpr ⟨Y ω,hω,by rw [dist_comm];exact (not_le.mp hd).trans hε⟩)
 
 /-- Variables whose distance vanishes in probability have the same weak limits. -/
-theorem weak_of_close [SecondCountableTopology E] {Ω : I → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
+theorem tendsto_weak_of_close [SecondCountableTopology E] {Ω : I → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
     {X Y : ∀ i, Ω i → E} (hX : ∀ i, Measurable (X i)) (hY : ∀ i, Measurable (Y i)) {μ ν : I → ProbabilityMeasure E} {Q : ProbabilityMeasure E}
     (hμ : ∀ i, (μ i : Measure E) = (P i).map (X i)) (hν : ∀ i, (ν i : Measure E) = (P i).map (Y i))
     (h : ∀ ε : ℝ, 0 < ε → Tendsto (fun i => P i {ω | ε ≤ dist (Y i ω) (X i ω)}) l (𝓝 0)) (hx : Tendsto μ l (𝓝 Q)) : Tendsto ν l (𝓝 Q) := by
@@ -52,10 +53,11 @@ theorem weak_of_close [SecondCountableTopology E] {Ω : I → Type*} [∀ i, Mea
   exact (LevyProkhorov.continuous_toMeasure_probabilityMeasure (Ω := E)).continuousAt.tendsto.comp h₂
 
 /-- The version for real variables and their laws. -/
-theorem law_of_close {Ω : I → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
+theorem tendsto_law_of_close {Ω : I → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (P i)]
     {X Y : ∀ i, Ω i → ℝ} (hX : ∀ i, Measurable (X i)) (hY : ∀ i, Measurable (Y i)) {Q : ProbabilityMeasure ℝ}
     (h : ∀ ε : ℝ, 0 < ε → Tendsto (fun i => P i {ω | ε ≤ |Y i ω-X i ω|}) l (𝓝 0))
     (hx : Tendsto (fun i => FractionalPosterior.law (P i) (hX i)) l (𝓝 Q)) : Tendsto (fun i => FractionalPosterior.law (P i) (hY i)) l (𝓝 Q) :=
-  weak_of_close hX hY (fun _ => rfl) (fun _ => rfl) h hx
+  tendsto_weak_of_close hX hY (fun _ => rfl) (fun _ => rfl) h hx
 
 end NonparametricBayes.OneStep

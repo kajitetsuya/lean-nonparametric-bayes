@@ -6,7 +6,7 @@ Adapted from lean-hellinger for NonparametricBayes.
 -/
 module
 
-public import NonparametricBayes.Hellinger.MLE.External
+public import NonparametricBayes.Hellinger.MLE.BernsteinMaximalInequality
 public import NonparametricBayes.Hellinger.MLE.EntropyTransfer
 public import NonparametricBayes.Hellinger.MLE.Mixture
 public import NonparametricBayes.Hellinger.MLE.ProbabilityRates
@@ -16,7 +16,7 @@ public import NonparametricBayes.Hellinger.MLE.DyadicPeeling
 The annular maximal bound. For the transformed class of an annulus of radius `s`, the outer
 probability that the empirical supremum reaches `√n s²/32` is at most `96 K₀ (u + u²)`, where
 `u = K / (√n s²)` is the normalized annular entropy and `K₀` the constant of the maximal
-inequality `External.VdW_2_14_18_prime`. The maximal inequality is applied on the canonical
+inequality `BernsteinMaximalInequality`. The maximal inequality is applied on the canonical
 space with the Bernstein radius `3√2 s`,
 and the result is transferred to the probability space carrying the sample.
 -/
@@ -32,7 +32,8 @@ universe u
 
 variable {𝒳 : Type*} [MeasurableSpace 𝒳]
 
-/-- The maximal inequality `External.VdW_2_14_18_prime`, specialized to one sample space. -/
+/-- The maximal inequality `BernsteinMaximalInequality`, specialized to one sample space.
+-/
 def MaximalBound (𝒳 : Type*) [MeasurableSpace 𝒳] (K₀ : ℝ≥0) : Prop :=
   ∀ (P : Measure 𝒳) [IsProbabilityMeasure P] (F : Set (𝒳 → ℝ)) (n : ℕ) (δ : ℝ), 0 < n → 0 < δ →
     (∀ f ∈ F, Measurable f ∧ bernsteinFun P f ≤ ENNReal.ofReal δ) →
@@ -40,8 +41,8 @@ def MaximalBound (𝒳 : Type*) [MeasurableSpace 𝒳] (K₀ : ℝ≥0) : Prop :
       (K₀ : ℝ≥0∞) * bBracketingIntegral P δ F *
         (1 + bBracketingIntegral P δ F / ENNReal.ofReal (δ ^ 2 * Real.sqrt n))
 
-theorem External.VdW_2_14_18_prime.maximalBound {𝒳 : Type u} [MeasurableSpace 𝒳]
-    (h : External.VdW_2_14_18_prime.{u}) : ∃ K₀, MaximalBound 𝒳 K₀ :=
+theorem BernsteinMaximalInequality.maximalBound {𝒳 : Type u} [MeasurableSpace 𝒳]
+    (h : BernsteinMaximalInequality.{u}) : ∃ K₀, MaximalBound 𝒳 K₀ :=
   h.imp fun _ hK ↦ hK 𝒳
 
 /-- The annular maximal bound, transferred to the sample space. -/

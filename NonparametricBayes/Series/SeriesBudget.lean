@@ -55,7 +55,7 @@ theorem FlatSeriesPrior.budget [BorelSpace (centeredSpace I)] (h : FlatSeriesPri
     ballGrowth_of_density (convex_seriesBox I M) ha hb hf,hab.trans (exp_le_exp.mpr ?_),?_⟩
   · linarith [mul_le_mul_of_nonneg_left ht hc]
   have hd : (Module.finrank ℝ (centeredSpace I) : ℝ) ≤ Fintype.card I := by
-    exact_mod_cast centered_finrank I
+    exact_mod_cast finrank_real_le_card I
   exact hd.trans (ht.trans (by linarith [mul_nonneg hc hx]))
 
 theorem series_balance {α : ℝ} (ha : 0 < α) {n : ℕ} (hn : 0 < n) :
@@ -79,7 +79,7 @@ theorem series_balance {α : ℝ} (ha : 0 < α) {n : ℕ} (hn : 0 < n) :
   congr 1
   ring
 
-theorem series_bias {α c : ℝ} (ha : 0 < α) (hc : 0 < c) {n J : ℕ} (hn : 0 < n)
+theorem series_bias_le {α c : ℝ} (ha : 0 < α) (hc : 0 < c) {n J : ℕ} (hn : 0 < n)
     (h : c*(n:ℝ)^(1/(2*α+1):ℝ) ≤ J) :
     (J:ℝ)^(-α) ≤ c^(-α)*sobolevRate α n := by
   refine (rpow_le_rpow_of_nonpos (by positivity) h (neg_nonpos.mpr ha.le)).trans_eq ?_

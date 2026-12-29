@@ -34,7 +34,7 @@ theorem chooseMax_mem (F : ℕ → Y → C(S,ℝ)) (y : Y) : chooseMax F y ∈ S
   (first (objective F y)).property
 
 omit [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [SecondCountableTopology Y] in
-theorem chooseMax_spec {F : ℕ → Y → C(S,ℝ)} {y : Y} {g : ℝ → ℝ}
+theorem le_chooseMax {F : ℕ → Y → C(S,ℝ)} {y : Y} {g : ℝ → ℝ}
     (h : TendstoUniformly (fun n (x : S) => F n y x) (fun x => g x) atTop)
     (x : ℝ) (hx : x ∈ S) : g x ≤ g (chooseMax F y) := by
   have hc : Continuous (fun a : S => g a) :=
@@ -45,6 +45,6 @@ theorem chooseMax_spec {F : ℕ → Y → C(S,ℝ)} {y : Y} {g : ℝ → ℝ}
   have hh : objective F y = G := ht.limUnder_eq
   unfold chooseMax
   rw [hh]
-  exact (first_spec G).1 ⟨x,hx⟩
+  exact (isLeast_peaks G).1 ⟨x,hx⟩
 
 end NonparametricBayes.AdaptiveCredibleBall

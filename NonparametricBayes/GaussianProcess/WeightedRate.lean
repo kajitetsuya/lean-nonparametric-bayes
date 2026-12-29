@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RobustRegression
 
-attribute [local instance] clean_probability
+attribute [local instance] isProbabilityMeasure_cleanLaw
 
 variable {X Θ Ω : Type*} [MeasurableSpace X] [MeasurableSpace Θ] [MeasurableSpace Ω]
     {G : Measure X} [IsProbabilityMeasure G] {ν : Measure Ω}
@@ -30,7 +30,7 @@ variable {X Θ Ω : Type*} [MeasurableSpace X] [MeasurableSpace Θ] [MeasurableS
 def robustError (n : ℕ) (B t : ℝ) :=
   ENNReal.ofReal (n*(2*exp (-(B^2/2))))+price t*(ENNReal.ofReal (exp 1)+1)
 
-theorem weighted_rate (hx : MeasurePreserving x ν (sampleLaw (cleanLaw G) n))
+theorem weighted_rate_le (hx : MeasurePreserving x ν (sampleLaw (cleanLaw G) n))
     (hret : ∀ ω, retained s (x ω) (y ω) (J ω))
     (hs : Measurable s) (hq : Measurable (Function.uncurry q)) (hw : Measurable w)
     (h₀ : ∀ z, |s z| ≤ F)
@@ -55,21 +55,21 @@ theorem weighted_rate (hx : MeasurePreserving x ν (sampleLaw (cleanLaw G) n))
     unfold Function.uncurry backward normalScore
     fun_prop
   have hv' (θ) : (∫⁻ z, ENNReal.ofReal (exp (backward w s q z θ)) ∂cleanLaw G) ≤ 1 :=
-    (clean_moment (G := G) (a := fun z => -(w (s z)*(q θ z-s z)))
+    (lintegral_cleanLaw_eq_one (G := G) (a := fun z => -(w (s z)*(q θ z-s z)))
       (((hw.comp hs).mul ((hq' θ).sub hs)).neg)).le
-  have he (ω) := adjusted_update (w := w) (q := q) (s := s)
+  have he (ω) := adjusted_update_eq (w := w) (q := q) (s := s)
     (x := x ω) (y := y ω) (J := J ω) prior
   simp_rw [← he]
-  refine le_trans (adaptive_scores (J := J) hx hm hW hu hv hu₁ hv' hp ha
-    (calm_measurable (B := B)) ?_) (add_le_add (calm_error G n hB) le_rfl)
+  refine le_trans (adaptive_scores_le (J := J) hx hm hW hu hv hu₁ hv' hp ha
+    (measurableSet_calm (B := B)) ?_) (add_le_add (calm_error_le G n hB) le_rfl)
   refine ae_of_all _ fun ω hz =>
-    ⟨adjusted_measurable hq'',adjusted_bounded (fun z => (hw₁ z).1),?_,?_⟩
+    ⟨adjusted_measurable hq'',bddAbove_range_adjusted (fun z => (hw₁ z).1),?_,?_⟩
   · intro θ hθ
-    exact witness_bound (hret ω) hw₁ hw₂ h₀ hz (fun i => hb _ _ (hz i)) (hh θ hθ) (ht ω)
+    exact neg_le_adjusted (hret ω) hw₁ hw₂ h₀ hz (fun i => hb _ _ (hz i)) (hh θ hθ) (ht ω)
   intro θ hθ
   have hl : (∑ i ∈ J ω, penalty (w (y ω i).2) (q θ (y ω i).1) (y ω i).2) ≤ 0 :=
     Finset.sum_nonpos fun _ _ => penalty_nonpos (hw₁ _).1 _ _
-  rw [decompose (hret ω)]
+  rw [adjusted_eq (hret ω)]
   linarith [hu₂ ω hz θ hθ]
 
 end NonparametricBayes.RobustRegression

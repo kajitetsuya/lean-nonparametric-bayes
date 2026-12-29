@@ -16,7 +16,7 @@ every mesh on a cell in local coordinates.
 open MeasureTheory Set
 namespace NonparametricBayes
 
-theorem finite_continuous_bound {I : Type*} [Fintype I] {g : I → ℝ → ℝ}
+theorem exists_finite_continuous_bound {I : Type*} [Fintype I] {g : I → ℝ → ℝ}
     (hg : ∀ i, Continuous (g i)) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ i, ∀ x ∈ Ico (0:ℝ) 1, |g i x| ≤ C := by
   have h (i : I) := (isCompact_Icc (a := (0:ℝ)) (b := 1)).exists_bound_of_continuousOn
@@ -35,7 +35,7 @@ theorem cellSpline_measurable {K r : ℕ} (m : Fin K) (i : Fin (r+1)) :
     (fun _ => measurable_const)
   exact hm.comp (measurable_const.add measurable_id)
 
-theorem cellSpline_bound {K r : ℕ} (m : Fin K) (i : Fin (r+1)) {x : ℝ}
+theorem abs_cellSpline_le_one {K r : ℕ} (m : Fin K) (i : Fin (r+1)) {x : ℝ}
     (hx : x ∈ Ico (0:ℝ) 1) : |cellSpline r m i x| ≤ 1 := by
   have hh := (in_knot_cell m hx).1
   unfold cellSpline
@@ -50,14 +50,14 @@ def IsCellDualTable (r : ℕ) (g : (Fin r → Fin (2*r+1)) → ℝ → ℝ) (C :
 
 theorem exists_cellDualTable (r : ℕ) :
     ∃ (C : ℝ) (g : (Fin r → Fin (2*r+1)) → ℝ → ℝ), 1 ≤ C ∧ IsCellDualTable r g C := by
-  obtain ⟨w,hw⟩ := local_power_table r
+  obtain ⟨w,hw⟩ := exists_local_power_table_eq r
   have h (a : Fin r → Fin (2*r+1)) := exists_moment_polynomial (fun k => w k a)
   choose g hc hg using h
-  obtain ⟨C,hC,hg'⟩ := finite_continuous_bound hc
+  obtain ⟨C,hC,hg'⟩ := exists_finite_continuous_bound hc
   refine ⟨C,g,hC,hc,hg',?_⟩
   intro K m i j
   have ht : PowerTable (cellSpline r m) (fun k l => w k (knotPattern m l)) := fun k => hw k m
-  refine ht.dual i _ (hg (knotPattern m i)) ?_ j
+  refine ht.integral_unitBase_eq_ite i _ (hg (knotPattern m i)) ?_ j
   intro l
   refine (integrable_unitBase (hc _)).mul_bdd (cellSpline_measurable m l).aestronglyMeasurable
     (c := 1) ?_
@@ -65,6 +65,6 @@ theorem exists_cellDualTable (r : ℕ) :
   filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ))
     (measurableSet_Ico (a := (0:ℝ)) (b := 1))] with x hx
   rw [Real.norm_eq_abs]
-  exact cellSpline_bound m l hx
+  exact abs_cellSpline_le_one m l hx
 
 end NonparametricBayes

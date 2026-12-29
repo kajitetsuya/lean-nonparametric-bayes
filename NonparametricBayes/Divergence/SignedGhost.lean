@@ -22,7 +22,7 @@ theorem signedSum_measurable (hm : ∀ i, Measurable (X i)) (s : I → Bool) :
   intro i _
   cases s i <;> simp only [Bool.false_eq_true,ite_false,ite_true] <;> fun_prop
 
-theorem ghost_energy {p : ℝ} (hp : 0 < p) (hm : ∀ i, Measurable (X i))
+theorem ghost_energy_le {p : ℝ} (hp : 0 < p) (hm : ∀ i, Measurable (X i))
     (hi : iIndepFun X P) :
     (∫⁻ z, ENNReal.ofReal (|(∑ i, X i z.1) - ∑ i, X i z.2|^p) ∂P.prod P) ≤
       ENNReal.ofReal (2 * Real.exp (p^2/2)) *
@@ -36,7 +36,7 @@ theorem ghost_energy {p : ℝ} (hp : 0 < p) (hm : ∀ i, Measurable (X i))
     ((continuous_abs.measurable.comp (signedSum_measurable hD s)).pow_const p).ennreal_ofReal
   have h₀ (s) : (∫⁻ z, F s z ∂P.prod P) =
       (∫⁻ z, ENNReal.ofReal (|(∑ i, X i z.1) - ∑ i, X i z.2|^p) ∂P.prod P) :=
-    signed_ghost_integral hm hi s (h := fun t => ENNReal.ofReal (|t| ^ p)) (by fun_prop)
+    signed_ghost_integral_eq hm hi s (h := fun t => ENNReal.ofReal (|t| ^ p)) (by fun_prop)
   have hn : (N : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_pos.ne'
   apply (ENNReal.mul_le_mul_iff_right hn (by finiteness)).mp
   let c := ENNReal.ofReal (2 * Real.exp (p^2/2))
@@ -48,7 +48,7 @@ theorem ghost_energy {p : ℝ} (hp : 0 < p) (hm : ∀ i, Measurable (X i))
     _ ≤ ∫⁻ z, (N : ℝ≥0∞) * c * G z ∂P.prod P := by
       apply lintegral_mono
       intro z
-      have ht := ENNReal.ofReal_le_ofReal (sign_moment_sum hp (fun i => D i z))
+      have ht := ENNReal.ofReal_le_ofReal (sign_moment_sum_le hp (fun i => D i z))
       rw [ENNReal.ofReal_sum_of_nonneg (fun i _ => by positivity),
         ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
         ENNReal.ofReal_natCast] at ht

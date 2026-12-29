@@ -31,18 +31,19 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
     {D : Measure Draw} [IsProbabilityMeasure D] {α : Measure ℝ} [IsFiniteMeasure α]
     {n : ℕ} {x : Fin n → ℝ} {B : Ω → Draw} {V : I → ℝ}
 
-theorem simulation_prob : IsProbabilityMeasure (simulation D P) := by
+theorem isProbabilityMeasure_simulation : IsProbabilityMeasure (simulation D P) := by
   unfold simulation
   infer_instance
 
-theorem source_proj : MeasurePreserving (fun z : Augmented Ω => z.1.2) (simulation D P) P :=
+theorem measurePreserving_fst_snd :
+    MeasurePreserving (fun z : Augmented Ω => z.1.2) (simulation D P) P :=
   measurePreserving_snd.comp (measurePreserving_fst (μ := D.prod P) (ν := (volume : Measure I)))
 
-theorem last_proj : MeasurePreserving (fun z : Augmented Ω => z.2)
+theorem measurePreserving_last_proj : MeasurePreserving (fun z : Augmented Ω => z.2)
     (simulation D P) (volume : Measure I) :=
   measurePreserving_snd
 
-theorem mixed_positive (h : IsDirichletProcess α D)
+theorem measurePreserving_mixed (h : IsDirichletProcess α D)
     (i : Fin n) (hb : MeasurePreserving B P (bayesianBootstrap x i))
     (hv : MeasurePreserving V (volume : Measure I) (betaMeasure (α.real univ) n))
     {Q : Measure Draw} [IsProbabilityMeasure Q]

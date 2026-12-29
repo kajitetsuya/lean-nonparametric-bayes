@@ -31,7 +31,8 @@ theorem measurable_sup (T : Finset J) {f : J → Ω → ℝ≥0∞} (h : ∀ j �
     simp only [Finset.sup_insert]
     exact (h j (Finset.mem_insert_self _ _)).sup (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
 
-theorem max_bound {Z : J → Ω → ℝ} (T : Finset J) (hZ : ∀ j ∈ T, Measurable (Z j)) {a c M : ℝ} (ha : 0 < a)
+theorem lintegral_sup_eNorm_le {Z : J → Ω → ℝ} (T : Finset J) (hZ : ∀ j ∈ T, Measurable (Z j))
+    {a c M : ℝ} (ha : 0 < a)
     (hc : 0 ≤ c) (hM : 1 ≤ M) (hT : (T.card:ℝ) ≤ M)
     (h : ∀ j ∈ T, expMoment P (Z j) a ≤ ENNReal.ofReal (exp c) ∧ expMoment P (Z j) (-a) ≤ ENNReal.ofReal (exp c)) :
     ∫⁻ ω, T.sup (fun j => ‖Z j ω‖ₑ) ∂P ≤ ENNReal.ofReal ((log (2*M)+c+1)/a) := by
@@ -94,7 +95,8 @@ theorem max_bound {Z : J → Ω → ℝ} (T : Finset J) (hZ : ∀ j ∈ T, Measu
 def Gaussian (P : Measure Ω) (Z : Ω → ℝ) (s : ℝ) : Prop :=
   ∀ t, expMoment P Z t ≤ ENNReal.ofReal (exp (t^2*s^2/2))
 
-theorem Gaussian.max {Z : J → Ω → ℝ} (T : Finset J) (hZ : ∀ j ∈ T, Measurable (Z j)) {s M : ℝ} (hs : 0 ≤ s)
+theorem Gaussian.lintegral_sup_eNorm_le {Z : J → Ω → ℝ} (T : Finset J)
+    (hZ : ∀ j ∈ T, Measurable (Z j)) {s M : ℝ} (hs : 0 ≤ s)
     (hM : 1 ≤ M) (hT : (T.card:ℝ) ≤ M) (h : ∀ j ∈ T, Gaussian P (Z j) s) :
     ∫⁻ ω, T.sup (fun j => ‖Z j ω‖ₑ) ∂P ≤ ENNReal.ofReal (3*s*√(log (2*M))) := by
   have hl : 2/3 ≤ log (2*M) := by
@@ -113,7 +115,8 @@ theorem Gaussian.max {Z : J → Ω → ℝ} (T : Finset J) (hZ : ∀ j ∈ T, Me
       refine div_le_div_of_nonneg_right ?_ two_pos.le
       rw [div_le_iff₀ (by positivity)]
       exact mul_le_mul_of_nonneg_left this (sq_nonneg _)
-    refine (max_bound T hZ (div_pos hq hr) (c := q^2/2) (by positivity) hM hT fun j hj => ⟨?_,?_⟩).trans ?_
+    refine (Chain.lintegral_sup_eNorm_le T hZ (div_pos hq hr) (c := q^2/2) (by positivity) hM hT
+        fun j hj => ⟨?_,?_⟩).trans ?_
     · exact (h j hj _).trans (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr h₁))
     · exact (h j hj _).trans (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by rwa [neg_sq])))
     refine ENNReal.ofReal_le_ofReal ?_
@@ -153,7 +156,7 @@ theorem entropyRoot_anti (hS : S.Nonempty) : Antitone (entropyRoot S) := fun a b
   exact ENNReal.ofReal_le_ofReal (sqrt_le_sqrt (log_le_log (by positivity) (by linarith)))
 
 /-- The dyadic entropy sum is at most twice the entropy integral. -/
-theorem entropy_sum (hS : S.Nonempty) {r : ℝ} (hr : 0 < r) :
+theorem entropy_sum_le (hS : S.Nonempty) {r : ℝ} (hr : 0 < r) :
     ∑' k : ℕ, ENNReal.ofReal (r/2^k)*entropyRoot S (r/2^k) ≤ 2*entropyIntegral S r := by
   let A (k : ℕ) := Ioc (r/2^(k+1)) (r/2^k)
   have hs (k : ℕ) : r/2^(k+1) = r/2^k/2 := by rw [pow_succ,div_div]
@@ -183,15 +186,17 @@ theorem entropy_sum (hS : S.Nonempty) {r : ℝ} (hr : 0 < r) :
   refine ⟨lt_trans (by positivity) hx.1,hx.2.trans (div_le_self hr.le ?_)⟩
   exact one_le_pow₀ one_le_two
 
-theorem entropy_finite (hS : S.Nonempty) {r : ℝ} (hr : 0 < r) (h : entropyIntegral S r ≠ ∞) (k : ℕ) :
+theorem coveringNumber_two_pow_ne_top (hS : S.Nonempty) {r : ℝ} (hr : 0 < r)
+    (h : entropyIntegral S r ≠ ∞) (k : ℕ) :
     coveringNumber (r/2^k).toNNReal S ≠ ⊤ := fun hn => by
-  have h₁ := (le_tsum _ k).trans (entropy_sum hS hr)
+  have h₁ := (le_tsum _ k).trans (entropy_sum_le hS hr)
   rw [entropyRoot,ite_eq_left hn,ENNReal.mul_top (ENNReal.ofReal_pos.mpr (by positivity)).ne'] at h₁
   exact ENNReal.mul_ne_top (by simp) h (top_le_iff.mp h₁)
 
 /-- Chaining over a set with a finite entropy integral. The starting points need exponential moments
 at one argument, and the increments need Gaussian moments relative to the distance. -/
-theorem chain_bound (hS : S.Nonempty) {Z : D → Ω → ℝ} (hZ : ∀ x ∈ S, Measurable (Z x)) {r a c s : ℝ}
+theorem exists_chain (hS : S.Nonempty) {Z : D → Ω → ℝ} (hZ : ∀ x ∈ S, Measurable (Z x))
+    {r a c s : ℝ}
     (hr : 0 < r) (ha : 0 < a) (hc : 0 ≤ c) (hs : 0 ≤ s) (hJ : entropyIntegral S r ≠ ∞)
     (h₀ : ∀ x ∈ S, expMoment P (Z x) a ≤ ENNReal.ofReal (exp c) ∧ expMoment P (Z x) (-a) ≤ ENNReal.ofReal (exp c))
     (h₁ : ∀ x ∈ S, ∀ y ∈ S, Gaussian P (fun ω => Z x ω-Z y ω) (s*dist x y))
@@ -200,7 +205,7 @@ theorem chain_bound (hS : S.Nonempty) {Z : D → Ω → ℝ} (hZ : ∀ x ∈ S, 
       ∫⁻ ω, F ω ∂P ≤ ENNReal.ofReal ((log (2*(coveringNumber r.toNNReal S).toNat)+c+1)/a)+
         12*ENNReal.ofReal s*entropyIntegral S r := by
   classical
-  have hf := entropy_finite hS hr hJ
+  have hf := coveringNumber_two_pow_ne_top hS hr hJ
   let e (k : ℕ) := r/2^k
   have he (k : ℕ) : 0 < e k := by positivity
   let T (k : ℕ) : Finset D := (finite_minimalCover (ε := (e k).toNNReal) (A := S)).toFinset
@@ -258,11 +263,15 @@ theorem chain_bound (hS : S.Nonempty) {Z : D → Ω → ℝ} (hZ : ∀ x ∈ S, 
     exact (h₂ K _ (hpT K hx)).trans (add_le_add_right (sum_le_tsum _) _)
   rw [lintegral_add_left hG₀,lintegral_tsum fun k => (hG k).aemeasurable]
   refine add_le_add ?_ ?_
-  · have h₂ := max_bound (T 0) (fun x hx => hZ x (hT hx)) ha hc (hone 0) le_rfl fun x hx => h₀ x (hT hx)
+  · have h₂ :=
+      lintegral_sup_eNorm_le (T 0) (fun x hx => hZ x (hT hx)) ha hc (hone 0) le_rfl fun x hx => h₀ x
+        (hT hx)
     have h₃ : e 0 = r := by simp [e]
     rwa [hcard 0,h₃] at h₂
   have h₂ (k : ℕ) : ∫⁻ ω, G k ω ∂P ≤ 6*ENNReal.ofReal s*(ENNReal.ofReal (e (k+1))*entropyRoot S (e (k+1))) := by
-    have h₃ := Gaussian.max (P := P) (Z := fun x ω => Z x ω-Z (p k x) ω) (s := 2*s*e (k+1)) (T (k+1))
+    have h₃ :=
+        Gaussian.lintegral_sup_eNorm_le (P := P) (Z := fun x ω => Z x ω-Z (p k x) ω)
+          (s := 2*s*e (k+1)) (T (k+1))
       (fun x hx => (hZ x (hT hx)).sub (hZ _ (hT (hpT k (hT hx)))))
       (by have := he (k+1);positivity) (hone (k+1)) le_rfl fun x hx t => by
         refine (h₁ x (hT hx) _ (hT (hpT k (hT hx))) t).trans (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr ?_))
@@ -282,7 +291,7 @@ theorem chain_bound (hS : S.Nonempty) {Z : D → Ω → ℝ} (hZ : ∀ x ∈ S, 
   rw [ENNReal.tsum_mul_left]
   have h₃ : ∑' k, ENNReal.ofReal (e (k+1))*entropyRoot S (e (k+1)) ≤ 2*entropyIntegral S r :=
     (tsum_comp_le_tsum_of_injective (add_left_injective 1)
-      fun k => ENNReal.ofReal (e k)*entropyRoot S (e k)).trans (entropy_sum hS hr)
+      fun k => ENNReal.ofReal (e k)*entropyRoot S (e k)).trans (entropy_sum_le hS hr)
   refine (mul_le_mul_right h₃ _).trans (le_of_eq ?_)
   rw [show (12:ℝ≥0∞) = 6*2 by norm_num]
   ring

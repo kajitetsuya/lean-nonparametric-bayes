@@ -32,7 +32,7 @@ theorem InnerCharge.empty {Q : Θ → Measure X} (h : ∀ θ ∈ B ∩ S, r < d 
   ⟨∅,0,MeasurableSet.empty,by simp,fun θ hθ hd => ((h _ hθ).not_ge hd).elim⟩
 
 omit [IsProbabilityMeasure prior] in
-theorem InnerCharge.bound {Q : Θ → Measure X}
+theorem InnerCharge.bound_le {Q : Θ → Measure X}
     (h : InnerCharge prior Q B S d r t) (hb : MeasurableSet B)
     (hs : MeasurableSet S) (hd : Measurable d) :
     (∫⁻ θ in B \ {y | y ∈ S ∧ r < d y}, Q θ univ ∂prior) ≤
@@ -61,11 +61,14 @@ def MeshComponent (P : Measure X) (prior : Measure Θ)
     (∫⁻ θ in Sᶜ, envelopeLaw P g θ univ ∂prior) ≤ layerDecay t ∧
     InnerCharge prior (envelopeLaw P g) B S d r t
 
-theorem MeshComponent.tested (h : MeshComponent P prior B g t) (ht : 1 ≤ t) :
+theorem MeshComponent.testedEvidence_envelopeIntegral (h : MeshComponent P prior B g t) (ht : 1 ≤ t)
+    :
     TestedEvidence P (envelopeIntegral prior B g) (2*layerDecay t) (3*layerDecay t) := by
   obtain ⟨hb,hg,S,d,e,ζ,c,r,hs,hd,hz,hc,hr,hu,hT,hout,hi⟩ := h
-  have hh := (hi.bound hb hs hd).trans (add_le_add hout le_rfl)
-  have he := tested_envelope hb hg (hT.test hr hc hz ht hu) hh
+  have hh := (hi.bound_le hb hs hd).trans (add_le_add hout le_rfl)
+  have he :=
+      NonparametricBayes.testedEvidence_envelopeIntegral hb hg
+        (hT.testable_setOf_and_mem hr hc hz ht hu) hh
     (hs.inter (measurableSet_lt measurable_const hd))
   rwa [show layerDecay t+(layerDecay t+layerDecay t) = 3*layerDecay t by ring] at he
 
@@ -81,7 +84,8 @@ theorem evidenceMesh_of_transports
     (hc : ∀ a ∈ D, ∃ (i : Fin k) (ψ : Θ → Θ), Measurable ψ ∧ priors a = (p i).map ψ ∧
       (∀ x θ, w x (ψ θ) ≤ g i x θ) ∧ ψ ⁻¹' A a ⊆ B i) :
     EvidenceMesh P (fun a x => ∫⁻ θ in A a, w x θ ∂priors a) D t := by
-  refine ⟨k,fun i => envelopeIntegral (p i) (B i) (g i),hk,fun i => (h i).tested ht,?_⟩
+  refine ⟨k,fun i => envelopeIntegral (p i) (B i) (g i),hk,
+      fun i => (h i).testedEvidence_envelopeIntegral ht,?_⟩
   intro a hₐ
   obtain ⟨i,ψ,hψ,hp,hg,hs⟩ := hc a hₐ
   refine ⟨i,fun x => ?_⟩

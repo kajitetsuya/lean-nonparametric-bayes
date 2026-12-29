@@ -43,10 +43,10 @@ def noCovariates (_ : Fin n) (_ : Unit × Unit) : ℝ≥0 := 1
 theorem measurable_noCovariates (i : Fin n) : Measurable (noCovariates i) := measurable_const
 
 theorem jumpWeight_eq (d : Fin n → ℝ × Bool) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) : ENNReal.ofReal (jumpWeight noCovariates d ((),()) z) = jumpLikelihood d z.1 z.2 :=
-  (weight_formula noCovariates d ((),()) hz).symm.trans (weight_one d ((),()) hz)
+  (weight_eq noCovariates d ((),()) hz).symm.trans (weight_one_eq d ((),()) hz)
 
 theorem survivalWeight_eq (d : Fin n → ℝ × Bool) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) : ENNReal.ofReal (survivalWeight noCovariates d ((),()) z) = ENNReal.ofReal ((1-z.2)^(atRisk d z.1-deaths d z.1)) :=
-  (tilt_formula noCovariates d ((),()) hz).symm.trans (tilt_one d ((),()) hz)
+  (tilt_eq noCovariates d ((),()) hz).symm.trans (tilt_one_eq d ((),()) hz)
 
 omit [Countable J] in
 theorem jumpLaws_eq (τ : J → ℝ) (B : J → Measure ℝ) (ρ : Kernel ℝ ℝ) (y₀ : ℝ) (hB : ∀ j, ∀ᵐ s ∂B j, s ∈ Icc (0 : ℝ) 1) (hρ : ∀ x, ∀ᵐ s ∂ρ x, s ∈ Icc (0 : ℝ) 1) (d : Fin n → ℝ × Bool) :
@@ -88,7 +88,9 @@ theorem hazardPosterior_apply (y₀ : ℝ) (τ : J → ℝ) (B : J → Measure �
     hazardPosterior y₀ τ B ν ρ d = processLaw (newTimes τ d) (posteriorJumps τ B ρ y₀ d) (ν.withDensity fun z => ENNReal.ofReal ((1-z.2)^atRisk d z.1)) := by
   refine Measure.ext_of_lintegral _ fun f hf' => ?_
   have h₁ : Measurable fun q : Unit × Measure (ℝ × ℝ) => f q.2 := hf'.comp measurable_snd
-  have h₂ := posterior_formula (e := noCovariates (n := n)) measurable_noCovariates (τ := τ) B ρ ν hB hρ hν h₀ hf (Measure.dirac ()) () y₀ () d h₁
+  have h₂ :=
+      lintegral_posterior_eq_lintegral_proportional (e := noCovariates (n := n))
+        measurable_noCovariates (τ := τ) B ρ ν hB hρ hν h₀ hf (Measure.dirac ()) () y₀ () d h₁
   have h₃ : processLaw (newTimes τ d) (jumpLaws noCovariates τ B ρ y₀ d ((),())) (ν.withDensity fun z => ENNReal.ofReal (survivalWeight noCovariates d ((),()) z)) = processLaw (newTimes τ d) (posteriorJumps τ B ρ y₀ d) (ν.withDensity fun z => ENNReal.ofReal ((1-z.2)^atRisk d z.1)) :=
     process_congr _ (jumpLaws_eq τ B ρ y₀ hB hρ d) (intensity_eq hν h₀ d)
   rw [hazardPosterior,Kernel.lintegral_map _ measurable_snd _ hf',Kernel.comap_apply]
@@ -101,9 +103,13 @@ variable {α : Measure ℝ} [SigmaFinite α] [NullSingletonClass α] {ρ : Kerne
 
 omit [∀ x, SigmaFinite (ρ x)] [SigmaFinite (α ⊗ₘ ρ)] in
 /-- For sizes s in the unit interval, the survival function is the product of 1-s over the points up to a time (see `HazardMarks.expNeg_logSize`), almost surely under the prior. -/
-theorem lifetime_survival (hτ : Function.Injective τ) (hl : LocallyFinite τ) (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(α ⊗ₘ ρ) ≠ ⊤) (t : ℝ) :
+theorem ae_measure_lifetime_Ioi_eq_expNeg (hτ : Function.Injective τ) (hl : LocallyFinite τ)
+    (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(α ⊗ₘ ρ) ≠ ⊤) (t : ℝ) :
     ∀ᵐ N ∂processLaw τ B (α ⊗ₘ ρ), lifetime N (Ioi (t : EReal)) = expNeg (through logJump N t) := by
-  have h₁ := isModel (e := fun (_ : Fin 1) (_ : Unit) => (1 : ℝ≥0)) measurable_logJump (α ⊗ₘ ρ) (fun _ => measurable_const) time_null hτ hl hf (Measure.dirac ()) B (fun _ => t) 0 t le_rfl
+  have h₁ :=
+      isModel (e := fun (_ : Fin 1) (_ : Unit) => (1 : ℝ≥0)) measurable_logJump (α ⊗ₘ ρ)
+        (fun _ => measurable_const) measure_compProd_eq_zero hτ hl hf (Measure.dirac ()) B
+          (fun _ => t) 0 t le_rfl
   have m₁ : Measurable fun N : Measure (ℝ × ℝ) => expNeg (through logJump N t) := measurable_expNeg.comp (Measure.measurable_lintegral (measurable_logJump.indicator (measurableSet_upto t)))
   rw [← prior_map]
   refine (ae_map_iff measurable_snd.aemeasurable (measurableSet_eq_fun (lifetime.measurable_coe measurableSet_Ioi) m₁)).mpr (h₁.mono fun p hp => ?_)
@@ -112,7 +118,8 @@ theorem lifetime_survival (hτ : Function.Injective τ) (hl : LocallyFinite τ) 
 
 omit [∀ x, SigmaFinite (ρ x)] [SigmaFinite (α ⊗ₘ ρ)] in
 /-- The size s of a point is the conditional failure probability at its time: the probability of a failure up to time t is the integral of the survival probability before time x times s over the points (x,s) with x ≤ t. (By `HazardMarks.chance_self`, `chance logJump (x,s)` is s for s in the unit interval.) -/
-theorem lifetime_failures (hτ : Function.Injective τ) (hl : LocallyFinite τ) (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(α ⊗ₘ ρ) ≠ ⊤) (t : ℝ) :
+theorem ae_measure_lifetime_Iic_eq_failures (hτ : Function.Injective τ) (hl : LocallyFinite τ)
+    (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(α ⊗ₘ ρ) ≠ ⊤) (t : ℝ) :
     ∀ᵐ N ∂processLaw τ B (α ⊗ₘ ρ), lifetime N (Iic (t : EReal)) = failures logJump N t := by
   have m₁ : Measurable fun N : Measure (ℝ × ℝ) => expNeg (through logJump N t) := measurable_expNeg.comp (Measure.measurable_lintegral (measurable_logJump.indicator (measurableSet_upto t)))
   have m₂ : Measurable fun N : Measure (ℝ × ℝ) => failureTimes measurable_logJump ((1 : ℝ≥0),N) (Iic t)+expNeg (through logJump N t) := (((failureTimes measurable_logJump).measurable_coe measurableSet_Iic).comp measurable_prodMk_left).add m₁
@@ -122,13 +129,16 @@ theorem lifetime_failures (hτ : Function.Injective τ) (hl : LocallyFinite τ) 
     refine (ae_map_iff (measurable_process τ).aemeasurable m₃).mpr ((Measure.ae_prod_iff_ae_ae (measurable_process τ m₃)).mpr (ae_of_all _ fun s => ?_))
     have m₄ : MeasurableSet {N : Measure (ℝ × ℝ) | Tame logJump (jumps τ s+N) ∧ failureTimes measurable_logJump ((1 : ℝ≥0),jumps τ s+N) (Iic t)+expNeg (through logJump (jumps τ s+N) t) = 1} := measurable_prodMk_left (measurable_process τ m₃)
     refine (ae_map_iff PoissonProcess.measurable_sum.aemeasurable m₄).mpr ?_
-    filter_upwards [ae_of_ae_map PoissonProcess.measurable_sum.aemeasurable (ae_tame measurable_logJump (α ⊗ₘ ρ) hl hf s),ae_total measurable_logJump (α ⊗ₘ ρ) time_null hτ hl (hf t) s] with ω h₂ h₃
+    filter_upwards
+      [ae_of_ae_map PoissonProcess.measurable_sum.aemeasurable
+        (ae_tame measurable_logJump (α ⊗ₘ ρ) hl hf s),ae_failures_add_expNeg_eq_one
+          measurable_logJump (α ⊗ₘ ρ) measure_compProd_eq_zero hτ hl (hf t) s] with ω h₂ h₃
     refine ⟨h₂,?_⟩
-    rw [failureTimes_upto measurable_logJump 1 h₂,e₁]
+    rw [measure_failureTimes_Iic_eq_failures measurable_logJump 1 h₂,e₁]
     exact h₃
-  filter_upwards [h₁,lifetime_survival B hτ hl hf t] with N h₂ h₃
+  filter_upwards [h₁,ae_measure_lifetime_Ioi_eq_expNeg B hτ hl hf t] with N h₂ h₃
   have h₄ := h₂.2
-  rw [failureTimes_upto measurable_logJump 1 h₂.1,e₁] at h₄
+  rw [measure_failureTimes_Iic_eq_failures measurable_logJump 1 h₂.1,e₁] at h₄
   exact CensoredLaws.upto_eq h₃ h₄
 
 omit [Countable J] in
@@ -142,7 +152,13 @@ theorem hazard_posterior (hτ : Function.Injective τ) (hl : LocallyFinite τ) (
     IsPosterior (processLaw τ B (α ⊗ₘ ρ)) (censored G) (hazardPosterior y₀ τ B (α ⊗ₘ ρ) ρ) := by
   refine posterior_random (fun _ : Fin n => lifetime) (fun C => ?_) G hG
   have hv (i : Fin n) : Measurable fun θ : Unit => noCovariates i (θ,()) := measurable_const
-  have h₁ := CountableJumps.isPosterior (a := sizes noCovariates logJump) hτ (measurable_sizes measurable_logJump measurable_noCovariates) (HazardModel.survival measurable_logJump hv) C B hl (Measure.dirac ()) () y₀ () (ae_of_all _ fun θ i t => scaled_finite (α ⊗ₘ ρ) hf (noCovariates i (θ,())) t) (isModel measurable_logJump (α ⊗ₘ ρ) hv time_null hτ hl hf (Measure.dirac ()) B C)
+  have h₁ :=
+      CountableJumps.isPosterior (a := sizes noCovariates logJump) hτ
+        (measurable_sizes measurable_logJump measurable_noCovariates)
+          (HazardModel.survival measurable_logJump hv) C B hl (Measure.dirac ()) () y₀ ()
+            (ae_of_all _ fun θ i t => lintegral_indicator_ne_top (α ⊗ₘ ρ) hf (noCovariates i (θ,()))
+              t) (isModel measurable_logJump (α ⊗ₘ ρ) hv measure_compProd_eq_zero hτ hl hf
+                (Measure.dirac ()) B C)
   have h₂ := PosteriorTransfer.map h₁ (φ := Prod.snd) measurable_snd (experiment (fun _ : Fin n => lifetime) C) (ae_of_all _ fun p => by
     rw [experiment_apply,experiment_apply]
     rfl)
@@ -150,12 +166,14 @@ theorem hazard_posterior (hτ : Function.Injective τ) (hl : LocallyFinite τ) (
   exact prior_congr h₃ h₂
 
 /-- GV (2017), Theorem 13.15, second part, p. 409: a version of the posterior is, for every data set, the law of an independent increment process. The intensity is multiplied by (1-s)^Y(x), and the jumps at the fixed times and at the failure times have the updated laws. If the norming constant of a jump law is zero or infinite, then this law is the point mass at y₀. The censoring times have any fixed joint law. -/
-theorem hazard_conjugacy (hτ : Function.Injective τ) (hl : LocallyFinite τ) (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(α ⊗ₘ ρ) ≠ ⊤)
+theorem exists_hazard_conjugacy (hτ : Function.Injective τ) (hl : LocallyFinite τ)
+    (hf : ∀ t : ℝ, ∫⁻ z, {z : ℝ × ℝ | z.1 ≤ t}.indicator (chance logJump) z ∂(α ⊗ₘ ρ) ≠ ⊤)
     (hB : ∀ j, ∀ᵐ s ∂B j, s ∈ Icc (0 : ℝ) 1) (hρ : ∀ x, ∀ᵐ s ∂ρ x, s ∈ Icc (0 : ℝ) 1) (y₀ : ℝ)
     (G : Measure (Fin n → EReal)) [IsProbabilityMeasure G] (hG : ∀ᵐ C ∂G, ∀ i, C i ≠ ⊥ ∧ (C i = ⊤ → ∀ᵐ N ∂processLaw τ B (α ⊗ₘ ρ), lifetime N {⊤} = 0)) :
     ∃ (Q : Kernel (Fin n → ℝ × Bool) (Measure (ℝ × ℝ))) (_ : IsMarkovKernel Q), IsPosterior (processLaw τ B (α ⊗ₘ ρ)) (censored G) Q ∧
       ∀ d, Q d = processLaw (newTimes τ d) (posteriorJumps τ B ρ y₀ d) ((α ⊗ₘ ρ).withDensity fun z => ENNReal.ofReal ((1-z.2)^atRisk d z.1)) := by
   have hν : ∀ᵐ z ∂(α ⊗ₘ ρ), z.2 ∈ Icc (0 : ℝ) 1 := (Measure.ae_compProd_iff (measurable_snd measurableSet_Icc)).mpr (ae_of_all _ hρ)
-  exact ⟨hazardPosterior y₀ τ B (α ⊗ₘ ρ) ρ,inferInstance,hazard_posterior B hτ hl hf y₀ G hG,fun d => hazardPosterior_apply y₀ τ B (α ⊗ₘ ρ) ρ hB hρ hν time_null hf d⟩
+  exact ⟨hazardPosterior y₀ τ B (α ⊗ₘ ρ) ρ,inferInstance,hazard_posterior B hτ hl hf y₀ G hG,
+      fun d => hazardPosterior_apply y₀ τ B (α ⊗ₘ ρ) ρ hB hρ hν measure_compProd_eq_zero hf d⟩
 
 end NonparametricBayes.HazardProcess

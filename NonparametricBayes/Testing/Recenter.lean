@@ -18,7 +18,7 @@ variable {Θ Y X : Type*} [MeasurableSpace X] {A S : Set Θ} {d : Θ → Θ → 
 
 /-- Select a point from the tested part of each occupied ball. Empty
 balls are removed and coincident choices are merged. -/
-theorem StrictNet.recenter (h : StrictNet S e r C) (hs : A ⊆ S)
+theorem StrictNet.exists_recenter (h : StrictNet S e r C) (hs : A ⊆ S)
     (ht : ∀ y ∈ C, ∀ x ∈ A, ∀ z ∈ A, d x z ≤ e y x + e y z) :
     ∃ F : Finset Θ, ↑F ⊆ A ∧ StrictNet A d (r+r) F ∧ F.card ≤ C.card := by
   classical

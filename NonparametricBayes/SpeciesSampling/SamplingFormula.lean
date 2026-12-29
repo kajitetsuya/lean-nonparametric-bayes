@@ -20,7 +20,7 @@ namespace NonparametricBayes.RandomPartition
 /-- A partition is observed through the pairs of points that lie in the same block. -/
 scoped instance measurableSpace_partitions {α : Type*} : MeasurableSpace (Setoid α) := MeasurableSpace.comap (fun s a b => s a b) inferInstance
 
-theorem measurable_related {α : Type*} (a b : α) : MeasurableSet {s : Setoid α | s a b} := by
+theorem measurableSet_setOf_rel {α : Type*} (a b : α) : MeasurableSet {s : Setoid α | s a b} := by
   have h : Measurable fun s : Setoid α => s a b := (measurable_pi_apply b).comp ((measurable_pi_apply a).comp (comap_measurable fun (s : Setoid α) a b => s a b))
   exact measurableSet_setOfPred.mpr h
 
@@ -30,7 +30,8 @@ theorem measurable_partition {Ω α : Type*} [MeasurableSpace Ω] {f : Ω → Se
 
 variable {α : Type*} [Fintype α]
 
-scoped instance singleton_partitions : MeasurableSingletonClass (Setoid α) := ⟨fun s => by
+scoped instance measurableSingletonClass_setoid : MeasurableSingletonClass (Setoid α) :=
+    ⟨fun s => by
   have h : ({s} : Set (Setoid α)) = ⋂ a, ⋂ b, {r : Setoid α | r a b ↔ s a b} := by
     ext r
     simp only [Set.mem_singleton_iff,Set.mem_iInter]
@@ -38,14 +39,15 @@ scoped instance singleton_partitions : MeasurableSingletonClass (Setoid α) := �
   rw [h]
   refine .iInter fun a => .iInter fun b => ?_
   by_cases k : s a b
-  · simpa only [k,iff_true] using measurable_related a b
+  · simpa only [k,iff_true] using measurableSet_setOf_rel a b
   · simp only [k,iff_false]
-    exact (measurable_related a b).compl⟩
+    exact (measurableSet_setOf_rel a b).compl⟩
 
 /-- A random partition of a finite set is exchangeable if its law is invariant under permutations of the points. -/
 def IsExchangeable (μ : Measure (Setoid α)) : Prop := ∀ σ : Equiv.Perm α, μ.map (Setoid.comap σ) = μ
 
-theorem blockType_comap (s : Setoid α) (σ : Equiv.Perm α) : blockType (Setoid.comap σ s) = blockType s := by
+theorem blockType_comap_eq (s : Setoid α) (σ : Equiv.Perm α) : blockType (Setoid.comap σ s) =
+    blockType s := by
   let e : Quotient (Setoid.comap σ s) ≃ Quotient s := Quotient.congr σ fun _ _ => Iff.rfl
   have h (q : Quotient (Setoid.comap σ s)) : blockSize (Setoid.comap σ s) q = blockSize s (e q) := by
     refine Nat.card_congr (σ.subtypeEquiv fun a => ?_)
@@ -54,11 +56,13 @@ theorem blockType_comap (s : Setoid α) (σ : Equiv.Perm α) : blockType (Setoid
   exact Multiset.map_congr rfl fun q _ => h q
 
 /-- Two partitions with the same block sizes differ by a permutation of the points. -/
-theorem exists_permutation {r s : Setoid α} (h : blockType r = blockType s) : ∃ σ : Equiv.Perm α, Setoid.comap σ s = r := by
-  obtain ⟨e,he⟩ := exists_matching (f := blockSize r) (g := blockSize s) fun c => by
+theorem exists_permutation_eq {r s : Setoid α} (h : blockType r = blockType s) : ∃ σ : Equiv.Perm α,
+    Setoid.comap σ s = r := by
+  obtain ⟨e,he⟩ := exists_matching_eq (f := blockSize r) (g := blockSize s) fun c => by
     rw [← count_map_univ,← count_map_univ]
     exact congrArg (Multiset.count c) h
-  obtain ⟨σ,hσ⟩ := exists_matching (f := fun a => e (Quotient.mk r a)) (g := Quotient.mk s) fun q => by
+  obtain ⟨σ,hσ⟩ :=
+      exists_matching_eq (f := fun a => e (Quotient.mk r a)) (g := Quotient.mk s) fun q => by
     have h₁ := congrFun he (e.symm q)
     simp only [Function.comp_apply,Equiv.apply_symm_apply] at h₁
     exact (Nat.card_congr (Equiv.subtypeEquivRight fun a => (Equiv.eq_symm_apply e).symm)).trans h₁.symm
@@ -83,7 +87,7 @@ theorem exchangeable_iff (μ : Measure (Setoid α)) :
     have hs : ∃ r : Setoid α, blockType r = blockType s := ⟨s,rfl⟩
     beta_reduce
     rw [dite_eq_left hs]
-    obtain ⟨σ,hσ⟩ := exists_permutation hs.choose_spec
+    obtain ⟨σ,hσ⟩ := exists_permutation_eq hs.choose_spec
     rw [← hσ]
     conv_rhs => rw [← h σ]
     rw [Measure.map_apply (hm σ) (measurableSet_singleton _),hp]
@@ -92,7 +96,7 @@ theorem exchangeable_iff (μ : Measure (Setoid α)) :
     have hs : Setoid.comap σ (Setoid.comap σ.symm s) = s := Setoid.ext fun a b => by
       simp only [Setoid.comap_rel,Equiv.symm_apply_apply]
     rw [← hs,Measure.map_apply (hm σ) (measurableSet_singleton _),hp,h,h]
-    simp only [blockType_comap]
+    simp only [blockType_comap_eq]
 
 theorem measure_eq_sum (μ : Measure (Setoid α)) (q : Setoid α → Prop) [DecidablePred q] : μ {s | q s} = ∑ s, if q s then μ {s} else 0 := by
   rw [← sum_filter,← coe_filter_univ,← sum_measure_singleton]
@@ -124,7 +128,8 @@ theorem card_multinomial {k : ℕ} {ν : Fin k → ℕ} (h : ∑ i, ν i = Finty
   exact Nat.eq_of_mul_eq_mul_left (prod_pos fun _ _ => factorial_pos _) h₁
 
 /-- Proposition 14.5, second formula. The probability of `k` blocks is a sum over the compositions with `k` terms. -/
-theorem blocks_formula {μ : Measure (Setoid α)} {p : Multiset ℕ → ℝ≥0∞} (h : ∀ s, μ {s} = p (blockType s)) (k : ℕ) :
+theorem blocks_eq {μ : Measure (Setoid α)} {p : Multiset ℕ → ℝ≥0∞}
+    (h : ∀ s, μ {s} = p (blockType s)) (k : ℕ) :
     μ {s | Nat.card (Quotient s) = k} =
       ∑ ν ∈ (piAntidiag univ (Fintype.card α)).filter fun ν : Fin k → ℕ => ∀ i, 0 < ν i, (k ! : ℝ≥0∞)⁻¹*Nat.multinomial univ ν*p (univ.val.map ν) := by
   let S := (piAntidiag univ (Fintype.card α)).filter fun ν : Fin k → ℕ => ∀ i, 0 < ν i

@@ -40,7 +40,7 @@ theorem tailPower_one_le_fullRatioMoment (q : ℝ) :
 /-- A finite full moment makes the native CM infimum finite, without uniformizing it. -/
 theorem conditionalMoment_lt_top_of_fullRatioMoment_lt_top
     (hfull : fullRatioMoment μ ν < ∞) : conditionalMoment μ ν < ∞ := by
-  have hμν := ac_of_fullRatioMoment_lt_top hfull
+  have hμν := absolutelyContinuous_of_fullRatioMoment_lt_top hfull
   have htail : closedTailMoment μ ν (cmCutoff 1) < ∞ :=
     (closedTailMoment_le_fullRatioMoment _).trans_lt hfull
   have hc : conditionalRatioMean μ ν (cmCutoff 1) < ∞ := by
@@ -99,7 +99,7 @@ theorem conditionalMoment_lt_top_of_tailPower_one_lt_top {q : ℝ} (hq : 1 < q)
     ((fullRatioMoment_lt_top_iff_tailPower_one_lt_top hq).mpr h)
 
 /-- A single tail multiplier supplies a single finite full-moment bound for the family. -/
-theorem uniform_fullRatioMoment_of_uniform_tailPower_one
+theorem exists_fullRatioMoment_le_of_uniform_tailPower_one
     (F : Set (Measure α)) (hF : ∀ ν ∈ F, IsProbabilityMeasure ν)
     {q : ℝ} (hq : 1 < q)
     (hNC : UniformHellingerBound μ F (fun ν ↦ tailPower μ ν q 1)) :

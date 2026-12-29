@@ -18,7 +18,7 @@ open scoped Topology
 
 variable {A X : Type*} {l : Filter A}
 
-theorem zero_of_square {f : A → ℝ} (h : Tendsto (fun n => (f n)^2) l (𝓝 0)) :
+theorem tendsto_zero_of_square {f : A → ℝ} (h : Tendsto (fun n => (f n)^2) l (𝓝 0)) :
     Tendsto f l (𝓝 0) := by
   apply tendsto_zero_iff_norm_tendsto_zero.mpr
   simpa only [Real.norm_eq_abs,sqrt_sq_eq_abs,sqrt_zero] using h.sqrt
@@ -36,10 +36,10 @@ theorem variation_iff [MeasurableSpace X] (P Q : A → Measure X)
   intro h
   have hh := ((h.pow 2).const_sub 1).const_mul 4
   rw [one_pow,sub_self,mul_zero] at hh
-  exact zero_of_square (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hh
+  exact tendsto_zero_of_square (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hh
     (fun _ => sq_nonneg _) (fun n => (variation_affinity (P n) (Q n)).1))
 
-theorem shape_location {x y : A → ℝ}
+theorem tendsto_sqrt_iff {x y : A → ℝ}
     (hx : ∀ᶠ n in l, 0 ≤ x n ∧ x n ≤ 1) (hy : ∀ᶠ n in l, 0 ≤ y n) :
     Tendsto (fun n => √(√(1-x n^2)) * exp (-(y n/4))) l (𝓝 1) ↔
     Tendsto x l (𝓝 0) ∧ Tendsto y l (𝓝 0) := by
@@ -57,7 +57,7 @@ theorem shape_location {x y : A → ℝ}
         exact mul_le_of_le_one_right (sqrt_nonneg _) hn
       have h₁ := ((ht.pow 2).pow 2).const_sub 1
       rw [one_pow,one_pow,sub_self] at h₁
-      apply zero_of_square
+      apply tendsto_zero_of_square
       refine h₁.congr' ?_
       filter_upwards [hx] with n hn
       simp only [sq_sqrt (sqrt_nonneg _),sq_sqrt (show 0 ≤ 1-x n^2 by nlinarith [hn.1,hn.2]),

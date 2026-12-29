@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 variable {I : Type*} [Fintype I]
 
-theorem dirichlet_thickness_product (a : I → ℝ≥0) (x : I → ℝ)
+theorem le_dirichlet_thickness_product (a : I → ℝ≥0) (x : I → ℝ)
     {δ ε M G : ℝ} (ha : ∀ i, 0 < a i) (hm : ∀ i, (a i : ℝ) ≤ M)
     (hg : ∀ i, Real.Gamma ((a i : ℝ)+1) ≤ G)
     (hx : ∀ i, 0 ≤ x i) (hs : ∑ i, x i = 1)
@@ -32,7 +32,7 @@ theorem dirichlet_thickness_product (a : I → ℝ≥0) (x : I → ℝ)
   rw [dirichletLaw, Measure.map_apply measurable_proportions (measurableSet_thickRegion _ _ _)]
   calc
     _ ≤ ∏ i, P i (U i) := Finset.prod_le_prod fun i _ =>
-      gammaCell_interval_lower (ha i) (hm i) (hg i) (hu i) hd hd'
+      le_gammaCell_interval (ha i) (hm i) (hg i) (hu i) hd hd'
     _ = Measure.pi P (univ.pi U) := (Measure.pi_pi _ _).symm
     _ ≤ _ := measure_mono (fun y hy => proportions_mem_thickRegion hx hs hd hk he
       (fun i => hy i (mem_univ i)))
@@ -46,13 +46,13 @@ theorem dirichlet_thickness_uniform {M : ℝ} (hM : 0 < M) :
       (∀ i, 0 ≤ x i) → (∑ i, x i = 1) → 0 < δ → δ ≤ 1 → Fintype.card I * δ ≤ ε →
       ε ≤ 1/2 → ENNReal.ofReal ((c * L * δ^(M+1)) ^ Fintype.card I) ≤
         dirichletLaw a (thickRegion x ε δ) := by
-  obtain ⟨G,hG,hg⟩ := gamma_shift_bounded hM
+  obtain ⟨G,hG,hg⟩ := exists_gamma_add_one_le hM
   let c := Real.exp (-2) / (8 * G * (2:ℝ)^M)
   have hc : 0 < c := by unfold c; positivity
   refine ⟨c,hc,?_⟩
   intro J _ a x δ ε L hL hl hm hx hs hd hd' hk he
   have ha (i) : 0 < a i := by exact_mod_cast (hL.trans_le (hl i))
-  have hh := dirichlet_thickness_product a x ha hm
+  have hh := le_dirichlet_thickness_product a x ha hm
     (fun i => hg _ (hL.trans_le (hl i)) (hm i)) hx hs hd hd' hk he
   apply le_trans _ hh
   rw [ENNReal.ofReal_pow (by positivity : 0 ≤ c * L * δ^(M+1)),

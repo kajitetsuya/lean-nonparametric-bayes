@@ -86,7 +86,8 @@ omit [DecidableEq ι] [Fintype κ] in
 theorem count_mono {B S : Finset ι} (h : B ⊆ S) (j : κ) : count J B j ≤ count J S j := card_le_card (filter_subset_filter _ h)
 
 omit [Fintype κ] in
-theorem count_sdiff {B S : Finset ι} (h : B ⊆ S) (j : κ) : count J (S \ B) j = count J S j-count J B j := by
+theorem count_sdiff_eq {B S : Finset ι} (h : B ⊆ S) (j : κ) : count J (S \ B) j =
+    count J S j-count J B j := by
   rw [count,count,count,← card_sdiff_of_subset (filter_subset_filter _ h)]
   congr 1
   ext i
@@ -104,7 +105,8 @@ def removal (J : ι → κ) (r : κ → ℝ) (S B : Finset ι) : ℝ := (∏ j, 
 
 theorem removal_nonneg {r : κ → ℝ} (hr : ∀ j, 0 ≤ r j) (S B : Finset ι) : 0 ≤ removal J r S B := mul_nonneg (prod_nonneg fun _ _ => by positivity) (prod_nonneg fun _ _ => hr _)
 
-theorem removal_step {r : κ → ℝ} {S B : Finset ι} {i : ι} (hB : B ⊆ S) (hi : i ∈ B) : removal J r S B = r (J i)/count J S (J i)*removal J r (S.erase i) (B.erase i) := by
+theorem removal_eq_count {r : κ → ℝ} {S B : Finset ι} {i : ι} (hB : B ⊆ S) (hi : i ∈ B) :
+    removal J r S B = r (J i)/count J S (J i)*removal J r (S.erase i) (B.erase i) := by
   have hiS := hB hi
   have e₁ : S.erase i \ B.erase i = S \ B := by
     ext x
@@ -133,7 +135,8 @@ theorem removal_step {r : κ → ℝ} {S B : Finset ι} {i : ι} (hB : B ⊆ S) 
   ring
 
 /-- The multinomial weights of the subsets with k elements. -/
-theorem sum_removal {r : κ → ℝ} (hr : ∀ j, 0 ≤ r j) (k : ℕ) : ∀ S : Finset ι, (k ! : ℝ)*∑ B ∈ S.powersetCard k, removal J r S B ≤ (∑ j, r j)^k := by
+theorem factorial_le {r : κ → ℝ} (hr : ∀ j, 0 ≤ r j) (k : ℕ) : ∀ S : Finset ι,
+    (k ! : ℝ)*∑ B ∈ S.powersetCard k, removal J r S B ≤ (∑ j, r j)^k := by
   have hq : 0 ≤ ∑ j, r j := sum_nonneg fun j _ => hr j
   induction k with
   | zero =>
@@ -153,7 +156,7 @@ theorem sum_removal {r : κ → ℝ} (hr : ∀ j, 0 ≤ r j) (k : ℕ) : ∀ S :
         split_ifs with h
         · have h₃ : ∀ i ∈ B, F i (B.erase i) = removal J r S B := fun i hi => by
             have : #(B.erase i) = k := by rw [card_erase_of_mem hi,h,Nat.add_sub_cancel]
-            rw [removal_step hB' hi]
+            rw [removal_eq_count hB' hi]
             exact ite_eq_left this
           rw [sum_congr rfl h₃,sum_const,h,nsmul_eq_mul]
         · refine sum_eq_zero fun i hi => ite_eq_right fun h' => h ?_
@@ -195,10 +198,12 @@ theorem term_nonneg {r : κ → ℝ} (hr : ∀ j, 0 ≤ r j) (S B : Finset ι) :
   · exact le_rfl
   · exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (prod_nonneg fun _ _ => hr _)) (reference_pos _).le
 
-theorem reference_sdiff {S B : Finset ι} (hB : B ⊆ S) : reference J (S \ B) = (∏ j, ((count J (S \ B) j)! : ℝ)/(count J S j)!)*(∏ j, if count J S j = 0 then 1 else cost (count J S j) (count J B j))*reference J S := by
+theorem reference_eq_prod {S B : Finset ι} (hB : B ⊆ S) : reference J (S \ B) =
+    (∏ j, ((count J (S \ B) j)! : ℝ)/(count J S j)!)*(∏ j, if count J S j =
+      0 then 1 else cost (count J S j) (count J B j))*reference J S := by
   rw [reference,reference,← prod_mul_distrib,← prod_mul_distrib]
   refine prod_congr rfl fun j _ => ?_
-  rw [count_sdiff hB]
+  rw [count_sdiff_eq hB]
   split_ifs with h
   · rw [h]
     simp
@@ -227,7 +232,7 @@ theorem mixed_le {r : κ → ℝ} (hr : ∀ j, 0 ≤ r j) {q : ℝ} (hq : ∑ j,
     by_cases h : B = ∅
     · simp [h]
     · have h' : #B ≠ 0 := fun h₀ => h (card_eq_zero.mp h₀)
-      rw [ite_eq_right h,ite_eq_right h',mul_one,reference_sdiff hB',removal]
+      rw [ite_eq_right h,ite_eq_right h',mul_one,reference_eq_prod hB',removal]
       have b₂ : (∏ j, if count J S j = 0 then (1 : ℝ) else cost (count J S j) (count J B j)) ≤ (1+(#B : ℝ))^(2*Fintype.card κ) := by
         rw [pow_mul,← card_univ (α := κ),← prod_const]
         refine prod_le_prod₀ (fun j _ => ?_) fun j _ => ?_
@@ -263,11 +268,12 @@ theorem mixed_le {r : κ → ℝ} (hr : ∀ j, 0 ≤ r j) {q : ℝ} (hq : ∑ j,
       have h₁ : ((k-1)! : ℝ) ≤ k ! := Nat.cast_le.mpr (Nat.factorial_le (Nat.sub_le k 1))
       rw [e]
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      exact ((mul_le_mul_of_nonneg_right h₁ (sum_nonneg fun B _ => removal_nonneg hr S B)).trans (sum_removal hr k S)).trans (pow_le_pow_left₀ hs hq k)
+      exact ((mul_le_mul_of_nonneg_right h₁ (sum_nonneg fun B _ => removal_nonneg hr S B)).trans
+          (factorial_le hr k S)).trans (pow_le_pow_left₀ hs hq k)
   rw [sum_powerset]
   exact (sum_le_sum fun k _ => b₂ k).trans ((summable_series _ hq₀ hq₁).sum_le_tsum _ fun k _ => hg k)
 
-theorem sum_reciprocal (N : ℕ) : ∑ a ∈ range N, (((a : ℝ)+1)*((a : ℝ)+2))⁻¹ ≤ 1 := by
+theorem sum_reciprocal_le (N : ℕ) : ∑ a ∈ range N, (((a : ℝ)+1)*((a : ℝ)+2))⁻¹ ≤ 1 := by
   have h (N : ℕ) : ∑ a ∈ range N, (((a : ℝ)+1)*((a : ℝ)+2))⁻¹ = 1-((N : ℝ)+1)⁻¹ := by
     induction N with
     | zero => simp
@@ -279,17 +285,17 @@ theorem sum_reciprocal (N : ℕ) : ∑ a ∈ range N, (((a : ℝ)+1)*((a : ℝ)+
   rw [h N]
   exact sub_le_self _ (by positivity)
 
-theorem sum_square (N : ℕ) : ∑ a ∈ range N, (((a : ℝ)+1)^2)⁻¹ ≤ 2 := by
+theorem sum_square_le (N : ℕ) : ∑ a ∈ range N, (((a : ℝ)+1)^2)⁻¹ ≤ 2 := by
   have h : ∑ a ∈ range N, (((a : ℝ)+1)^2)⁻¹ ≤ ∑ a ∈ range N, 2*(((a : ℝ)+1)*((a : ℝ)+2))⁻¹ := by
     refine sum_le_sum fun a _ => ?_
     have ha : (0 : ℝ) ≤ a := Nat.cast_nonneg a
     rw [← div_eq_mul_inv,← one_div,div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith
   rw [← mul_sum] at h
-  linarith [sum_reciprocal N]
+  linarith [sum_reciprocal_le N]
 
 /-- The sum over the sizes of the removed blocks. -/
-theorem sum_cost (N : ℕ) : ∑ a ∈ range N, cost N (a+1)*(((a : ℝ)+1)*((a : ℝ)+2))⁻¹ ≤ 13 := by
+theorem sum_cost_le (N : ℕ) : ∑ a ∈ range N, cost N (a+1)*(((a : ℝ)+1)*((a : ℝ)+2))⁻¹ ≤ 13 := by
   rcases N with _ | N
   · simp
   have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
@@ -318,10 +324,10 @@ theorem sum_cost (N : ℕ) : ∑ a ∈ range N, cost N (a+1)*(((a : ℝ)+1)*((a 
       _ = _ := by field_simp
   have h₃ : ∑ a ∈ range N, ((((N-1-a : ℕ) : ℝ)+1)^2)⁻¹ ≤ 2 := by
     rw [sum_range_reflect (fun a : ℕ => (((a : ℝ)+1)^2)⁻¹) N]
-    exact sum_square N
+    exact sum_square_le N
   have h₄ := sum_le_sum h₂
   rw [sum_add_distrib,← mul_sum,← mul_sum] at h₄
-  linarith [sum_reciprocal N]
+  linarith [sum_reciprocal_le N]
 
 /-- The bound if only the group j has a positive probability. -/
 theorem pure_le {r : κ → ℝ} {j : κ} (hj : ∀ i, i ≠ j → r i = 0) (S : Finset ι) : ∑ B ∈ S.powerset, term J r S B ≤ (∑ a ∈ range (count J S j), cost (count J S j) (a+1)*((a : ℝ)+1)⁻¹*r j^(a+1))*reference J S := by
@@ -347,8 +353,13 @@ theorem pure_le {r : κ → ℝ} {j : κ} (hj : ∀ i, i ≠ j → r i = 0) (S :
         have hBe : B ≠ ∅ := fun h => by simp [h] at hBk
         have e₃ : ∏ i ∈ B, r (J i) = r j^(k+1) := by rw [prod_congr rfl fun i hi => by rw [hJ i hi],prod_const,hBk]
         have e₄ : reference J (S \ B) = ((N-(k+1))! : ℝ)/N !*cost N (k+1)*reference J S := by
-          rw [reference,reference,← mul_prod_erase univ _ (mem_univ j),← mul_prod_erase univ (fun i => scale (count J S i)) (mem_univ j),count_sdiff hBS,c₁,scale_sub (Nat.succ_le_of_lt hk) (Nat.zero_lt_of_lt hk)]
-          have : ∏ i ∈ univ.erase j, scale (count J (S \ B) i) = ∏ i ∈ univ.erase j, scale (count J S i) := prod_congr rfl fun i hi => by rw [count_sdiff hBS,c₂ i (ne_of_mem_erase hi),Nat.sub_zero]
+          rw [reference,reference,← mul_prod_erase univ _ (mem_univ j),
+              ← mul_prod_erase univ (fun i => scale (count J S i)) (mem_univ j),count_sdiff_eq
+                hBS,c₁,scale_sub (Nat.succ_le_of_lt hk) (Nat.zero_lt_of_lt hk)]
+          have : ∏ i ∈ univ.erase j, scale (count J (S \ B) i) = ∏ i ∈ univ.erase j,
+              scale (count J S i) :=
+                prod_congr rfl fun i hi
+                  => by rw [count_sdiff_eq hBS,c₂ i (ne_of_mem_erase hi),Nat.sub_zero]
           rw [this]
           ring
         rw [term,ite_eq_right hBe,e₃,e₄,hBk,Nat.add_sub_cancel]

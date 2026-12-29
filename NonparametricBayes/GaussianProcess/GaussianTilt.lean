@@ -29,7 +29,7 @@ def normalTilt (μ : Measure E) (L : StrongDual ℝ E) :=
 theorem measurable_tiltWeight (μ : Measure E) (L : StrongDual ℝ E) :
     Measurable (tiltWeight μ L) := by unfold tiltWeight; fun_prop
 
-theorem dualSize_affine (μ : Measure E) (L M : StrongDual ℝ E) (t : ℝ) :
+theorem sq_dualSize_eq (μ : Measure E) (L M : StrongDual ℝ E) (t : ℝ) :
     dualSize μ (L + t • M)^2 = dualSize μ L^2 +
       2*t*covarianceBilinDual μ L M + t^2*dualSize μ M^2 := by
   simp only [dualSize_sq,map_add,map_smul,add_apply,
@@ -39,7 +39,7 @@ theorem dualSize_affine (μ : Measure E) (L M : StrongDual ℝ E) (t : ℝ) :
 
 variable [SecondCountableTopology E] [CompleteSpace E] {μ : Measure E} [IsGaussian μ]
 
-theorem normalTilt_mgf (hc : (∫ x, x ∂μ) = 0) (L M : StrongDual ℝ E) (t : ℝ) :
+theorem mgf_normalTilt_eq_exp_covDirection (hc : (∫ x, x ∂μ) = 0) (L M : StrongDual ℝ E) (t : ℝ) :
     mgf M (normalTilt μ L) t =
       exp (t*M (covDirection μ L) + dualSize μ M ^ 2*t^2/2) := by
   have he (x : E) : (tiltWeight μ L x).toReal • exp (t*M x) =
@@ -51,14 +51,14 @@ theorem normalTilt_mgf (hc : (∫ x, x ∂μ) = 0) (L M : StrongDual ℝ E) (t :
   rw [mgf,normalTilt,integral_withDensity_eq_integral_toReal_smul (measurable_tiltWeight _ _)
     (ae_of_all _ (fun _ => ENNReal.ofReal_lt_top))]
   simp_rw [he]
-  rw [integral_const_mul,← mgf,centered_dual_mgf hc,dualSize_affine,
+  rw [integral_const_mul,← mgf,mgf_eq_exp hc,sq_dualSize_eq,
     covDirection_apply hc,← exp_add]
   congr 1
   ring
 
-theorem normalTilt_probability (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) :
+theorem isProbabilityMeasure_normalTilt (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) :
     IsProbabilityMeasure (normalTilt μ L) := by
-  have ht := normalTilt_mgf hc L L 0
+  have ht := mgf_normalTilt_eq_exp_covDirection hc L L 0
   simp [mgf] at ht
   constructor
   have hv : (normalTilt μ L univ).toReal = 1 := ht
@@ -72,21 +72,21 @@ theorem normalTilt_map (hc : (∫ x, x ∂μ) = 0) (L : StrongDual ℝ E) :
     normalTilt μ L = μ.map (fun x => x+covDirection μ L) := by
   let Y := fun x => x+covDirection μ L
   have hy : Measurable Y := measurable_id.add measurable_const
-  have := normalTilt_probability hc L
+  have := isProbabilityMeasure_normalTilt hc L
   apply Measure.ext_of_charFunDual
   funext M
   have hmg : mgf (M ∘ Y) μ = mgf M (normalTilt μ L) := by
     funext t
-    rw [normalTilt_mgf hc,mgf]
+    rw [mgf_normalTilt_eq_exp_covDirection hc,mgf]
     have h (x : E) : exp (t*(M ∘ Y) x) = exp (t*M (covDirection μ L))*exp (t*M x) := by
       rw [Function.comp_apply,show Y x = x+covDirection μ L from rfl,map_add,mul_add,
         add_comm,exp_add]
     simp_rw [h]
-    rw [integral_const_mul,← mgf,centered_dual_mgf hc,exp_add]
+    rw [integral_const_mul,← mgf,mgf_eq_exp hc,exp_add]
   have hs : integrableExpSet (M ∘ Y) μ = univ := by
     ext t
     change Integrable (fun x => exp (t*(M ∘ Y) x)) μ ↔ True
-    rw [← mgf_pos_iff,hmg,normalTilt_mgf hc]
+    rw [← mgf_pos_iff,hmg,mgf_normalTilt_eq_exp_covDirection hc]
     exact iff_true_intro (exp_pos _)
   have hm : complexMGF (M ∘ Y) μ = complexMGF M (normalTilt μ L) := by
     exact funext fun z => eqOn_complexMGF_of_mgf hmg (show z.re ∈ interior

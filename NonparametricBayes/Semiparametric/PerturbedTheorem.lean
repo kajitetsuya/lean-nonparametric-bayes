@@ -77,11 +77,12 @@ def perturbedPosterior (ρ : ∀ n, Measure (W n)) (ξ w : ∀ n, W n → Z → 
   logitPosterior ((ρ p.1).prod (gaussianReal 0 (v p.1))) (fun θ => ξ p.1 θ.1) (perturbedLogit (w p.1) (d p.1 p.2.1)) p.2.2
 
 omit [MeasurableSpace Z] [∀ n, MeasurableSpace (E n)] in
-theorem perturbedPosterior_probability (p : Σ n : ℕ, E n × (Fin n → Z × Response)) : IsProbabilityMeasure (perturbedPosterior ρ ξ w v d p) := by
+theorem isProbabilityMeasure_perturbedPosterior (p : Σ n : ℕ, E n × (Fin n → Z × Response)) :
+    IsProbabilityMeasure (perturbedPosterior ρ ξ w v d p) := by
   unfold perturbedPosterior
   infer_instance
 
-attribute [instance] perturbedPosterior_probability
+attribute [instance] isProbabilityMeasure_perturbedPosterior
 
 theorem measurable_firstLogit {W : Type*} [MeasurableSpace W] {ξ : W → Z → ℝ} (hξ : Measurable (Function.uncurry ξ)) :
     Measurable (Function.uncurry fun θ : W × ℝ => ξ θ.1) :=
@@ -96,16 +97,20 @@ theorem perturbed_posterior {n : ℕ} {D : Measure (ProbabilityMeasure Z)} [IsPr
       (∀ x, K x = (perturbedPosterior ρ ξ w v d ⟨n,e,x⟩).prod (Q ⟨n,e,x⟩)) ∧
         IsPosterior (((ρ n).prod (gaussianReal 0 (v n))).prod D) (finiteExperiment fun _ : Fin n => observationKernel (ξ := fun θ : W n × ℝ => ξ n θ.1)
           (measurable_firstLogit hξ) (measurable_perturbedLogit hw hd)) K :=
-  causal_posterior (ρ := (ρ n).prod (gaussianReal 0 (v n))) (Q := fun x => Q ⟨n,e,x⟩) hD (measurable_firstLogit hξ) (measurable_perturbedLogit hw hd) n hQ
+  exists_eq_prod_logitPosterior_and_isPosterior_prod (ρ := (ρ n).prod (gaussianReal 0 (v n)))
+      (Q := fun x => Q ⟨n,e,x⟩) hD (measurable_firstLogit hξ) (measurable_perturbedLogit hw hd) n hQ
 
 /-- The four averages at the truth are close to their limits when the center depends on more than the sample. -/
-theorem centered_joint (ha : Measurable a) (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
+theorem eventually_centeredSample_joint (ha : Measurable a) (ha₁ : ∀ z, a z ∈ Icc 1 A)
+    (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
     (hc : Tendsto (fun p : Σ n : ℕ, E n × (Fin n → Z × Response) => √p.1*((p.1:ℝ)⁻¹*∑ i, influenceTerm a b (p.2.2 i)-c p))
       (outerLimit atTop fun n => (R n).prod (Measure.pi fun _ : Fin n => truthLaw F ha hb)) (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ p : Σ n : ℕ, E n × (Fin n → Z × Response) in outerLimit atTop (fun n => (R n).prod (Measure.pi fun _ : Fin n => truthLaw F ha hb)),
       CenteredSample F a b δ (∫ z, a z*(b z*(1-b z)) ∂F) (c p) p.2.2 := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
-  have h₁ := centered_eventually (F := F) (ha := ha) (hb := hb) ha₁ hb₁ (c := fun p => (p.1:ℝ)⁻¹*∑ i, influenceTerm a b (p.2 i))
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have h₁ :=
+      eventually_centeredSample_centered (F := F) (ha := ha) (hb := hb) ha₁ hb₁
+        (c := fun p => (p.1:ℝ)⁻¹*∑ i, influenceTerm a b (p.2 i))
     (by simp only [sub_self,mul_zero]; exact tendsto_const_nhds) hδ
   have h₂ := (OuterMaps.tendsto_map (L := atTop) (f := fun n => Prod.snd) fun n : ℕ =>
     measurePreserving_snd (μ := R n) (ν := Measure.pi fun _ : Fin n => truthLaw F ha hb)).eventually h₁
@@ -133,7 +138,7 @@ theorem perturbed_bernstein_von_mises (ha : Measurable a) (ha₁ : ∀ z, a z �
       (((measurable_meanResponse (measurable_jointLogit (hw p.1) (hd p.1) p.2.1)).sub_const (c p)).const_mul √p.1))
       (outerLimit atTop fun n => (R n).prod (Measure.pi fun _ : Fin n => truthLaw F ha hb))
       (𝓝 (centered (efficientVariance F a b).toNNReal)) := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   set l := outerLimit atTop fun n => (R n).prod (Measure.pi fun _ : Fin n => truthLaw F ha hb)
   refine OuterMaps.tendsto_of_tight fun ε hε => ?_
   obtain ⟨M,hM⟩ := htight ε hε
@@ -167,7 +172,9 @@ theorem perturbed_bernstein_von_mises (ha : Measurable a) (ha₁ : ∀ z, a z �
     refine ⟨Nat.pos_of_ne_zero fun h => ?_,fun h => ?_⟩ <;> simp [h] at hn
   have hsq : Tendsto (fun n : ℕ => √((n:ℝ)*v n)) atTop atTop := tendsto_sqrt_atTop.comp hv
   have hset (t : ℝ) : Tendsto (fun p => perturbedPosterior ρ ξ w v d p {θ | (θ.1,θ.2+t/√p.1) ∈ H p}) (l ⊓ 𝓟 S) (𝓝 1) := by
-    refine mass_inter (fun p => measurableSet_le (continuous_abs.measurable.comp measurable_snd) measurable_const) ((hmass t).mono_left hl)
+    refine tendsto_mass_inter
+        (fun p => measurableSet_le (continuous_abs.measurable.comp measurable_snd) measurable_const)
+          ((hmass t).mono_left hl)
       (hscale.mono_left hl) ?_
     filter_upwards [hN.eventually ((hsq.eventually_ge_atTop |t|).and hv₀)] with p ⟨j₁,j₂,_⟩ θ hθ
     refine ⟨hθ.1,(abs_add_le _ _).trans (add_le_add (le_trans hθ.2 ?_) ?_)⟩
@@ -176,11 +183,13 @@ theorem perturbed_bernstein_von_mises (ha : Measurable a) (ha₁ : ∀ z, a z �
     · have hr : (0:ℝ) < √p.1 := sqrt_pos.mpr (by positivity)
       rw [abs_div,abs_of_pos hr,div_le_iff₀ hr,mul_comm,← sqrt_mul (Nat.cast_nonneg _)]
       exact j₁
-  refine causal_filter (l := l ⊓ 𝓟 S) (N := fun p => p.1) (Θ := fun p => W p.1 × ℝ) (x := fun p => p.2.2)
+  refine tendsto_causal_filter (l := l ⊓ 𝓟 S) (N := fun p => p.1) (Θ := fun p => W p.1 × ℝ)
+      (x := fun p => p.2.2)
     (ρ := fun p => (ρ p.1).prod (gaussianReal 0 (v p.1))) (ξ := fun p θ => ξ p.1 θ.1) (η := fun p => perturbedLogit (w p.1) (d p.1 p.2.1))
     (H := H) (d := fun p => d p.1 p.2.1) hN ha₁ hb hb₁
     (fun p => (hξ p.1).comp (by fun_prop : Measurable fun q : (W p.1 × ℝ) × Z => (q.1.1,q.2))) hη hH (hl hQ)
-    (fun ε hε => hl (centered_joint ha ha₁ hb hb₁ hc hε)) (fun ε hε => ?_) ?_ (fun t ε hε => ?_) fun t => ?_
+    (fun ε hε => hl (eventually_centeredSample_joint ha ha₁ hb hb₁ hc hε)) (fun ε hε => ?_) ?_
+      (fun t ε hε => ?_) fun t => ?_
   · have h := (OuterMaps.tendsto_map (L := atTop) (f := fun n => Prod.snd) fun n : ℕ =>
       measurePreserving_snd (μ := R n) (ν := Measure.pi fun _ : Fin n => truthLaw F ha hb)).eventually
       (retained_eventually (F := F) (ha := ha) (hb := hb) (fun n θ hθ => by exact hθ.2) ha₁ hb₁ hdist' hproc' hε)
@@ -193,19 +202,23 @@ theorem perturbed_bernstein_von_mises (ha : Measurable a) (ha₁ : ∀ z, a z �
       have h := hτr.const_mul |M|
       rw [mul_zero] at h
       exact h.congr fun n => by ring
-    have h := direction_eventually (F := F) (R := R) (ha := ha) (hb := hb) (Θ := fun _ => Z → ℝ) (η := fun _ η => η) (H := C') h₁ h₂ ha₁
+    have h :=
+        eventually_abs_responseLog_le (F := F) (R := R) (ha := ha) (hb := hb) (Θ := fun _ => Z → ℝ)
+          (η := fun _ η => η) (H := C') h₁ h₂ ha₁
       (le_max_right _ _) hb₁ h₅ (fun n => mul_nonneg (abs_nonneg M) (hτ₀ n)) h₃ (fun n θ hθ => hθ.2) hr₀ hr
       (fun n η hη => hdist n η hη.1) hproc' h₆ t hε
     filter_upwards [hl h,hS] with p j₁ j₂ θ hθ
     rw [← hd' p j₂]
     have j₃ := j₁ _ (hC' p θ hθ)
     rwa [← hd' p j₂] at j₃
-  · refine limit_close (hset t) fun ε hε => ?_
+  · refine tendsto_close (hset t) fun ε hε => ?_
     have h₅ : Tendsto (fun n : ℕ => abs (u n)*|t|+|t|/√((n:ℝ)*v n)+t^2/2/((n:ℝ)*v n)) atTop (𝓝 0) := by
       have h := ((hu.abs.mul_const |t|).add ((tendsto_const_nhds (x := |t|)).div_atTop hsq)).add (tendsto_const_nhds (x := t^2/2) |>.div_atTop hv)
       simpa only [abs_zero,zero_mul,add_zero] using h
     filter_upwards [hN.eventually ((h₅.eventually_le_const hε).and hv₀)] with p ⟨j₁,j₂,j₃⟩
-    refine perturbed_ratio j₃ (hξ p.1) (hw p.1) ((hd p.1).comp measurable_prodMk_left) p.2.2 (hH p) (fun θ hθ => hθ.2) t (le_trans (le_of_eq ?_) j₁)
+    refine ratioMass_le_and_measure_logitPosterior_le j₃ (hξ p.1) (hw p.1)
+        ((hd p.1).comp measurable_prodMk_left) p.2.2 (hH p) (fun θ hθ => hθ.2) t
+          (le_trans (le_of_eq ?_) j₁)
     have hn₀ : (0:ℝ) < p.1 := by positivity
     have hv₁ : (0:ℝ) < v p.1 := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr j₃)
     have hr₁ : 0 < √(p.1:ℝ) := sqrt_pos.mpr hn₀

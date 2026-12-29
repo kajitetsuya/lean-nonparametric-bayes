@@ -68,7 +68,7 @@ theorem density_fractional_loss {π : Measure Θ} [IsProbabilityMeasure π]
     filter_upwards [hP.ae_le (he θ),Measure.rnDeriv_eq_div (hq θ) hP] with x hx hd
     simp only [r,hx,hd]
   refine le_trans (le_of_eq (lintegral_congr_ae ?_))
-    (fractional_posterior_loss hr hratio F hγ hb hW hp ht h)
+    (fractional_posterior_loss_le hr hratio F hγ hb hW hp ht h)
   filter_upwards [Measure.rnDeriv_pos hP,hP.ae_le (Measure.rnDeriv_lt_top P μ)] with x hx hy
   have hu := weightedUpdate_power_div π (F x) (w x) a (p := P.rnDeriv μ x) ⟨hx,hy⟩
   exact congrArg (fun m : Measure Θ => ∫⁻ θ, negativeLogTransform (q θ) P β ∂m) hu.symm

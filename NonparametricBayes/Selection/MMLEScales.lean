@@ -54,7 +54,7 @@ theorem mmle_bad_scale {I w M H : ℕ → ℝ} {c B : ℝ}
   rw [le_div_iff₀ (by positivity)]
   linarith [mul_le_mul_of_nonneg_right h₁.le hI.le]
 
-theorem mmle_good_scale {I M H : ℕ → ℝ} {c d : ℝ}
+theorem exists_mmle_good_scale {I M H : ℕ → ℝ} {c d : ℝ}
     (hc : 0 < c) (hd : 0 < d)
     (hi : Tendsto I atTop atTop) (hm : Tendsto M atTop atTop)
     (C D : ℝ) (hh : ∀ᶠ n in atTop, H n ≤ D*I n) :
@@ -77,7 +77,7 @@ theorem mmle_good_scale {I M H : ℕ → ℝ} {c d : ℝ}
     by linarith [mul_le_mul_of_nonneg_right hl'' hp],
     by linarith [mul_le_mul_of_nonneg_right hh' hp]⟩
 
-theorem inner_envelope_price {u B t : ℝ} (hB : 0 < B) (ht : t ≤ u/(2*B))
+theorem inner_envelope_price_le {u B t : ℝ} (hB : 0 < B) (ht : t ≤ u/(2*B))
     {p : ℝ≥0∞} (hp : p ≤ layerDecay (u/B)) :
     t ≤ u/(2*B) ∧ p ≤ layerDecay (2*(u/(2*B))) := by
   exact ⟨ht,hp.trans_eq (congrArg layerDecay (by field_simp))⟩

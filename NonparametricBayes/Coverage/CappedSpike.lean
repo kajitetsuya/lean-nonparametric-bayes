@@ -42,16 +42,16 @@ theorem head_nonneg (hd : 12 ≤ d) (hw : 0 < W) (i : ℕ) : 0 ≤ spikeHead d W
   unfold spikeHead
   split <;> positivity
 
-theorem spike_square (hd : 12 ≤ d) (hw : 0 < W) (i : ℕ) :
+theorem sq_spikeTruth_eq_spikeHead (hd : 12 ≤ d) (hw : 0 < W) (i : ℕ) :
     spikeTruth d W i ^ 2 = spikeHead d W i + if i = lastSite d then W else 0 := by
   rw [spikeTruth,sq_sqrt (add_nonneg (head_nonneg hd hw i) (by split <;> positivity))]
 
-theorem spike_last (hd : 12 ≤ d) (hw : 0 < W) :
+theorem sq_spikeTruth_eq (hd : 12 ≤ d) (hw : 0 < W) :
     spikeTruth d W (lastSite d)^2 = W := by
   have he : ¬ freq (lastSite d) ≤ d := by linarith [(site_bounds hd).1]
-  simp [spike_square hd hw,spikeHead,he]
+  simp [sq_spikeTruth_eq_spikeHead hd hw,spikeHead,he]
 
-theorem spike_endpoint (hd : 12 ≤ d) (W : ℝ) {i : ℕ} (hi : lastSite d < i) :
+theorem spikeTruth_eq_zero (hd : 12 ≤ d) (W : ℝ) {i : ℕ} (hi : lastSite d < i) :
     spikeTruth d W i = 0 := by
   have he : ¬freq i ≤ d := by
     have hx := (site_bounds hd).1
@@ -59,10 +59,10 @@ theorem spike_endpoint (hd : 12 ≤ d) (W : ℝ) {i : ℕ} (hi : lastSite d < i)
     linarith [show (lastSite d:ℝ) < i by exact_mod_cast hi]
   simp [spikeTruth,spikeHead,he,hi.ne']
 
-theorem spike_finite (hd : 12 ≤ d) (W : ℝ) :
+theorem summable_sq_spikeTruth (hd : 12 ≤ d) (W : ℝ) :
     Summable fun i => spikeTruth d W i ^ 2 :=
   summable_of_ne_finset_zero (s := Finset.range (lastSite d+1)) fun i hi => by
-    rw [spike_endpoint hd W (by simp only [Finset.mem_range] at hi;omega)]
+    rw [spikeTruth_eq_zero hd W (by simp only [Finset.mem_range] at hi;omega)]
     norm_num
 
 end NonparametricBayes.AdaptiveCredibleBall

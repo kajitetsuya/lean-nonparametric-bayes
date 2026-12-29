@@ -54,7 +54,7 @@ theorem signed_succ (e : Fin n → Bool) (c : Bool) (v : Fin (n+1) → ℝ) :
     signed (Fin.cons c e) v = sgn c*v 0+signed e fun i => v i.succ := by
   simp only [signed,Fin.sum_univ_succ,Fin.cons_zero,Fin.cons_succ]
 
-theorem signed_second : ∀ {n : ℕ} (v : Fin n → ℝ), mean (fun e => signed e v^2) = ∑ i, v i^2 := by
+theorem mean_eq_sum : ∀ {n : ℕ} (v : Fin n → ℝ), mean (fun e => signed e v^2) = ∑ i, v i^2 := by
   intro n
   induction n with
   | zero =>
@@ -73,7 +73,7 @@ theorem signed_second : ∀ {n : ℕ} (v : Fin n → ℝ), mean (fun e => signed
     simp only [h,mean_mul]
     ring
 
-theorem signed_fourth : ∀ {n : ℕ} (v : Fin n → ℝ), mean (fun e => signed e v^4) ≤ 3*(∑ i, v i^2)^2 := by
+theorem mean_le : ∀ {n : ℕ} (v : Fin n → ℝ), mean (fun e => signed e v^4) ≤ 3*(∑ i, v i^2)^2 := by
   intro n
   induction n with
   | zero =>
@@ -87,7 +87,7 @@ theorem signed_fourth : ∀ {n : ℕ} (v : Fin n → ℝ), mean (fun e => signed
       norm_num
       ring
     rw [mean_succ,Fin.sum_univ_succ,← mean_add]
-    simp only [signed_succ,h,mean_mul,mean_add,mean_const,signed_second]
+    simp only [signed_succ,h,mean_mul,mean_add,mean_const,mean_eq_sum]
     have h₁ := ih fun i => v i.succ
     have h₂ : 0 ≤ ∑ i : Fin n, v i.succ^2 := sum_nonneg fun i _ => sq_nonneg _
     nlinarith [sq_nonneg (v 0^2)]
@@ -96,7 +96,8 @@ theorem signed_fourth : ∀ {n : ℕ} (v : Fin n → ℝ), mean (fun e => signed
 def smallSums (G : Set (Fin n → Bool)) (K : ℝ) : Set (Fin n → ℝ) := {v | ∀ e ∈ G, |signed e v| ≤ K}
 
 /-- If the signed sums are small for most signs, the vector is small. -/
-theorem square_bound {G : Set (Fin n → Bool)} [DecidablePred (· ∈ G)] (hG : mean (fun e => if e ∈ G then 0 else 1) ≤ 1/12) {K : ℝ}
+theorem square_le {G : Set (Fin n → Bool)} [DecidablePred (· ∈ G)]
+    (hG : mean (fun e => if e ∈ G then 0 else 1) ≤ 1/12) {K : ℝ}
     {v : Fin n → ℝ} (hv : v ∈ smallSums G K) : ∑ i, v i^2 ≤ 2*K^2 := by
   set s := ∑ i, v i^2 with hs
   have hs₀ : 0 ≤ s := sum_nonneg fun i _ => sq_nonneg _
@@ -114,9 +115,9 @@ theorem square_bound {G : Set (Fin n → Bool)} [DecidablePred (· ∈ G)] (hG :
         ring
       have h₃ : 0 ≤ (12*s)⁻¹*(signed e v^2-6*s)^2 := by positivity
       nlinarith [sq_nonneg K]
-  rw [signed_second,mean_add,mean_add,mean_mul,mean_mul,mean_const,← hs] at h₁
+  rw [mean_eq_sum,mean_add,mean_add,mean_mul,mean_mul,mean_const,← hs] at h₁
   have h₂ : (12*s)⁻¹*mean (fun e => signed e v^4) ≤ s/4 := by
-    refine (mul_le_mul_of_nonneg_left (signed_fourth v) (by positivity)).trans_eq ?_
+    refine (mul_le_mul_of_nonneg_left (mean_le v) (by positivity)).trans_eq ?_
     rw [← hs]
     field_simp
     norm_num

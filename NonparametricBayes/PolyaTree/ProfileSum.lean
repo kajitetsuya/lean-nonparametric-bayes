@@ -23,7 +23,7 @@ variable {P : Measure (ℕ → Bool)} {a : ℕ → ℝ≥0} {n : ℕ} {s : ℕ �
 def profileTerm (a : ℕ → ℝ≥0) (M : ℝ) (j : ℕ) :=
   √(a j:ℝ)*(M*√(j+1:ℝ))
 
-theorem ShapeProfile.partial_sum (hs : ShapeProfile a d A s)
+theorem ShapeProfile.partial_sum_le (hs : ShapeProfile a d A s)
     (hd : d ∈ Ioo (0:ℝ) 1) {M : ℝ} (hM : 0 ≤ M) (k : ℕ) :
     d^k * (∑ j ∈ range (k+1), profileTerm a M j) ≤
       A*M/(1-d)*s k*√(k+1:ℝ) := by
@@ -71,7 +71,7 @@ def ProfileCut (d : ℝ) (s : ℕ → ℝ) (B : ℝ) (n k : ℕ) : Prop :=
 
 variable [IsProbabilityMeasure P]
 
-theorem CenteredSplits.retained_gap {y : TreeData n}
+theorem CenteredSplits.abs_centeringGap_le {y : TreeData n}
     (hu : CenteredSplits P a n H (posteriorSplit a y))
     (h : ProcessRegular P a b d c C) (hs : ShapeProfile a d A s)
     (hb : 0 < b) (hbd : b ≤ d) (hd : d ∈ Ioo (0:ℝ) 1)
@@ -85,13 +85,13 @@ theorem CenteredSplits.retained_gap {y : TreeData n}
   have hv := hd.1
   have hM : 0 ≤ M := by unfold M;positivity
   have hR : 0 ≤ R := by unfold R;positivity
-  have he := countBias_haar (h.positive_shape hc) y (E := profileTerm a M)
-    (hu.count_correction h hs hb hbd hc hC hh) l
-  rw [centeringGap_count a y hn hl,abs_div,abs_of_nonneg (sqrt_nonneg _),
+  have he := countBias_haar_le (h.positive_shape hc) y (E := profileTerm a M)
+    (hu.abs_countCorrection_le_sqrt h hs hb hbd hc hC hh) l
+  rw [centeringGap_eq_haarMass a y hn hl,abs_div,abs_of_nonneg (sqrt_nonneg _),
     div_le_iff₀ (by positivity)]
   apply le_of_mul_le_mul_left _ (show 0 < d^l.length by positivity)
   have h₁ := mul_le_mul_of_nonneg_left he (show 0 ≤ d^l.length by positivity)
-  have h₂ := mul_le_mul_of_nonneg_left (hs.partial_sum hd hM l.length)
+  have h₂ := mul_le_mul_of_nonneg_left (hs.partial_sum_le hd hM l.length)
     (show 0 ≤ 2*(√2)^l.length by positivity)
   have h₃ := mul_le_mul_of_nonneg_left (hk.1 _ hl)
     (show 0 ≤ 2*R*√(l.length+1:ℝ) by positivity)

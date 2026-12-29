@@ -62,10 +62,10 @@ theorem blendDensity_integral [SigmaFinite M] (hp : P ≪ M) (hq : Q ≪ M) :
   rw [integral_sub hs (hg.const_mul 2),integral_add (hi.const_mul 6) (hj.const_mul 3),
     integral_const_mul,integral_const_mul,integral_const_mul,Measure.integral_toReal_rnDeriv hp,
     Measure.integral_toReal_rnDeriv hq,probReal_univ,probReal_univ,blendMass,
-    hellinger_real_reference hp hq]
+    toReal_hellingerSq_eq hp hq]
   ring
 
-theorem blendDensity_mass [SigmaFinite M] (hp : P ≪ M) (hq : Q ≪ M) :
+theorem lintegral_ofReal_blendDensity_eq_one [SigmaFinite M] (hp : P ≪ M) (hq : Q ≪ M) :
     (∫⁻ x, ENNReal.ofReal (blendDensity P Q M x) ∂M) = 1 := by
   have hi : Integrable (blendDensity P Q M) M := by
     by_contra hn

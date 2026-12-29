@@ -17,7 +17,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RidgeRegression
 
 open UnseenBasis EmpiricalGram
-attribute [local instance] design_probability sample_probability
+attribute [local instance] isProbabilityMeasure_design isProbabilityMeasure_sample
 
 abbrev Values := ℕ → ℝ
 
@@ -35,7 +35,7 @@ def Averaged (m : ℕ) (V : ℝ) (r : ℕ → ℝ) (Q : Kernel (Draw (m^4)) Valu
         (scale (block m i)) (r (block m i)) ∧
       (Q x).map (fun u => u (block m i)) = gaussianReal 0 v
 
-theorem coordinate_lower (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
+theorem le_coordinate (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
     (i : Fin m) (hw : 0 < w (block m i)) (hr : 0 ≤ r (block m i))
     (hp : log m / scale (block m i) ≤ w (block m i)*r (block m i)) :
     3/32 ≤ ((sample design (m^4)) ⊗ₘ Q).real
@@ -48,14 +48,15 @@ theorem coordinate_lower (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
   have hl : 0 < signalPrice m := div_pos (log_pos (by exact_mod_cast hm')) (by positivity)
   have ht := measurableSet_le (measurable_const (a := δ))
     (show Measurable (fun z : Draw (m^4) × Values => w j*z.2 j^2) by fun_prop)
-  have hG : MeasurableSet G := regular_measurable _ _
+  have hG : MeasurableSet G := measurableSet_setOf_regular _ _
   apply (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mp
   rw [Measure.compProd_apply ht]
   refine le_trans (b := ∫⁻ _x in G, ENNReal.ofReal (3/16) ∂P) ?_
     (le_trans ?_ (setLIntegral_le_lintegral G _))
   · rw [setLIntegral_const]
     have hh : ENNReal.ofReal (1/2) ≤ P G :=
-      (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mpr (block_count hm i)
+      (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mpr
+        (one_div_two_le_measureReal_sample hm i)
     refine le_trans ?_ (mul_le_mul' le_rfl hh)
     rw [← ENNReal.ofReal_mul (by norm_num)]
     norm_num
@@ -63,10 +64,10 @@ theorem coordinate_lower (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
   filter_upwards [ae_restrict_of_ae (hq i),ae_restrict_mem hG] with x hx hg
   obtain ⟨v,he,hv'⟩ := hx hg
   have hh : 4*unitCost V*signalPrice m ≤ w j*v := by
-    rw [he];exact dispersion_floor hv hm' i hw hr hp hg.1 hg.2
+    rw [he];exact unitCost_mul_signalPrice_le_dispersion hv hm' i hw hr hp hg.1 hg.2
   have hp' : 0 < (v:ℝ) := pos_of_mul_pos_right
     (lt_of_lt_of_le (by have := unitCost_pos hv;positivity) hh) hw.le
-  have hq' := gaussian_quarter (show 0 < v by exact_mod_cast hp')
+  have hq' := le_gaussian_quarter (show 0 < v by exact_mod_cast hp')
   rw [← hv',measureReal_def,Measure.map_apply (measurable_pi_apply _)
     (measurableSet_le measurable_const (by fun_prop))] at hq'
   refine ((ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mpr hq').trans ?_
@@ -76,7 +77,7 @@ theorem coordinate_lower (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
   change unitCost V*signalPrice m ≤ w j*u j^2
   linarith [mul_le_mul_of_nonneg_left hu hw.le]
 
-theorem block_failure (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
+theorem le_block_failure (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
     (hw : ∀ j, 0 < w j) (hr : ∀ j, 0 ≤ r j)
     (hp : ∀ i : Fin m, log m / scale (block m i) ≤ w (block m i)*r (block m i)) :
     3/64 ≤ ((sample design (m^4)) ⊗ₘ Q).real {z | priceFloor m V < blockLoss m w z.2} := by
@@ -85,9 +86,9 @@ theorem block_failure (hm : 400 ≤ m) (hv : 0 < V) (hq : Averaged m V r Q)
   have hl : 0 < signalPrice m :=
     div_pos (log_pos (by exact_mod_cast show 1 < m by omega)) (by exact pow_pos (by exact_mod_cast show 0 < m by omega) 4)
   have hj (i : Fin m) : 3/32 ≤ P.real {z | unitCost V*signalPrice m ≤ Y i z} :=
-    coordinate_lower hm hv hq i (hw _) (hr _) (hp i)
+    le_coordinate hm hv hq i (hw _) (hr _) (hp i)
   rw [show (3/64:ℝ) = 3/32/2 by norm_num]
-  refine block_mass (Y := Y) (by rw [Fintype.card_fin];omega) (by norm_num : (0:ℝ) ≤ 3/32)
+  refine block_mass_le (Y := Y) (by rw [Fintype.card_fin];omega) (by norm_num : (0:ℝ) ≤ 3/32)
     (by intro i;unfold Y;fun_prop) hj (measurableSet_lt measurable_const
       (by unfold blockLoss;fun_prop)) (fun i z => mul_nonneg (hw _).le (sq_nonneg _))
       (mul_pos (unitCost_pos hv) hl) ?_

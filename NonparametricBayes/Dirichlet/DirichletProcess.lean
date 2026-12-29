@@ -36,7 +36,7 @@ theorem measurable_partitionVector {I : Type*} [MeasurableSpace I]
   exact ((Measure.measurable_coe (hf (measurableSet_singleton i))).comp
     measurable_subtypeVal).ennreal_toReal
 
-theorem partitionShape_total {I : Type*} [Fintype I] [MeasurableSpace I]
+theorem partitionShape_total_eq {I : Type*} [Fintype I] [MeasurableSpace I]
     [MeasurableSingletonClass I] {f : X → I} (hf : Measurable f)
     (α : Measure X) [IsFiniteMeasure α] :
     ((∑ i, partitionShape f α i : ℝ≥0) : ℝ≥0∞) = α univ := by
@@ -63,7 +63,7 @@ theorem IsDirichletProcess.onFace {α : Measure X} [IsFiniteMeasure α]
     by_contra! h
     have hz : ∑ i, partitionShape f α i = 0 :=
       Finset.sum_eq_zero fun i _ => le_antisymm (h i) bot_le
-    have he := partitionShape_total hf α
+    have he := partitionShape_total_eq hf α
     rw [hz, ENNReal.coe_zero] at he
     exact hd.1 he.symm
   have h := dirichletLaw_onFace ha

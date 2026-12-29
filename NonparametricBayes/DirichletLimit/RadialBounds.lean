@@ -22,9 +22,10 @@ theorem radial_integrable {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I →
     {d : ℝ} (hu : ∀ i, |u i| ≤ d) (hd : d < 1) :
     Integrable (fun p => exp (mass α * cumulant (mix u p))) (dirichletLaw α) ∧
       (∫ p, exp (mass α * cumulant (mix u p)) ∂dirichletLaw α) = exp (energy α u) := by
-  refine ⟨?_,radial_transform ha hu hd⟩
+  refine ⟨?_,integral_dirichletLaw_eq_exp_energy ha hu hd⟩
   by_contra h
-  exact (exp_pos _).ne' ((radial_transform ha hu hd).symm.trans (integral_undef h))
+  exact (exp_pos _).ne'
+      ((integral_dirichletLaw_eq_exp_energy ha hu hd).symm.trans (integral_undef h))
 
 theorem mass_pos {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) : 0 < mass α := by
   obtain ⟨i, hi⟩ := ha
@@ -43,7 +44,7 @@ theorem dirichlet_integrable {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I 
 
 /-- The upper bound is the transform after gamma restoration. Two more
 restored transforms control the difference, also in degenerate directions. -/
-theorem dirichlet_bounds {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I → ℝ}
+theorem abs_integral_dirichletLaw_le_mass {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I → ℝ}
     (hu : ∀ i, |u i| ≤ 1/6) :
     |(∫ p, exp (mass α * mix u p) ∂dirichletLaw α) - exp (energy α u)| ≤
       4/mass α * (exp (energy α (fun i => 3*u i)) + exp (energy α (fun i => -u i))) := by
@@ -66,7 +67,7 @@ theorem dirichlet_bounds {α : I → ℝ≥0} (ha : ∃ i, 0 < α i) {u : I → 
     ← integral_sub hr hi,← integral_add hs ht,← integral_const_mul]
   apply integral_mono_ae (hr.sub hi) ((hs.add ht).const_mul _)
   filter_upwards [dirichletLaw_onFace ha] with p hp
-  have he := radial_error (mass_pos ha) ((abs_mix_le hp hu).trans (by norm_num))
+  have he := radial_error_le (mass_pos ha) ((abs_mix_le hp hu).trans (by norm_num))
   simpa only [Pi.sub_apply, Pi.add_apply, mix, mul_assoc,Finset.mul_sum,neg_mul,
     Finset.sum_neg_distrib] using he
 

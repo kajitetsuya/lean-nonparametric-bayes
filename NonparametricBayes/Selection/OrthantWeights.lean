@@ -35,15 +35,15 @@ theorem budget_le (ht : 2 ≤ t) : budget t ≤ 1/2 := by
     rw [exp_neg,inv_eq_one_div]
     exact one_div_le_one_div_of_le (by norm_num) (by linarith [add_one_le_exp (price t 0)])
   unfold budget
-  exact (mul_le_mul_of_nonneg_left (geometric_factor ht) (exp_pos _).le).trans (by linarith)
+  exact (mul_le_mul_of_nonneg_left (geometric_factor_le ht) (exp_pos _).le).trans (by linarith)
 
-theorem weights_sum (ht : 2 ≤ t) (N : ℕ) : HasSum (weight t N) 1 := by
+theorem hasSum_weight (ht : 2 ≤ t) (N : ℕ) : HasSum (weight t N) 1 := by
   have hb : HasSum (fun k => exp (-price t k)) (budget t) := by
-    simpa [budget] using orthant_series ht (0 : Label)
+    simpa [budget] using hasSum_exp_neg_price ht (0 : Label)
   unfold weight
   simpa using hb.add (hasSum_ite_eq (heavy N) (1-budget t))
 
-theorem weights_lower (ht : 2 ≤ t) (N : ℕ) (m : Label) :
+theorem le_weights (ht : 2 ≤ t) (N : ℕ) (m : Label) :
     exp (-2*price t m)/2 ≤ weight t N m := by
   have hp := price_ge (by linarith : 0 ≤ t) m
   have hl : exp (-2*price t m) ≤ exp (-price t m) := exp_le_exp.mpr (by linarith)
@@ -60,10 +60,10 @@ theorem heavy_weight (ht : 2 ≤ t) (N : ℕ) :
       intro m
       split
       · next he => rw [he]
-      exact le_trans (by positivity) (weights_lower ht N m))
-    (hasSum_ite_eq _ _) (weights_sum ht N)
+      exact le_trans (by positivity) (le_weights ht N m))
+    (hasSum_ite_eq _ _) (hasSum_weight ht N)
 
-theorem weights_tail (ht : 2 ≤ t) (N : ℕ) (m : Label) {h : ℕ} (hh : 2 ≤ h) :
+theorem weights_tail_le (ht : 2 ≤ t) (N : ℕ) (m : Label) {h : ℕ} (hh : 2 ≤ h) :
     (∑' k : Label, weight t N (dilate h m+k)) ≤ 2*exp (-price t m) := by
   have ha (k : Label) : dilate h m+k ≠ heavy N := by
     intro e
@@ -72,9 +72,9 @@ theorem weights_tail (ht : 2 ≤ t) (N : ℕ) (m : Label) {h : ℕ} (hh : 2 ≤ 
     simp only [dilate,Prod.snd_add,heavy] at he
     omega
   simp_rw [weight,ite_eq_right (ha _),add_zero]
-  rw [(orthant_series ht _).tsum_eq,dilate_price (by omega : 1 ≤ h)]
+  rw [(hasSum_exp_neg_price ht _).tsum_eq,dilate_price_eq (by omega : 1 ≤ h)]
   rw [mul_comm 2]
-  refine mul_le_mul (exp_le_exp.mpr ?_) (geometric_factor ht) (sq_nonneg _) (exp_pos _).le
+  refine mul_le_mul (exp_le_exp.mpr ?_) (geometric_factor_le ht) (sq_nonneg _) (exp_pos _).le
   have hp : 0 ≤ price t m := by linarith [price_ge (by linarith : 0 ≤ t) m]
   have hu : (1:ℝ) ≤ h := by exact_mod_cast show 1 ≤ h by omega
   linarith [le_mul_of_one_le_left hp hu]

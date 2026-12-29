@@ -24,8 +24,12 @@ theorem mean_tendsto (hf : Measurable f) (hi : Integrable f P) :
     Tendsto (fun p : Σ n : ℕ, Fin n → X => empirical f p.2) (outerLimit atTop fun n => Measure.pi fun _ : Fin n => P) (𝓝 (∫ x, f x ∂P)) := by
   let μ := Measure.infinitePi fun _ : ℕ => P
   have hm (n : ℕ) : Measurable fun x : Fin n → X => empirical f x := by unfold empirical; fun_prop
-  have hr (n : ℕ) : MeasurePreserving (fun ω : ℕ → X => fun i : Fin n => ω i) μ (Measure.pi fun _ : Fin n => P) := prefix_preserving P n
-  have h₁ := empirical_slln (μ := μ) (Z := fun i ω => ω i) (P := P) (fun i => measurePreserving_eval_infinitePi _ i)
+  have hr (n : ℕ) :
+      MeasurePreserving (fun ω : ℕ → X => fun i : Fin n => ω i) μ (Measure.pi fun _ : Fin n => P) :=
+        measurePreserving_prefix P n
+  have h₁ :=
+      ae_tendsto_empirical (μ := μ) (Z := fun i ω => ω i) (P := P)
+        (fun i => measurePreserving_eval_infinitePi _ i)
     (iIndepFun_infinitePi (P := fun _ : ℕ => P) (X := fun _ x => x) fun _ => measurable_id) hf hi
   have h₂ := tendstoInMeasure_of_tendsto_ae (fun n => ((hm n).comp (hr n).measurable).aestronglyMeasurable) h₁
   rw [tendstoInMeasure_iff_dist] at h₂
@@ -37,7 +41,7 @@ theorem mean_tendsto (hf : Measurable f) (hi : Integrable f P) :
   exact not_lt.mp fun h => hx (hU (Metric.mem_ball.mpr h))
 
 /-- The maximum of a square integrable function over a sample is of smaller order than the root of the sample size. -/
-theorem max_eventually (hf : Measurable f) (h₂ : MemLp f 2 P) {ε : ℝ} (hε : 0 < ε) :
+theorem eventually_max_le (hf : Measurable f) (h₂ : MemLp f 2 P) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ p : Σ n : ℕ, Fin n → X in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => P), ∀ i, |f (p.2 i)| ≤ ε*√p.1 := by
   have hi : Integrable (fun x => f x^2) P := h₂.integrable_sq
   let A := fun n : ℕ => {x | ε*√n < |f x|}

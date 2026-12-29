@@ -76,7 +76,7 @@ theorem rpow_le_scaled_exp {k s u : ℝ} (hk : 0 < k) (hs : 0 < s) (hu : 0 ≤ u
 
 /-- A concrete admissible exponent gives the printed WS coefficient, with no minimum
 attainment or integer-power restriction. -/
-theorem ws_optimized_scalar {k δ M : ℝ} (hk : 0 < k) (hδ : 0 < δ) (hM : 0 ≤ M) :
+theorem ws_optimized_scalar_le {k δ M : ℝ} (hk : 0 < k) (hδ : 0 < δ) (hM : 0 ≤ M) :
     (k / (Real.exp 1 * ((k / wsLogScale k M) * δ))) ^ k *
         M ^ (k / wsLogScale k M) ≤ δ ^ (-k) * (wsLogScale k M) ^ k := by
   have hL : 0 < wsLogScale k M := wsLogScale_pos hk

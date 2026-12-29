@@ -57,7 +57,7 @@ theorem measurable_tv_kernel [MeasurableSpace.CountableOrCountablyGenerated Θ X
     funext z
     have hp : P z ≪ M z := Measure.AbsolutelyContinuous.rfl.add_right _
     have hq : Q z ≪ M z := Measure.AbsolutelyContinuous.rfl.add_right' _
-    rw [tvDist_density hp hq]
+    rw [tvDist_eq hp hq]
     have hi : Integrable (fun x => |((P z).rnDeriv (M z) x).toReal -
         ((Q z).rnDeriv (M z) x).toReal|) (M z) :=
       (Measure.integrable_toReal_rnDeriv.sub Measure.integrable_toReal_rnDeriv).abs

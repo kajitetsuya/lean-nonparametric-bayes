@@ -33,7 +33,7 @@ theorem UnityBasis.localFit_of_oscillation (hb : UnityBasis μ B) (he : 0 ≤ ε
   simpa only [basisSeries,← Finset.mul_sum,hy.2,mul_one] using hy'
 
 omit [MeasurableSpace X] in
-theorem basisSeries_local_bound {x : X} (hn : ∀ i, 0 ≤ B i x) (hb : ∑ i, B i x = 1)
+theorem abs_basisSeries_le {x : X} (hn : ∀ i, 0 ≤ B i x) (hb : ∑ i, B i x = 1)
     {u v : I → ℝ} (h : ∀ i, B i x ≠ 0 → |u i-v i| ≤ L) :
     |basisSeries B u x-basisSeries B v x| ≤ L := by
   unfold basisSeries
@@ -55,29 +55,29 @@ theorem LocalizedFamily.integrable_mul (hg : LocalizedFamily μ G H T)
   (hg.integrable i).mul_bdd hf.aestronglyMeasurable
     (hl.mono fun _ hx => by rwa [Real.norm_eq_abs])
 
-theorem DualBasis.local_error (hd : DualBasis μ B G) (hb : UnityBasis μ B)
+theorem DualBasis.abs_dualCoefficient_sub_le (hd : DualBasis μ B G) (hb : UnityBasis μ B)
     (hg : LocalizedFamily μ G H T) (hf : Measurable f) (hl : ∀ᵐ x ∂μ, |f x| ≤ L)
     (he : 0 ≤ ε) {u : I → ℝ} {i : I}
     (h : ∀ᵐ y ∂μ, G i y ≠ 0 → |f y-basisSeries B u y| ≤ ε) :
     |dualCoefficient μ G f i-u i| ≤ T*ε := by
-  obtain ⟨hi,hm⟩ := hd.recover hb hg u i
+  obtain ⟨hi,hm⟩ := hd.integrable_basisSeries_and_integral_basisSeries_eq hb hg u i
   have hi' := hg.integrable_mul hf hl i
   have hu : Integrable (fun x => G i x*(f x-basisSeries B u x)) μ := by
     simp_rw [mul_sub]
     exact hi'.sub hi
-  have ht := hg.control i he hu h
+  have ht := hg.abs_dualCoefficient_le i he hu h
   unfold dualCoefficient at ht
   simp_rw [mul_sub,integral_sub hi' hi,hm] at ht
   exact ht
 
-theorem LocalFit.project (h : LocalFit μ B G f ε) (hd : DualBasis μ B G)
+theorem LocalFit.ae_abs_sub_basisSeries_le (h : LocalFit μ B G f ε) (hd : DualBasis μ B G)
     (hb : UnityBasis μ B) (hg : LocalizedFamily μ G H T)
     (hf : Measurable f) (hl : ∀ᵐ x ∂μ, |f x| ≤ L) (he : 0 ≤ ε) :
     ∀ᵐ x ∂μ, |f x-basisSeries B (dualCoefficient μ G f) x| ≤ (1+T)*ε := by
   filter_upwards [h,hb.2] with x hx hB
   obtain ⟨u,ha,hu⟩ := hx
-  have ht := basisSeries_local_bound (u := dualCoefficient μ G f) (v := u) hB.1 hB.2
-    (fun i hi => hd.local_error hb hg hf hl he (hu i hi))
+  have ht := abs_basisSeries_le (u := dualCoefficient μ G f) (v := u) hB.1 hB.2
+    (fun i hi => hd.abs_dualCoefficient_sub_le hb hg hf hl he (hu i hi))
   rw [abs_sub_comm] at ht
   exact (abs_sub_le _ (basisSeries B u x) _).trans ((add_le_add ha ht).trans_eq (by ring))
 

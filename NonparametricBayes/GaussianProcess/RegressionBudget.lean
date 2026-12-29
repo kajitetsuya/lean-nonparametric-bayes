@@ -42,13 +42,13 @@ theorem RegressionCosts.positive (h : RegressionCosts a b L p D) : 0 < D :=
   zero_lt_two.trans_le h.1
 
 omit [IsProbabilityMeasure ν] in
-theorem RegressionCosts.witness (h : RegressionCosts a b L p D)
+theorem RegressionCosts.witness_le (h : RegressionCosts a b L p D)
     (hr : 0 < r) (hc : 0 < c) (hp : 0 ≤ p)
     (hl : -log r ≤ L*(n*r^2)) (ht : -log c ≤ n*r^2)
     (hm : ENNReal.ofReal (c*r^p) ≤ ν (Icc a b ∩ ball s r)) :
     ENNReal.ofReal (exp (-(D*(n*r^2)/2))) ≤ ν (Icc a b ∩ ball s r) :=
   (ENNReal.ofReal_le_ofReal
-    (scale_witness_exponent hr (by positivity) hc hp ht hl h.2.2.1)).trans hm
+    (scale_witness_exponent_le hr (by positivity) hc hp ht hl h.2.2.1)).trans hm
 
 theorem RegressionCosts.geometry (h : RegressionCosts a b L p D) (n : ℕ) (r : ℝ) :
     n*r^2 ≤ D*(n*r^2)/2 ∧ 5*scaleCost a b*(n*r^2) ≤ D*(n*r^2) ∧
@@ -58,7 +58,7 @@ theorem RegressionCosts.geometry (h : RegressionCosts a b L p D) (n : ℕ) (r : 
     mul_le_mul_of_nonneg_right h.2.2.2.1 ht,
     by rw [← mul_assoc (a^2)]; exact mul_le_mul_of_nonneg_right h.2.2.2.2 ht⟩
 
-theorem IsPosterior.regression_upper_budget (hR : IsPosterior (μ.prod ν) K R)
+theorem IsPosterior.regression_budget_le (hR : IsPosterior (μ.prod ν) K R)
     (hc : (∫ y, y ∂μ) = 0) (hw : w ∈ μ.support)
     (ha : 0 < a) (hs : s ∈ Icc a b) (hν : ν (Icc a b)ᶜ = 0)
     (hq : ∀ x y, designSum (q x) (q y) = n*(dist x y)^2)
@@ -72,13 +72,13 @@ theorem IsPosterior.regression_upper_budget (hR : IsPosterior (μ.prod ν) K R)
       quadraticError (D*(n*r^2)) := by
   have hb' := ha.trans_le (hs.1.trans hs.2)
   obtain ⟨h₁,h₂,h₃⟩ := h.geometry n r
-  exact hR.regression_far hc hw ha hs hν hq hk hr (mul_pos h.positive hn)
-    (hφ.trans h₁) (h.witness hr hc' hp hl ht hm) h₂
-    (scale_bin_exponent hb'.le hr hr' hn.le hb hl h.2.1) h₃
+  exact hR.regression_far_le hc hw ha hs hν hq hk hr (mul_pos h.positive hn)
+    (hφ.trans h₁) (h.witness_le hr hc' hp hl ht hm) h₂
+    (binCount_le_exp hb'.le hr hr' hn.le hb hl h.2.1) h₃
     (measurableSet_lt measurable_const (by fun_prop))
     (fun x hx => regression_gap hr hb' h.positive hx)
 
-theorem IsPosterior.regression_lower_budget (hR : IsPosterior (μ.prod ν) K R)
+theorem IsPosterior.le_regression_budget (hR : IsPosterior (μ.prod ν) K R)
     (hc : (∫ y, y ∂μ) = 0) (hw : w ∈ μ.support)
     (ha : 0 < a) (hs : s ∈ Icc a b)
     (hq : ∀ x y, designSum (q x) (q y) = n*(dist x y)^2)
@@ -93,7 +93,7 @@ theorem IsPosterior.regression_lower_budget (hR : IsPosterior (μ.prod ν) K R)
       quadraticError (D*(n*r^2)) := by
   obtain ⟨h₁,h₂,_⟩ := h.geometry n r
   rw [mul_assoc] at hψ
-  exact hR.regression_rare hc hw ha hs hq hk hr (mul_pos h.positive hn)
-    (hφ.trans h₁) (h.witness hr hc' hp hl ht hm) h₂ hδ hψ
+  exact hR.regression_rare_le hc hw ha hs hq hk hr (mul_pos h.positive hn)
+    (hφ.trans h₁) (h.witness_le hr hc' hp hl ht hm) h₂ hδ hψ
 
 end NonparametricBayes

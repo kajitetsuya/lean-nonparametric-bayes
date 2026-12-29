@@ -24,14 +24,14 @@ theorem measurable_reinforceVector (j : I) : Measurable (reinforceVector j) :=
   measurable_proportions.comp ((measurable_insertMass j).comp
     ((measurable_restoreMass.comp measurable_fst).prodMk measurable_snd))
 
-theorem dirichlet_reinforceVector (a : I → ℝ≥0) (j : I) (b : ℝ≥0) :
+theorem map_reinforceVector_eq_dirichletLaw (a : I → ℝ≥0) (j : I) (b : ℝ≥0) :
     (((dirichletLaw a).prod (gammaCell (∑ i, a i))).prod (gammaCell b)).map
       (reinforceVector j) = dirichletLaw (insertMass j (a,b)) := by
   let P := (dirichletLaw a).prod (gammaCell (∑ i, a i))
   have he : (P.prod (gammaCell b)).map (Prod.map restoreMass id) =
       (Measure.pi fun i => gammaCell (a i)).prod (gammaCell b) := by
     rw [← Measure.map_prod_map P (gammaCell b) measurable_restoreMass measurable_id,
-      Measure.map_id, show P.map restoreMass = _ from dirichlet_restoreMass a]
+      Measure.map_id, show P.map restoreMass = _ from map_restoreMass_eq_pi_gammaCell a]
   conv_rhs => rw [dirichletLaw, ← gammaCell_insertMass, ← he]
   rw [
     Measure.map_map (measurable_insertMass j) (measurable_restoreMass.prodMap measurable_id),

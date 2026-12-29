@@ -30,23 +30,23 @@ theorem freq_sq_summable : Summable (fun i => ((freq i)^2)⁻¹) := by
 
 variable {β ν c C R : ℝ} {n : ℕ} {κ : ℕ → ℝ}
 
-theorem cut_high {i : ℕ} (hi : i ≥ cutoff β ν n) :
+theorem effective_le_freq {i : ℕ} (hi : i ≥ cutoff β ν n) :
     effective β ν n ≤ freq i :=
   (Nat.le_ceil (effective β ν n)).trans ((Nat.cast_le.mpr hi).trans (le_add_of_nonneg_right zero_le_one))
 
-theorem cut_low (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) {i : ℕ} (hi : i < cutoff β ν n) :
+theorem cut_low_le (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) {i : ℕ} (hi : i < cutoff β ν n) :
     freq i ≤ n ∧ freq i ≤ 2*effective β ν n := by
   obtain ⟨_,hu,_,he⟩ := cutoff_bounds hb hv hn
   have hh : freq i ≤ (cutoff β ν n : ℝ) := by
     simpa [freq] using (Nat.cast_le (α := ℝ)).mpr (show i+1 ≤ cutoff β ν n from hi)
   exact ⟨hh.trans (Nat.cast_le.mpr hu),hh.trans he⟩
 
-theorem high_prior_energy (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
+theorem high_prior_energy_le (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
     {s : ℕ → ℝ} (hs : ∀ i ≥ cutoff β ν n, |s i| ≤ freq i ^ (-(1/2+β))) :
     highEnergy (Finset.range (cutoff β ν n)) s ≤
       ENNReal.ofReal ((baseRate β ν n)^2/(2*β)) := by
   obtain ⟨hj,_,hl,_⟩ := cutoff_bounds hb hv hn
-  refine (high_energy_decay hb hj hs).trans (ENNReal.ofReal_le_ofReal
+  refine (high_energy_decay_le hb hj hs).trans (ENNReal.ofReal_le_ofReal
     (div_le_div_of_nonneg_right ?_ (by positivity)))
   have hx : 0 < effective β ν n := by unfold effective;positivity
   rw [base_eq (by positivity : 0 < (n:ℝ)),← rpow_mul_natCast hx.le]
@@ -54,14 +54,14 @@ theorem high_prior_energy (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
   rw [show -β*2 = -(2*β) by ring]
   exact rpow_le_rpow_of_nonpos hx hl (by linarith)
 
-theorem high_bias (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) (hl : 1 ≤ log n)
+theorem high_bias_le (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) (hl : 1 ≤ log n)
     (i : ℕ) (hi : i ≥ cutoff β ν n) (g : ℝ) :
     34*noiseLevel n (freq i)^4*g^2 ≤
       (34*((2+(β/4)⁻¹)*log n)^4*baseRate β ν n ^ 2)*(frequencyWeight β i*g^2) := by
   have hx : 0 < effective β ν n := by unfold effective;positivity
   have he := (effective_bounds hb hv (by exact_mod_cast show 1 ≤ n from hn : 1 ≤ (n:ℝ))).2
-  have hk := cut_high hi
-  have hu := high_noise hl hx he hk (by positivity : 0 < β/4)
+  have hk := effective_le_freq hi
+  have hu := high_noise_le hl hx he hk (by positivity : 0 < β/4)
   have hz : 0 ≤ noiseLevel n (freq i) := add_nonneg (by linarith) (log_nonneg (freq_ge _))
   have hq : ((freq i/effective β ν n)^(β/4))^4 ≤ baseRate β ν n ^ 2 * frequencyWeight β i := by
     have hf : 0 < freq i := hx.trans_le hk

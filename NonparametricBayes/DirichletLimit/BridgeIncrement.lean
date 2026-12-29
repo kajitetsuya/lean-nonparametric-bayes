@@ -19,7 +19,7 @@ namespace NonparametricBayes.KieferCoupling
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
 omit [IsProbabilityMeasure P] in
-theorem normal_increment {X : Ω → ℝ} (hm : Measurable X) (hg : HasGaussianLaw X P)
+theorem normal_increment_le {X : Ω → ℝ} (hm : Measurable X) (hg : HasGaussianLaw X P)
     (hz : P[X] = 0) {d : ℝ} (hd : variance X P ≤ d) {m : ℕ} (hm' : 2 ≤ m) :
     P {ω | 4*√(log m)*√d < |X ω|} ≤ ENNReal.ofReal (2*((m:ℝ)^8)⁻¹) := by
   let r := 4*√(log m)*√d
@@ -48,13 +48,13 @@ theorem normal_increment {X : Ω → ℝ} (hm : Measurable X) (hg : HasGaussianL
     unfold r
     rw [mul_pow,mul_pow,sq_sqrt hl.le,sq_sqrt (by positivity : 0 ≤ d)]
     nlinarith [mul_le_mul_of_nonneg_left hh hl.le]
-  have h := (gaussian_two_tails hv₀ hr).trans
+  have h := (gaussian_two_tails_le hv₀ hr).trans
     (mul_le_mul_of_nonneg_left (exp_le_exp.mpr hx) (by norm_num : (0:ℝ) ≤ 2))
   rw [exp_neg,show exp (8*log m) = (m:ℝ)^8 by
     rw [show (8:ℝ) = ↑(8:ℕ) by norm_num,exp_natCast_mul,exp_log (by positivity)]] at h
   exact (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm.trans_le (ENNReal.ofReal_le_ofReal h)
 
-theorem BrownianBridge.increments {B : UnitTime → Ω → ℝ} (h : BrownianBridge P B)
+theorem BrownianBridge.increments_le {B : UnitTime → Ω → ℝ} (h : BrownianBridge P B)
     (s t : UnitTime) {m : ℕ} (hm : 2 ≤ m) :
     P {ω | 4*√(log m)*√|(s:ℝ)-t| < |B s ω-B t ω|} ≤
       ENNReal.ofReal (2*((m:ℝ)^8)⁻¹) := by
@@ -62,7 +62,7 @@ theorem BrownianBridge.increments {B : UnitTime → Ω → ℝ} (h : BrownianBri
   have hi (u) := hg.hasGaussianLaw_eval u
   have hz : (∫ ω, B s ω-B t ω ∂P) = 0 := by
     rw [integral_sub (hi s).integrable (hi t).integrable,h₀,h₀,sub_zero]
-  refine normal_increment ((hx s).sub (hx t)) hg.hasGaussianLaw_fun_sub hz ?_ hm
+  refine normal_increment_le ((hx s).sub (hx t)) hg.hasGaussianLaw_fun_sub hz ?_ hm
   rw [variance_sub (hi s).memLp_two (hi t).memLp_two,
     ← covariance_self (hx s).aemeasurable,← covariance_self (hx t).aemeasurable,hc,hc,hc]
   simp only [kernel,min_self]

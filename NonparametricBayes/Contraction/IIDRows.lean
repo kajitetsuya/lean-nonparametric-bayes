@@ -50,9 +50,9 @@ theorem contracts_iid_rows {ι : Type*} {l : Filter ι} {m : ι → ℕ} {Θ X :
   apply contracts_of_budget_bound (C := D) _ A ha hA hα ht ht
   · filter_upwards [hr, ht.eventually (eventually_gt_atTop 0), hm, hkl, hs, hcov, hd]
       with n h₁ h₂ h₃ h₄ h₅ h₆ h₇
-    exact (hR n).risk_iid (q n) (ha n) h₃.1 (fun θ _ => hK n θ)
+    exact (hR n).risk_iid_le (q n) (ha n) h₃.1 (fun θ _ => hK n θ)
       h₁.2.1 h₂ h₁.2.2 hc h₃.2 h₄ h₅ le_rfl
-      (iid_test_cover (q n) (fun θ _ => hK n θ) (hp n) (fun θ _ => hq n θ) (sq_nonneg _) h₆ h₇)
+      (hasTestCover_iid (q n) (fun θ _ => hK n θ) (hp n) (fun θ _ => hq n θ) (sq_nonneg _) h₆ h₇)
   · filter_upwards [hr] with n hn
     exact ⟨ENNReal.ofReal_pos.mpr hn.1, ENNReal.ofReal_lt_top⟩
 

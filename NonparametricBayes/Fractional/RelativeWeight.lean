@@ -49,7 +49,7 @@ theorem relative_update_ae [IsProbabilityMeasure P] (hp : Measurable (Function.u
   exact weightedUpdate_scale _ _ _ ⟨ENNReal.ofReal_pos.mpr
     (inv_pos.mpr (Finset.prod_pos fun i _ => hx' i)), ENNReal.ofReal_lt_top⟩
 
-theorem relative_normalizer_finite [IsProbabilityMeasure P] [SigmaFinite μ]
+theorem ae_lintegral_repeatedWeight_lt_top [IsProbabilityMeasure P] [SigmaFinite μ]
     (hP : P ≪ μ) (hp : Measurable (Function.uncurry p)) (hn : ∀ θ x, 0 ≤ p θ x)
     (hb : ∀ᵐ θ ∂π, (∫⁻ x, ENNReal.ofReal (p θ x) ∂μ) ≤ 1)
     (hx : ∀ᵐ x ∂P, 0 < r x) (n : ℕ) :
@@ -68,7 +68,7 @@ theorem relative_normalizer_finite [IsProbabilityMeasure P] [SigmaFinite μ]
     simpa using pow_le_pow_left hθ n
   have h : ∀ᵐ x ∂sampleLaw P n, ∀ i, 0 < r (x i) :=
     ae_all_iff.mpr fun i => (measurePreserving_eval (fun _ : Fin n => P) i).quasiMeasurePreserving.ae hx
-  filter_upwards [h,(ac_pi_sigma (fun _ : Fin n => hP)).ae_le hfin] with x hx' hf
+  filter_upwards [h,(absolutelyContinuous_pi_sigma (fun _ : Fin n => hP)).ae_le hfin] with x hx' hf
   rw [repeatedWeight_div hx',lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf
 

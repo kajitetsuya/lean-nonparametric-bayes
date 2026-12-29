@@ -33,7 +33,7 @@ theorem integrable_weight (hσ : 0 < σ) : Integrable (weight σ) := integrable_
 theorem integrable_product (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) : Integrable fun s => weight σ s*g s :=
   (integrable_weight hσ).mul_bdd (c := B) hg.aestronglyMeasurable (ae_of_all _ hB)
 
-theorem weight_deriv (hσ : 0 < σ) (x : ℝ) : HasDerivAt (weight σ) (-(x/σ^2)*weight σ x) x := by
+theorem hasDerivAt_weight (hσ : 0 < σ) (x : ℝ) : HasDerivAt (weight σ) (-(x/σ^2)*weight σ x) x := by
   have h := (((hasDerivAt_id x).pow 2).const_mul (-(1/(2*σ^2)))).exp
   refine h.congr_deriv ?_
   unfold weight
@@ -41,7 +41,8 @@ theorem weight_deriv (hσ : 0 < σ) (x : ℝ) : HasDerivAt (weight σ) (-(x/σ^2
   field_simp
   ring
 
-theorem integral_deriv (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (x : ℝ) : HasDerivAt (fun x => ∫ s in Iic x, weight σ s*g s) (weight σ x*g x) x := by
+theorem hasDerivAt_integral_restrict (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B)
+    (x : ℝ) : HasDerivAt (fun x => ∫ s in Iic x, weight σ s*g s) (weight σ x*g x) x := by
   have hi := integrable_product hσ hg hB
   have h₁ : (fun x => ∫ s in Iic x, weight σ s*g s) = fun x => (∫ s in Iic 0, weight σ s*g s)+∫ s in (0)..x, weight σ s*g s := by
     funext y
@@ -52,14 +53,18 @@ theorem integral_deriv (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x)
   exact (hc.integral_hasStrictDerivAt 0 x).hasDerivAt.const_add _
 
 /-- **The Stein equation.** -/
-theorem solution_deriv (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (x : ℝ) : HasDerivAt (solution σ g) (x/σ^2*solution σ g x+g x) x := by
-  have h := ((weight_deriv hσ x).inv (weight_pos x).ne').mul (integral_deriv hσ hg hB x)
+theorem hasDerivAt_solution (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (x : ℝ) :
+    HasDerivAt (solution σ g) (x/σ^2*solution σ g x+g x) x := by
+  have h :=
+      ((hasDerivAt_weight hσ x).inv (weight_pos x).ne').mul
+        (hasDerivAt_integral_restrict hσ hg hB x)
   refine h.congr_deriv ?_
   have h₁ := (weight_pos (σ := σ) x).ne'
   simp only [solution,Pi.inv_apply]
   field_simp
 
-theorem square_split (hσ : 0 < σ) (x u : ℝ) : weight σ (x+u) = weight σ x*(weight σ u*Real.exp (-(x*u/σ^2))) := by
+theorem square_split_eq (hσ : 0 < σ) (x u : ℝ) : weight σ (x+u) =
+    weight σ x*(weight σ u*Real.exp (-(x*u/σ^2))) := by
   unfold weight
   rw [← Real.exp_add,← Real.exp_add]
   congr 1
@@ -76,7 +81,7 @@ theorem tail_le (hσ : 0 < σ) {x : ℝ} (hx : 0 ≤ x) : (weight σ x)⁻¹*∫
     simp
   have h₂ : ∫ u in Ioi 0, weight σ (x+u) ≤ ∫ u in Ioi 0, weight σ x*weight σ u := by
     refine setIntegral_mono_on ((integrable_weight hσ).comp_add_left x).integrableOn ((integrable_weight hσ).const_mul _).integrableOn measurableSet_Ioi fun u hu => ?_
-    rw [square_split hσ]
+    rw [square_split_eq hσ]
     refine mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (weight_pos u).le ?_) (weight_pos x).le
     have : 0 ≤ x*u/σ^2 := div_nonneg (mul_nonneg hx (le_of_lt hu)) (sq_nonneg σ)
     exact Real.exp_le_one_iff.mpr (by linarith)
@@ -89,7 +94,7 @@ theorem tail_le (hσ : 0 < σ) {x : ℝ} (hx : 0 ≤ x) : (weight σ x)⁻¹*∫
   rw [h₁,inv_mul_le_iff₀ (weight_pos x)]
   exact h₂
 
-theorem weight_atTop (hσ : 0 < σ) : Tendsto (weight σ) atTop (𝓝 0) := by
+theorem tendsto_weight_atTop (hσ : 0 < σ) : Tendsto (weight σ) atTop (𝓝 0) := by
   unfold weight
   refine Real.tendsto_exp_atBot.comp ?_
   exact (tendsto_pow_atTop two_ne_zero).const_mul_atTop_of_neg (neg_lt_zero.mpr (by positivity))
@@ -97,10 +102,10 @@ theorem weight_atTop (hσ : 0 < σ) : Tendsto (weight σ) atTop (𝓝 0) := by
 /-- The scaled upper tail of the weight times the point. -/
 theorem mul_tail_le (hσ : 0 < σ) {x : ℝ} (hx : 0 ≤ x) : x*((weight σ x)⁻¹*∫ s in Ioi x, weight σ s) ≤ σ^2 := by
   have h₀ (s : ℝ) : HasDerivAt (fun s => -(σ^2*weight σ s)) (s*weight σ s) s := by
-    refine ((weight_deriv hσ s).const_mul (σ^2)).neg.congr_deriv ?_
+    refine ((hasDerivAt_weight hσ s).const_mul (σ^2)).neg.congr_deriv ?_
     field_simp
   have h₁ : Tendsto (fun s => -(σ^2*weight σ s)) atTop (𝓝 0) := by
-    simpa using ((weight_atTop hσ).const_mul (σ^2)).neg
+    simpa using ((tendsto_weight_atTop hσ).const_mul (σ^2)).neg
   have h₂ : IntegrableOn (fun s => s*weight σ s) (Ioi x) :=
     integrableOn_Ioi_deriv_of_nonneg' (fun s _ => h₀ s) (fun s hs => mul_nonneg (hx.trans (le_of_lt hs)) (weight_pos s).le) h₁
   have h₃ : ∫ s in Ioi x, s*weight σ s = σ^2*weight σ x := by
@@ -112,7 +117,8 @@ theorem mul_tail_le (hσ : 0 < σ) {x : ℝ} (hx : 0 ≤ x) : x*((weight σ x)�
   rw [mul_left_comm,inv_mul_le_iff₀ (weight_pos x),mul_comm (weight σ x)]
   exact h₄
 
-theorem tail_bound (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (x : ℝ) : abs (∫ s in Ioi x, weight σ s*g s) ≤ B*∫ s in Ioi x, weight σ s := by
+theorem tail_bound_le (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (x : ℝ) :
+    abs (∫ s in Ioi x, weight σ s*g s) ≤ B*∫ s in Ioi x, weight σ s := by
   rw [← integral_const_mul]
   refine (norm_integral_le_integral_norm _).trans (integral_mono (integrable_product hσ hg hB).norm.integrableOn ((integrable_weight hσ).const_mul _).integrableOn fun s => ?_)
   change abs (weight σ s*g s) ≤ B*weight σ s
@@ -122,19 +128,21 @@ theorem tail_bound (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤
 theorem weight_neg (x : ℝ) : weight σ (-x) = weight σ x := by simp [weight]
 
 /-- The solution at a point is a scaled tail integral, on the side of the point. -/
-theorem solution_abs (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (h₀ : ∫ s, weight σ s*g s = 0) (x : ℝ) : abs (solution σ g x) ≤ B*((weight σ (abs x))⁻¹*∫ s in Ioi (abs x), weight σ s) := by
+theorem abs_solution_le (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B)
+    (h₀ : ∫ s, weight σ s*g s = 0) (x : ℝ) : abs (solution σ g x) ≤
+      B*((weight σ (abs x))⁻¹*∫ s in Ioi (abs x), weight σ s) := by
   have hi := integrable_product hσ hg hB
   have h₁ : abs (∫ s in Iic x, weight σ s*g s) ≤ B*∫ s in Ioi (abs x), weight σ s := by
     rcases le_total 0 x with hx | hx
     · have h := intervalIntegral.integral_Iic_add_Ioi (b := x) hi.integrableOn hi.integrableOn
       rw [h₀] at h
       rw [eq_neg_of_add_eq_zero_left h,abs_neg,abs_of_nonneg hx]
-      exact tail_bound hσ hg hB x
+      exact tail_bound_le hσ hg hB x
     · have h := integral_comp_neg_Ioi (-x) fun s => weight σ s*g s
       rw [neg_neg] at h
       rw [← h,abs_of_nonpos hx]
       simp only [weight_neg]
-      exact tail_bound hσ (hg.comp continuous_neg) (fun s => hB (-s)) (-x)
+      exact tail_bound_le hσ (hg.comp continuous_neg) (fun s => hB (-s)) (-x)
   have h₂ : weight σ (abs x) = weight σ x := by simp [weight]
   rw [solution,abs_mul,abs_of_pos (inv_pos.mpr (weight_pos x)),h₂]
   exact (mul_le_mul_of_nonneg_left h₁ (inv_pos.mpr (weight_pos x)).le).trans (le_of_eq (by ring))
@@ -142,20 +150,23 @@ theorem solution_abs (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) �
 /-- **The bound for the solution.** -/
 theorem solution_le (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (h₀ : ∫ s, weight σ s*g s = 0) (x : ℝ) : abs (solution σ g x) ≤ σ*√(Real.pi/2)*B := by
   rw [mul_comm _ B]
-  exact (solution_abs hσ hg hB h₀ x).trans (mul_le_mul_of_nonneg_left (tail_le hσ (abs_nonneg x)) ((abs_nonneg _).trans (hB 0)))
+  exact (abs_solution_le hσ hg hB h₀ x).trans
+      (mul_le_mul_of_nonneg_left (tail_le hσ (abs_nonneg x)) ((abs_nonneg _).trans (hB 0)))
 
 /-- **The bound for the derivative of the solution.** -/
 theorem slope_le (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) (h₀ : ∫ s, weight σ s*g s = 0) (x : ℝ) : abs (x/σ^2*solution σ g x+g x) ≤ 2*B := by
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have h₁ : abs (x/σ^2*solution σ g x) ≤ B := by
     rw [abs_mul,abs_div,abs_of_pos (show 0 < σ^2 by positivity),div_mul_eq_mul_div,div_le_iff₀ (by positivity)]
-    calc abs x*abs (solution σ g x) ≤ abs x*(B*((weight σ (abs x))⁻¹*∫ s in Ioi (abs x), weight σ s)) := mul_le_mul_of_nonneg_left (solution_abs hσ hg hB h₀ x) (abs_nonneg x)
+    calc abs x*abs (solution σ g x) ≤
+           abs x*(B*((weight σ (abs x))⁻¹*∫ s in Ioi (abs x), weight σ s)) :=
+             mul_le_mul_of_nonneg_left (abs_solution_le hσ hg hB h₀ x) (abs_nonneg x)
       _ = B*(abs x*((weight σ (abs x))⁻¹*∫ s in Ioi (abs x), weight σ s)) := by ring
       _ ≤ B*σ^2 := mul_le_mul_of_nonneg_left (mul_tail_le hσ (abs_nonneg x)) hB₀
   linarith [abs_add_le (x/σ^2*solution σ g x) (g x),hB x]
 
 theorem continuous_solution (hσ : 0 < σ) (hg : Continuous g) (hB : ∀ x, abs (g x) ≤ B) : Continuous (solution σ g) :=
-  continuous_iff_continuousAt.mpr fun x => (solution_deriv hσ hg hB x).continuousAt
+  continuous_iff_continuousAt.mpr fun x => (hasDerivAt_solution hσ hg hB x).continuousAt
 
 /-- An integral under the normal law, with the weight. -/
 theorem integral_normal (hσ : 0 < σ) (h : ℝ → ℝ) : ∫ x, h x ∂gaussianReal 0 (Real.toNNReal (σ^2)) = (√(2*Real.pi*σ^2))⁻¹*∫ s, weight σ s*h s := by
@@ -182,7 +193,10 @@ theorem exists_solution (hσ : 0 < σ) {h : ℝ → ℝ} (hh : Continuous h) (hb
       simp [← hm]
     rw [integral_normal hσ] at h₂
     exact (mul_eq_zero.mp h₂).resolve_left (inv_ne_zero (Real.sqrt_pos.mpr (by positivity)).ne')
-  refine ⟨solution σ fun x => h x-m,fun x => x/σ^2*solution σ (fun x => h x-m) x+(h x-m),solution_deriv hσ hg hB,((continuous_id.div_const _).mul (continuous_solution hσ hg hB)).add hg,fun x => ?_,fun x => ?_,fun x => ?_⟩
+  refine ⟨solution σ fun x => h x-m,fun x => x/σ^2*solution σ (fun x => h x-m) x+(h x-m),
+      hasDerivAt_solution hσ hg
+        hB,((continuous_id.div_const _).mul (continuous_solution hσ hg hB)).add hg,fun x => ?_,fun x
+          => ?_,fun x => ?_⟩
   · refine (solution_le hσ hg hB h₀ x).trans (le_of_eq ?_)
     rw [show 2*Real.pi = 2^2*(Real.pi/2) by ring,Real.sqrt_mul (by norm_num),Real.sqrt_sq (by norm_num)]
     ring

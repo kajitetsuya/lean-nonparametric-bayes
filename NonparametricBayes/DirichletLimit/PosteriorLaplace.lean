@@ -21,7 +21,7 @@ variable {X : Type*} [MeasurableSpace X] {α : Measure X} [IsFiniteMeasure α]
     {D Q : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] [IsProbabilityMeasure Q]
     {G f : X → ℝ} {C c M T u δ t : ℝ} {n : ℕ} {x : Fin n → X}
 
-theorem tilt_error (h : IsDirichletProcess α D) (i : Fin n)
+theorem ae_abs_tilt_le_priorFactor (h : IsDirichletProcess α D) (i : Fin n)
     (hm : Measurable G) (hi : Integrable G α) (hp : ∀ z, 0 ≤ G z)
     (hf : Measurable f) (hg : ∀ z, |f z| ≤ G z) (hM : ∀ j, G (x j) ≤ M) (ht : |t| ≤ T) :
     ∀ᵐ z ∂(D.prod (bayesianBootstrap x i)).prod (betaMeasure (α.real univ) n),
@@ -30,8 +30,10 @@ theorem tilt_error (h : IsDirichletProcess α D) (i : Fin n)
   have ha : 0 < α.real univ := ENNReal.toReal_pos h.1 (measure_ne_top _ _)
   have hn := Nat.zero_lt_of_lt i.isLt
   have := isProbabilityMeasureBeta ha (by positivity : 0 < (n:ℝ))
-  have h₁ := perturb_control h (MeasurePreserving.id (bayesianBootstrap x i)) hm hi hp
-  have h₂ := bootstrap_bounded x i hm (M := M)
+  have h₁ :=
+      ae_perturb_nonneg_and_abs_atMeasure_le_perturb h
+        (MeasurePreserving.id (bayesianBootstrap x i)) hm hi hp
+  have h₂ := ae_abs_atMeasure_le x i hm (M := M)
     (fun j => by rw [abs_of_nonneg (hp _)]; exact hM j)
   have h₃ : ∀ᵐ z ∂D.prod (bayesianBootstrap x i), |atMeasure G z.2| ≤ M :=
     Measure.quasiMeasurePreserving_snd.ae h₂
@@ -39,7 +41,7 @@ theorem tilt_error (h : IsDirichletProcess α D) (i : Fin n)
     Measure.quasiMeasurePreserving_snd.ae (betaMeasure_support (α.real univ) n)] with z hz hb hv
   have hT := (abs_nonneg t).trans ht
   have hy := atMeasure_nonneg hp z.1.1
-  refine exp_relative (mul_nonneg (show 0 ≤ T*√n by positivity) hv.1)
+  refine abs_le_multiplier (mul_nonneg (show 0 ≤ T*√n by positivity) hv.1)
     ((hp _).trans (hM i)) hy ?_
   rw [← mul_sub,sub_sub_sub_cancel_right,abs_mul,abs_mul,abs_of_nonneg (sqrt_nonneg _)]
   have he : |atMeasure f (convexDraw z)-atMeasure f z.1.2| ≤
@@ -49,7 +51,7 @@ theorem tilt_error (h : IsDirichletProcess α D) (i : Fin n)
   exact (mul_le_mul (mul_le_mul_of_nonneg_right ht (sqrt_nonneg _)) he
     (abs_nonneg _) (by positivity)).trans_eq (by ring)
 
-theorem prior_error (h : IsDirichletProcess α D) (i : Fin n)
+theorem integrable_tilt_and_abs_transform_le_priorCost (h : IsDirichletProcess α D) (i : Fin n)
     (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q)
     (he : EnvelopeTail α G C c) (hm : Measurable G) (hp : ∀ z, 0 ≤ G z)
     (hf : Measurable f) (hg : ∀ z, |f z| ≤ G z) (hM : ∀ j, G (x j) ≤ M) (ht : |t| ≤ T)
@@ -66,9 +68,9 @@ theorem prior_error (h : IsDirichletProcess α D) (i : Fin n)
   obtain ⟨hk,hk'⟩ := betaFactor_mean ha hn hT hM₀ hC hu hδ hv c
   have hj := bootstrap_integrable x i hf (fun j => (hg _).trans (hM j)) t
   have hs := measurable_tilt x hf t
-  obtain ⟨h₁,h₂⟩ := product_majorant (hs.comp measurable_convexDraw) hj
+  obtain ⟨h₁,h₂⟩ := integrable_prod_and_abs_le (hs.comp measurable_convexDraw) hj
     (fun p => (exp_pos _).le) hk (priorFactor_mean h he hm hp hn hT hM₀ hC hc hδ hd)
-    (tilt_error h i hm (he.integrable hm hp) hp hf hg hM ht)
+    (ae_abs_tilt_le_priorFactor h i hm (he.integrable hm hp) hp hf hg hM ht)
     (measurable_priorFactor hm n T M) hs
   have heq := h.weightedUpdate_eq_bootstrap_mixture x i hq
   rw [Fintype.card_fin,betaProcessMixture] at heq

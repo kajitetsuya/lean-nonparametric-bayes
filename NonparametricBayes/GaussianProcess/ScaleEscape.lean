@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem unit_exponential_survival {t : ℝ} (ht : 0 ≤ t) :
+theorem measure_expMeasure_eq {t : ℝ} (ht : 0 ≤ t) :
     expMeasure 1 (Ioi t) = ENNReal.ofReal (exp (-t)) := by
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
   have hc := cdf_expMeasure_eq zero_lt_one t
@@ -27,7 +27,7 @@ theorem unit_exponential_survival {t : ℝ} (ht : 0 ≤ t) :
     ring
   rw [← he,measureReal_def,ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
-theorem mixture_leakage {A Ω : Type*} [MeasurableSpace A] [MeasurableSpace Ω]
+theorem mixture_leakage_le {A Ω : Type*} [MeasurableSpace A] [MeasurableSpace Ω]
     (ν : Measure A) [SFinite ν] (P : Measure Ω) [IsProbabilityMeasure P]
     {S : Set (A × Ω)} (hs : MeasurableSet S) {T : Set A} (ht : MeasurableSet T)
     {q : ℝ≥0∞} (h : ∀ a ∈ T, P (Prod.mk a ⁻¹' S) ≤ q) :
@@ -38,7 +38,7 @@ theorem mixture_leakage {A Ω : Type*} [MeasurableSpace A] [MeasurableSpace Ω]
   rw [preimage_compl,measure_compl (measurable_prodMk_left hs) (measure_ne_top _ _),measure_univ]
   exact tsub_le_tsub_left (h a ha) _
 
-theorem exponential_leakage_margin {t : ℝ} (ht : 1 ≤ t) :
+theorem exponential_leakage_margin_lt {t : ℝ} (ht : 1 ≤ t) :
     ENNReal.ofReal (exp (-(4*t))) < (1-ENNReal.ofReal (1/2)) * ENNReal.ofReal (exp (-t)) := by
   rw [← ENNReal.ofReal_one,← ENNReal.ofReal_sub 1 (by norm_num : (0:ℝ) ≤ 1/2),
     ← ENNReal.ofReal_mul (by norm_num),ENNReal.ofReal_lt_ofReal_iff (by positivity),
@@ -53,7 +53,7 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [PseudoMetricSpace E]
 /-- In any space controlling all evaluations, an exponential scale
 mixture forces an entropy price proportional to the number of
 usable grid points times the cost per point. -/
-theorem SquaredExpField.sieve_tradeoff (h : SquaredExpField P W)
+theorem SquaredExpField.sieve_tradeoff_lt (h : SquaredExpField P W)
     (u : E → Icc (0:ℝ) 1 → ℝ) (hu : ∀ x y i, |u x i - u y i| ≤ dist y x)
     (X : ℝ × Ω → E) (hx : ∀ a, ∀ᵐ ω ∂P, ∀ t, u (X (a,ω)) t = W (a*(t:ℝ)) ω)
     {S : Set E} (hs : MeasurableSet (X ⁻¹' S))
@@ -64,16 +64,16 @@ theorem SquaredExpField.sieve_tradeoff (h : SquaredExpField P W)
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
   by_contra! he
   have hb (a) (ha : a ∈ Ioi t) : P (Prod.mk a ⁻¹' (X ⁻¹' S)) ≤ ENNReal.ofReal (1/2) := by
-    refine (h.grid_cover hk (hkt.trans (le_of_lt ha)) hr u hu
+    refine (h.grid_cover_le hk (hkt.trans (le_of_lt ha)) hr u hu
       (fun ω => X (a,ω)) (hx a) F hf).trans ?_
     rw [← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal
       ((mul_le_mul_of_nonneg_right hF (pow_nonneg (mul_nonneg boxConstant_pos.le hr.le) k)).trans he)
-  have hh := mixture_leakage (expMeasure 1) P hs measurableSet_Ioi hb
-  rw [unit_exponential_survival (zero_le_one.trans ht)] at hh
-  exact (exponential_leakage_margin ht).not_ge (hh.trans hp)
+  have hh := mixture_leakage_le (expMeasure 1) P hs measurableSet_Ioi hb
+  rw [measure_expMeasure_eq (zero_le_one.trans ht)] at hh
+  exact (exponential_leakage_margin_lt ht).not_ge (hh.trans hp)
 
-theorem sieve_entropy_lower {t H r : ℝ} (ht : 8 ≤ t) (hr : 0 < r)
+theorem neg_log_boxConstant_lt {t H r : ℝ} (ht : 8 ≤ t) (hr : 0 < r)
     (hs : boxConstant*r ≤ 1)
     (h : (1:ℝ)/2 < exp H * (boxConstant*r)^⌊t/4⌋₊) :
     t*(-log (boxConstant*r)) < 8*(H+log 2) := by

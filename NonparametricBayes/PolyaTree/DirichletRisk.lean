@@ -19,7 +19,7 @@ namespace NonparametricBayes
 
 variable {I : Type*} [Fintype I]
 
-theorem dirichlet_coordinate_bounds {a : I → ℝ≥0} (ha : ∃ i, 0 < a i) (i : I) :
+theorem ae_dirichlet_coordinate_mem_Icc {a : I → ℝ≥0} (ha : ∃ i, 0 < a i) (i : I) :
     ∀ᵐ x ∂dirichletLaw a, x i ∈ Icc (0:ℝ) 1 := by
   filter_upwards [dirichletLaw_onFace ha] with x hx
   exact ⟨(hx.2 i).1,(Finset.single_le_sum (f := x) (fun j _ => (hx.2 j).1)
@@ -34,10 +34,11 @@ theorem dirichlet_coordinate_moments {a : I → ℝ≥0} (ha : ∃ i, 0 < a i) (
   let _ : MeasurableSingletonClass I := ⟨fun _ => trivial⟩
   let _ : Nonempty I := ⟨i⟩
   intro S
-  have hn : ∀ᵐ x ∂dirichletLaw a, 0 ≤ x i := (dirichlet_coordinate_bounds ha i).mono fun _ hx => hx.1
+  have hn : ∀ᵐ x ∂dirichletLaw a, 0 ≤ x i :=
+      (ae_dirichlet_coordinate_mem_Icc ha i).mono fun _ hx => hx.1
   have hi : AEStronglyMeasurable (fun x => x i) (dirichletLaw a) := (measurable_pi_apply i).aestronglyMeasurable
-  have h1 := (nodeChoice_moment ha i 1).symm.trans (nodeChoice_mean ha i)
-  have h2 := (nodeChoice_moment ha i 2).symm.trans (nodeChoice_second ha i)
+  have h1 := (nodeChoice_moment_eq ha i 1).symm.trans (lintegral_dirichletLaw_eq_splitMean ha i)
+  have h2 := (nodeChoice_moment_eq ha i 2).symm.trans (lintegral_dirichletLaw_eq_splitSecond ha i)
   constructor
   · rw [integral_eq_lintegral_of_nonneg_ae hn hi]
     simp only [pow_one] at h1
@@ -52,7 +53,7 @@ theorem dirichlet_coordinate_moments {a : I → ℝ≥0} (ha : ∃ i, 0 < a i) (
     ENNReal.toReal_add ENNReal.coe_ne_top ENNReal.one_ne_top]
   simp only [ENNReal.toReal_one,ENNReal.coe_toReal,S]
 
-theorem dirichlet_coordinate_risk {a : I → ℝ≥0} (ha : ∃ i, 0 < a i) (i : I) (t : ℝ) :
+theorem dirichlet_coordinate_risk_le {a : I → ℝ≥0} (ha : ∃ i, 0 < a i) (i : I) (t : ℝ) :
     let S := ((∑ j, a j : ℝ≥0) : ℝ)
     splitRisk (dirichletLaw a) t (fun x => x i) ≤ (t-(a i:ℝ)/S)^2 + 1/S := by
   intro S
@@ -62,10 +63,11 @@ theorem dirichlet_coordinate_risk {a : I → ℝ≥0} (ha : ∃ i, 0 < a i) (i :
     unfold S
     exact_mod_cast hp
   have h1 : Integrable (fun x => x i) (dirichletLaw a) :=
-    Integrable.of_mem_Icc 0 1 (measurable_pi_apply _).aemeasurable (dirichlet_coordinate_bounds ha i)
+    Integrable.of_mem_Icc 0 1 (measurable_pi_apply _).aemeasurable
+      (ae_dirichlet_coordinate_mem_Icc ha i)
   have h2 : Integrable (fun x => (x i)^2) (dirichletLaw a) := by
     refine Integrable.of_mem_Icc 0 1 ((show Measurable (fun x : I → ℝ => (x i)^2) by fun_prop).aemeasurable) ?_
-    filter_upwards [dirichlet_coordinate_bounds ha i] with x hx
+    filter_upwards [ae_dirichlet_coordinate_mem_Icc ha i] with x hx
     exact ⟨sq_nonneg _,by nlinarith [hx.1,hx.2]⟩
   obtain ⟨hm,hs⟩ := dirichlet_coordinate_moments ha i
   unfold splitRisk

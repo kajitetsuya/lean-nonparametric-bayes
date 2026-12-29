@@ -19,7 +19,7 @@ namespace NonparametricBayes
 
 /-- Pointwise testing inequality. The two charges may overlap and need not sum to
 exactly one. This permits composite tests and measurable majorants. -/
-theorem split_risk {q a b u : ℝ≥0∞} (hq : q ≤ 1) (hab : 1 ≤ a + b) (hu : q ≤ u) :
+theorem split_risk_le {q a b u : ℝ≥0∞} (hq : q ≤ 1) (hab : 1 ≤ a + b) (hu : q ≤ u) :
     q ≤ a + b * u := by
   calc
     q = 1 * q := (one_mul _).symm
@@ -61,7 +61,7 @@ theorem expected_update_le [SFinite P] [SFinite π] (F : X → Measure Θ)
         ⟨lt_of_lt_of_le (pos_iff_ne_zero.mpr hz) (hgood x hx), hfin x hx⟩
       have hm : Measurable (w x) := hw.comp (measurable_const.prodMk measurable_id)
       rw [lintegral_const_mul _ hm, mul_left_comm]
-      apply split_risk hq (hab x)
+      apply split_risk_le hq (hab x)
       rw [weightedUpdate_apply he hs, ← ENNReal.div_eq_inv_mul]
       exact ENNReal.div_le_div_left (hgood x hx) _
     _ = _ := by

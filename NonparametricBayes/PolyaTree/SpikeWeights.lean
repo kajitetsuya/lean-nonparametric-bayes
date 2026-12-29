@@ -17,7 +17,8 @@ open scoped ENNReal NNReal unitInterval Topology
 namespace NonparametricBayes
 
 /-- A tree with zero slab weight from some depth on has fair splits there. -/
-theorem spikeTree_depth {w : ℕ → I} {D : ℕ} (h : ∀ k, D ≤ k → w k = 0) (ν : Measure (Bool → ℝ)) [IsProbabilityMeasure ν] :
+theorem finiteDepth_spikeTree {w : ℕ → I} {D : ℕ} (h : ∀ k, D ≤ k → w k = 0)
+    (ν : Measure (Bool → ℝ)) [IsProbabilityMeasure ν] :
     FiniteDepth (spikeTree w ν) D := by
   intro l hl
   rw [spikeTree,h _ hl,spikeSlab]
@@ -30,9 +31,9 @@ theorem spikeTree_depth {w : ℕ → I} {D : ℕ} (h : ∀ k, D ≤ k → w k = 
 def DeepEnough (L : ℕ → ℕ) : Prop := ∀ β < (1:ℝ), ∀ᶠ n : ℕ in atTop, (n:ℝ)^β < 2^L n
 
 /-- The largest depth l with 2^l l² ≤ n. -/
-def printedDepth (n : ℕ) : ℕ := Nat.findGreatest (fun l => 2^l*l^2 ≤ n) n
+def balancedDepth (n : ℕ) : ℕ := Nat.findGreatest (fun l => 2^l*l^2 ≤ n) n
 
-theorem printed_deep : DeepEnough printedDepth := by
+theorem deepEnough_balancedDepth : DeepEnough balancedDepth := by
   intro β hβ
   let ε := (1-β)/2
   have hε : 0 < ε := by simp only [ε]; linarith
@@ -42,7 +43,7 @@ theorem printed_deep : DeepEnough printedDepth := by
   have hl : Tendsto (fun n : ℕ => log n) atTop atTop := tendsto_log_atTop.comp hn
   filter_upwards [h₁.eventually (gt_mem_nhds one_pos),hl.eventually_ge_atTop 1,eventually_ge_atTop 1] with n h₂ h₃ h₄
   have hn₀ : (0:ℝ) < n := by exact_mod_cast h₄
-  let L := printedDepth n
+  let L := balancedDepth n
   have h₅ : n < 2^(L+1)*(L+1)^2 := by
     by_cases h : L+1 ≤ n
     · exact not_le.mp (Nat.findGreatest_is_greatest (P := fun l => 2^l*l^2 ≤ n) (Nat.lt_succ_self L) h)
@@ -137,7 +138,7 @@ theorem weight_lower (hκ : 0 < κ) {a : ℝ} (ha : 0 < a) {L : ℕ → ℕ} (hL
   calc _ ≤ exp (-(κ*k))*(a*exp (-κ)) := by gcongr
     _ = _ := by ring
 
-theorem normalized_decay (hκ : 0 < κ) {L : ℕ → ℕ} (hL : DeepEnough L) :
+theorem decayingWeights_normalizedWeight (hκ : 0 < κ) {L : ℕ → ℕ} (hL : DeepEnough L) :
     DecayingWeights (fun n => normalizedWeight κ (L n)) κ := by
   have hr : exp (-κ) < 1 := exp_lt_one_iff.mpr (by linarith)
   have hs (m : ℕ) : 1 ≤ ∑ h ∈ Finset.range (m+1), exp (-(κ*h)) ∧
@@ -170,7 +171,7 @@ theorem normalized_decay (hκ : 0 < κ) {L : ℕ → ℕ} (hL : DeepEnough L) :
     calc _ = exp (-(κ*(k+1)))*((1-exp (-κ))*∑ h ∈ Finset.range (L n+1), exp (-(κ*h))) := by ring
       _ ≤ _ := mul_le_of_le_one_right (exp_pos _).le h₃
 
-theorem flat_decay (hκ : 0 < κ) {L m : ℕ → ℕ} (hL : DeepEnough L)
+theorem decayingWeights_flatWeight (hκ : 0 < κ) {L m : ℕ → ℕ} (hL : DeepEnough L)
     (hm : Tendsto (fun n : ℕ => (m n:ℝ)/log n) atTop (𝓝 0)) :
     DecayingWeights (fun n => flatWeight κ hκ.le (m n) (L n)) κ := by
   have hl : Tendsto (fun n : ℕ => log n) atTop atTop := tendsto_log_atTop.comp tendsto_natCast_atTop_atTop

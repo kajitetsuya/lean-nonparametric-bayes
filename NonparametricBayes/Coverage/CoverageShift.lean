@@ -22,7 +22,7 @@ def factor (w v : ℝ≥0) := √(v:ℝ)/(w:ℝ)
 theorem shrinkage_pos (hw : 0 < w) (v : ℝ≥0) : 0 < shrinkage w v := by
   unfold shrinkage;positivity
 
-theorem standardized_bias (t : ℝ) (hw : 0 < w) (hv : 0 < v) :
+theorem one_sub_shrinkage_eq_factor_mul (t : ℝ) (hw : 0 < w) (hv : 0 < v) :
     (1-shrinkage w v)*t/(shrinkage w v*√(v:ℝ)) = factor w v*t := by
   have ha : 0 < (w:ℝ)+v := by positivity
   unfold shrinkage factor
@@ -35,22 +35,24 @@ theorem covers_iff (hw : 0 < w) (hv : 0 < v) (t z x : ℝ) :
   have hp : 0 < shrinkage w v * √(v:ℝ) := by positivity
   have h₁ : t-shrinkMean 0 w v (t+√(v:ℝ)*x) =
       (shrinkage w v*√(v:ℝ))*(factor w v*t-x) := by
-    rw [← standardized_bias t hw hv,mul_sub,mul_div_cancel₀ _ hp.ne',shrinkMean]
+    rw [← one_sub_shrinkage_eq_factor_mul t hw hv,mul_sub,mul_div_cancel₀ _ hp.ne',shrinkMean]
     ring
   have h₂ : z*√(shrinkVariance w v:ℝ) =
       (shrinkage w v*√(v:ℝ))*(z/√(shrinkage w v)) := by
-    rw [shrinkVar_identity,sqrt_mul ha.le]
+    rw [shrinkVariance_eq_shrinkage_mul,sqrt_mul ha.le]
     field_simp
     rw [sq_sqrt ha.le]
-  rw [credible,interval_membership,h₁,abs_mul,abs_of_pos hp,h₂,mul_le_mul_iff_right₀ hp]
+  rw [credible,mem_interval_iff_abs_sub_le_sqrt,h₁,abs_mul,abs_of_pos hp,h₂,
+      mul_le_mul_iff_right₀ hp]
 
 theorem exact_coverage (hw : 0 < w) (hv : 0 < v) (t z : ℝ) :
     gaussianReal t v (covers w v z t) =
       gaussianReal 0 1 {x | |factor w v*t-x| ≤ z/√(shrinkage w v)} := by
-  rw [← (normal_draw t v).map_eq,Measure.map_apply (by fun_prop) (covers_measurable _ _ _ _)]
+  rw [← (measurePreserving_add_sqrt_mul t v).map_eq,
+      Measure.map_apply (by fun_prop) (measurableSet_covers _ _ _ _)]
   exact congrArg (gaussianReal 0 1) (Set.ext fun x => covers_iff hw hv t z x)
 
-theorem escape {b r : ℕ → ℝ} {a : ℝ} (hb : Tendsto (fun n => |b n|) atTop atTop)
+theorem tendsto_escape {b r : ℕ → ℝ} {a : ℝ} (hb : Tendsto (fun n => |b n|) atTop atTop)
     (hr : Tendsto r atTop (𝓝 a)) (P : Measure ℝ) [IsProbabilityMeasure P] :
     Tendsto (fun n => P {x | |b n-x| ≤ r n}) atTop (𝓝 0) := by
   let f := fun n => {x | |b n-x| ≤ r n}.indicator (fun _ => (1:ℝ))

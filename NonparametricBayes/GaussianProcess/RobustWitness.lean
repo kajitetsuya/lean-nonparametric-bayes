@@ -30,7 +30,7 @@ the sample. -/
 def evidenceCost (n m : ℕ) (T F h B b : ℝ) :=
   m*bill T F h B+n*(2*h^2+b^2)
 
-theorem inverse_lower {a d z : ℝ} (ha : a ∈ Icc (0:ℝ) 1)
+theorem neg_le_normalScore {a d z : ℝ} (ha : a ∈ Icc (0:ℝ) 1)
     (hd : |d| ≤ h) (hz : |z| ≤ B) :
     -(h*B+h^2/2) ≤ normalScore (-(a*d)) z := by
   have he : |a*d| ≤ h := by
@@ -43,7 +43,7 @@ theorem inverse_lower {a d z : ℝ} (ha : a ∈ Icc (0:ℝ) 1)
   unfold normalScore
   linarith [(abs_le.mp hu).2]
 
-theorem witness_bound (he : retained s x y J)
+theorem neg_le_adjusted (he : retained s x y J)
     (hw : ∀ z, w z ∈ Icc (0:ℝ) 1) (hc : ∀ z, w z*z^2 ≤ T^2)
     (hs : ∀ z, |s z| ≤ F) (hz : ∀ i, |(x i).2| ≤ B)
     (hu : ∀ i, |(w (s (x i).1+(x i).2)-w (s (x i).1))*(x i).2| ≤ b)
@@ -61,16 +61,16 @@ theorem witness_bound (he : retained s x y J)
         have hx := abs_sub_le (q θ (y i).1) (s (y i).1) 0
         rw [sub_zero,sub_zero] at hx
         linarith [hs (y i).1,hh (y i).1]
-    have h' := penalty_lower (hw _) (hc (y i).2) hq
+    have h' := neg_le_penalty (hw _) (hc (y i).2) hq
     unfold bill e backward
-    linarith [inverse_lower (hw (s (x i).1)) (hh (x i).1) (hz i),sq_nonneg b,sq_nonneg h]
+    linarith [neg_le_normalScore (hw (s (x i).1)) (hh (x i).1) (hz i),sq_nonneg b,sq_nonneg h]
   have h₂ : -(((Jᶜ).card:ℝ)*e) ≤ (∑ i ∈ Jᶜ, score (w (s (x i).1+(x i).2))
       (q θ (x i).1-s (x i).1) (x i).2) + ∑ i ∈ Jᶜ, backward w s q (x i) θ := by
     rw [← Finset.sum_add_distrib,← mul_neg,← nsmul_eq_mul,← Finset.sum_const]
-    exact Finset.sum_le_sum fun i _ => score_lower (hw _) (hw _) (hh _) (hu i)
+    exact Finset.sum_le_sum fun i _ => neg_le_score (hw _) (hw _) (hh _) (hu i)
   have hn : (J.card:ℝ)+(Jᶜ).card = n := by
     exact_mod_cast (Finset.card_add_card_compl J).trans (Fintype.card_fin n)
-  rw [decompose he,← Finset.sum_add_sum_compl J (fun i => backward w s q (x i) θ)]
+  rw [adjusted_eq he,← Finset.sum_add_sum_compl J (fun i => backward w s q (x i) θ)]
   change J.card*bill T F h B+n*e ≤ t at ht
   linarith [congrArg (fun a : ℝ => a*e) hn]
 

@@ -22,7 +22,7 @@ namespace NonparametricBayes
 
 def gridEntry {m : ℕ} (δ : ℝ) (i : Fin m) := (i.val:ℝ)*δ
 
-theorem gridEntry_separated {m : ℕ} {δ : ℝ} (hd : 0 < δ) {i j : Fin m} (h : i ≠ j) :
+theorem le_gridEntry_separated {m : ℕ} {δ : ℝ} (hd : 0 < δ) {i j : Fin m} (h : i ≠ j) :
     δ ≤ |gridEntry δ i-gridEntry δ j| := by
   unfold gridEntry
   rw [← sub_mul,abs_mul,abs_of_pos hd]
@@ -39,7 +39,7 @@ theorem meshPenalty_nonneg {m : ℕ} (hm : 0 < m) (δ : ℝ) :
     0 ≤ meshPenalty m δ :=
   div_nonneg (log_nonneg (by exact_mod_cast hm : (1:ℝ) ≤ m)) (sq_nonneg _)
 
-theorem gridEntry_sum {m : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ) (x : ℝ) :
+theorem gridEntry_sum_le {m : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ) (x : ℝ) :
     ∑ i : Fin m, exp (-meshPenalty m δ*(x-gridEntry δ i)^2) ≤ 2 := by
   have hp : 0 < (m:ℝ) := by exact_mod_cast hm
   have hpen := meshPenalty_nonneg hm δ
@@ -49,7 +49,7 @@ theorem gridEntry_sum {m : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ) (x : ℝ) 
       refine ⟨i,fun j hj => ?_⟩
       have hh := abs_sub_le (gridEntry δ j) x (gridEntry δ i)
       rw [abs_sub_comm _ x] at hh
-      linarith [gridEntry_separated hd hj]
+      linarith [le_gridEntry_separated hd hj]
     exact ⟨⟨0,hm⟩,fun j _ => le_of_not_gt fun hj => h ⟨j,hj⟩⟩
   obtain ⟨i,hi⟩ := he
   calc
@@ -72,7 +72,7 @@ def squareError {j : ℕ} (y x : Fin j → ℝ) := ∑ i, (y i-x i)^2
 
 def gridVector {m j : ℕ} (δ : ℝ) (s : Fin j → Fin m) (k : Fin j) := gridEntry δ (s k)
 
-theorem gridVector_product {m j : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ)
+theorem gridVector_product_le {m j : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ)
     (y : Fin j → ℝ) :
     ∑ s : Fin j → Fin m, exp (-meshPenalty m δ*squareError y (gridVector δ s)) ≤ 2^j := by
   let f := fun k i => exp (-meshPenalty m δ*(y k-gridEntry δ (i : Fin m))^2)
@@ -82,7 +82,7 @@ theorem gridVector_product {m j : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ)
     _ = ∏ k, ∑ i, f k i := (Fintype.prod_sum f).symm
     _ ≤ ∏ _k : Fin j, (2:ℝ) :=
       prod_le_prod₀ (fun _ _ => sum_nonneg fun _ _ => (exp_pos _).le)
-        (fun k _ => gridEntry_sum hm hd (y k))
+        (fun k _ => gridEntry_sum_le hm hd (y k))
     _ = _ := by simp
 
 end NonparametricBayes

@@ -19,7 +19,7 @@ namespace NonparametricBayes
 variable {I Ω : Type*} [Fintype I] [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P]
 
-theorem power_mean_bound {f : Ω → ℝ} (hf : Integrable f P) {p : ℝ} (hp : 1 ≤ p) :
+theorem power_mean_le {f : Ω → ℝ} (hf : Integrable f P) {p : ℝ} (hp : 1 ≤ p) :
     ENNReal.ofReal (|∫ ω, f ω ∂P|^p) ≤ ∫⁻ ω, ENNReal.ofReal (|f ω|^p) ∂P := by
   by_cases he : (∫⁻ ω, ENNReal.ofReal (|f ω|^p) ∂P) = ∞
   · rw [he]; exact le_top
@@ -35,7 +35,7 @@ theorem power_mean_bound {f : Ω → ℝ} (hf : Integrable f P) {p : ℝ} (hp : 
       isClosed_Ici (.of_forall fun _ => abs_nonneg _) hf.abs hi)
 
 /-- Subtract an independent copy of an integrable centered variable. -/
-theorem ghost_moment {f : Ω → ℝ} (hm : Measurable f) (hf : Integrable f P)
+theorem ghost_moment_le {f : Ω → ℝ} (hm : Measurable f) (hf : Integrable f P)
     (hz : (∫ ω, f ω ∂P) = 0) {p : ℝ} (hp : 1 ≤ p) :
     (∫⁻ ω, ENNReal.ofReal (|f ω|^p) ∂P) ≤
       ∫⁻ z, ENNReal.ofReal (|f z.1 - f z.2|^p) ∂P.prod P := by
@@ -43,13 +43,13 @@ theorem ghost_moment {f : Ω → ℝ} (hm : Measurable f) (hf : Integrable f P)
   rw [lintegral_prod _ hu.aemeasurable]
   apply lintegral_mono
   intro ω
-  have he := power_mean_bound (f := fun z => f ω - f z) ((integrable_const _).sub hf) hp
+  have he := power_mean_le (f := fun z => f ω - f z) ((integrable_const _).sub hf) hp
   rw [integral_sub (integrable_const _) hf, hz, sub_zero, integral_const, probReal_univ, one_smul] at he
   exact he
 
 /-- Reversing a prescribed set of pairs has precisely the effect of
 signing the vector of differences. -/
-theorem signed_ghost_integral {X : I → Ω → ℝ} (hm : ∀ i, Measurable (X i))
+theorem signed_ghost_integral_eq {X : I → Ω → ℝ} (hm : ∀ i, Measurable (X i))
     (hi : iIndepFun X P) (s : I → Bool) {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
     (∫⁻ z, h (signedSum (fun i => X i z.1 - X i z.2) s) ∂P.prod P) =
       ∫⁻ z, h ((∑ i, X i z.1) - ∑ i, X i z.2) ∂P.prod P := by
@@ -67,7 +67,7 @@ theorem signed_ghost_integral {X : I → Ω → ℝ} (hm : ∀ i, Measurable (X 
   have hw : Measurable w := by unfold w; fun_prop
   have he : ((P.prod P).map F).map g = (P.prod P).map F := by
     rw [show (P.prod P).map F = _ from iid_pairs_map hm hi]
-    exact swap_pairs Q s
+    exact swap_pairs_eq Q s
   have ht := congrArg (fun μ => ∫⁻ z, w z ∂μ) he
   simp only [lintegral_map hw hg, lintegral_map hw hF, lintegral_map
     (show Measurable (fun z => w (g z)) from hw.comp hg) hF] at ht

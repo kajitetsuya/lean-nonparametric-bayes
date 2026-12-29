@@ -28,14 +28,14 @@ theorem mixed_top_growth (b : OrthonormalBasis I ℝ X)
       |mixedEntry b p w (x+y)-mixedEntry b p w x| ≤ L x*exp (c*‖y‖^2)*‖y‖^γ) :
     TopGrowth p (fun x => Fintype.card (Fin m → I)*L x) m γ c := by
   intro x hx y
-  refine (multilinear_coordinate_bound b _).trans ?_
+  refine (multilinear_coordinate_le b _).trans ?_
   have he := Finset.sum_le_sum (s := Finset.univ) fun w _ => h w x hx y
   rw [Finset.sum_const,Finset.card_univ,nsmul_eq_mul] at he
   exact he.trans_eq (by ring)
 
 variable [MeasurableSpace X] [BorelSpace X]
 
-theorem mixed_moment_norm (b : OrthonormalBasis I ℝ X) {q : ℝ} (hq : 0 < q)
+theorem integrable_norm_iteratedFDeriv_real (b : OrthonormalBasis I ℝ X) {q : ℝ} (hq : 0 < q)
     (hp : ContDiff ℝ m p) (hn : ∀ x, 0 ≤ p x)
     {μ : Measure X} {j : ℕ} (hj : j ≤ m)
     (h : ∀ w : Fin j → I,
@@ -52,10 +52,10 @@ theorem mixed_moment_norm (b : OrthonormalBasis I ℝ X) {q : ℝ} (hq : 0 < q)
   refine ae_of_all _ fun x => ?_
   have hx := hn x
   rw [Real.norm_eq_abs,abs_of_nonneg (by positivity)]
-  have he := div_le_div_of_nonneg_right (multilinear_coordinate_bound b (iteratedFDeriv ℝ j p x)) hx
+  have he := div_le_div_of_nonneg_right (multilinear_coordinate_le b (iteratedFDeriv ℝ j p x)) hx
   rw [Finset.sum_div] at he
   exact (rpow_le_rpow (by positivity) he hq.le).trans
-    (finite_power_sum_bound (fun _ => div_nonneg (abs_nonneg _) hx) hq)
+    (power_sum_le (fun _ => div_nonneg (abs_nonneg _) hx) hq)
 
 theorem mixed_taylor_moments (b : OrthonormalBasis I ℝ X) {μ : Measure X}
     (hp : ContDiff ℝ m p) (hn : ∀ x, 0 ≤ p x) (hb : 0 < β)
@@ -71,6 +71,6 @@ theorem mixed_taylor_moments (b : OrthonormalBasis I ℝ X) {μ : Measure X}
   have hc : Continuous (fun x => iteratedFDeriv ℝ (j.val+1) p x) :=
     hp.continuous_iteratedFDeriv (by exact_mod_cast (show j.val+1 ≤ m from j.isLt))
   exact ⟨hc.norm.measurable,fun x => norm_nonneg _,
-    mixed_moment_norm b (by positivity) hp hn j.isLt (h j)⟩
+    integrable_norm_iteratedFDeriv_real b (by positivity) hp hn j.isLt (h j)⟩
 
 end NonparametricBayes

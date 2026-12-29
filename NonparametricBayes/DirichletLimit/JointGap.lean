@@ -18,10 +18,10 @@ open BridgeLimit
 variable {Ω U I X : Type*} [MeasurableSpace Ω] [MeasurableSpace U] [MeasurableSpace X]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {ν : Measure U} [IsProbabilityMeasure ν]
 
-theorem width_control {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω → ℝ≥0∞}
+theorem ae_condCoverGap_le_two_mul {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω → ℝ≥0∞}
     (h : JointBound μ ν Y b r) {φ : (I → ℝ) → ℝ} (hφ : LipschitzTest φ) :
     ∀ᵐ ω ∂μ, condCoverGap μ ν (fun p => φ (Y p)) ω ≤ 2*r ω := by
-  obtain ⟨l,u,hl,hu,hh,hw⟩ := h.width hφ
+  obtain ⟨l,u,hl,hu,hh,hw⟩ := h.exists_width hφ
   let T := fun p => ENNReal.ofReal (φ (Y p)+1)
   have h₁ : measurableCover (μ.prod ν) T ≤ᵐ[μ.prod ν] fun p => ENNReal.ofReal (u p+1) :=
     measurableCover_ae_le (hu.add_const 1).ennreal_ofReal (hh.mono fun _ h' =>
@@ -44,7 +44,8 @@ theorem width_control {Y : Ω × U → I → ℝ} {b : GoalMean I} {r : Ω → �
 variable {α : Measure X} [IsFiniteMeasure α] {D : Measure (ProbabilityMeasure X)}
     [IsProbabilityMeasure D]
 
-theorem vanishing_width {x : ∀ n, Ω → Fin n → X} {Q : ℕ → Ω → Measure (ProbabilityMeasure X)}
+theorem ae_tendsto_condCoverGap_posteriorSpace {x : ∀ n, Ω → Fin n → X}
+    {Q : ℕ → Ω → Measure (ProbabilityMeasure X)}
     {f : I → X → ℝ} {b : GoalMean I} (h : IsDirichletProcess α D)
     (hj : JointAS μ α D x Q f b) {φ : (I → ℝ) → ℝ} (hφ : LipschitzTest φ)
     (i : ∀ n : ℕ, Fin (n+1)) (a : ℕ → Bool) :
@@ -57,8 +58,8 @@ theorem vanishing_width {x : ∀ n, Ω → Fin n → X} {Q : ℕ → Ω → Meas
     (fun z => φ (BridgeLimit.posterior (x (n+1) z.1) (i n) f (Q (n+1) z.1) (a n) z.2)) ω
   have hb : ∀ᵐ ω ∂μ, ∀ k n, W n ω ≤ 2*r k (n+1) ω := by
     refine ae_all_iff.mpr fun k => ae_all_iff.mpr fun n => ?_
-    have := space_probability h (Nat.succ_pos n)
-    exact width_control (hu k _ (i n) (a n)) hφ
+    have := isProbabilityMeasure_posteriorSpace h (Nat.succ_pos n)
+    exact ae_condCoverGap_le_two_mul (hu k _ (i n) (a n)) hφ
   have he : Tendsto (fun k => 2*ENNReal.ofReal (e k)) atTop (𝓝 0) := by
     have h₁ := ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
     simpa [e] using ENNReal.Tendsto.const_mul h₁ (a := 2) (Or.inr ENNReal.ofNat_ne_top)

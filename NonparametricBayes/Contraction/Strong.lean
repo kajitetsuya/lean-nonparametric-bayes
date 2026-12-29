@@ -48,7 +48,7 @@ theorem strongContracts_of_summable_bound
   have hsum : (∑' n, ∫⁻ ω, f n ω ∂μ) ≠ ∞ := by
     refine ne_top_of_le_ne_top hu (tsum_le_tsum fun n => ?_)
     exact ((hy n).lintegral_comp ((R n).measurable_coe (ha n))).le.trans (hbound n)
-  filter_upwards [ae_rejects_of_summable (fun n => (hf n).aemeasurable) hsum] with ω hω
+  filter_upwards [ae_tendsto_rejects_of_summable (fun n => (hf n).aemeasurable) hsum] with ω hω
   intro M hM
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hω
     (.of_forall fun _ => bot_le) ?_

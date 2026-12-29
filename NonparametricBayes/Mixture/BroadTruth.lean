@@ -15,7 +15,7 @@ open MeasureTheory ProbabilityTheory Set Real Filter
 open scoped NNReal Topology
 namespace NonparametricBayes
 
-theorem gaussian_interval_lower {v : ℝ≥0} (hv : 0 < v) {r : ℝ} (hr : 1 ≤ r) :
+theorem le_gaussian_interval {v : ℝ≥0} (hv : 0 < v) {r : ℝ} (hr : 1 ≤ r) :
     (√(2*π*v))⁻¹*exp (-(4*r)^2/(2*v)) ≤ (gaussianReal 0 v).real (Ici (3*r)) := by
   have hp : IsUnitDensity volume (gaussianPDFReal 0 v) :=
     ⟨by fun_prop,ae_of_all _ (gaussianPDFReal_nonneg _ _),integrable_gaussianPDFReal _ _,
@@ -24,7 +24,7 @@ theorem gaussian_interval_lower {v : ℝ≥0} (hv : 0 < v) {r : ℝ} (hr : 1 ≤
     (show Ico (3*r) (3*r+1) ⊆ Ici (3*r) from fun _ hx => hx.1))
   rw [gaussianReal_of_var_ne_zero _ hv.ne']
   change _ ≤ (profileLaw volume (gaussianPDFReal 0 v)).real _
-  rw [hp.mass measurableSet_Ico]
+  rw [hp.measureReal_profileLaw_eq_integral_restrict measurableSet_Ico]
   let d := (√(2*π*v))⁻¹*exp (-(4*r)^2/(2*v))
   have he : (∫ _ : ℝ in Ico (3*r) (3*r+1), d) = d := by
     rw [setIntegral_const,Real.volume_real_Ico_of_le (by linarith),
@@ -39,10 +39,10 @@ theorem gaussian_interval_lower {v : ℝ≥0} (hv : 0 < v) {r : ℝ} (hr : 1 ≤
   exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr
     (div_le_div_of_nonneg_right (neg_le_neg ht) (by positivity))) (by positivity)
 
-theorem broadGaussian_target : BroadTarget broadGaussian := by
+theorem broadTarget_broadGaussian : BroadTarget broadGaussian := by
   constructor
   · rw [broadGaussian,halfMixture_mass]
-    linarith [gaussian_unit_center,
+    linarith [le_gaussian_unit_center,
       (measureReal_nonneg : 0 ≤ (gaussianReal 0 40001).real (Icc (-2) 2))]
   let C := (√(2*π*40001))⁻¹
   have hC : 0 < C := by unfold C; positivity
@@ -53,7 +53,7 @@ theorem broadGaussian_target : BroadTarget broadGaussian := by
     exact fun r => by dsimp;congr 1;ring
   filter_upwards [eventually_ge_atTop (1:ℝ),hh.eventually (gt_mem_nhds
     (by positivity : 0 < C/8))] with r hr he
-  have hl := gaussian_interval_lower (v := 40001) (by norm_num) hr
+  have hl := le_gaussian_interval (v := 40001) (by norm_num) hr
   norm_num only [NNReal.coe_ofNat] at hl
   change exp (-(r^2)/2048-(-(4*r)^2/(2*40001))) < C/8 at he
   rw [exp_sub,div_lt_iff₀ (exp_pos _)] at he

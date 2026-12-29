@@ -28,17 +28,17 @@ theorem form_sub (A B : Matrix ι ι ℝ) (v : ι → ℝ) :
     form (A-B) v = form A v-form B v := by
   rw [form,form,form,sub_mulVec,dotProduct_sub]
 
-theorem form_scalar (t : ℝ) (v : ι → ℝ) :
+theorem form_eq_dotProduct (t : ℝ) (v : ι → ℝ) :
     form (t • (1 : Matrix ι ι ℝ)) v = t*(v ⬝ᵥ v) := by
   rw [form,smul_mulVec,one_mulVec,dotProduct_smul,smul_eq_mul]
 
 omit [DecidableEq ι] in
-theorem form_order (h : (A-B).PosSemidef) (v : ι → ℝ) : form B v ≤ form A v := by
+theorem form_order_le (h : (A-B).PosSemidef) (v : ι → ℝ) : form B v ≤ form A v := by
   have he := (posSemidef_iff_dotProduct_mulVec.mp h).2 v
   rw [sub_mulVec,dotProduct_sub,star_trivial] at he
   exact sub_nonneg.mp he
 
-theorem Resolves.form_bounds (h : Resolves U a A) (ht : ∀ i, |a i| ≤ t) (v : ι → ℝ) :
+theorem Resolves.abs_form_le_dotProduct (h : Resolves U a A) (ht : ∀ i, |a i| ≤ t) (v : ι → ℝ) :
     |form A v| ≤ t*(v ⬝ᵥ v) := by
   have he : A = U * diagonal a * Uᵀ := by simpa using h.2 1
   have hc : (t • (1 : Matrix ι ι ℝ)) = U * diagonal (fun _ => t) * Uᵀ := by
@@ -56,9 +56,9 @@ theorem Resolves.form_bounds (h : Resolves U a A) (ht : ∀ i, |a i| ≤ t) (v :
     rw [neg_smul,hc,← Matrix.neg_mul,← Matrix.mul_neg,← diagonal_neg]
   rw [abs_le,he]
   constructor
-  · rw [← neg_mul,← form_scalar,hl]
-    exact form_order (hh _ _ fun i => (abs_le.mp (ht i)).1) v
-  rw [← form_scalar,hc]
-  exact form_order (hh _ _ fun i => (abs_le.mp (ht i)).2) v
+  · rw [← neg_mul,← form_eq_dotProduct,hl]
+    exact form_order_le (hh _ _ fun i => (abs_le.mp (ht i)).1) v
+  rw [← form_eq_dotProduct,hc]
+  exact form_order_le (hh _ _ fun i => (abs_le.mp (ht i)).2) v
 
 end NonparametricBayes.EmpiricalGram

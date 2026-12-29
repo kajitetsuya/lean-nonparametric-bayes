@@ -26,7 +26,7 @@ open Hellinger
 variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem point_test_exponential (hne : P ≠ Q) :
+theorem exists_point_test_exponential (hne : P ≠ Q) :
     ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ∃ s : Set (Fin n → X), MeasurableSet s ∧
       sampleLaw P n s ≤ ENNReal.ofReal (exp (-(n*C))) ∧
       sampleLaw Q n sᶜ ≤ ENNReal.ofReal (exp (-(n*C))) := by
@@ -43,7 +43,7 @@ theorem point_test_exponential (hne : P ≠ Q) :
     ring
   exact ⟨s,hs,h₁.trans (ENNReal.ofReal_le_ofReal he),h₂.trans (ENNReal.ofReal_le_ofReal he)⟩
 
-theorem summable_factor_miss {c C : ℝ} (hc : c < C)
+theorem tsum_ne_top {c C : ℝ} (hc : c < C)
     {d : ℝ≥0∞} (hd : d ≠ 0) {f : ℕ → ℝ≥0∞}
     (h : ∀ n, f n ≤ ENNReal.ofReal (exp (-(n*C)))) :
     (∑' n : ℕ, (ENNReal.ofReal (exp (-(n*c))) * d)⁻¹ * f n) ≠ ∞ := by
@@ -58,13 +58,13 @@ theorem summable_factor_miss {c C : ℝ} (hc : c < C)
   · exact Or.inl (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
   exact Or.inl ENNReal.ofReal_ne_top
 
-theorem pointFactor_alternative
+theorem ae_tendsto_pointFactor_alternative
     [∀ n : ℕ, MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {q : Kernel Θ X} [IsMarkovKernel q] {p : Measure Θ} [IsProbabilityMeasure p]
     (hne : P ≠ Q) (hk : HasKLSupport P q p) :
     ∀ᵐ z ∂Measure.infinitePi (fun _ : ℕ => P),
       Tendsto (fun n => pointFactor Q q p n (prefixSample n z)) atTop (𝓝 0) := by
-  obtain ⟨C,hC,hT⟩ := point_test_exponential hne
+  obtain ⟨C,hC,hT⟩ := exists_point_test_exponential hne
   choose s hs ha hb using hT
   obtain ⟨W,hW,hp,hw⟩ := hk (C/2) (half_pos hC)
   obtain ⟨d,hd,hd'⟩ := exists_between hp
@@ -78,21 +78,23 @@ theorem pointFactor_alternative
   have he : ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ᶠ n in atTop, z n ≤ Z n (prefixSample n x) := by
     let f := fun n x => w n (prefixSample n x)
     have hm (n) : Measurable (Function.uncurry (f n)) :=
-      (measurable_ratio _ _).comp (((prefix_preserving P n).measurable.comp measurable_fst).prodMk
+      (measurable_ratio _ _).comp
+        (((measurePreserving_prefix P n).measurable.comp measurable_fst).prodMk
         measurable_snd)
-    refine evidence_eventually_lower hd' hm (fun n : ℕ => ENNReal.ofReal (exp (-(n*(C/2))))) ?_
+    refine ae_eventually_le_evidence hd' hm (fun n : ℕ => ENNReal.ofReal (exp (-(n*(C/2))))) ?_
     filter_upwards [ae_restrict_mem hW] with θ hθ
-    exact ratio_eventually_lower (K := K) (Q := q θ) θ (fun _ => rfl)
+    exact ae_eventually_ofReal_exp_neg_le_ratio (K := K) (Q := q θ) θ (fun _ => rfl)
       ((hw θ hθ).trans_le le_top) (ENNReal.toReal_lt_of_lt_ofReal (hw θ hθ))
   have ht : ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ᶠ n in atTop, prefixSample n x ∈ (s n)ᶜ := by
     apply ae_eventually_notMem (s := fun n => prefixSample n ⁻¹' s n)
     have hsum := (Real.summable_exp_nat_mul_iff.mpr (neg_lt_zero.mpr hC)).tsum_ofReal_lt_top.ne
     refine ne_top_of_le_ne_top hsum (tsum_le_tsum fun n => ?_)
-    refine ((prefix_preserving P n).measure_preimage (hs n).nullMeasurableSet).trans_le ?_
+    refine ((measurePreserving_prefix P n).measure_preimage (hs n).nullMeasurableSet).trans_le ?_
     simpa only [mul_neg] using ha n
-  exact bayesFactor_ae_zero (A := sampleLaw Q) (B := fun n => K n ∘ₘ p)
-    (prefix_preserving P) (fun n => (measurable_ratio _ _).lintegral_prod_right)
-    (fun n => predictive_lower _ _ _) hz he (fun n => (s n)ᶜ) (fun n => (hs n).compl) ht
-    (summable_factor_miss (half_lt_self hC) hd.ne' hb)
+  exact ae_tendsto_bayesFactor (A := sampleLaw Q) (B := fun n => K n ∘ₘ p)
+    (measurePreserving_prefix P) (fun n => (measurable_ratio _ _).lintegral_prod_right)
+    (fun n => withDensity_lintegral_ratio_le_bind _ _ _) hz he (fun n => (s n)ᶜ)
+      (fun n => (hs n).compl) ht
+    (tsum_ne_top (half_lt_self hC) hd.ne' hb)
 
 end NonparametricBayes

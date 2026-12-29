@@ -44,7 +44,9 @@ def good {T : Type*} {D : Set T} {Θ : ℕ → Type*} [∀ n, MeasurableSpace (�
 variable [BorelSpace V] {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)] {Pi : ∀ n, Measure (Θ n)} {th : ∀ n, Θ n → V} {lam : ∀ n, Θ n → ℝ → ℝ} {A : ∀ n, Set (Θ n)} {K : ℕ → ℕ} {θ₀ : V} {l₀ : ℝ → ℝ} {M : Moments V} {C m L c κ : ℝ} {ε : ℕ → ℝ} {δ : ℝ} {P : Measure (ℝ × Bool × V)}
 
 /-- The score of the projection error tends to zero in probability. -/
-theorem gap_small [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hP : Compensated P unit θ₀ l₀) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) {y : Index V} (hy : Admissible K l₀ M ε y.1 y.2.1 y.2.2) {η : ℝ} (hη : 0 < η) :
+theorem tendsto_gap [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε)
+    (hP : Compensated P unit θ₀ l₀) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) {y : Index V}
+      (hy : Admissible K l₀ M ε y.1 y.2.1 y.2.2) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) {d | η < |gapAt θ₀ l₀ (K n) M d y|}) atTop (𝓝 0) := by
   obtain ⟨B,hB⟩ := hy.bounded
   obtain ⟨r,r₁,r₂,r₃⟩ := hy.bias
@@ -61,7 +63,10 @@ theorem gap_small [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l₀ 
     exact h₂
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds t (fun _ => zero_le) fun n => ?_
   have ms : Measurable fun d : Fin n → ℝ × Bool × V => gapAt θ₀ l₀ (K n) M d y := measurable_gap h.smooth h.integrable_true h.nonneg_true hy.measurable hB
-  refine le_trans ?_ (ENNReal.div_le_div_right (gap_square (n := n) h.smooth hP h.integrable_true h.nonneg_true hy.measurable hB h.covariate_nonneg hz (r₁ n) (r₂ n)) _)
+  refine le_trans ?_
+      (ENNReal.div_le_div_right
+        (gap_square_le (n := n) h.smooth hP h.integrable_true h.nonneg_true hy.measurable hB
+          h.covariate_nonneg hz (r₁ n) (r₂ n)) _)
   refine le_trans (measure_mono fun d hd => ?_) (meas_ge_le_lintegral_div (ms.pow_const 2).ennreal_ofReal.aemeasurable (ENNReal.ofReal_pos.mpr hη₂).ne' ENNReal.ofReal_ne_top)
   refine ENNReal.ofReal_le_ofReal ?_
   rw [← sq_abs (gapAt θ₀ l₀ (K n) M d y)]
@@ -74,7 +79,10 @@ theorem combined_admissible (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε
   admissible_sum h.smooth h.integrable_true Finset.univ (fun i => (o.2.2 i : ℝ)) (x := fun i => x (o.2.1 i)) fun i => hx _ (o.2.1 i).2
 
 /-- Every condition holds with probability tending to one. -/
-theorem good_likely [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hP : Compensated P unit θ₀ l₀) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) (hx : ∀ t ∈ D, Admissible K l₀ M ε (x t).1 (x t).2.1 (x t).2.2) (hc : Conditions P Pi th lam A K M D x) (o : Kind D) :
+theorem tendsto_measure_pi_compl_good [IsProbabilityMeasure P]
+    (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) (hP : Compensated P unit θ₀ l₀)
+      (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) (hx : ∀ t ∈ D, Admissible K l₀ M ε (x t).1 (x t).2.1 (x t).2.2)
+        (hc : Conditions P Pi th lam A K M D x) (o : Kind D) :
     Tendsto (fun n => (Measure.pi fun _ : Fin n => P) (good Pi th lam A K θ₀ l₀ M c x n o)ᶜ) atTop (𝓝 0) := by
   have p (k : ℕ) : (0 : ℝ) < 1/((k : ℝ)+1) := by positivity
   rcases o with _ | k | ⟨o,k⟩ | ⟨o,k⟩
@@ -85,12 +93,13 @@ theorem good_likely [IsProbabilityMeasure P] (h : Scheme Pi th lam A K θ₀ l�
     ext d
     simp [good]
   · exact hc.ratio o _ (p k)
-  · refine (gap_small h hP hz (combined_admissible h hx o) (p k)).congr fun n => congrArg _ ?_
+  · refine (tendsto_gap h hP hz (combined_admissible h hx o) (p k)).congr fun n => congrArg _ ?_
     ext d
     simp [good]
 
 /-- A number smaller than a tolerance. -/
-theorem small_inverse {η : ℝ≥0∞} (hη : 0 < η) : ∃ k : ℕ, ENNReal.ofReal (1/((k : ℝ)+1)) ≤ η := by
+theorem exists_inverse_le {η : ℝ≥0∞} (hη : 0 < η) : ∃ k : ℕ, ENNReal.ofReal (1/((k : ℝ)+1)) ≤
+    η := by
   by_cases ht : η = ⊤
   · exact ⟨0,ht ▸ le_top⟩
   · obtain ⟨k,hk⟩ := exists_nat_one_div_lt (ENNReal.toReal_pos hη.ne' ht)
@@ -112,10 +121,12 @@ theorem typical (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) {N : ℕ �
   have shift {p : ℕ → Prop} (hp : ∀ᶠ j in atTop, p j) : ∀ᶠ j in atTop, p (j+a) := (tendsto_add_atTop_nat a).eventually hp
   refine ⟨a,⟨fun j => (ha' j).1,hN.tendsto_atTop.comp (tendsto_add_atTop_nat a),fun j => (ha' j).2.1,hδ,fun j => hr (j+a),fun j => (ha' j).2.2,?_⟩,fun o => ?_,fun o => ?_⟩
   · refine ENNReal.tendsto_nhds_zero.mpr fun η hη => ?_
-    obtain ⟨k,hk⟩ := small_inverse hη
+    obtain ⟨k,hk⟩ := exists_inverse_le hη
     filter_upwards [shift (hd (some (.inl k)))] with j hj
     have hp : IsProbabilityMeasure (TiltPosterior.posterior (Pi (N (j+a))) (logLikelihood (d (j+a)) (th (N (j+a))) (lam (N (j+a))))) :=
-      TiltPosterior.posterior_probability (mass_ne_zero (h.prior_ne_zero _) (measurable_logLikelihood (h.measurable_vector _) (h.measurable _) _)) (ha' j).2.2
+      TiltPosterior.isProbabilityMeasure_posterior
+        (mass_ne_zero (h.prior_ne_zero _)
+          (measurable_logLikelihood (h.measurable_vector _) (h.measurable _) _)) (ha' j).2.2
     have h₂ : ENNReal.ofReal (1-1/((k : ℝ)+1)) ≤ TiltPosterior.posterior (Pi (N (j+a))) (logLikelihood (d (j+a)) (th (N (j+a))) (lam (N (j+a)))) (A (N (j+a))) := hj
     rw [prob_compl_eq_one_sub (h.measurable_close _)]
     refine le_trans (tsub_le_iff_right.mpr ?_) hk
@@ -123,7 +134,7 @@ theorem typical (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) {N : ℕ �
     have h₃ : 1/((k : ℝ)+1) ≤ 1 := (div_le_one (by positivity)).mpr (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
     rw [← ENNReal.ofReal_add (by positivity) (sub_nonneg.mpr h₃),add_sub_cancel,ENNReal.ofReal_one]
   · refine (ENNReal.tendsto_nhds ENNReal.one_ne_top).mpr fun η hη => ?_
-    obtain ⟨k,hk⟩ := small_inverse hη
+    obtain ⟨k,hk⟩ := exists_inverse_le hη
     filter_upwards [shift (hd (some (.inr (.inl (o,k)))))] with j hj
     exact Icc_subset_Icc (tsub_le_tsub_left hk 1) (add_le_add_right hk 1) hj
   · refine Metric.tendsto_nhds.mpr fun η hη => ?_
@@ -135,7 +146,9 @@ theorem typical (h : Scheme Pi th lam A K θ₀ l₀ M C m L c κ ε) {N : ℕ �
 /-- The data for which the averages over the risk sets are close to their means, with a tolerance r. -/
 def closeData (θ₀ : V) (P : Measure (ℝ × Bool × V)) (r n : ℕ) : Set (Fin n → ℝ × Bool × V) := {d | Close θ₀ d (population θ₀ P) ((1+Module.finrank ℝ V : ℝ)^2*(r+1))}
 
-theorem close_likely [FiniteDimensional ℝ V] [IsProbabilityMeasure P] {R ρ : ℝ} (hD : Design P c R ρ) (θ₀ : V) {η : ℝ≥0∞} (hη : 0 < η) : ∃ r : ℕ, ∀ᶠ n in atTop, (Measure.pi fun _ : Fin n => P) (closeData θ₀ P r n)ᶜ ≤ η := by
+theorem exists_eventually_close_likely_le [FiniteDimensional ℝ V] [IsProbabilityMeasure P] {R ρ : ℝ}
+    (hD : Design P c R ρ) (θ₀ : V) {η : ℝ≥0∞} (hη : 0 < η) : ∃ r : ℕ, ∀ᶠ n in atTop,
+      (Measure.pi fun _ : Fin n => P) (closeData θ₀ P r n)ᶜ ≤ η := by
   have t : Tendsto (fun r : ℕ => (Fintype.card (Option (Fin (Module.finrank ℝ V)) × Option (Fin (Module.finrank ℝ V))) : ℝ≥0∞)*ENNReal.ofReal (momentBound θ₀ c*weightConstant/((r : ℝ)+1))) atTop (𝓝 0) := by
     have h₁ : Tendsto (fun r : ℕ => momentBound θ₀ c*weightConstant/((r : ℝ)+1)) atTop (𝓝 0) := tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
     have h₂ := (ENNReal.continuous_ofReal.tendsto 0).comp h₁
@@ -145,6 +158,6 @@ theorem close_likely [FiniteDimensional ℝ V] [IsProbabilityMeasure P] {R ρ : 
     exact h₃
   obtain ⟨r,hr⟩ := (t.eventually (ge_mem_nhds hη)).exists
   refine ⟨r,(eventually_gt_atTop 0).mono fun n hn => ?_⟩
-  exact (close_bound hD θ₀ hn (by positivity : (0 : ℝ) < r+1)).trans hr
+  exact (close_le hD θ₀ hn (by positivity : (0 : ℝ) < r+1)).trans hr
 
 end NonparametricBayes.CoxTypicality

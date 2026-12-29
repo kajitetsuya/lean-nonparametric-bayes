@@ -19,7 +19,8 @@ namespace NonparametricBayes.SpeciesSampling
 variable {S : Type*} [MeasurableSpace S]
 
 /-- A new first location does not change the law of the locations. -/
-theorem refresh_locations (G : Measure S) [IsProbabilityMeasure G] {H : (ℕ → S) → ℝ≥0∞} (hH : Measurable H) :
+theorem refresh_locations_eq (G : Measure S) [IsProbabilityMeasure G] {H : (ℕ → S) → ℝ≥0∞}
+    (hH : Measurable H) :
     ∫⁻ θ, H θ ∂locations G = ∫⁻ y, ∫⁻ θ, H (Function.update θ 0 y) ∂locations G ∂G := by
   have hm : Measurable fun p : S × (ℕ → S) => Function.update p.2 0 p.1 := by
     refine Measurable.of_eval fun i => ?_
@@ -71,7 +72,8 @@ theorem oneStep_coe (y : S) {v : ℝ} (hv : v ∈ Icc (0 : ℝ) 1) (Q : Probabil
   rw [h₁,add_apply,smul_apply,smul_apply,measure_univ,measure_univ,smul_eq_mul,smul_eq_mul,mul_one,mul_one,
     ← ENNReal.ofReal_add hv.1 (sub_nonneg.mpr hv.2),add_sub_cancel,ENNReal.ofReal_one]
 
-theorem breaks_advance (s : StickParameters) : (fun i => beta_breaks s (1+i)) = beta_breaks (advance s 1) := by
+theorem breaks_advance_eq (s : StickParameters) : (fun i => beta_breaks s (1+i)) =
+    beta_breaks (advance s 1) := by
   funext i
   have h : s.concentration+(((1+i : ℕ) : ℝ)+1)*s.discount = s.concentration+((1 : ℕ) : ℝ)*s.discount+((i : ℝ)+1)*s.discount := by push_cast; ring
   unfold beta_breaks
@@ -93,12 +95,13 @@ theorem headSticks_one (κ : Measure ℝ) [IsProbabilityMeasure κ] : (Measure.p
   rw [h,← Measure.map_map hm (measurable_pi_apply 0),(measurePreserving_eval (fun _ : Fin 1 => κ) 0).map_eq]
 
 /-- The joint law of a Pitman–Yor process and one observation. The observation has the center law, and the process has an atom at the observation. -/
-theorem first_pick (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G] {F : ProbabilityMeasure S × S → ℝ≥0∞} (hF : Measurable F) :
+theorem first_pick_eq (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G]
+    {F : ProbabilityMeasure S × S → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ P, ∫⁻ x, F (P,x) ∂(P : Measure S) ∂s.law G =
       ∫⁻ y, ∫⁻ v, ∫⁻ Q, F (oneStep y (v,Q),y) ∂(advance s 1).law G ∂betaMeasure (1-s.discount) (s.concentration+s.discount) ∂G := by
   have hF₁ : Measurable fun p : ProbabilityMeasure S × (Fin 1 → S) => F (p.1,p.2 0) := hF.comp (measurable_fst.prodMk ((measurable_pi_apply 0).comp measurable_snd))
   have hm : Measurable fun P : ProbabilityMeasure S => ∫⁻ x, F (P,x) ∂(P : Measure S) := hF.lintegral_kernel_prod_right' (κ := sampleOnce S)
-  have hj := species_joint (pitmanYorWeights_swapInvariant s) (pitmanYorWeights_total s) G hF₁
+  have hj := species_joint_eq (pitmanYorWeights_swapInvariant s) (ae_tsum_eq_one s) G hF₁
   have hpi (P : ProbabilityMeasure S) : ∫⁻ x : Fin 1 → S, F (P,x 0) ∂(Measure.pi fun _ : Fin 1 => (P : Measure S)) = ∫⁻ x, F (P,x) ∂(P : Measure S) :=
     (measurePreserving_eval (fun _ : Fin 1 => (P : Measure S)) 0).lintegral_comp (hF.comp measurable_prodMk_left)
   simp only [hpi] at hj
@@ -108,16 +111,16 @@ theorem first_pick (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G
     have hi : i = Fin.last 0 := Subsingleton.elim _ _
     subst hi
     exact Nat.le_zero.mp (h₁.2.trans_eq (by simp [height]))
-  rw [pitmanYor_speciesLaw]
+  rw [law_eq_speciesLaw]
   unfold speciesLaw
   rw [lintegral_map hm measurable_draw,hj,tsum_eq_single (fun _ => 0) fun c h => by simp [pathWeight_eq_zero _ _ (hc c h)]]
   have hw : ∀ᵐ z ∂(pitmanYorWeights s).prod (locations G), pathWeight id z.1 (fun _ : Fin 1 => 0)*F (draw z,z.2 0) = F (draw z,z.2 0) := by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (pitmanYorWeights_total s)] with z hz
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_tsum_eq_one s)] with z hz
     have h : pathWeight id z.1 (fun _ : Fin 1 => 0) = 1 := by simpa [pathWeight,height,tailMass] using hz
     rw [h,one_mul]
   refine (lintegral_congr_ae hw).trans ?_
   have hd : Measurable fun z : (ℕ → ℝ≥0∞) × (ℕ → S) => F (draw z,z.2 0) := hF.comp (measurable_draw.prodMk ((measurable_pi_apply 0).comp measurable_snd))
-  rw [lintegral_prod_symm _ hd.aemeasurable,refresh_locations G hd.lintegral_prod_left']
+  rw [lintegral_prod_symm _ hd.aemeasurable,refresh_locations_eq G hd.lintegral_prod_left']
   refine lintegral_congr fun y => ?_
   have hup : Measurable fun θ : ℕ → S => Function.update θ 0 y := (measurable_update' (a := 0)).comp (measurable_id.prodMk measurable_const)
   have hd₁ : Measurable fun z : (ℕ → ℝ≥0∞) × (ℕ → S) => F (draw (z.1,Function.update z.2 0 y),y) :=
@@ -127,8 +130,8 @@ theorem first_pick (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G
   rw [lintegral_lintegral_swap hs.aemeasurable]
   have hf : Measurable fun P : ProbabilityMeasure S => F (P,y) := hF.comp (measurable_id.prodMk measurable_const)
   have ht : ∀ᵐ v ∂Measure.infinitePi fun i => beta_breaks s (1+i), ∑' i, stickMass v i = 1 := by
-    rw [breaks_advance]
-    exact beta_breaks_total _
+    rw [breaks_advance_eq]
+    exact ae_beta_breaks_total_eq_one _
   have h := lintegral_split (beta_breaks_mem s) 1 ht G (fun _ : Fin 1 => y) (g := fun θ => Function.update θ 0 y) hup
     (fun θ j => by have hj : j = 0 := Subsingleton.elim _ _; subst hj; simp) (fun θ i => by simp) hf
   refine h.trans ?_
@@ -141,7 +144,8 @@ theorem first_pick (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G
     exact hb
   have hm₁ : Measurable fun v : ℝ => ((fun _ : Fin 1 => v),1-v) := (Measurable.of_eval fun _ => measurable_id).prodMk (measurable_const.sub measurable_id)
   have hg : Measurable fun p : ((Fin 1 → ℝ) × ℝ) × ProbabilityMeasure S => F (headDraw (fun _ : Fin 1 => y) p,y) := hf.comp (measurable_headDraw _)
-  rw [breaks_advance,hκ,headSticks_one,lintegral_prod _ hg.aemeasurable,lintegral_map hg.lintegral_prod_right' hm₁,pitmanYor_speciesLaw]
+  rw [breaks_advance_eq,hκ,headSticks_one,lintegral_prod _ hg.aemeasurable,
+      lintegral_map hg.lintegral_prod_right' hm₁,law_eq_speciesLaw]
   rfl
 
 theorem total_oneStep {h : S → ℝ≥0∞} (hh : Measurable h) (y : S) {v : ℝ} (hv : v ∈ Icc (0 : ℝ) 1) (Q : ProbabilityMeasure S) :
@@ -151,7 +155,8 @@ theorem total_oneStep {h : S → ℝ≥0∞} (hh : Measurable h) (y : S) {v : �
   rfl
 
 /-- The recursion for the moments of an integral. -/
-theorem moment_succ (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G] {h : S → ℝ≥0∞} (hh : Measurable h) (n : ℕ) :
+theorem moment_succ_eq (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G] {h : S → ℝ≥0∞}
+    (hh : Measurable h) (n : ℕ) :
     ∫⁻ P, total h P^(n+1) ∂s.law G = ∑ j ∈ Finset.range (n+1), (n.choose j : ℝ≥0∞)*
       (ENNReal.ofReal (beta (1-s.discount+j) (s.concentration+s.discount+(n-j : ℕ))/beta (1-s.discount) (s.concentration+s.discount))*
         ((∫⁻ y, h y^(j+1) ∂G)*∫⁻ Q, total h Q^(n-j) ∂(advance s 1).law G)) := by
@@ -163,13 +168,14 @@ theorem moment_succ (s : StickParameters) (G : Measure S) [IsProbabilityMeasure 
   have h₁ (P : ProbabilityMeasure S) : ∫⁻ x, total h P^n*h x ∂(P : Measure S) = total h P^(n+1) := by
     rw [lintegral_const_mul _ hh,pow_succ]
     rfl
-  have h₂ := first_pick s G hF
+  have h₂ := first_pick_eq s G hF
   simp only [h₁] at h₂
   rw [h₂]
   let c (j : ℕ) : ℝ≥0∞ := ∫⁻ Q, total h Q^(n-j) ∂(advance s 1).law G
   have h₃ (y : S) : ∀ᵐ v ∂betaMeasure (1-s.discount) (s.concentration+s.discount), ∫⁻ Q, total h (oneStep y (v,Q))^n*h y ∂(advance s 1).law G =
       ∑ j ∈ Finset.range (n+1), ENNReal.ofReal v^j*ENNReal.ofReal (1-v)^(n-j)*((n.choose j : ℝ≥0∞)*(h y^(j+1)*c j)) := by
-    filter_upwards [beta_open_interval (1-s.discount) (s.concentration+s.discount)] with v hv
+    filter_upwards [ae_beta_open_interval_mem_Ioo (1-s.discount) (s.concentration+s.discount)]
+      with v hv
     have h₄ (Q : ProbabilityMeasure S) : total h (oneStep y (v,Q))^n*h y = ∑ j ∈ Finset.range (n+1), ENNReal.ofReal v^j*ENNReal.ofReal (1-v)^(n-j)*((n.choose j : ℝ≥0∞)*(h y^(j+1)))*total h Q^(n-j) := by
       rw [total_oneStep hh y (Ioo_subset_Icc_self hv),add_pow,Finset.sum_mul]
       refine Finset.sum_congr rfl fun j _ => ?_
@@ -185,7 +191,7 @@ theorem moment_succ (s : StickParameters) (G : Measure S) [IsProbabilityMeasure 
     (measurable_id.ennreal_ofReal.pow_const _).mul ((measurable_const.sub measurable_id).ennreal_ofReal.pow_const _)
   have h₆ (j : ℕ) : ∫⁻ v, ENNReal.ofReal v^j*ENNReal.ofReal (1-v)^(n-j) ∂betaMeasure (1-s.discount) (s.concentration+s.discount) =
       ENNReal.ofReal (beta (1-s.discount+j) (s.concentration+s.discount+(n-j : ℕ))/beta (1-s.discount) (s.concentration+s.discount)) := by
-    have h₇ := beta_tilt ha hb j (n-j) (g := fun _ => 1) measurable_const
+    have h₇ := lintegral_betaMeasure_eq_ofReal_beta ha hb j (n-j) (g := fun _ => 1) measurable_const
     have h₈ := isProbabilityMeasureBeta (α := 1-s.discount+j) (β := s.concentration+s.discount+(n-j : ℕ)) (by positivity) (by positivity)
     simpa using h₇
   have h₇ (y : S) : ∫⁻ v, ∫⁻ Q, total h (oneStep y (v,Q))^n*h y ∂(advance s 1).law G ∂betaMeasure (1-s.discount) (s.concentration+s.discount) =

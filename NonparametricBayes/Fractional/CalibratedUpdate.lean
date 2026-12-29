@@ -21,7 +21,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsProbabilityMeasure π]
     {w : X → Θ → ℝ≥0∞} {D : Θ → ℝ≥0∞} {W : Set Θ}
 
-theorem normalized_mass_bound (P : Measure X) [IsProbabilityMeasure P]
+theorem normalized_mass_le (P : Measure X) [IsProbabilityMeasure P]
     (π : Measure Θ) [IsProbabilityMeasure π] (hw : Measurable (Function.uncurry w))
     (W : Set Θ) :
     (∫⁻ θ in W, ∫⁻ x, w x θ / (∫⁻ η, w x η ∂π) ∂P ∂π) ≤ 1 := by
@@ -37,7 +37,7 @@ theorem normalized_mass_bound (P : Measure X) [IsProbabilityMeasure P]
   rw [lintegral_mul_const _ hi]
   exact ENNReal.mul_inv_le_one _
 
-theorem calibrated_good (hw : Measurable (Function.uncurry w))
+theorem ae_calibrated_good_mem_Ioo (hw : Measurable (Function.uncurry w))
     (hW : MeasurableSet W) (hp : 0 < π W)
     (hpos : ∀ θ ∈ W, ∀ᵐ x ∂P, 0 < w x θ)
     (hcal : (∫⁻ x, ∫⁻ θ, w x θ * expLoss (D θ) ∂π ∂P) ≤ 1) :
@@ -61,7 +61,7 @@ theorem calibrated_good (hw : Measurable (Function.uncurry w))
   obtain ⟨θ,hθ,hθ'⟩ := (hx.and (ae_restrict_of_ae h0)).exists
   exact hθ.ne' hθ'
 
-theorem expected_calibrated_update (hw : Measurable (Function.uncurry w))
+theorem expected_calibrated_update_le (hw : Measurable (Function.uncurry w))
     (hd : Measurable D) (F : Kernel X Θ) [IsMarkovKernel F]
     (hW : MeasurableSet W) (hp : 0 < π W) {t : ℝ} (ht : 0 ≤ t)
     (hcomp : ∀ θ ∈ W, ∃ f : X → ℝ, Integrable f P ∧ (∫ x, f x ∂P) ≤ t ∧
@@ -76,7 +76,7 @@ theorem expected_calibrated_update (hw : Measurable (Function.uncurry w))
   have hz : Measurable z := hw.lintegral_prod_right
   have hc : Measurable C :=
     (hw.mul ((measurable_expLoss.comp hd).comp measurable_snd)).lintegral_prod_right
-  have hg := calibrated_good hw hW hp (P := P) (D := D) (fun θ hθ => by
+  have hg := ae_calibrated_good_mem_Ioo hw hW hp (P := P) (D := D) (fun θ hθ => by
     obtain ⟨f,_,_,hf⟩ := hcomp θ hθ
     filter_upwards [hf] with x hx
     rw [hx]; exact ENNReal.ofReal_pos.mpr (Real.exp_pos _)) hcal
@@ -84,17 +84,18 @@ theorem expected_calibrated_update (hw : Measurable (Function.uncurry w))
     obtain ⟨f,hf,hu,he⟩ := hcomp θ hh
     have hm : Measurable (fun x => w x θ / z x) :=
       (hw.comp measurable_prodMk_right).div hz
-    refine signed_transfer hf ht hu hc hm hcal ?_
+    refine signed_transfer_le hf ht hu hc hm hcal ?_
     filter_upwards [he,hg] with x hx hzx
     rw [hx]
-    exact weightedUpdate_tangent (F := F x) (hw.comp measurable_prodMk_left) hd hzx hp prob_le_one (f x)
+    exact lintegral_weightedUpdate_le (F := F x) (hw.comp measurable_prodMk_left) hd hzx hp
+        prob_le_one (f x)
   have hs : (∫⁻ _θ in W, E + 1 ∂π) ≤
       ∫⁻ θ in W, B + π W * (∫⁻ x, w x θ / z x ∂P) ∂π := by
     apply lintegral_mono_ae
     filter_upwards [ae_restrict_mem hW] with θ h using hθ θ h
   rw [setLIntegral_const,lintegral_add_left measurable_const,setLIntegral_const,
     lintegral_const_mul' _ _ (measure_ne_top _ _),add_mul,one_mul] at hs
-  have hh := (mul_le_mul' (le_refl (π W)) (normalized_mass_bound P π hw W)).trans_eq (mul_one _)
+  have hh := (mul_le_mul' (le_refl (π W)) (normalized_mass_le P π hw W)).trans_eq (mul_one _)
   exact (ENNReal.mul_le_mul_iff_left hp.ne' (measure_ne_top _ _)).mp
     (ENNReal.le_of_add_le_add_right (measure_ne_top _ _) (hs.trans (add_le_add le_rfl hh)))
 

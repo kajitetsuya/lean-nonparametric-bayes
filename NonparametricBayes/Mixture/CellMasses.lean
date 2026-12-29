@@ -21,7 +21,8 @@ variable {E : Type*} [MeasurableSpace E] {m : ℝ≥0} (hm : 0 < m) (G : Measure
 
 include hm in
 /-- The mixing measure from independent sticks is a Dirichlet process. -/
-theorem partition_law {I : Type} [Fintype I] [MeasurableSpace I] [MeasurableSingletonClass I] {f : E → I} (hf : Measurable f) :
+theorem map_partitionVector_eq_dirichletLaw {I : Type} [Fintype I] [MeasurableSpace I]
+    [MeasurableSingletonClass I] {f : E → I} (hf : Measurable f) :
     (sticks m G).map (fun z => partitionVector f (mixing z)) = dirichletLaw (partitionShape f ((m : ℝ≥0∞) • G)) := by
   have h₀ : ((m : ℝ≥0∞) • G) univ = m := by rw [smul_apply,measure_univ,smul_eq_mul,mul_one]
   have hm' : (m : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr hm.ne'
@@ -48,11 +49,12 @@ def cell (θ : E) : Option (Fin (K+1)) := if h : ∃ k, θ ∈ Metric.ball (a k)
 /-- The complement of the balls. -/
 def outside : Set E := {θ | ∀ k, δ ≤ ‖θ-a k‖}
 
-theorem mem_outside {θ : E} : θ ∈ outside a δ ↔ ∀ k, θ ∉ Metric.ball (a k) δ := by simp only [outside,mem_ofPred_eq,mem_ball_iff_norm,not_lt]
+theorem mem_outside_iff_notMem_ball {θ : E} : θ ∈ outside a δ ↔ ∀ k,
+    θ ∉ Metric.ball (a k) δ := by simp only [outside,mem_ofPred_eq,mem_ball_iff_norm,not_lt]
 
 theorem cell_none : cell a δ ⁻¹' {none} = outside a δ := by
   ext θ
-  rw [mem_outside,mem_preimage,mem_singleton_iff,cell]
+  rw [mem_outside_iff_notMem_ball,mem_preimage,mem_singleton_iff,cell]
   split_ifs with h
   · exact iff_of_false (by simp) (by push Not; exact h)
   · exact iff_of_true rfl (by push Not at h; exact h)
@@ -77,7 +79,7 @@ variable (a δ) in
 theorem measurableSet_outside : MeasurableSet (outside a δ) := by
   have h : outside a δ = ⋂ k, (Metric.ball (a k) δ)ᶜ := by
     ext θ
-    rw [mem_outside,mem_iInter]
+    rw [mem_outside_iff_notMem_ball,mem_iInter]
     rfl
   rw [h]
   exact MeasurableSet.iInter fun k => Metric.isOpen_ball.measurableSet.compl
@@ -107,7 +109,9 @@ theorem measurableSet_box (a : Fin (K+1) → E) (δ : ℝ) (w : Fin (K+1) → �
   exact h₁.inter (MeasurableSet.iInter h₂)
 
 /-- **The prior probability of given masses of the balls.** -/
-theorem box_prior {m : ℝ≥0} (hm : 0 < m) (G : Measure E) [IsProbabilityMeasure G] (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) (hG : ∀ k, G (Metric.ball (a k) δ) ≠ 0)
+theorem exists_box_prior {m : ℝ≥0} (hm : 0 < m) (G : Measure E) [IsProbabilityMeasure G]
+    (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ))
+      (hG : ∀ k, G (Metric.ball (a k) δ) ≠ 0)
     {w : Fin (K+1) → ℝ} (hw : ∀ k, 0 < w k) (h₁ : ∑ k, w k = 1) :
     ∃ C : ℝ, 0 < C ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t ∈ Ioc 0 t₀, sticks m G {z | mixing z ∈ Box a δ w t} ≤ ENNReal.ofReal (C*t^((m : ℝ)*G.real (outside a δ)+K)) := by
   let _ : MeasurableSpace (Option (Fin (K+1))) := ⊤
@@ -121,7 +125,7 @@ theorem box_prior {m : ℝ≥0} (hm : 0 < m) (G : Measure E) [IsProbabilityMeasu
     exact mul_pos (NNReal.coe_pos.mpr hm) (ENNReal.toReal_pos (hG k) (measure_ne_top _ _))) hw h₁
   refine ⟨C,hC,t₀,ht₀,fun t ht => ?_⟩
   have h₃ := h₂ t ht
-  rw [hs,cell_none,← partition_law hm G hf] at h₃
+  rw [hs,cell_none,← map_partitionVector_eq_dirichletLaw hm G hf] at h₃
   refine le_trans (le_of_eq ?_) h₃
   have h₄ : MeasurableSet {p : Option (Fin (K+1)) → ℝ | p none ≤ t ∧ ∀ k, abs (p (some k)-w k) ≤ t} := by
     have h₅ : {p : Option (Fin (K+1)) → ℝ | p none ≤ t ∧ ∀ k, abs (p (some k)-w k) ≤ t} = {p | p none ≤ t} ∩ ⋂ k, {p | abs (p (some k)-w k) ≤ t} := by

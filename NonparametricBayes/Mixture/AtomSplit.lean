@@ -22,9 +22,10 @@ section Vector
 variable {X F : Type*} [MeasurableSpace X] [MeasurableSingletonClass X] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- The integral of a vector function that is bounded on the atoms, and the error of a finite sum. -/
-theorem series_tail {P : Measure X} {w : ℕ → ℝ} {θ : ℕ → X} (h : Series P w θ) {g : X → F} (hg : StronglyMeasurable g) {B : ℝ} (hB : ∀ i, ‖g (θ i)‖ ≤ B) (N : ℕ) :
+theorem series_tail_le {P : Measure X} {w : ℕ → ℝ} {θ : ℕ → X} (h : Series P w θ) {g : X → F}
+    (hg : StronglyMeasurable g) {B : ℝ} (hB : ∀ i, ‖g (θ i)‖ ≤ B) (N : ℕ) :
     ‖∫ x, g x ∂P-∑ i ∈ Finset.range N, w i • g (θ i)‖ ≤ B*(1-∑ i ∈ Finset.range N, w i) := by
-  have := h.probability
+  have := h.isProbabilityMeasure_probability
   have h₁ : Integrable g P := Integrable.of_bound hg.aestronglyMeasurable B (h.ae hB)
   have h₂ : Integrable g (Measure.sum fun i => ENNReal.ofReal (w i) • Measure.dirac (θ i)) := by
     rw [h.eq,atomicSeries] at h₁
@@ -50,11 +51,14 @@ theorem mass_hasSum (h : Series P w θ) {s : Set X} (hs : MeasurableSet s) : Has
   rwa [integral_indicator_one hs] at h₁
 
 omit [MeasurableSpace X] [MeasurableSingletonClass X] in
-theorem indicator_nonneg' (s : Set X) (x : X) : 0 ≤ s.indicator (1 : X → ℝ) x := indicator_nonneg (fun _ _ => zero_le_one) x
+theorem indicator_one_nonneg (s : Set X) (x : X) : 0 ≤ s.indicator (1 : X → ℝ) x :=
+    indicator_nonneg (fun _ _ => zero_le_one) x
 
 /-- Finitely many atoms in a set have at most the mass of the set. -/
 theorem sum_le_mass (h : Series P w θ) {s : Set X} (hs : MeasurableSet s) {S : Finset ℕ} (hS : ∀ i ∈ S, θ i ∈ s) : ∑ i ∈ S, w i ≤ P.real s := by
-  refine le_trans (le_of_eq (Finset.sum_congr rfl fun i hi => ?_)) (sum_le_hasSum S (fun i _ => mul_nonneg (h.nonneg i) (indicator_nonneg' s _)) (mass_hasSum h hs))
+  refine le_trans (le_of_eq (Finset.sum_congr rfl fun i hi => ?_))
+      (sum_le_hasSum S (fun i _ => mul_nonneg (h.nonneg i) (indicator_one_nonneg s _))
+        (mass_hasSum h hs))
   rw [indicator_of_mem (hS i hi),Pi.one_apply,mul_one]
 
 /-- The mass of a set is at most the sum of the first atoms in the set and the mass of the later atoms. -/
@@ -90,7 +94,7 @@ theorem exists_pins (hz : Good Θ z) (hmass : ∀ k, abs ((mixing z : Measure E)
     rw [indicator_of_mem h₆,Pi.one_apply,mul_one] at h₅
     refine ⟨⟨i,Finset.mem_range.mp hi⟩,h₆,h₅.le,?_⟩
     have hg : StronglyMeasurable ((Metric.ball (a k) δ).indicator fun θ => θ-a k) := ((measurable_id.sub_const _).stronglyMeasurable).indicator Metric.isOpen_ball.measurableSet
-    have h₇ := series_tail hz.series hg (B := δ) (fun j => by
+    have h₇ := series_tail_le hz.series hg (B := δ) (fun j => by
       by_cases hj : (z j).2 ∈ Metric.ball (a k) δ
       · rw [indicator_of_mem hj]; exact (mem_ball_iff_norm.mp hj).le
       · rw [indicator_of_notMem hj,norm_zero]; exact hδ.le) N
@@ -109,7 +113,8 @@ theorem exists_pins (hz : Good Θ z) (hmass : ∀ k, abs ((mixing z : Measure E)
   exact ⟨ι,hι⟩
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem weight_remainder (hz : Good Θ z) {i j : ℕ} (hij : j ≤ i) : weight z i ≤ remainder z j := by
+theorem weight_le_remainder (hz : Good Θ z) {i j : ℕ} (hij : j ≤ i) : weight z i ≤
+    remainder z j := by
   have h₁ := sum_weight z (i+1)
   have h₂ := sum_weight z j
   have h₃ := (hz.remainder_mem (i+1)).1
@@ -166,7 +171,7 @@ theorem two_ways (hz : Good Θ z) (hdis : ∀ i j, i ≠ j → (z i).2 ≠ (z j)
         have : 0 < ρ/(4*N) := by positivity
         linarith
       · rw [indicator_of_notMem hi₃,mul_zero,add_zero]
-        rw [CellMasses.mem_outside] at hi₃
+        rw [CellMasses.mem_outside_iff_notMem_ball] at hi₃
         push Not at hi₃
         obtain ⟨k,hk⟩ := hi₃
         refine (hB k ⟨i,Finset.mem_range.mp hi₁⟩ (fun h => hi₂ ?_) hk).le
@@ -174,7 +179,9 @@ theorem two_ways (hz : Good Θ z) (hdis : ∀ i j, i ≠ j → (z i).2 ≠ (z j)
         exact ⟨k,Finset.mem_univ _,(congrArg Fin.val h).symm⟩
     refine (Finset.sum_le_sum h₂).trans ?_
     rw [Finset.sum_add_distrib,Finset.sum_const,nsmul_eq_mul]
-    refine add_le_add ?_ ((sum_le_hasSum _ (fun i _ => mul_nonneg (hs.nonneg i) (indicator_nonneg' _ _)) (mass_hasSum hs hO)).trans hcl.outside)
+    refine add_le_add ?_
+        ((sum_le_hasSum _ (fun i _ => mul_nonneg (hs.nonneg i) (indicator_one_nonneg _ _))
+          (mass_hasSum hs hO)).trans hcl.outside)
     have h₃ : ((Finset.range N \ S).card : ℝ) ≤ N := by
       have h₄ := Finset.card_le_card (Finset.sdiff_subset (s := Finset.range N) (t := S))
       rw [Finset.card_range] at h₄
@@ -205,7 +212,7 @@ theorem two_ways (hz : Good Θ z) (hdis : ∀ i j, i ≠ j → (z i).2 ≠ (z j)
     rw [Finset.sum_add_distrib,Finset.sum_const,Finset.card_range,nsmul_eq_mul,Finset.sum_ite_eq' (Finset.range N) (ι k : ℕ) (weight z),ite_eq_left (Finset.mem_range.mpr (ι k).2)] at h₅
     have h₆ : (N : ℝ)*(ρ/(4*N)) = ρ/4 := by field_simp
     linarith [hw k,(abs_le.mp (hcl.mass k)).1]
-  have := hs.probability
+  have := hs.isProbabilityMeasure_probability
   have h₄ (i : ℕ) (hi : i ∈ S) : c ≤ (mixing z : Measure E).real {(z i).2} := by
     obtain ⟨k,-,rfl⟩ := Finset.mem_image.mp hi
     refine (h₃ k).trans ?_
@@ -237,7 +244,7 @@ theorem two_ways (hz : Good Θ z) (hdis : ∀ i j, i ≠ j → (z i).2 ≠ (z j)
       exact absurd (Finset.mem_range.mp hj) (not_lt.mpr h₅)
     refine ⟨j,Finset.mem_range.mp hj,?_,?_⟩
     · obtain ⟨k,-,rfl⟩ := Finset.mem_image.mp hi
-      exact (h₃ k).trans (weight_remainder hz hij)
+      exact (h₃ k).trans (weight_le_remainder hz hij)
     · have h₅ : (mixing z : Measure E).real {(z j).2} = weight z j := by
         refine (mass_hasSum hs (measurableSet_singleton _)).unique ?_
         have h₆ := hasSum_ite_eq j (weight z j)

@@ -32,11 +32,11 @@ def conditionalUpdate (K : Kernel Y X) [IsMarkovKernel K] {w : X → ℝ≥0∞}
       smul_eq_mul]
     exact Measurable.ite (hz measurableSet_Ioo) (hz.inv.mul hu) (K.measurable_coe hs)
 
-instance conditionalUpdate_markov (K : Kernel Y X) [IsMarkovKernel K] {w : X → ℝ≥0∞}
+instance isMarkovKernel_conditionalUpdate (K : Kernel Y X) [IsMarkovKernel K] {w : X → ℝ≥0∞}
     (hw : Measurable w) : IsMarkovKernel (conditionalUpdate K hw) where
   isProbabilityMeasure y := by change IsProbabilityMeasure (weightedUpdate (K y) w (K y));infer_instance
 
-theorem weighted_pair_conditional {v : Y → ℝ≥0∞} {w : X → ℝ≥0∞}
+theorem compProd_fst_withDensity_eq_withDensity_compProd {v : Y → ℝ≥0∞} {w : X → ℝ≥0∞}
     (hv : Measurable v) (hw : Measurable w)
     (hf : (∫⁻ z, v z.1 * w z.2 ∂(μ ⊗ₘ K)) < ∞) :
     let J := (μ ⊗ₘ K).withDensity (fun z => v z.1 * w z.2)
@@ -77,6 +77,6 @@ theorem weighted_pair_conditional {v : Y → ℝ≥0∞} {w : X → ℝ≥0∞}
     by_contra! htop
     rw [top_unique htop,ENNReal.mul_top h] at hy
     exact (lt_irrefl _ hy)
-  exact congrArg (v y * ·) (evidence_mul_update (F := K y) ht hx)
+  exact congrArg (v y * ·) (evidence_mul_update_eq (F := K y) ht hx)
 
 end NonparametricBayes

@@ -15,12 +15,12 @@ open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 namespace NonparametricBayes
 
-theorem beta_mean {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) :
+theorem lintegral_betaMeasure_eq_add {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) :
     (∫⁻ x, ENNReal.ofReal x ∂betaMeasure a b) =
       (a : ℝ≥0∞) / ((a+b : ℝ≥0) : ℝ≥0∞) := by
   have hp := isProbabilityMeasureBeta (show 0 < ((a+1 : ℝ≥0) : ℝ) by positivity)
     (show 0 < (b : ℝ) by exact_mod_cast hb)
-  have he := beta_moment_succ ha hb 0
+  have he := lintegral_betaMeasure_eq ha hb 0
   simp only [Nat.zero_add, pow_one, pow_zero, lintegral_const, measure_univ, mul_one, one_mul] at he
   have hz : ((a+b : ℝ≥0) : ℝ≥0∞) ≠ 0 := by positivity
   exact (ENNReal.mul_div_cancel_right hz ENNReal.coe_ne_top).symm.trans
@@ -29,7 +29,7 @@ theorem beta_mean {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) :
 variable {X : Type*} [MeasurableSpace X]
 
 /-- One realization controls all events by the same weight. -/
-theorem convexDraw_bound (p q : ProbabilityMeasure X) {v : ℝ} (hv : v ∈ Icc 0 1)
+theorem abs_measureReal_convexDraw_le (p q : ProbabilityMeasure X) {v : ℝ} (hv : v ∈ Icc 0 1)
     (s : Set X) :
     |(convexDraw ((p,q),v) : Measure X).real s - (q : Measure X).real s| ≤ v := by
   have he : (convexDraw ((p,q),v) : Measure X).real s =
@@ -48,7 +48,7 @@ theorem convexDraw_bound (p q : ProbabilityMeasure X) {v : ℝ} (hv : v ∈ Icc 
 
 /-- Under the product coupling, the outer probability of an eventwise
 error at least ε is bounded by the mean old weight divided by ε. -/
-theorem betaMixture_uniform_bound (D Q : Measure (ProbabilityMeasure X))
+theorem betaMixture_uniform_le (D Q : Measure (ProbabilityMeasure X))
     [IsProbabilityMeasure D] [IsProbabilityMeasure Q]
     {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) {ε : ℝ} (hε : 0 < ε) :
     ((D.prod Q).prod (betaMeasure a b))
@@ -64,18 +64,18 @@ theorem betaMixture_uniform_bound (D Q : Measure (ProbabilityMeasure X))
     rw [← lintegral_map (show Measurable ENNReal.ofReal from measurable_id.ennreal_ofReal)
       measurable_snd]
     unfold M
-    rw [Measure.map_snd_prod, measure_univ, one_smul, beta_mean ha hb]
+    rw [Measure.map_snd_prod, measure_univ, one_smul, lintegral_betaMeasure_eq_add ha hb]
   rw [← he]
   refine le_trans (measure_mono_ae ?_) (meas_ge_le_lintegral_div hm.aemeasurable
     (ENNReal.ofReal_pos.mpr hε).ne' ENNReal.ofReal_ne_top)
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae (betaMeasure_support a b)] with z hz h
   obtain ⟨s,_,hh⟩ := h
-  exact ENNReal.ofReal_le_ofReal (hh.trans (convexDraw_bound _ _ hz s))
+  exact ENNReal.ofReal_le_ofReal (hh.trans (abs_measureReal_convexDraw_le _ _ hz s))
 
 /-- For a nonempty sample the independent product below couples a posterior
 draw to a bootstrap draw. Its first image law is identified by
 `IsDirichletProcess.posterior_bootstrap`. The bound is uniform in the data. -/
-theorem posterior_bootstrap_bound {I : Type*} [Fintype I]
+theorem measure_prod_bayesianBootstrap_le {I : Type*} [Fintype I]
     (D : Measure (ProbabilityMeasure X)) [IsProbabilityMeasure D]
     (x : I → X) (i : I) {a : ℝ≥0} (ha : 0 < a) {ε : ℝ} (hε : 0 < ε) :
     ((D.prod (bayesianBootstrap x i)).prod (betaMeasure a (Fintype.card I)))
@@ -84,6 +84,6 @@ theorem posterior_bootstrap_bound {I : Type*} [Fintype I]
       (a : ℝ≥0∞) / ((a : ℝ≥0∞) + Fintype.card I) / ENNReal.ofReal ε := by
   have : Nonempty I := ⟨i⟩
   have hn : 0 < (Fintype.card I : ℝ≥0) := by exact_mod_cast Fintype.card_pos
-  simpa using betaMixture_uniform_bound D (bayesianBootstrap x i) ha hn hε
+  simpa using betaMixture_uniform_le D (bayesianBootstrap x i) ha hn hε
 
 end NonparametricBayes

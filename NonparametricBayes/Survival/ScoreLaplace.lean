@@ -28,7 +28,9 @@ theorem exp_le (x : ℝ) : Real.exp x ≤ 1+x+x^2*Real.exp |x| := by
 variable {P : Measure (ℝ × Bool)} {ν : Measure ℝ} {l h : ℝ → ℝ} {B V W κ : ℝ}
 
 /-- The second moment of the score of one observation, from the second moment of the direction. -/
-theorem term_square [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P ν l) (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) (hV : ∫ x, l x*h x^2 ∂ν ≤ V) (hW : ∫ x, l x*|h x| ∂ν ≤ W) :
+theorem term_square_le [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P ν l)
+    (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x)
+      (hV : ∫ x, l x*h x^2 ∂ν ≤ V) (hW : ∫ x, l x*|h x| ∂ν ≤ W) :
     ∫ z, term ν l h z^2 ∂P ≤ 2*V+2*W^2 := by
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have ih : Integrable (fun x => l x*h x^2) ν := integrable_mul (B := B^2) hl (hh.pow_const 2) fun x => by
@@ -76,10 +78,13 @@ theorem term_square [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P ν
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) h₄
 
 /-- The Laplace transform of the score of one observation. -/
-theorem term_laplace [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P ν l) (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) (hV : ∫ x, l x*h x^2 ∂ν ≤ V) (hW : ∫ x, l x*|h x| ∂ν ≤ W) {u : ℝ} (hu : abs u*(B*(1+∫ x, l x ∂ν)) ≤ κ) :
+theorem term_laplace_le [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P ν l)
+    (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x)
+      (hV : ∫ x, l x*h x^2 ∂ν ≤ V) (hW : ∫ x, l x*|h x| ∂ν ≤ W) {u : ℝ}
+        (hu : abs u*(B*(1+∫ x, l x ∂ν)) ≤ κ) :
     ∫⁻ z, ENNReal.ofReal (Real.exp (u*term ν l h z)) ∂P ≤ ENNReal.ofReal (Real.exp (u^2*(Real.exp κ*(2*V+2*W^2)))) := by
   have mt := measurable_term (ν := ν) hl hh hB hp
-  have hb := term_bound (ν := ν) hl hB hp
+  have hb := term_le (ν := ν) hl hB hp
   have i₁ : Integrable (term ν l h) P := Integrable.of_bound mt.aestronglyMeasurable _ (Filter.Eventually.of_forall hb)
   have i₂ : Integrable (fun z => term ν l h z^2) P := Integrable.of_bound (mt.pow_const 2).aestronglyMeasurable ((B*(1+∫ x, l x ∂ν))^2) (Filter.Eventually.of_forall fun z => by
     rw [Real.norm_eq_abs,abs_pow]
@@ -103,11 +108,16 @@ theorem term_laplace [IsProbabilityMeasure P] [SFinite ν] (hP : Compensated P �
     rw [integral_add (integrable_const 1) (i₁.const_mul u),integral_const_mul,integral_term hP hl hh hB hp,integral_const]
     simp
   rw [integral_add j₁ j₂,e₁,integral_const_mul]
-  have h₅ := mul_le_mul_of_nonneg_left (term_square hP hl hh hB hp hV hW) (by positivity : 0 ≤ u^2*Real.exp κ)
+  have h₅ :=
+      mul_le_mul_of_nonneg_left (term_square_le hP hl hh hB hp hV hW)
+        (by positivity : 0 ≤ u^2*Real.exp κ)
   linarith [Real.add_one_le_exp (u^2*(Real.exp κ*(2*V+2*W^2)))]
 
 /-- The Laplace transform of the score of n independent observations. -/
-theorem score_laplace [IsProbabilityMeasure P] [SFinite ν] {n : ℕ} (hn : 0 < n) (hP : Compensated P ν l) (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hp : ∀ x, 0 ≤ l x) (hV : ∫ x, l x*h x^2 ∂ν ≤ V) (hW : ∫ x, l x*|h x| ∂ν ≤ W) {s : ℝ} (hs : abs s*(B*(1+∫ x, l x ∂ν)) ≤ κ*√(n : ℝ)) :
+theorem score_laplace_le [IsProbabilityMeasure P] [SFinite ν] {n : ℕ} (hn : 0 < n)
+    (hP : Compensated P ν l) (hl : Integrable l ν) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B)
+      (hp : ∀ x, 0 ≤ l x) (hV : ∫ x, l x*h x^2 ∂ν ≤ V) (hW : ∫ x, l x*|h x| ∂ν ≤ W) {s : ℝ}
+        (hs : abs s*(B*(1+∫ x, l x ∂ν)) ≤ κ*√(n : ℝ)) :
     ∫⁻ d, ENNReal.ofReal (Real.exp (s*scoreAt ν l d h)) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (Real.exp (s^2*(Real.exp κ*(2*V+2*W^2)))) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
   have mt := measurable_term (ν := ν) hl hh hB hp
@@ -120,7 +130,7 @@ theorem score_laplace [IsProbabilityMeasure P] [SFinite ν] {n : ℕ} (hn : 0 < 
   simp only [e]
   rw [lintegral_pi_prod (P := fun _ : Fin n => P) (f := fun _ => f) fun _ => mf]
   have h₁ : ∫⁻ z, f z ∂P ≤ ENNReal.ofReal (Real.exp ((s/√(n : ℝ))^2*(Real.exp κ*(2*V+2*W^2)))) := by
-    refine term_laplace hP hl hh hB hp hV hW ?_
+    refine term_laplace_le hP hl hh hB hp hV hW ?_
     rw [abs_div,abs_of_pos hr,div_mul_eq_mul_div,div_le_iff₀ hr]
     exact hs
   refine (Finset.prod_le_prod fun _ _ => h₁).trans (le_of_eq ?_)
@@ -144,11 +154,16 @@ theorem measurable_scoreLevels (h : Regular m c C) (hl₀ : Integrable l₀ unit
   split_ifs with hw
   · have hs := (haar_isStep w).mono (show w.length+1 ≤ K from hw)
     have hc := h.lower_pos
-    exact CenteringError.measurable_scoreAt (B := (√2)^w.length*c⁻¹) hl₀ (measurable_direction K m (haar w)) (fun x => (h.direction_abs hs x).trans (mul_le_mul_of_nonneg_right (haar_bound w x) (inv_nonneg.mpr hc.le))) hp
+    exact CenteringError.measurable_scoreAt (B := (√2)^w.length*c⁻¹) hl₀
+        (measurable_direction K m (haar w))
+          (fun x => (h.abs_direction_le hs x).trans
+            (mul_le_mul_of_nonneg_right (abs_haar_le_sqrt w x) (inv_nonneg.mpr hc.le))) hp
   · exact measurable_const
 
 /-- The mean of the weighted sum of the scores. -/
-theorem scores_mean [IsProbabilityMeasure P] (hn : 0 < n) (hP : Compensated P unit l₀) (h : Regular m c C) (hl₀ : Integrable l₀ unit) (hp : ∀ x, 0 ≤ l₀ x) (hM₀ : 0 ≤ M) (hM : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ M) (hS₀ : 0 ≤ S) (hS : (K : ℝ)*2^K ≤ S^2*n) :
+theorem scores_mean_le [IsProbabilityMeasure P] (hn : 0 < n) (hP : Compensated P unit l₀)
+    (h : Regular m c C) (hl₀ : Integrable l₀ unit) (hp : ∀ x, 0 ≤ l₀ x) (hM₀ : 0 ≤ M)
+      (hM : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ M) (hS₀ : 0 ≤ S) (hS : (K : ℝ)*2^K ≤ S^2*n) :
     ∫⁻ d, ENNReal.ofReal (weighted (scoreLevels K l₀ m d) K) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (3*(scoreConstant c M S+2)*√((K : ℝ)*2^K)) := by
   have hc := h.lower_pos
   have hci : 0 < c⁻¹ := inv_pos.mpr hc
@@ -160,9 +175,11 @@ theorem scores_mean [IsProbabilityMeasure P] (hn : 0 < n) (hP : Compensated P un
   have hI₀ : 0 ≤ ∫ x, l₀ x ∂unit := integral_nonneg hp
   have key (w : List Bool) (hw : w.length < K) (s : ℝ) (hs : |s| = √(w.length+1 : ℝ)) : ∫⁻ d, ENNReal.ofReal (Real.exp (s*scoreLevels K l₀ m d w)) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (Real.exp (scoreConstant c M S*(w.length+1)+√(w.length+1 : ℝ)*0)) := by
     have hst := (haar_isStep w).mono (show w.length+1 ≤ K from hw)
-    have hB (x : ℝ) : |direction K m (haar w) x| ≤ (√2)^w.length*c⁻¹ := (h.direction_abs hst x).trans (mul_le_mul_of_nonneg_right (haar_bound w x) hci.le)
+    have hB (x : ℝ) : |direction K m (haar w) x| ≤ (√2)^w.length*c⁻¹ :=
+        (h.abs_direction_le hst x).trans (mul_le_mul_of_nonneg_right (abs_haar_le_sqrt w x) hci.le)
     have mh := measurable_direction K m (haar w)
-    have hV : ∫ x, l₀ x*direction K m (haar w) x^2 ∂unit ≤ M*(c⁻¹)^2 := h.square_integral hw hl₀ hp hM
+    have hV : ∫ x, l₀ x*direction K m (haar w) x^2 ∂unit ≤ M*(c⁻¹)^2 :=
+        h.square_integral_le hw hl₀ hp hM
     have i₁ : Integrable (fun x => l₀ x*direction K m (haar w) x^2) unit := integrable_mul (B := ((√2)^w.length*c⁻¹)^2) hl₀ (mh.pow_const 2) fun x => by
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) (hB x) 2
@@ -187,7 +204,7 @@ theorem scores_mean [IsProbabilityMeasure P] (hn : 0 < n) (hP : Compensated P un
       calc abs s*((√2)^w.length*c⁻¹*(1+∫ x, l₀ x ∂unit)) = abs s*(√2)^w.length*(c⁻¹*(1+∫ x, l₀ x ∂unit)) := by ring
         _ ≤ S*√(n : ℝ)*(c⁻¹*(1+M)) := by gcongr
         _ = _ := by ring
-    have h₁ := score_laplace hn hP hl₀ mh hB hp hV hW hs₁
+    have h₁ := score_laplace_le hn hP hl₀ mh hB hp hV hW hs₁
     have e (d : Fin n → ℝ × Bool) : scoreLevels K l₀ m d w = scoreAt unit l₀ d (direction K m (haar w)) := ite_eq_left hw
     simp only [e]
     refine h₁.trans (le_of_eq ?_)
@@ -197,9 +214,11 @@ theorem scores_mean [IsProbabilityMeasure P] (hn : 0 < n) (hP : Compensated P un
   have ms := fun w => measurable_scoreLevels (n := n) (K := K) h hl₀ hp w
   have a (t : ℝ) (ht : 0 ≤ t) : |-t| = t := by rw [abs_neg,abs_of_nonneg ht]
   have hμ : (Measure.pi fun _ : Fin n => P) univ ≤ 1 := prob_le_one
-  refine (weighted_mean (X := fun d => scoreLevels K l₀ m d) ms (Q := scoreConstant c M S+2) (β := 0) (by linarith) le_rfl fun k hk => ?_).trans_eq (by rw [zero_mul,add_zero])
+  refine (lintegral_ofReal_weighted_le (X := fun d => scoreLevels K l₀ m d) ms
+      (Q := scoreConstant c M S+2) (β := 0) (by linarith) le_rfl fun k hk => ?_).trans_eq
+        (by rw [zero_mul,add_zero])
   rw [zero_mul]
-  exact levelMax_mean hμ (X := fun w d => scoreLevels K l₀ m d w) ms hU le_rfl
+  exact lintegral_ofReal_levelMax_le hμ (X := fun w d => scoreLevels K l₀ m d w) ms hU le_rfl
     (fun w hw => by
       subst hw
       exact key w hk _ (abs_of_nonneg (Real.sqrt_nonneg _)))

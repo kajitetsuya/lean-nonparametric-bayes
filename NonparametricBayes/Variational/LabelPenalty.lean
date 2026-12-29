@@ -21,7 +21,7 @@ namespace NonparametricBayes
 variable {Θ : Type*} [MeasurableSpace Θ] {Q S R : Measure Θ}
     [IsProbabilityMeasure Q] [IsProbabilityMeasure S] [IsProbabilityMeasure R]
 
-theorem label_llr {A : Set Θ} (ha : MeasurableSet A) (hq : Q ≪ S)
+theorem llr_ae_eq_llr {A : Set Θ} (ha : MeasurableSet A) (hq : Q ≪ S)
     (hm : ∀ᵐ x ∂Q, x ∈ A)
     {z : ℝ≥0∞} (hz : z ∈ Ioo (0:ℝ≥0∞) ∞) (h : R.restrict A = z • S) :
     llr Q R =ᵐ[Q] fun x => llr Q S x - log z.toReal := by
@@ -39,14 +39,14 @@ theorem label_llr {A : Set Θ} (ha : MeasurableSet A) (hq : Q ≪ S)
     rw [h₁,h₂,← hx,ENNReal.toReal_mul]
   linarith [exp_injective he]
 
-theorem label_kl {A : Set Θ} (ha : MeasurableSet A) (hq : klDiv Q S ≠ ∞)
+theorem klDiv_ne_top_and_toReal_klDiv_eq {A : Set Θ} (ha : MeasurableSet A) (hq : klDiv Q S ≠ ∞)
     (hm : ∀ᵐ x ∂Q, x ∈ A)
     {z : ℝ≥0∞} (hz : z ∈ Ioo (0:ℝ≥0∞) ∞) (h : R.restrict A = z • S) :
     klDiv Q R ≠ ∞ ∧ (klDiv Q R).toReal = (klDiv Q S).toReal - log z.toReal := by
   obtain ⟨hq',hi⟩ := klDiv_ne_top_iff.mp hq
   have hr : Q ≪ R := (hq'.smul_right hz.1.ne').trans
     (by rw [← h];exact Measure.absolutelyContinuous_of_le Measure.restrict_le_self)
-  have he := label_llr ha hq' hm hz h
+  have he := llr_ae_eq_llr ha hq' hm hz h
   have ht := (hi.sub (integrable_const (log z.toReal))).congr he.symm
   refine ⟨klDiv_ne_top hr ht,?_⟩
   rw [toReal_klDiv_of_measure_eq hr (by simp),toReal_klDiv_of_measure_eq hq' (by simp),
@@ -54,7 +54,7 @@ theorem label_kl {A : Set Θ} (ha : MeasurableSet A) (hq : klDiv Q S ≠ ∞)
 
 variable {J : Type*} [MeasurableSpace J] [MeasurableSingletonClass J] [Fintype J]
 
-theorem uniform_label_weight (j : J) :
+theorem measure_uniformOn_eq_inv_card (j : J) :
     uniformOn univ {j} = (Fintype.card J : ℝ≥0∞)⁻¹ := by
   rw [uniformOn_univ,Measure.count_singleton,one_div]
 
@@ -79,9 +79,10 @@ theorem uniform_label_kl (j : J) (hq : klDiv Q S ≠ ∞) :
     ⟨ENNReal.inv_pos.mpr (by finiteness),ENNReal.inv_lt_top.mpr (by positivity)⟩
   have hu : ((uniformOn (univ : Set J)).prod S).restrict ({j} ×ˢ univ) =
       (Fintype.card J:ℝ≥0∞)⁻¹ • S.map (Prod.mk j) := by
-    rw [← Measure.restrict_prod_eq_prod_univ,Measure.restrict_singleton,uniform_label_weight,
+    rw [← Measure.restrict_prod_eq_prod_univ,Measure.restrict_singleton,
+        measure_uniformOn_eq_inv_card,
       Measure.prod_smul_left,Measure.dirac_prod]
-  have ht := label_kl ha (he.symm ▸ hq) hv hz hu
+  have ht := klDiv_ne_top_and_toReal_klDiv_eq ha (he.symm ▸ hq) hv hz hu
   rwa [he,ENNReal.toReal_inv,ENNReal.toReal_natCast,Real.log_inv,sub_neg_eq_add] at ht
 
 end NonparametricBayes

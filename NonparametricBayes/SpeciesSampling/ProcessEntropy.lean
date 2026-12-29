@@ -54,17 +54,21 @@ theorem donsker_congr {X T : Type*} [MeasurableSpace X] {μ : Measure X} [IsProb
 
 variable {S : Type*} [MeasurableSpace S]
 
-theorem empirical_norm {n : ℕ} (x : Fin n → S) {g : S → ℝ} (hg : Measurable g) : (eLpNorm g 2 (empiricalMeasure x)).toReal = √((n : ℝ)⁻¹*∑ i, g (x i)^2) := by
+theorem empirical_norm_eq {n : ℕ} (x : Fin n → S) {g : S → ℝ} (hg : Measurable g) :
+    (eLpNorm g 2 (empiricalMeasure x)).toReal = √((n : ℝ)⁻¹*∑ i, g (x i)^2) := by
   rw [eLpNorm_two_empiricalMeasure x hg,← ENNReal.toReal_rpow,Real.sqrt_eq_rpow,ENNReal.toReal_mul,ENNReal.toReal_inv,ENNReal.toReal_natCast,ENNReal.toReal_sum fun i _ => ENNReal.rpow_ne_top_of_nonneg (by norm_num) eNorm_ne_top]
   have h (i : Fin n) : (‖g (x i)‖ₑ^(2 : ℝ)).toReal = g (x i)^2 := by
     rw [← ENNReal.toReal_rpow,toReal_eNorm,Real.rpow_ofNat,Real.norm_eq_abs,sq_abs]
   simp only [h]
 
-theorem empirical_lt {n : ℕ} (hn : 0 < n) (x : Fin n → S) {F h : S → ℝ} (hF : Measurable F) (hh : Measurable h) {u : ℝ} (hu : 0 ≤ u) :
+theorem toReal_eLpNorm_two_lt_eLpNorm_two_iff {n : ℕ} (hn : 0 < n) (x : Fin n → S) {F h : S → ℝ}
+    (hF : Measurable F) (hh : Measurable h) {u : ℝ} (hu : 0 ≤ u) :
     ((u*(eLpNorm F 2 (empiricalMeasure x)).toReal).toNNReal : ℝ≥0∞) < eLpNorm h 2 (empiricalMeasure x) ↔ u^2*∑ i, F (x i)^2 < ∑ i, h (x i)^2 := by
   have hn' : (0 : ℝ) < (n : ℝ)⁻¹ := by positivity
   change ENNReal.ofReal _ < _ ↔ _
-  rw [ENNReal.ofReal_lt_iff_lt_toReal (by positivity) (eLpNorm_empiricalMeasure_ne_top x hh),empirical_norm x hF,empirical_norm x hh,Real.lt_sqrt (by positivity),mul_pow,Real.sq_sqrt (by positivity)]
+  rw [ENNReal.ofReal_lt_iff_lt_toReal (by positivity) (eLpNorm_empiricalMeasure_ne_top x hh),
+      empirical_norm_eq x hF,empirical_norm_eq x hh,Real.lt_sqrt
+        (by positivity),mul_pow,Real.sq_sqrt (by positivity)]
   have h₁ : u^2*((n : ℝ)⁻¹*∑ i, F (x i)^2) = (n : ℝ)⁻¹*(u^2*∑ i, F (x i)^2) := by ring
   rw [h₁]
   exact mul_lt_mul_iff_right₀ hn'
@@ -73,8 +77,8 @@ theorem empirical_lt {n : ℕ} (hn : 0 < n) (x : Fin n → S) {F h : S → ℝ} 
 theorem exists_sample (μ : Measure S) [IsProbabilityMeasure μ] {K : Type*} [Finite K] {F : S → ℝ} {h : K → S → ℝ} (hF : Measurable F) (hh : ∀ k, Measurable (h k)) (iF : Integrable (fun x => F x^2) μ) (ih : ∀ k, Integrable (fun x => h k x^2) μ)
     {u : ℝ} (h₀ : 0 < ∫ x, F x^2 ∂μ) (h₁ : ∀ k, u^2*∫ x, F x^2 ∂μ < ∫ x, h k x^2 ∂μ) :
     ∃ (n : ℕ) (_ : 0 < n) (y : Fin n → S), 0 < ∑ i, F (y i)^2 ∧ ∀ k, u^2*∑ i, F (y i)^2 < ∑ i, h k (y i)^2 := by
-  have a₁ := average_limit μ (hF.pow_const 2) iF
-  have a₂ := ae_all_iff.mpr fun k => average_limit μ ((hh k).pow_const 2) (ih k)
+  have a₁ := ae_tendsto_average μ (hF.pow_const 2) iF
+  have a₂ := ae_all_iff.mpr fun k => ae_tendsto_average μ ((hh k).pow_const 2) (ih k)
   obtain ⟨ω,b₁,b₂⟩ := (a₁.and a₂).exists
   have c₁ := b₁.eventually (lt_mem_nhds h₀)
   have c₂ : ∀ᶠ n : ℕ in atTop, ∀ k, u^2*((∑ i ∈ Finset.range n, F (ω i)^2)/n) < (∑ i ∈ Finset.range n, h k (ω i)^2)/n := eventually_all.mpr fun k => (b₁.const_mul (u^2)).eventually_lt (b₂ k) (h₁ k)
@@ -103,16 +107,19 @@ theorem square_integral_le {h : S → ℝ} {P : ProbabilityMeasure S} (hh : MemL
 theorem abs_cut_le_root (hF : Measurable F) {h : S → ℝ} (hh : Measurable h) (hb : ∀ x, abs (h x) ≤ F x) (P : ProbabilityMeasure S) : abs (cutMean (fun x => F x^2) h P) ≤ rootMean F P := by
   unfold rootMean
   by_cases hP : Integrable (fun x => F x^2) (P : Measure S)
-  · rw [cutMean_of hP,cutMean_of hP]
+  · rw [cutMean_eq_atMeasure hP,cutMean_eq_atMeasure hP]
     have h₁ : MemLp h 2 (P : Measure S) := (square_memLp hF hP).of_le hh.aestronglyMeasurable (ae_of_all _ fun x => by
       rw [Real.norm_eq_abs,Real.norm_eq_abs]
       exact (hb x).trans (le_abs_self _))
     refine Real.abs_le_sqrt ((square_integral_le h₁).trans (integral_mono h₁.integrable_sq hP fun x => ?_))
     exact sq_le_sq' (abs_le.mp (hb x)).1 (abs_le.mp (hb x)).2
-  · rw [cutMean_not hP,cutMean_not hP,abs_zero,Real.sqrt_zero]
+  · rw [cutMean_eq_zero hP,cutMean_eq_zero hP,abs_zero,Real.sqrt_zero]
 
 /-- A finite separated part of the integrals gives a separated part of the class. -/
-theorem separated_sample (hF : Measurable F) (hm : ∀ t, Measurable (f t)) (hb : ∀ t x, abs (f t x) ≤ F x) {n : ℕ} (hn : 0 < n) (y : Fin n → ProbabilityMeasure S) (hy : eLpNorm (rootMean F) 2 (empiricalMeasure y) ≠ 0) {u : ℝ} (hu : 0 ≤ u) {m : ℕ} (c : Fin m → T)
+theorem exists_eLpNorm_two_ne_zero (hF : Measurable F) (hm : ∀ t, Measurable (f t))
+    (hb : ∀ t x, abs (f t x) ≤ F x) {n : ℕ} (hn : 0 < n) (y : Fin n → ProbabilityMeasure S)
+      (hy : eLpNorm (rootMean F) 2 (empiricalMeasure y) ≠ 0) {u : ℝ} (hu : 0 ≤ u) {m : ℕ}
+        (c : Fin m → T)
     (hc : ∀ i j, i ≠ j → ((u*(eLpNorm (rootMean F) 2 (empiricalMeasure y)).toReal).toNNReal : ℝ≥0∞) < eLpNorm (cutMean (fun x => F x^2) (f (c i))-cutMean (fun x => F x^2) (f (c j))) 2 (empiricalMeasure y)) :
     ∃ (k : ℕ) (z : Fin k → S), eLpNorm F 2 (empiricalMeasure z) ≠ 0 ∧ ∀ i j, i ≠ j → ((u*(eLpNorm F 2 (empiricalMeasure z)).toReal).toNNReal : ℝ≥0∞) < eLpNorm (f (c i)-f (c j)) 2 (empiricalMeasure z) := by
   classical
@@ -125,12 +132,12 @@ theorem separated_sample (hF : Measurable F) (hm : ∀ t, Measurable (f t)) (hb 
     rw [← Finset.sum_subtype (Finset.univ.filter fun i => Integrable (fun x => F x^2) (y i : Measure S)) (fun i => by simp) g]
     exact (Finset.sum_filter_of_ne fun i _ h => not_not.mp fun h₁ => h (hg i h₁)).symm
   have e₁ : ∑ i, rootMean F (y i)^2 = ∑ i : I, ∫ x, F x^2 ∂(y i : Measure S) := by
-    rw [hs _ fun i hi => by rw [hR₂,cutMean_not hi]]
-    exact Finset.sum_congr rfl fun i _ => by rw [hR₂,cutMean_of i.2]; rfl
+    rw [hs _ fun i hi => by rw [hR₂,cutMean_eq_zero hi]]
+    exact Finset.sum_congr rfl fun i _ => by rw [hR₂,cutMean_eq_atMeasure i.2]; rfl
   have hpos : 0 < ∑ i : I, ∫ x, F x^2 ∂(y i : Measure S) := by
     rw [← e₁]
     refine lt_of_le_of_ne (Finset.sum_nonneg fun i _ => sq_nonneg _) fun h => hy ?_
-    have h₁ := empirical_norm y hR
+    have h₁ := empirical_norm_eq y hR
     rw [← h,mul_zero,Real.sqrt_zero] at h₁
     exact ((ENNReal.toReal_eq_zero_iff _).mp h₁).resolve_right (eLpNorm_empiricalMeasure_ne_top y hR)
   have hI : Nonempty I := by
@@ -159,11 +166,15 @@ theorem separated_sample (hF : Measurable F) (hm : ∀ t, Measurable (f t)) (hb 
   have hK (p : K) (i : I) : Integrable (fun x => (f (c p.1.1) x-f (c p.1.2) x)^2) (y i : Measure S) := ((hl i _).sub (hl i _)).integrable_sq
   have hk (p : K) : u^2*∫ x, F x^2 ∂(μ : Measure S) < ∫ x, (f (c p.1.1) x-f (c p.1.2) x)^2 ∂(μ : Measure S) := by
     rw [vμ fun i => i.2,vμ (hK p)]
-    have h₁ := (empirical_lt hn y hR ((hφ _).sub (hφ _)) hu).mp (hc p.1.1 p.1.2 p.2)
-    rw [e₁,hs _ fun i hi => by rw [Pi.sub_apply,cutMean_not hi,cutMean_not hi,sub_zero,zero_pow two_ne_zero]] at h₁
+    have h₁ :=
+        (toReal_eLpNorm_two_lt_eLpNorm_two_iff hn y hR ((hφ _).sub (hφ _)) hu).mp
+          (hc p.1.1 p.1.2 p.2)
+    rw [e₁,hs _ fun i hi
+        => by rw [Pi.sub_apply,cutMean_eq_zero hi,cutMean_eq_zero hi,sub_zero,zero_pow two_ne_zero]]
+          at h₁
     have h₂ : ∑ i : I, (cutMean (fun x => F x^2) (f (c p.1.1))-cutMean (fun x => F x^2) (f (c p.1.2))) (y i)^2 ≤ ∑ i : I, ∫ x, (f (c p.1.1) x-f (c p.1.2) x)^2 ∂(y i : Measure S) := by
       refine Finset.sum_le_sum fun i _ => ?_
-      rw [Pi.sub_apply,cutMean_of i.2,cutMean_of i.2]
+      rw [Pi.sub_apply,cutMean_eq_atMeasure i.2,cutMean_eq_atMeasure i.2]
       have h₃ := square_integral_le ((hl i (c p.1.1)).sub (hl i (c p.1.2)))
       have h₄ : ∫ x, (f (c p.1.1)-f (c p.1.2)) x ∂(y i : Measure S) = atMeasure (f (c p.1.1)) (y i)-atMeasure (f (c p.1.2)) (y i) := integral_sub ((hl i _).integrable one_le_two) ((hl i _).integrable one_le_two)
       rw [h₄] at h₃
@@ -176,14 +187,16 @@ theorem separated_sample (hF : Measurable F) (hm : ∀ t, Measurable (f t)) (hb 
     exact mul_pos (inv_pos.mpr hN) hpos
   obtain ⟨k,hk₁,z,h₁,h₂⟩ := exists_sample (μ : Measure S) (h := fun (p : K) x => f (c p.1.1) x-f (c p.1.2) x) hF (fun p => (hm _).sub (hm _)) (iμ fun i => i.2) (fun p => iμ (hK p)) hk₀ hk
   refine ⟨k,z,fun h => ?_,fun i j hij => ?_⟩
-  · have h₃ := empirical_norm z hF
+  · have h₃ := empirical_norm_eq z hF
     rw [h,ENNReal.toReal_zero] at h₃
     have h₄ : 0 < √((k : ℝ)⁻¹*∑ i, F (z i)^2) := Real.sqrt_pos.mpr (mul_pos (by positivity) h₁)
     exact h₄.ne h₃
-  · exact (empirical_lt hk₁ z hF ((hm _).sub (hm _)) hu).mpr (h₂ ⟨(i,j),hij⟩)
+  · exact (toReal_eLpNorm_two_lt_eLpNorm_two_iff hk₁ z hF ((hm _).sub (hm _)) hu).mpr
+      (h₂ ⟨(i,j),hij⟩)
 
 /-- The uniform entropy does not increase. -/
-theorem process_entropy (hF : Measurable F) (hm : ∀ t, Measurable (f t)) (hb : ∀ t x, abs (f t x) ≤ F x) {u : ℝ} (hu : 0 ≤ u) :
+theorem process_entropy_le (hF : Measurable F) (hm : ∀ t, Measurable (f t))
+    (hb : ∀ t x, abs (f t x) ≤ F x) {u : ℝ} (hu : 0 ≤ u) :
     uniformEntropyIntegrand (range fun t => cutMean (fun x => F x^2) (f t)) (rootMean F) u ≤ uniformEntropyIntegrand (range f) F u := by
   classical
   refine iSup_le fun n => iSup_le fun y => iSup_le fun hy => ?_
@@ -193,7 +206,7 @@ theorem process_entropy (hF : Measurable F) (hm : ∀ t, Measurable (f t)) (hb :
     obtain ⟨A,hA,hA₁,hA₂⟩ := exists_finset_separated_card_eq_of_le_lpPackingNumber h
     let e : Fin (m+1) ≃ A := (A.equivFinOfCardEq hA₂).symm
     choose c hc using fun i => hA (e i).2
-    obtain ⟨k,z,hz,h₁⟩ := separated_sample hF hm hb hn y hy hu c fun i j hij => by
+    obtain ⟨k,z,hz,h₁⟩ := exists_eLpNorm_two_ne_zero hF hm hb hn y hy hu c fun i j hij => by
       beta_reduce at hc
       rw [hc,hc]
       exact hA₁ (e i).2 (e j).2 fun h => hij (e.injective (Subtype.ext h))
@@ -219,7 +232,8 @@ theorem process_entropy (hF : Measurable F) (hm : ∀ t, Measurable (f t)) (hb :
     rw [← hM]
     cases M with
     | zero =>
-      obtain ⟨k,z,hz,-⟩ := separated_sample hF hm hb hn y hy hu (Fin.elim0 : Fin 0 → T) fun i => i.elim0
+      obtain ⟨k,z,hz,-⟩ :=
+          exists_eLpNorm_two_ne_zero hF hm hb hn y hy hu (Fin.elim0 : Fin 0 → T) fun i => i.elim0
       refine le_iSup_of_le k (le_iSup_of_le z (le_iSup_of_le hz (youngInv_mono _ ?_)))
       simp
     | succ M => exact key M hM.le
@@ -234,13 +248,15 @@ theorem rootMean_memLp {G : Measure S} [IsProbabilityMeasure G] (s : StickParame
   have h₃ : ∫⁻ P, ‖cutMean (fun x => F x^2) (fun x => F x^2) P‖ₑ ∂s.law G ≤ ∫⁻ x, ‖F x^2‖ₑ ∂G := by
     refine (lintegral_mono fun P => ?_).trans (process_lintegral (s := s) (G := G) hF₂.eNorm).le
     by_cases hP : Integrable (fun x => F x^2) (P : Measure S)
-    · rw [cutMean_of hP]
+    · rw [cutMean_eq_atMeasure hP]
       exact eNorm_integral_le_lintegral_eNorm _
-    · rw [cutMean_not hP,eNorm_zero]
+    · rw [cutMean_eq_zero hP,eNorm_zero]
       exact zero_le
   exact ⟨(measurable_cutMean hF₂ hF₂).aestronglyMeasurable,h₃.trans_lt hG.integrable_sq.2⟩
 
-theorem process_pointwise (hF : Measurable F) (hb : ∀ t x, abs (f t x) ≤ F x) (h : IsPointwiseMeasurable (range f)) : IsPointwiseMeasurable (range fun t => cutMean (fun x => F x^2) (f t)) := by
+theorem isPointwiseMeasurable_range_cutMean (hF : Measurable F) (hb : ∀ t x, abs (f t x) ≤ F x)
+    (h : IsPointwiseMeasurable (range f)) :
+      IsPointwiseMeasurable (range fun t => cutMean (fun x => F x^2) (f t)) := by
   obtain ⟨hm,H,hH,hc,ha⟩ := h
   have hF₂ : Measurable fun x => F x^2 := hF.pow_const 2
   refine ⟨?_,(fun g => cutMean (fun x => F x^2) g) '' H,?_,hc.image _,?_⟩
@@ -253,16 +269,18 @@ theorem process_pointwise (hF : Measurable F) (hb : ∀ t x, abs (f t x) ≤ F x
     obtain ⟨g,hg,hl⟩ := ha (f t) ⟨t,rfl⟩
     refine ⟨fun m => cutMean (fun x => F x^2) (g m),fun m => ⟨_,hg m,rfl⟩,fun P => ?_⟩
     by_cases hP : Integrable (fun x => F x^2) (P : Measure S)
-    · simp only [cutMean_of hP]
+    · simp only [cutMean_eq_atMeasure hP]
       refine tendsto_integral_of_dominated_convergence F (fun m => (hm _ (hH (hg m))).aestronglyMeasurable) ((square_memLp hF hP).integrable one_le_two) (fun m => ae_of_all _ fun x => ?_) (ae_of_all _ hl)
       obtain ⟨u,hu⟩ := hH (hg m)
       rw [← hu]
       exact hb u x
-    · simp only [cutMean_not hP]
+    · simp only [cutMean_eq_zero hP]
       exact tendsto_const_nhds
 
 /-- A pointwise measurable class with a finite uniform entropy integral, and a measurable envelope that is square integrable under both laws, satisfies the conditions of the theorem. -/
-theorem entropy_pair {G P₀ : Measure S} [IsProbabilityMeasure G] [IsProbabilityMeasure P₀] [Nonempty T] {s : StickParameters} (hf : Envelope F f G) (hP : MemLp F 2 P₀) (hc : IsPointwiseMeasurable (range f)) {δ : ℝ} (hδ : 0 < δ)
+theorem donskerPair_entropy {G P₀ : Measure S} [IsProbabilityMeasure G] [IsProbabilityMeasure P₀]
+    [Nonempty T] {s : StickParameters} (hf : Envelope F f G) (hP : MemLp F 2 P₀)
+      (hc : IsPointwiseMeasurable (range f)) {δ : ℝ} (hδ : 0 < δ)
     (hJ : ∫⁻ u in Ioc (0 : ℝ) δ, uniformEntropyIntegrand (range f) F u ≠ ⊤) : DonskerPair s G P₀ F f := by
   have hF := hf.envelope_measurable
   have hF₂ : Measurable fun x => F x^2 := hF.pow_const 2
@@ -275,13 +293,19 @@ theorem entropy_pair {G P₀ : Measure S} [IsProbabilityMeasure G] [IsProbabilit
     have b₂ : ∀ g ∈ range fun t => cutMean (fun x => F x^2) (f t), Measurable g := by rintro _ ⟨t,rfl⟩; exact measurable_cutMean hF₂ (hf.measurable t)
     have b₃ : MemLp (rootMean F) 2 (baseLaw s G) := rootMean_memLp _ hF hf.square
     have b₄ : ∫⁻ u in Ioc (0 : ℝ) δ, uniformEntropyIntegrand (range fun t => cutMean (fun x => F x^2) (f t)) (rootMean F) u ≠ ⊤ :=
-      ne_top_of_le_ne_top hJ (setLIntegral_mono' measurableSet_Ioc fun u hu => process_entropy hF hf.measurable hf.bound hu.1.le)
-    obtain ⟨H,hH⟩ := (process_pointwise hF hf.bound hc).exists_isPointwiseSeparable b₁ b₃
+      ne_top_of_le_ne_top hJ
+        (setLIntegral_mono' measurableSet_Ioc fun u hu => process_entropy_le hF hf.measurable
+          hf.bound hu.1.le)
+    obtain ⟨H,hH⟩ :=
+        (isPointwiseMeasurable_range_cutMean hF hf.bound hc).exists_isPointwiseSeparable b₁ b₃
     have h₁ := isDonskerL2_of_uniformEntropy b₂ (measurable_cutMean hF₂ hF₂).sqrt b₁ b₃ (tendsto_uniformEntropyIntegral_of_integrand hδ b₄) hH
     have h₂ : ∀ᵐ P : ProbabilityMeasure S ∂baseLaw s G, ∀ t, cutMean (fun x => F x^2) (f t) P = cutMean F (f t) P := by
       filter_upwards [process_integrable (withConcentration s s.discount) G hf.square.integrable_sq] with P h₃ t
-      rw [cutMean_of h₃,cutMean_of ((square_memLp hF h₃).integrable one_le_two)]
-    exact (donsker_congr h₂ h₁).isDonsker (by rintro _ ⟨t,rfl⟩; exact measurable_cutMean hF (hf.measurable t)) ((hf.process_envelope _).integrable one_le_two) (by rintro _ ⟨t,rfl⟩; exact abs_cutMean_le (hf.bound t))
+      rw [cutMean_eq_atMeasure h₃,cutMean_eq_atMeasure ((square_memLp hF h₃).integrable one_le_two)]
+    exact (donsker_congr h₂ h₁).isDonsker
+        (by rintro _ ⟨t,rfl⟩; exact measurable_cutMean hF (hf.measurable t))
+          ((hf.memLp_cutMean _).integrable one_le_two)
+            (by rintro _ ⟨t,rfl⟩; exact abs_cutMean_le (hf.bound t))
 
 end NonparametricBayes.PosteriorArray
 end

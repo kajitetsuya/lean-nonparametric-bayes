@@ -37,7 +37,8 @@ theorem prod_prod_pow (u : ℕ → ℝ≥0∞) (n : ℕ → ℕ) (K : ℕ) :
     rw [← pow_add,Finset.sum_Ico_succ_top (Nat.succ_le_of_lt (Finset.mem_range.mp hl))]
 
 /-- The probability of the labels given the breaks. -/
-theorem pathWeight_stick {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc 0 1) (h : ∑' i, stickMass v i = 1) {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
+theorem pathWeight_stick_eq {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc 0 1) (h : ∑' i, stickMass v i = 1)
+    {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
     pathWeight id (stickMass v) c = ∏ l ∈ Finset.range (height c), breakFactor c l (v l) := by
   have hr (k : ℕ) : ENNReal.ofReal (stickRemainder v k) = ∏ l ∈ Finset.range k, ENNReal.ofReal (1-v l) :=
     ENNReal.ofReal_prod_of_nonneg fun i _ => sub_nonneg.mpr (hv i).2
@@ -46,7 +47,7 @@ theorem pathWeight_stick {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc 0 1) (h : �
   have h₁ (k : ℕ) (hk : k ∈ Finset.range (height c)) :
       id (stickMass v k)^(labelCount c k-1)*tailMass id (stickMass v) k = ENNReal.ofReal (v k)^(labelCount c k-1)*(∏ l ∈ Finset.range k, ENNReal.ofReal (1-v l))^labelCount c k := by
     have h₂ : labelCount c k = labelCount c k-1+1 := by have := labelCount_pos hc (Finset.mem_range.mp hk); omega
-    rw [tailMass_stick hv h,id,hm,← hr]
+    rw [tailMass_eq_ofReal_stickRemainder hv h,id,hm,← hr]
     conv_rhs => rw [h₂]
     rw [mul_pow,pow_succ,Nat.add_sub_cancel]
     ring
@@ -58,7 +59,8 @@ variable {κ κ' : ℕ → Measure ℝ} [∀ i, IsProbabilityMeasure (κ i)] [�
 /-- The first `K` factors of `κ` replaced by those of `κ'`. -/
 def replaceFirst (κ κ' : ℕ → Measure ℝ) (K l : ℕ) : Measure ℝ := if l < K then κ' l else κ l
 
-instance replaceFirst_probability (K i : ℕ) : IsProbabilityMeasure (replaceFirst κ κ' K i) := by
+instance isProbabilityMeasure_replaceFirst (K i : ℕ) :
+    IsProbabilityMeasure (replaceFirst κ κ' K i) := by
   unfold replaceFirst
   split_ifs <;> infer_instance
 
@@ -111,23 +113,27 @@ theorem lintegral_pathWeight_stick (hκ : ∀ i, ∀ᵐ s ∂κ i, s ∈ Icc (0 
   rw [lintegral_map hm measurable_stickMass,lintegral_map hF measurable_stickMass,← lintegral_tilt (measurable_breakFactor c) h hFs]
   refine lintegral_congr_ae ?_
   filter_upwards [breaks_mem hκ,h₁] with v hv h₁
-  rw [pathWeight_stick hv h₁ hc]
+  rw [pathWeight_stick_eq hv h₁ hc]
 
-theorem pathProbability_stick (hκ : ∀ i, ∀ᵐ s ∂κ i, s ∈ Icc (0 : ℝ) 1) (h₁ : ∀ᵐ v ∂Measure.infinitePi κ, ∑' i, stickMass v i = 1) {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c)
+theorem pathProbability_eq_prod_range_height (hκ : ∀ i, ∀ᵐ s ∂κ i, s ∈ Icc (0 : ℝ) 1)
+    (h₁ : ∀ᵐ v ∂Measure.infinitePi κ, ∑' i, stickMass v i = 1) {n : ℕ} {c : Fin n → ℕ}
+      (hc : IsPath c)
     {C : ℕ → ℝ≥0∞} (h : ∀ l < height c, ∀ g : ℝ → ℝ≥0∞, Measurable g → ∫⁻ x, breakFactor c l x*g x ∂κ l = C l*∫⁻ x, g x ∂κ' l) :
     pathProbability (stickLaw κ) c = ∏ l ∈ Finset.range (height c), C l := by
   have h₂ := lintegral_pathWeight_stick hκ h₁ hc h (F := fun _ => 1) measurable_const
   simpa [pathProbability] using h₂
 
 /-- Observed labels change independent sticks to independent sticks. -/
-theorem weightPosterior_stick (hκ : ∀ i, ∀ᵐ s ∂κ i, s ∈ Icc (0 : ℝ) 1) (h₁ : ∀ᵐ v ∂Measure.infinitePi κ, ∑' i, stickMass v i = 1) {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c)
+theorem weightPosterior_stick_eq (hκ : ∀ i, ∀ᵐ s ∂κ i, s ∈ Icc (0 : ℝ) 1)
+    (h₁ : ∀ᵐ v ∂Measure.infinitePi κ, ∑' i, stickMass v i = 1) {n : ℕ} {c : Fin n → ℕ}
+      (hc : IsPath c)
     {C : ℕ → ℝ≥0∞} (h₀ : ∀ l < height c, C l ≠ 0) (h : ∀ l < height c, ∀ g : ℝ → ℝ≥0∞, Measurable g → ∫⁻ x, breakFactor c l x*g x ∂κ l = C l*∫⁻ x, g x ∂κ' l) :
     weightPosterior (stickLaw κ) c = stickLaw (replaceFirst κ κ' (height c)) := by
   have hu : ∀ᵐ w ∂stickLaw κ, ∑' i, w i = 1 := by
     refine (ae_map_iff measurable_stickMass.aemeasurable ?_).mpr h₁
     exact measurableSet_eq_fun (Measurable.tsum fun i => measurable_pi_apply i) measurable_const
   have hp : pathProbability (stickLaw κ) c ≠ ∞ := ((pathProbability_le hu c).trans_lt ENNReal.one_lt_top).ne
-  have hC := pathProbability_stick hκ h₁ hc h
+  have hC := pathProbability_eq_prod_range_height hκ h₁ hc h
   have hp₀ : pathProbability (stickLaw κ) c ≠ 0 := hC ▸ Finset.prod_ne_zero_iff.mpr fun l hl => h₀ l (Finset.mem_range.mp hl)
   refine Measure.ext_of_lintegral _ fun F hF => ?_
   have h₂ := lintegral_weightPosterior (stickLaw κ) hp hF

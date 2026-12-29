@@ -34,7 +34,7 @@ def splineLogConstant (r : ℕ) := 1/(2*splineDualBound r)
 theorem splineLogConstant_pos (r : ℕ) : 0 < splineLogConstant r :=
   div_pos zero_lt_one (mul_pos zero_lt_two (splineDualBound_pos _))
 
-theorem centered_shift_bound {I : Type*} [Fintype I] [Nonempty I] (u : centeredSpace I)
+theorem abs_ofLp_le_two_mul {I : Type*} [Fintype I] [Nonempty I] (u : centeredSpace I)
     {c L : ℝ} (h : ∀ i, |u.val i-c| ≤ L) (i : I) : |u.val i| ≤ 2*L := by
   have he : coefficientMean (fun j => u.val j-c) = -c := by
     rw [coefficientMean,Finset.sum_sub_distrib,show ∑ j, u.val j = 0 from u.property,
@@ -46,31 +46,32 @@ theorem centered_shift_bound {I : Type*} [Fintype I] [Nonempty I] (u : centeredS
     _ = |u.val i-c+c| := by rw [sub_add_cancel]
     _ ≤ 2*L := (abs_add_le _ _).trans ((add_le_add (h i) ht).trans_eq (two_mul _).symm)
 
-theorem spline_log_lower {K r : ℕ} [NeZero K] (u : centeredSpace (Fin (K+r)))
+theorem splineLogConstant_le {K r : ℕ} [NeZero K] (u : centeredSpace (Fin (K+r)))
     {c L : ℝ} (hl : 0 ≤ L)
     (h : ∀ᵐ x ∂unitBase, |centeredSeries (splineBasis K r) u x-c| ≤ L)
     (i : Fin (K+r)) : splineLogConstant r*|u.val i| ≤ L := by
-  have hμ := unitBase_probability
+  have hμ := isProbabilityMeasure_unitBase
   have hn : Nonempty (Fin (K+r)) := ⟨⟨0,Nat.add_pos_left (NeZero.pos K) r⟩⟩
   obtain ⟨g,hc,hg⟩ := splineDualBound_spec r
-  have hb := splineBasis_unity K r
+  have hb := unityBasis_unitBase K r
   have hu : ∀ᵐ x ∂unitBase,
       |basisSeries (splineBasis K r) (fun j => u.val j-c) x| ≤ L := by
     filter_upwards [h,hb.2] with x hx hx'
     simp only [basisSeries,sub_mul,Finset.sum_sub_distrib,← Finset.mul_sum,hx'.2,mul_one]
     exact hx
-  have ht := centered_shift_bound u
-    ((hg.dual K).inverse hb (hg.localized (zero_le_one.trans hc) K) hl hu) i
+  have ht := abs_ofLp_le_two_mul u
+    ((hg.dualBasis_unitBase K).inverse_le hb (hg.localizedFamily_unitBase (zero_le_one.trans hc) K)
+      hl hu) i
   rw [splineLogConstant,one_div,inv_mul_le_iff₀ (by positivity)]
   exact ht.trans_eq (mul_assoc _ _ _).symm
 
-theorem spline_log_upper {K r : ℕ} [NeZero K] {u : centeredSpace (Fin (K+r))}
+theorem ae_abs_centeredSeries_le_two_mul {K r : ℕ} [NeZero K] {u : centeredSpace (Fin (K+r))}
     {L : ℝ} (hu : u ∈ seriesBox (Fin (K+r)) L) :
     ∀ᵐ x ∂unitBase, |centeredSeries (splineBasis K r) u x -
       logPartition unitBase (centeredSeries (splineBasis K r) u)| ≤ 2*L := by
-  have hμ := unitBase_probability
-  have hb := splineBasis_unity K r
-  have hl := hb.bound hu
+  have hμ := isProbabilityMeasure_unitBase
+  have hb := unityBasis_unitBase K r
+  have hl := hb.ae_abs_centeredSeries_le hu
   have hm : Measurable (centeredSeries (splineBasis K r) u) :=
     Finset.measurable_sum Finset.univ fun i _ => (measurable_const (a := u.val i)).mul (hb.1 i)
   have hi := Integrable.of_mem_Icc (exp (-L)) (exp L) hm.exp.aemeasurable

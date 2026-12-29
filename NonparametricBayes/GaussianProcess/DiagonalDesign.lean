@@ -19,7 +19,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RidgeRegression
 
 open UnseenBasis EmpiricalGram
-attribute [local instance] design_probability sample_probability
+attribute [local instance] isProbabilityMeasure_design isProbabilityMeasure_sample
 
 def mass (j : ℕ) := 1/scale j
 def spectrum (j : ℕ) := mass j ^ 2
@@ -41,7 +41,7 @@ theorem spectrum_bounds (j : ℕ) :
   · exact (pow_le_pow_left₀ (scale_pos j).le h.2 2).trans_eq (by ring)
   exact le_trans (by apply le_of_eq;ring) (pow_le_pow_left₀ (sq_nonneg _) h.1 2)
 
-theorem block_bound {m : ℕ} (i : Fin m) :
+theorem block_bounds {m : ℕ} (i : Fin m) :
     (m:ℝ)^2 ≤ scale (block m i) ∧ scale (block m i) ≤ 6*(m:ℝ)^2 := by
   have hu : (i.val:ℝ)+1 ≤ m := by exact_mod_cast i.isLt
   have hp : 1 ≤ (m:ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) i.val]
@@ -56,21 +56,21 @@ theorem block_bound {m : ℕ} (i : Fin m) :
 def regular (m j : ℕ) (x : Draw (m^4)) :=
   (m:ℝ)^2/12 ≤ hits (cell j) x ∧ hits (cell j) x ≤ 2*(m:ℝ)^2
 
-theorem regular_measurable (m j : ℕ) : MeasurableSet {x | regular m j x} := by
+theorem measurableSet_setOf_regular (m j : ℕ) : MeasurableSet {x | regular m j x} := by
   have hf : Measurable (hits (n := m^4) (cell j)) :=
     Finset.measurable_fun_sum _ fun i _ =>
       (measurable_const.indicator (show MeasurableSet (cell j) from measurableSet_Ioc)).comp
         (measurable_pi_apply i)
   exact (measurableSet_le measurable_const hf).inter (measurableSet_le hf measurable_const)
 
-theorem block_count {m : ℕ} (hm : 400 ≤ m) (i : Fin m) :
+theorem one_div_two_le_measureReal_sample {m : ℕ} (hm : 400 ≤ m) (i : Fin m) :
     1/2 ≤ (sample design (m^4)).real {x | regular m (block m i) x} := by
   let j := block m i
   let M := (m:ℝ)^4*mass j
   have hp : (400:ℝ) ≤ m := by exact_mod_cast hm
   have hn : 0 < m := by omega
   have hu := scale_pos j
-  have ha := block_bound i
+  have ha := block_bounds i
   change (m:ℝ)^2 ≤ scale j ∧ scale j ≤ 6*(m:ℝ)^2 at ha
   have hl : (m:ℝ)^2/6 ≤ M := by
     unfold M mass
@@ -80,9 +80,9 @@ theorem block_count {m : ℕ} (hm : 400 ≤ m) (i : Fin m) :
     unfold M mass
     rw [← mul_div_assoc,mul_one,div_le_iff₀ hu]
     linarith [mul_le_mul_of_nonneg_left ha.1 (sq_nonneg (m:ℝ))]
-  have hc := count_concentration (P := design) (A := cell j) measurableSet_Ioc
-    (show 0 < m^4 by positivity) (by rw [cell_mass];exact mass_pos j)
-  rw [cell_mass,Nat.cast_pow] at hc
+  have hc := measure_sample_le (P := design) (A := cell j) measurableSet_Ioc
+    (show 0 < m^4 by positivity) (by rw [measureReal_design_eq];exact mass_pos j)
+  rw [measureReal_design_eq,Nat.cast_pow] at hc
   have h : sample design (m^4) {x | regular m j x}ᶜ ≤ ENNReal.ofReal (exp (1-M/800)) := by
     refine (measure_mono ?_).trans hc
     intro x hx
@@ -90,7 +90,7 @@ theorem block_count {m : ℕ} (hm : 400 ≤ m) (i : Fin m) :
     by_contra! he
     exact hx ⟨by linarith [(abs_le.mp he).1],by linarith [(abs_le.mp he).2]⟩
   have ht := ENNReal.toReal_mono ENNReal.ofReal_ne_top h
-  rw [← measureReal_def,probReal_compl_eq_one_sub (regular_measurable m j),
+  rw [← measureReal_def,probReal_compl_eq_one_sub (measurableSet_setOf_regular m j),
     ENNReal.toReal_ofReal (exp_pos _).le] at ht
   have hr : exp (1-M/800) ≤ (1:ℝ)/2 := by
     refine (exp_le_exp.mpr (show 1-M/800 ≤ -1 by nlinarith)).trans ?_

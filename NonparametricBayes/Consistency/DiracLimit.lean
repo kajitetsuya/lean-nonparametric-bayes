@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 variable {Θ I : Type*} [MeasurableSpace Θ] [TopologicalSpace Θ] [OpensMeasurableSpace Θ]
 
-theorem dirac_test_estimate (μ : Measure Θ) [IsProbabilityMeasure μ]
+theorem dirac_test_le (μ : Measure Θ) [IsProbabilityMeasure μ]
     (f : Θ →ᵇ ℝ) (θ : Θ) {ε : ℝ} (he : 0 < ε) :
     dist (∫ x, f x ∂μ) (f θ) ≤
       ε + 2 * ‖f‖ * μ.real {x | dist (f x) (f θ) < ε}ᶜ := by
@@ -46,7 +46,7 @@ theorem dirac_test_estimate (μ : Measure Θ) [IsProbabilityMeasure μ]
   rw [dist_eq_norm,← h]
   exact (norm_integral_le_integral_norm _).trans hh
 
-theorem dirac_limit_of_concentration {L : Filter I} {ν : I → ProbabilityMeasure Θ} {θ : Θ}
+theorem tendsto_dirac_of_concentration {L : Filter I} {ν : I → ProbabilityMeasure Θ} {θ : Θ}
     (h : ∀ U ∈ 𝓝 θ, Tendsto (fun i => (ν i : Measure Θ) Uᶜ) L (𝓝 0)) :
     Tendsto ν L (𝓝 (diracProba θ)) := by
   apply ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mpr
@@ -62,13 +62,13 @@ theorem dirac_limit_of_concentration {L : Filter I} {ν : I → ProbabilityMeasu
     simpa [Function.comp_def,measureReal_def] using
       (ht.const_mul (2 * ‖f‖)).const_add (ε/2)
   filter_upwards [hh.eventually (gt_mem_nhds (half_lt_self he))] with i hi
-  exact (dirac_test_estimate (ν i) f θ (half_pos he)).trans_lt hi
+  exact (dirac_test_le (ν i) f θ (half_pos he)).trans_lt hi
 
 theorem dirac_limit_iff [HasOuterApproxClosed Θ] {L : Filter I}
     {ν : I → ProbabilityMeasure Θ} {θ : Θ} :
     Tendsto ν L (𝓝 (diracProba θ)) ↔
       ∀ U ∈ 𝓝 θ, Tendsto (fun i => (ν i : Measure Θ) Uᶜ) L (𝓝 0) := by
-  refine ⟨fun h U hU => ?_,dirac_limit_of_concentration⟩
+  refine ⟨fun h U hU => ?_,tendsto_dirac_of_concentration⟩
   obtain ⟨V,hv,ho,hθ⟩ := mem_nhds_iff.mp hU
   have he : (diracProba θ : Measure Θ) Vᶜ = 0 := by
     change Measure.dirac θ Vᶜ = 0

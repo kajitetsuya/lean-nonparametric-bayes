@@ -15,7 +15,7 @@ namespace NonparametricBayes
 
 /-- Biasing a positive-shape cell by its weight divided by its shape increments
 the shape by one. No density ratio at the origin has to be specified. -/
-theorem gammaCell_sizeBias {a : ℝ≥0} (ha : 0 < a) :
+theorem withDensity_gammaCell_eq_gammaCell {a : ℝ≥0} (ha : 0 < a) :
     (gammaCell a).withDensity (fun x => ENNReal.ofReal (x / a)) = gammaCell (a+1) := by
   have hp : 0 < (a:ℝ) := by exact_mod_cast ha
   rw [gammaCell, ite_eq_right ha.ne', gammaCell, ite_eq_right (by positivity : a+1 ≠ 0),
@@ -35,12 +35,14 @@ theorem gammaCell_sizeBias {a : ℝ≥0} (ha : 0 < a) :
   field_simp
 
 /-- Expectation of a gamma cell as a nonnegative integral, including zero shape. -/
-theorem gammaCell_mean (a : ℝ≥0) :
+theorem lintegral_gammaCell_eq (a : ℝ≥0) :
     (∫⁻ x, ENNReal.ofReal x ∂gammaCell a) = a := by
   by_cases ha : a = 0
   · simp [gammaCell, ha]
   have hp : 0 < (a:ℝ) := by exact_mod_cast (pos_iff_ne_zero.mpr ha)
-  have he := congrArg (fun m : Measure ℝ => m univ) (gammaCell_sizeBias (a := a) (by exact_mod_cast hp))
+  have he :=
+      congrArg (fun m : Measure ℝ => m univ)
+        (withDensity_gammaCell_eq_gammaCell (a := a) (by exact_mod_cast hp))
   change (gammaCell a).withDensity (fun x => ENNReal.ofReal (x / a)) univ = _ at he
   rw [withDensity_apply _ MeasurableSet.univ, setLIntegral_univ, measure_univ] at he
   simp_rw [ENNReal.ofReal_div_of_pos hp, ENNReal.ofReal_coe_nnreal, div_eq_mul_inv] at he
@@ -51,7 +53,7 @@ theorem gammaCell_mean (a : ℝ≥0) :
   exact he'
 
 /-- Increment one coordinate by size bias in a heterogeneous product. -/
-theorem gammaCell_sizeBias_pi {I : Type*} [Fintype I] [DecidableEq I]
+theorem withDensity_pi_gammaCell_eq_pi_gammaCell {I : Type*} [Fintype I] [DecidableEq I]
     (a : I → ℝ≥0) (j : I) (hj : 0 < a j) :
     (Measure.pi fun i => gammaCell (a i)).withDensity
       (fun x => ENNReal.ofReal (x j / a j)) =
@@ -61,7 +63,7 @@ theorem gammaCell_sizeBias_pi {I : Type*} [Fintype I] [DecidableEq I]
   have h (i : I) : (gammaCell (a i)).withDensity (f i) =
       gammaCell (Function.update a j (a j+1) i) := by
     by_cases hi : i = j
-    · subst i; simpa [f] using gammaCell_sizeBias hj
+    · subst i; simpa [f] using withDensity_gammaCell_eq_gammaCell hj
     simp [f, hi]
   have he : (fun x : I → ℝ => ENNReal.ofReal (x j / a j)) = fun x => ∏ i, f i (x i) := by
     funext x
@@ -69,6 +71,6 @@ theorem gammaCell_sizeBias_pi {I : Type*} [Fintype I] [DecidableEq I]
       intro i _ hi; simp [f,hi])]
     simp [f]
   rw [he]
-  exact pi_withDensity hf h
+  exact pi_withDensity_eq_withDensity_prod hf h
 
 end NonparametricBayes

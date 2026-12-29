@@ -39,7 +39,7 @@ theorem fractional_bernstein_von_mises
       (fun z => scalarKernel (ρ z.1) (hw z.1) (α z.1) (hf z.1) z.2)
       (fun z => √(z.1:ℝ)) (fun z => √(α z.1))
       (fun z => θ+Z z.1 z.2 b/√(z.1:ℝ)) ⟨‖b‖^2,sq_nonneg _⟩ := by
-  have ht := fractional_bvm (I := Σ n, Y n) (X := fun z => X z.1)
+  have ht := tendsto_fractional_bvm (I := Σ n, Y n) (X := fun z => X z.1)
     (ρ := fun z => ρ z.1) (F := fun z => ρ z.1) (w := fun z => w z.1 z.2)
     (a := fun z => α z.1) (Z := fun z => Z z.1 z.2) (ψ := fun z => ψ z.1) (θ := θ)
     (s := fun z => √(z.1:ℝ)) (u := fun z => √((z.1:ℝ)*α z.1)) (b := b)
@@ -47,7 +47,7 @@ theorem fractional_bernstein_von_mises
     (fun z => (hw z.1).comp measurable_prodMk_left) (fun z => hf z.1) (fun z => hm z.1)
     hn hp hd he hr
   refine ht.congr fun z => ?_
-  rw [scalar_law,power_scale (Nat.cast_nonneg _)]
+  rw [scalar_law_eq,power_scale_eq (Nat.cast_nonneg _)]
   rfl
 
 end NonparametricBayes.FractionalPosterior

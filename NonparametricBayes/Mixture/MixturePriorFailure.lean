@@ -21,8 +21,8 @@ open scoped NNReal ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-attribute [local instance] thinBase_finite variancePrior_probability
-  broadGaussian_probability laplaceTruth_probability
+attribute [local instance] isFiniteMeasure_thinBase isProbabilityMeasure_variancePrior
+  isProbabilityMeasure_broadGaussian isProbabilityMeasure_laplaceTruth
 
 theorem thinBase_ne_zero : thinBase univ ≠ 0 :=
   (ENNReal.toReal_pos_iff.mp thinBase_pos).1.ne'
@@ -30,14 +30,14 @@ theorem thinBase_ne_zero : thinBase univ ≠ 0 :=
 def thinDirichlet : ProbabilityMeasure (ProbabilityMeasure ℝ) :=
   (existsUnique_dirichletProcess thinBase thinBase_ne_zero).exists.choose
 
-theorem thinDirichlet_law : IsDirichletProcess thinBase (thinDirichlet : Measure _) :=
+theorem isDirichletProcess_thinBase : IsDirichletProcess thinBase (thinDirichlet : Measure _) :=
   (existsUnique_dirichletProcess thinBase thinBase_ne_zero).exists.choose_spec
 
 /-- The product of the Dirichlet process prior with thin base and the law of the inverse of a
 standard exponential precision. -/
 def thinProduct := (thinDirichlet : Measure (ProbabilityMeasure ℝ)).prod variancePrior
 
-theorem thinProduct_probability : IsProbabilityMeasure thinProduct := by
+theorem isProbabilityMeasure_thinProduct : IsProbabilityMeasure thinProduct := by
   unfold thinProduct
   infer_instance
 
@@ -61,38 +61,42 @@ theorem positiveVariance_ae :
 
 def thinModel (θ : ProbabilityMeasure ℝ × ℝ) := normalLocationLaw θ.1 (positiveVariance θ.2)
 
-theorem thinModel_probability (θ : ProbabilityMeasure ℝ × ℝ) :
-    IsProbabilityMeasure (thinModel θ) := sumLaw_probability _
+theorem isProbabilityMeasure_thinModel (θ : ProbabilityMeasure ℝ × ℝ) :
+    IsProbabilityMeasure (thinModel θ) := isProbabilityMeasure_sumLaw _
 
-attribute [local instance] thinModel_probability thinProduct_probability
+attribute [local instance] isProbabilityMeasure_thinModel isProbabilityMeasure_thinProduct
 
-theorem BroadTarget.thin_bound {P : Measure ℝ} [IsProbabilityMeasure P] (h : BroadTarget P) :
+theorem BroadTarget.eventually_measureReal_thinProduct_le {P : Measure ℝ} [IsProbabilityMeasure P]
+    (h : BroadTarget P) :
     ∀ᶠ n : ℕ in atTop,
       thinProduct.real {θ | √(hellingerSq P (thinModel θ)).toReal ≤ mixingRadius n} ≤
         (thinBase.real univ)⁻¹*exp (-((n:ℝ)^2)/2) :=
-  h.thin_prior thinDirichlet_law variancePrior (fun θ => positiveVariance θ.2)
+  h.eventually_thin_prior_le isDirichletProcess_thinBase variancePrior
+      (fun θ => positiveVariance θ.2)
     (fun θ => positiveVariance_pos θ.2)
 
-theorem BroadTarget.prior_failure {P : Measure ℝ} [IsProbabilityMeasure P] (h : BroadTarget P)
+theorem BroadTarget.eventually_measureReal_thinProduct_lt_exp {P : Measure ℝ}
+    [IsProbabilityMeasure P] (h : BroadTarget P)
     {a : ℝ} (ha : 1/1024 < a) (t k A : ℝ) {C : ℝ} (hc : 0 < C) :
     ∀ᶠ n : ℕ in atTop,
       thinProduct.real {θ | InPriorBall P (thinModel θ) k (A*powerLogRate a t n)} <
         exp (-(C*n*powerLogRate a t n^2)) := by
-  filter_upwards [h.thin_bound,powerLogRate_small ha t A,
-    exp_quadratic_gap ha t (inv_pos.mpr thinBase_pos) hc] with n hn hr he
+  filter_upwards
+      [h.eventually_measureReal_thinProduct_le,eventually_powerLogRate_le_mixingRadius ha t A,
+    eventually_exp_quadratic_gap_lt ha t (inv_pos.mpr thinBase_pos) hc] with n hn hr he
   exact lt_of_le_of_lt (measureReal_mono (fun θ hθ =>
-    (InPriorBall.root_bound hθ).trans hr)) (hn.trans_lt he)
+    (InPriorBall.sqrt_toReal_hellingerSq_le hθ).trans hr)) (hn.trans_lt he)
 
-theorem supersmooth_prior_failure (A : ℝ) {C : ℝ} (hc : 0 < C) :
+theorem eventually_measureReal_thinProduct_lt_exp (A : ℝ) {C : ℝ} (hc : 0 < C) :
     ∀ᶠ n : ℕ in atTop,
       thinProduct.real {θ | InPriorBall broadGaussian (thinModel θ) 2
         (A*powerLogRate (1/2) (5/4) n)} < exp (-(C*n*powerLogRate (1/2) (5/4) n^2)) :=
-  broadGaussian_target.prior_failure (by norm_num) _ _ _ hc
+  broadTarget_broadGaussian.eventually_measureReal_thinProduct_lt_exp (by norm_num) _ _ _ hc
 
 theorem ordinary_prior_failure (A : ℝ) {C : ℝ} (hc : 0 < C) :
     ∀ᶠ n : ℕ in atTop,
       thinProduct.real {θ | InPriorBall laplaceTruth (thinModel θ) 2
         (A*powerLogRate (1/4) (7/4) n)} < exp (-(C*n*powerLogRate (1/4) (7/4) n^2)) :=
-  laplaceTruth_target.prior_failure (by norm_num) _ _ _ hc
+  broadTarget_laplaceTruth.eventually_measureReal_thinProduct_lt_exp (by norm_num) _ _ _ hc
 
 end NonparametricBayes

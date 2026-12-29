@@ -22,7 +22,7 @@ variable {I Θ X : Type*} [Countable I] [MeasurableSpace Θ] [MeasurableSpace X]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
 
 omit [IsProbabilityMeasure P] in
-theorem IsPosterior.risk_partition (hR : IsPosterior π K R)
+theorem IsPosterior.risk_partition_le (hR : IsPosterior π K R)
     {A : Set Θ} (ha : MeasurableSet A)
     {Z : X → ℝ≥0∞} (hm : Measurable Z) (hl : P.withDensity Z ≤ K ∘ₘ π)
     {z : ℝ≥0∞} (hz : z ≠ 0) (hz' : z ≠ ∞)
@@ -31,13 +31,13 @@ theorem IsPosterior.risk_partition (hR : IsPosterior π K R)
     {δ B : ℝ≥0∞} (ht : ∀ i, Testable P K (U i) (N i * δ^2) (δ^2))
     (hs : (∑' i, (N i * π (U i))^(1/2:ℝ)) ≤ B) :
     (∫⁻ x, R x A ∂P) ≤ B*δ + P {x | Z x < z} + z⁻¹ * (B*δ) := by
-  obtain ⟨α,β,h,hsz,hmiss⟩ := partition_budgets hn ht hs
-  have hr := hR.risk_of_countable_cover ha MeasurableSet.empty hm hl hz hz' U hU
+  obtain ⟨α,β,h,hsz,hmiss⟩ := exists_partition_budgets hn ht hs
+  have hr := hR.risk_le_of_countable_cover ha MeasurableSet.empty hm hl hz hz' U hU
     (hu.trans subset_union_right) h
   rw [measure_empty,zero_add] at hr
   exact hr.trans (add_le_add (add_le_add hsz le_rfl) (mul_le_mul' le_rfl hmiss))
 
-theorem IsPosterior.risk_partition_moment [MeasurableSpace.CountableOrCountablyGenerated Θ X]
+theorem IsPosterior.risk_partition_moment_le [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     (hR : IsPosterior π K R) {A W : Set Θ} (ha : MeasurableSet A) (hw : MeasurableSet W)
     {t C : ℝ} (ht : 0 < t) (hc : 0 ≤ C) (hp : ENNReal.ofReal (Real.exp (-(C*t))) ≤ π W)
     (hinfo : ∀ θ ∈ W, ∃ h : FiniteKL P (K θ), (kl P (K θ)).toReal ≤ t ∧
@@ -59,13 +59,14 @@ theorem IsPosterior.risk_partition_moment [MeasurableSpace.CountableOrCountablyG
     rw [← ENNReal.ofReal_pow (Real.exp_pos _).le,sq,← Real.exp_add]
     congr 2
     ring
-  have h0 := hR.risk_partition ha (measurable_ratio P K).lintegral_prod_right
-    (predictive_lower _ _ _) hz hz' U hU hu hn (δ := δ) (by rw [hd]; exact htest) hs
+  have h0 := hR.risk_partition_le ha (measurable_ratio P K).lintegral_prod_right
+    (withDensity_lintegral_ratio_le_bind _ _ _) hz hz' U hU hu hn (δ := δ) (by rw [hd]; exact htest)
+      hs
   refine h0.trans (add_le_add (add_le_add ?_ ?_) ?_)
   · unfold δ
     rw [← ENNReal.ofReal_mul (Real.exp_pos _).le,← Real.exp_add]
     exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (by nlinarith))
-  · refine (evidence_full_moment (measurable_ratio P K) hw (fun θ _ => ratio_ae P K θ)
+  · refine (measure_lintegral_lt_le_of_moment (measurable_ratio P K) hw (fun θ _ => ratio_ae P K θ)
       ht (by norm_num : (1:ℝ) ≤ 2) hinfo).trans_eq ?_
     rw [Real.rpow_two,← ENNReal.ofReal_div_of_pos (sq_pos_of_pos ht)]
     congr 1

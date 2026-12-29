@@ -153,7 +153,8 @@ instance (t : ℝ) (p : A) : IsProbabilityMeasure (residual P t p) := by
     exact ENNReal.inv_mul_cancel h (measure_ne_top (P p) _)
 
 omit [MeasurableSpace A] [∀ p, IsProbabilityMeasure (P p)] in
-theorem residual_after {t a : ℝ} (h : t < a) (p : A) : residual P t p (Ioi (a : EReal)) = surv P a p/surv P t p := by
+theorem measure_residual_Ioi_eq_surv {t a : ℝ} (h : t < a) (p : A) :
+    residual P t p (Ioi (a : EReal)) = surv P a p/surv P t p := by
   have h₁ : Ioi (a : EReal) ⊆ Ioi (t : EReal) := Ioi_subset_Ioi (EReal.coe_le_coe_iff.mpr h.le)
   unfold residual
   split_ifs with h₀
@@ -168,7 +169,7 @@ omit [MeasurableSpace A] in
 theorem measurable_residual (t : ℝ) : Measurable[futureSpace P t] (residual P t) := by
   refine measurable_of_survival fun a => ?_
   rcases lt_trichotomy t a with h | h | h
-  · simp only [residual_after h]
+  · simp only [measure_residual_Ioi_eq_surv h]
     exact future_measurable h
   · subst h
     have h₁ : Ioi (t : EReal) = ⋃ k : ℕ, Ioi (((t+1/((k : ℝ)+1) : ℝ)) : EReal) := by
@@ -189,7 +190,8 @@ theorem measurable_residual (t : ℝ) : Measurable[futureSpace P t] (residual P 
       exact Ioi_subset_Ioi (EReal.coe_le_coe_iff.mpr (by linarith))
     have h₃ (p : A) : residual P t p (Ioi (t : EReal)) = ⨆ k : ℕ, surv P (t+1/((k : ℝ)+1)) p/surv P t p := by
       rw [h₁,h₂.measure_iUnion]
-      exact iSup_congr fun k => residual_after (lt_add_of_pos_right t (by positivity)) p
+      exact iSup_congr fun k => measure_residual_Ioi_eq_surv (lt_add_of_pos_right t (by positivity))
+          p
     simp only [h₃]
     exact Measurable.iSup fun k => future_measurable (lt_add_of_pos_right t (by positivity))
   · have h₁ (p : A) : residual P t p (Ioi (a : EReal)) = 1 := by

@@ -43,16 +43,17 @@ def splitTree (K : List A → Kernel B A) [∀ l, IsMarkovKernel (K l)] :
     Kernel (List A → B) (ℕ → A) :=
   treeKernel (fun l => (K l).comap (Function.eval l) (measurable_pi_apply l))
 
-instance splitTree_markov (K : List A → Kernel B A) [∀ l, IsMarkovKernel (K l)] :
+instance isMarkovKernel_splitTree (K : List A → Kernel B A) [∀ l, IsMarkovKernel (K l)] :
     IsMarkovKernel (splitTree K) := by unfold splitTree;infer_instance
 
-theorem splitTree_cell (K : List A → Kernel B A) [∀ l, IsMarkovKernel (K l)]
+theorem measure_splitTree_pathCell_eq_prod_range (K : List A → Kernel B A)
+    [∀ l, IsMarkovKernel (K l)]
     (u : List A → B) (x : ℕ → A) (n : ℕ) :
     splitTree K u (pathCell x n) =
       ∏ i ∈ Finset.range n, K (pathNode x i) (u (pathNode x i)) {x i} :=
-  treeKernel_cell _ _ _ _
+  measure_treeKernel_pathCell_eq_prod_range _ _ _ _
 
-theorem splitTree_moment (K : List A → Kernel B A) [∀ l, IsMarkovKernel (K l)]
+theorem lintegral_infinitePi_eq_prod_range (K : List A → Kernel B A) [∀ l, IsMarkovKernel (K l)]
     (μ : List A → Measure B) [∀ l, IsProbabilityMeasure (μ l)]
     (x : ℕ → A) (n k : ℕ) :
     (∫⁻ u, splitTree K u (pathCell x n)^k ∂Measure.infinitePi μ) =
@@ -61,8 +62,8 @@ theorem splitTree_moment (K : List A → Kernel B A) [∀ l, IsMarkovKernel (K l
   let f := fun (l : List A) b => K l b {x l.length} ^ k
   have hf (l) : Measurable (f l) := ((K l).measurable_coe (measurableSet_singleton _)).pow_const _
   have he := lintegral_coordinate_product μ ((Finset.range n).image (pathNode x)) hf
-  simp_rw [Finset.prod_image (pathNode_injective x).injOn,f,pathNode_length] at he
-  simp_rw [splitTree_cell,← Finset.prod_pow]
+  simp_rw [Finset.prod_image (pathNode_injective x).injOn,f,length_pathNode_eq] at he
+  simp_rw [measure_splitTree_pathCell_eq_prod_range,← Finset.prod_pow]
   exact he
 
 section Finite
@@ -74,10 +75,11 @@ def nodeChoice (A : Type*) [Fintype A] [Nonempty A] [MeasurableSpace A]
     (measurable_from_prod_countable_left (fun i => (measurable_pi_apply i).ennreal_ofReal))
     (Kernel.const _ (Measure.dirac (Classical.arbitrary A)))
 
-instance nodeChoice_markov : IsMarkovKernel (nodeChoice A) := by unfold nodeChoice;infer_instance
+instance isMarkovKernel_nodeChoice :
+    IsMarkovKernel (nodeChoice A) := by unfold nodeChoice;infer_instance
 
 omit [Countable A] in
-theorem nodeChoice_onFace {a : A → ℝ≥0} {p : A → ℝ} (hp : OnFace a p) (i : A) :
+theorem measure_nodeChoice_singleton_eq {a : A → ℝ≥0} {p : A → ℝ} (hp : OnFace a p) (i : A) :
     nodeChoice A p {i} = ENNReal.ofReal (p i) := by
   have hz : (∫⁻ j, ENNReal.ofReal (p j) ∂Measure.count) = 1 := by
     rw [lintegral_count,tsum_fintype,← ENNReal.ofReal_sum_of_nonneg (fun i _ => (hp.2 i).1),
@@ -88,12 +90,12 @@ theorem nodeChoice_onFace {a : A → ℝ≥0} {p : A → ℝ} (hp : OnFace a p) 
     hz,div_one,lintegral_singleton,Measure.count_singleton,mul_one]
 
 omit [Countable A] in
-theorem nodeChoice_moment {a : A → ℝ≥0} (ha : ∃ i, 0 < a i) (i : A) (k : ℕ) :
+theorem nodeChoice_moment_eq {a : A → ℝ≥0} (ha : ∃ i, 0 < a i) (i : A) (k : ℕ) :
     (∫⁻ p, nodeChoice A p {i} ^ k ∂dirichletLaw a) =
       ∫⁻ p, ENNReal.ofReal (p i)^k ∂dirichletLaw a := by
   refine lintegral_congr_ae ?_
   filter_upwards [dirichletLaw_onFace ha] with p hp
-  rw [nodeChoice_onFace hp]
+  rw [measure_nodeChoice_singleton_eq hp]
 
 end Finite
 

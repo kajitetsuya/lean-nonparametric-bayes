@@ -22,7 +22,7 @@ variable {J : Type*} {l : Filter J} {Ω : J → Type*} [∀ j, MeasurableSpace (
 def Reliable (l : Filter J) (μ : ∀ j, Measure (Ω j)) (E : ∀ j, Ω j → Prop) :=
   ∀ ε : ℝ, 0 < ε → ∀ᶠ j in l, (μ j).real {x | ¬ E j x} ≤ ε
 
-theorem event_and {Y : Type*} [MeasurableSpace Y] (P : Measure Y) [IsFiniteMeasure P]
+theorem event_and_le {Y : Type*} [MeasurableSpace Y] (P : Measure Y) [IsFiniteMeasure P]
     (A B : Y → Prop) :
     P.real {x | ¬(A x ∧ B x)} ≤ P.real {x | ¬A x} + P.real {x | ¬B x} :=
   (measureReal_mono (show {x | ¬(A x ∧ B x)} ⊆ {x | ¬A x} ∪ {x | ¬B x} by
@@ -32,7 +32,7 @@ theorem Reliable.and (h : Reliable l μ E) (g : Reliable l μ F) :
     Reliable l μ (fun j x => E j x ∧ F j x) := by
   intro ε he
   filter_upwards [h _ (half_pos he),g _ (half_pos he)] with j hj hk
-  exact (event_and (μ j) (E j) (F j)).trans (by linarith)
+  exact (event_and_le (μ j) (E j) (F j)).trans (by linarith)
 
 omit [∀ j, IsProbabilityMeasure (μ j)] in
 theorem Reliable.of_ae (h : ∀ᶠ j in l, ∀ᵐ x ∂μ j, E j x) : Reliable l μ E := by
@@ -52,6 +52,6 @@ theorem Reliable.add_tight {ε : ℝ} (h : Reliable l μ E) (he : 0 < ε)
     (ht : ∀ᶠ j in l, (μ j).real {x | ¬ F j x} ≤ ε/2) :
     ∀ᶠ j in l, (μ j).real {x | ¬(E j x ∧ F j x)} ≤ ε := by
   filter_upwards [h _ (half_pos he),ht] with j hj hk
-  exact (event_and (μ j) (E j) (F j)).trans (by linarith)
+  exact (event_and_le (μ j) (E j) (F j)).trans (by linarith)
 
 end NonparametricBayes.LocalAsymptoticNormality

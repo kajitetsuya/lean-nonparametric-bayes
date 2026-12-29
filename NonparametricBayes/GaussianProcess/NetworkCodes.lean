@@ -22,7 +22,7 @@ open RegressionTree
 variable {J : Type*} [Fintype J] {I : J → Type*} [∀ j, Fintype (I j)]
     {C : ∀ j, I j → Type*} [∀ j i, Fintype (C j i)]
 
-theorem code_entropy {b : ∀ j, I j → ℝ} {H L : ℝ}
+theorem card_sigma_le_exp_add {b : ∀ j, I j → ℝ} {H L : ℝ}
     (hj : (Fintype.card J:ℝ) ≤ exp H)
     (hi : ∀ j i, (Fintype.card (C j i):ℝ) ≤ exp (b j i))
     (hs : ∀ j, ∑ i, b j i ≤ L) :
@@ -39,7 +39,7 @@ theorem code_entropy {b : ∀ j, I j → ℝ} {H L : ℝ}
 variable {Θ X : Type*} [MeasurableSpace X] {G : Measure X} [IsProbabilityMeasure G]
     {q : Θ → X → ℝ} {S : Set Θ} {w H : ℝ}
 
-theorem mean_square_upper {f g : X → ℝ} {δ : ℝ} (h : ∀ᵐ x ∂G, |f x-g x| ≤ δ) :
+theorem designError_le_sq {f g : X → ℝ} {δ : ℝ} (h : ∀ᵐ x ∂G, |f x-g x| ≤ δ) :
     designError G f g ≤ δ^2 := by
   unfold designError
   by_cases hi : Integrable (fun x => (f x-g x)^2) G
@@ -50,15 +50,15 @@ theorem mean_square_upper {f g : X → ℝ} {δ : ℝ} (h : ∀ᵐ x ∂G, |f x-
   rw [integral_undef hi]
   positivity
 
-theorem network_cells {δ : ℝ} (centers : J → X → ℝ)
+theorem hasCells_populationGap {δ : ℝ} (centers : J → X → ℝ)
     (hc : (Fintype.card J:ℝ) ≤ exp H)
     (hf : ∀ θ ∈ S, ∃ j, ∀ᵐ x ∂G, |q θ x-centers j x| ≤ δ)
     (hr : (2*δ)^2 ≤ w) :
     HasCells S (populationGap G q (fun _ => 1)) (1^2*w) H := by
-  refine cells_of_finite_index (fun j => {θ | ∀ᵐ x ∂G, |q θ x-centers j x| ≤ δ}) hc hf ?_
+  refine hasCells_cells_of_finite_index (fun j => {θ | ∀ᵐ x ∂G, |q θ x-centers j x| ≤ δ}) hc hf ?_
   intro j θ hθ η hη
   simp only [populationGap,sub_self,zero_pow (by decide : 2 ≠ 0),mul_zero,add_zero,one_pow,one_mul]
-  refine le_trans (mean_square_upper ?_) hr
+  refine le_trans (designError_le_sq ?_) hr
   filter_upwards [hθ,hη] with x hx hy
   linarith [abs_sub_le (q θ x) (centers j x) (q η x),abs_sub_comm (centers j x) (q η x)]
 

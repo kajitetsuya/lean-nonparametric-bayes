@@ -24,7 +24,7 @@ good region, as long as the global leakage budget covers it. -/
 def Captures (S W : Measure X) (c d : ℝ) : Prop :=
   0 ≤ c ∧ 1-d ≤ c*W.real univ ∧ ∀ A, MeasurableSet A → c*W.real A ≤ S.real A
 
-theorem Captures.comparison (h : Captures S W c d)
+theorem Captures.comparison_le (h : Captures S W c d)
     (hd : 0 ≤ d) (he : 0 ≤ e) (hu : W.real univ ≤ 1+e)
     (hl : ∀ A, MeasurableSet A → P.real A ≤ W.real A + e) :
     tvDist S P ≤ 2*d+4*e := by
@@ -39,18 +39,18 @@ theorem Captures.comparison (h : Captures S W c d)
     linarith [h.2.1]
   linarith [le_mul_of_one_le_left (measureReal_nonneg (μ := W) (s := A)) hc]
 
-theorem Captures.tv (h : Captures S W c d) (hd : 0 ≤ d)
+theorem Captures.tv_le (h : Captures S W c d) (hd : 0 ≤ d)
     (hl : ∀ A, MeasurableSet A → |W.real A-P.real A| ≤ e) :
     tvDist S P ≤ 2*d+4*e := by
   have he := hl univ MeasurableSet.univ
   rw [probReal_univ (μ := P)] at he
-  exact h.comparison hd ((abs_nonneg _).trans he) (by linarith [(abs_le.mp he).2])
+  exact h.comparison_le hd ((abs_nonneg _).trans he) (by linarith [(abs_le.mp he).2])
     (fun A hA => by linarith [(abs_le.mp (hl A hA)).1])
 
 variable {Y : Type*} [MeasurableSpace Y] {Q : Measure Y} [IsProbabilityMeasure Q]
 
 omit [IsFiniteMeasure W] in
-theorem capture_map {f : Y → X} (hf : Measurable f) {B : Set Y}
+theorem captures_map {f : Y → X} (hf : Measurable f) {B : Set Y}
     (hl : 1-d ≤ Q.real B) (hc : 0 ≤ c)
     (hm : ∀ A, MeasurableSet A → Q.real (B ∩ f ⁻¹' A) = c*W.real A) :
     Captures (Q.map f) W c d := by

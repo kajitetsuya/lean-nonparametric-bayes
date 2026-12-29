@@ -23,7 +23,7 @@ def sums (z : Seq) (m : ℕ) := ∑ i ∈ range m, z i^2
 def balanced (K : ℕ) := {z : Seq | ∀ m ≥ K,
     3*(m:ℝ)/4 ≤ sums z m ∧ sums z m ≤ 5*(m:ℝ)/4}
 
-theorem balanced_measurable (K : ℕ) : MeasurableSet (balanced K) := by
+theorem measurableSet_balanced (K : ℕ) : MeasurableSet (balanced K) := by
   simp only [balanced,ofPred_forall,ofPred_and]
   refine MeasurableSet.iInter fun m => MeasurableSet.iInter fun _ => ?_
   have hm : Measurable (fun z => sums z m) := by unfold sums;fun_prop
@@ -31,10 +31,10 @@ theorem balanced_measurable (K : ℕ) : MeasurableSet (balanced K) := by
 
 theorem balanced_mono : Monotone balanced := fun _ _ h _ hx m hm => hx m (h.trans hm)
 
-theorem eventual_balance : ∀ᵐ z ∂standard ℕ, ∃ K, z ∈ balanced K := by
-  have ht := sample_average_ae (f := fun x : ℝ => x^2) (by fun_prop)
+theorem ae_exists_mem_balanced : ∀ᵐ z ∂standard ℕ, ∃ K, z ∈ balanced K := by
+  have ht := ae_tendsto_sample_average (f := fun x : ℝ => x^2) (by fun_prop)
     (normal_pow_integrable 0 1 2)
-  have he : (∫ x, x^2 ∂gaussianReal 0 1) = 1 := by simpa using normal_second 1
+  have he : (∫ x, x^2 ∂gaussianReal 0 1) = 1 := by simpa using normal_second_eq 1
   rw [he] at ht
   filter_upwards [ht] with z hz
   have hh := hz.eventually (Icc_mem_nhds (by norm_num : (3/4:ℝ) < 1)
@@ -46,19 +46,20 @@ theorem eventual_balance : ∀ᵐ z ∂standard ℕ, ∃ K, z ∈ balanced K := 
   unfold sums
   constructor <;> linarith [(le_div_iff₀ hu).mp h₁,(div_le_iff₀ hu).mp h₂]
 
-theorem balance_failure : Tendsto (fun K => standard ℕ (balanced K)ᶜ) atTop (𝓝 0) := by
+theorem tendsto_measure_standard_compl_balanced :
+    Tendsto (fun K => standard ℕ (balanced K)ᶜ) atTop (𝓝 0) := by
   have ht := tendsto_measure_iInter_atTop (μ := standard ℕ)
-    (s := fun K => (balanced K)ᶜ) (fun K => (balanced_measurable K).compl.nullMeasurableSet)
+    (s := fun K => (balanced K)ᶜ) (fun K => (measurableSet_balanced K).compl.nullMeasurableSet)
     (fun _ _ h => compl_subset_compl.mpr (balanced_mono h)) ⟨0,measure_ne_top _ _⟩
   have hz : standard ℕ (⋂ K, (balanced K)ᶜ) = 0 := by
     apply measure_eq_zero_iff_ae_notMem.mpr
-    filter_upwards [eventual_balance] with z h
+    filter_upwards [ae_exists_mem_balanced] with z h
     obtain ⟨K,hK⟩ := h
     exact fun hh => mem_iInter.mp hh K hK
   rw [hz] at ht
   exact ht
 
-theorem balanced_block {K m : ℕ} {z : Seq} (hz : z ∈ balanced K) (hm : K ≤ m) :
+theorem le_balanced_block {K m : ℕ} {z : Seq} (hz : z ∈ balanced K) (hm : K ≤ m) :
     (m:ℝ)/4 ≤ ∑ i ∈ Finset.Ico m (2*m), z i^2 := by
   have hh := (hz (2*m) (by omega)).1
   unfold sums at hh

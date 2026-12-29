@@ -23,7 +23,7 @@ def law (P : Measure X) [IsProbabilityMeasure P] {f : X → ℝ} (hm : Measurabl
     ProbabilityMeasure ℝ := ⟨P.map f,(Measure.isProbabilityMeasure_map_iff hm.aemeasurable).mpr
       inferInstance⟩
 
-theorem truncated_transform {f : X → ℝ} (hm : Measurable f) {S : Set X}
+theorem truncated_transform_eq {f : X → ℝ} (hm : Measurable f) {S : Set X}
     (hS : MeasurableSet S) (t : ℝ) :
     laplace (law P (hm.indicator hS)) t = (∫⁻ x in S, expo t (f x) ∂P) + P Sᶜ := by
   change (∫⁻ x, expo t x ∂P.map (S.indicator f)) = _
@@ -39,7 +39,7 @@ theorem integral_law {f : X → ℝ} (hf : Measurable f) (g : ℝ →ᵇ ℝ) :
     (∫ y, g y ∂(law P hf : Measure ℝ)) = ∫ x, g (f x) ∂P :=
   integral_map hf.aemeasurable g.continuous.stronglyMeasurable.aestronglyMeasurable
 
-theorem transfer_error {f h : X → ℝ} (hf : Measurable f) (hh : Measurable h)
+theorem transfer_error_le {f h : X → ℝ} (hf : Measurable f) (hh : Measurable h)
     {S : Set X} (hS : MeasurableSet S) (he : EqOn f h S) (g : ℝ →ᵇ ℝ) :
     dist (∫ y, g y ∂(law P hf : Measure ℝ)) (∫ y, g y ∂(law P hh : Measure ℝ)) ≤
       2*‖g‖*(P Sᶜ).toReal := by

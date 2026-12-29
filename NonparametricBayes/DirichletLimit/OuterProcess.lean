@@ -7,9 +7,9 @@ import EmpiricalProcess.Donsker.Permanence
 import EmpiricalProcess.Statistics.RandomEmpiricalSurvival
 import NonparametricBayes.DirichletLimit.ConditionalTransfer
 import EmpiricalProcess.Statistics.BayesianBootstrap
-import EmpiricalProcess.Statistics.ExchangeableBootstrapExamplesMore
+import EmpiricalProcess.Statistics.ExchangeableBootstrapWeightLaws
 import EmpiricalProcess.Statistics.ExchangeableBootstrapOuterAS
-import EmpiricalProcess.Donsker.CharacterizationMore
+import EmpiricalProcess.Donsker.CharacterizationSufficiency
 import EmpiricalProcess.Donsker.Characterization
 
 /-! # Conditional Dirichlet posterior limits on an explicit product
@@ -21,19 +21,19 @@ open MeasureTheory ProbabilityTheory EmpiricalProcess Set Filter
 open scoped Topology ENNReal
 namespace NonparametricBayes.DirichletDonsker
 open BridgeLimit
-attribute [local instance] BridgeLimit.exponential_probability
+attribute [local instance] BridgeLimit.isProbabilityMeasure_exponentials
 
 variable {X : Type*} [MeasurableSpace X] {F : Set (X → ℝ)} {G : X → ℝ}
     {n : ℕ} {ν : Measure (LInf F)} [IsProbabilityMeasure ν]
 
 omit [MeasurableSpace X] in
-theorem restrict_test {φ : (F → ℝ) → ℝ} (h : LipschitzTest φ) :
+theorem mem_BL1_lInf_elem {φ : (F → ℝ) → ℝ} (h : LipschitzTest φ) :
     (fun z : LInf F => φ (fun i => z i)) ∈ BL1 (LInf F) := by
   refine ⟨fun _ => h.1 _,LipschitzWith.of_dist_le_mul fun x y => ?_⟩
   rw [Real.dist_eq,NNReal.coe_one,one_mul,dist_eq_norm]
   exact h.2 _ _ _ (norm_nonneg _) (abs_apply_sub_le x y)
 
-theorem bootstrap_tests (hf : ∀ f ∈ F, Measurable f)
+theorem controls_integral (hf : ∀ f ∈ F, Measurable f)
     (hG : ∀ f ∈ F, ∀ x, |f x| ≤ G x) (x : Fin n → X) :
     Controls x (fun f : F => (f : X → ℝ))
       (fun φ => ∫ z, φ (fun i => z i) ∂ν)
@@ -41,12 +41,12 @@ theorem bootstrap_tests (hf : ∀ f ∈ F, Measurable f)
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   intro i φ hφ
   let ψ := fun z : LInf F => φ (fun j => z j)
-  have ht : ψ ∈ BL1 (LInf F) := restrict_test hφ
+  have ht : ψ ∈ BL1 (LInf F) := mem_BL1_lInf_elem hφ
   have hm := ht.2.continuous.measurable
   have he : (fun u => φ (bootstrap x i (fun f : F => (f : X → ℝ)) u)) =ᵐ[exponentials n]
       ψ ∘ bayesBootProc hG x := by
     have hn := Nat.zero_lt_of_lt i.isLt
-    filter_upwards [simultaneous x i] with y hy
+    filter_upwards [ae_simultaneous_pos x i] with y hy
     refine congrArg φ (funext fun f => ?_)
     change √(n:ℝ)*(atMeasure f.val (weighted x i y)-empirical f.val x) =
       bayesBootProc hG x y f
@@ -93,13 +93,13 @@ theorem posterior_donskerL2 {P α : Measure X} [IsProbabilityMeasure P] [IsFinit
   refine ⟨W,hprob,hK,hweak,?_,?_⟩
   · intro k φ
     exact (hweak.map (continuous_coordVec φ)).unique
-      (weakConv_coordVec_empProcLInfOf (isPointwiseCentredBounded_of_envelope
+      (weakConv_coordVec_empProcLInfOf (isPointwiseCenteredBounded_of_envelope
         (h₂.integrable one_le_two) hG) hf hd.1 φ)
   simp only [Real.sqrt_one,one_smul,Measure.map_id'] at hboot
   have hconv := (TendstoAlmostUniformly.tendstoOuterAS hboot.1).tendstoAS
   have hme (i : ℕ) : MeasurePreserving (canonSample i) (canonLaw P) P :=
     ⟨measurable_canonSample i,map_canonSample P i⟩
-  have hs := empirical_slln hme (iIndepFun_canonSample P) hg (h₂.integrable one_le_two)
+  have hs := ae_tendsto_empirical hme (iIndepFun_canonSample P) hg (h₂.integrable one_le_two)
   obtain ⟨f₀⟩ := (inferInstance : Nonempty F)
   have hn (z) : 0 ≤ G z := (abs_nonneg _).trans (hG _ f₀.2 z)
   filter_upwards [hconv,hs] with ω hω hx
@@ -109,15 +109,16 @@ theorem posterior_donskerL2 {P α : Measure X} [IsProbabilityMeasure P] [IsFinit
     refine hω.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with n hn'
     have hz : ∀ᵐ y ∂(Measure.pi fun _ : Fin n => expMeasure 1), ∑ j, y j ≠ 0 :=
-      (exponential_weights_ae (⟨0,hn'⟩ : Fin n)).mono fun _ hy => hy.1.ne'
+      (ae_sum_pos_and_onFace_one (⟨0,hn'⟩ : Fin n)).mono fun _ hy => hy.1.ne'
     refine Eq.trans (condBLDist_eq_dBL
       (Y := fun z w => exchProc hG (row canonSample n z) w)
       (ν := bayesWeightLaw (expMeasure 1) n) (ω := ω)
       (continuous_exchProc hG (x n)).measurable.aemeasurable W) ?_
     exact congrArg (fun μ => dBL μ W) (exchCondLaw_bayesWeightLaw hG _ (x n) hz)
-  exact posterior_transfer h hg hi hn (fun j : F => hf _ j.2) (fun j => hG _ j.2)
+  exact eventually_brackets_posterior_transfer h hg hi hn (fun j : F => hf _ j.2)
+      (fun j => hG _ j.2)
     (Q := fun n => R n (x n)) (.of_forall fun n => hR _ _)
-    (.of_forall fun n => bootstrap_tests hf hG (x n)) hr hx
+    (.of_forall fun n => controls_integral hf hG (x n)) hr hx
 
 theorem posterior_donsker {P α : Measure X} [IsProbabilityMeasure P] [IsFiniteMeasure α]
     [Nonempty F] (hd : IsDonsker P F) (hp : IsPointwiseMeasurable F)
@@ -148,17 +149,18 @@ section Orthants
 variable {ι : Type*} [Fintype ι]
 
 omit [Fintype ι] in
-theorem orthant_sub : Set.range (fun t : ι → ℝ => (Iic t).indicator (1 : (ι → ℝ) → ℝ)) ⊆
+theorem range_indicator_Iic_le_erealOrthantClass :
+    Set.range (fun t : ι → ℝ => (Iic t).indicator (1 : (ι → ℝ) → ℝ)) ⊆
     erealOrthantClass ι := by
   rintro _ ⟨t,rfl⟩
   exact ⟨fun j => t j,congrArg (fun S : Set (ι → ℝ) => S.indicator (1 : (ι → ℝ) → ℝ))
     (erealOrthant_coe t)⟩
 
-theorem orthant_pointwise : IsPointwiseMeasurable
+theorem isPointwiseMeasurable_orthant : IsPointwiseMeasurable
     (Set.range (fun t : ι → ℝ => (Iic t).indicator (1 : (ι → ℝ) → ℝ))) := by
   let u : (ι → ℚ) → (ι → ℝ) → ℝ := fun t => (Iic (fun i => (t i:ℝ))).indicator 1
   refine ⟨fun _ hf => (measurable_and_abs_le_one_of_mem_erealOrthantClass
-    (orthant_sub hf)).1,Set.range u,?_,countable_range _,?_⟩
+    (range_indicator_Iic_le_erealOrthantClass hf)).1,Set.range u,?_,countable_range _,?_⟩
   · rintro _ ⟨t,rfl⟩
     exact ⟨_,rfl⟩
   rintro _ ⟨t,rfl⟩
@@ -195,11 +197,12 @@ theorem posterior_cdf {P α : Measure (ι → ℝ)} [IsProbabilityMeasure P] [Is
           (R n (row canonSample n ω)) (fun φ => ∫ z, φ (fun i => z i) ∂W) ε := by
   intro C
   have : Nonempty C := ⟨⟨_,(0 : ι → ℝ),rfl⟩⟩
-  have hp : IsPointwiseMeasurable C := orthant_pointwise
+  have hp : IsPointwiseMeasurable C := isPointwiseMeasurable_orthant
   obtain ⟨W,hW,hK,_,hm,ha⟩ := posterior_donskerL2
-    ((isDonskerL2_erealOrthantClass P).mono orthant_sub) hp hp.1
+    ((isDonskerL2_erealOrthantClass P).mono range_indicator_Iic_le_erealOrthantClass) hp hp.1
     (G := fun _ => 1) (fun _ hf => (measurable_and_abs_le_one_of_mem_erealOrthantClass
-      (orthant_sub hf)).2) measurable_const (memLp_const 1) (integrable_const 1) h R hR
+      (range_indicator_Iic_le_erealOrthantClass hf)).2) measurable_const (memLp_const 1)
+        (integrable_const 1) h R hR
   exact ⟨W,hW,hK,hm,ha⟩
 
 end Orthants

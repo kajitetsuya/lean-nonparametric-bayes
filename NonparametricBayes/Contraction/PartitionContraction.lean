@@ -49,7 +49,7 @@ theorem contracts_partition {J I : Type*} [Countable I] {L : Filter J}
     (Eventually.of_forall fun _ => bot_le) ?_
   filter_upwards [ht.eventually (eventually_gt_atTop 0),hw,hm,hu,hs,htest]
     with j hj hw' hm' hu' hs' ht'
-  exact (hR j).risk_partition_moment (ha j) hw'.1 hj hc hw'.2 hm'
+  exact (hR j).risk_partition_moment_le (ha j) hw'.1 hj hc hw'.2 hm'
     (U j) (fun i => (hu'.2 i).1) hu'.1 (fun i => (hu'.2 i).2) ht' hs'
 
 end NonparametricBayes

@@ -21,25 +21,25 @@ namespace NonparametricBayes
 def normalUnitCost := -log normalUnitMass
 
 theorem normalUnitCost_pos : 0 < normalUnitCost :=
-  neg_pos.mpr (log_neg normalUnitMass_range.1 normalUnitMass_range.2)
+  neg_pos.mpr (log_neg normalUnitMass_mem_Ioo_zero.1 normalUnitMass_mem_Ioo_zero.2)
 
 variable (J : Type*) [Fintype J] [Nonempty J]
 
-theorem euclideanMass_cost {r : ℝ} (hr : 0 < r) (hu : r ≤ 1) :
+theorem card_mul_normalUnitCost_le_neg {r : ℝ} (hr : 0 < r) (hu : r ≤ 1) :
     (Fintype.card J:ℝ)*normalUnitCost ≤ -log (euclideanMass J r) := by
-  have h := log_le_log (euclideanMass_pos J hr) (euclideanMass_unit_upper J hu)
+  have h := log_le_log (euclideanMass_pos J hr) (euclideanMass_le_normalUnitMass_pow J hu)
   rw [log_pow] at h
   simpa only [normalUnitCost,mul_neg] using neg_le_neg h
 
-theorem euclideanMass_doubling {ξ r : ℝ} (hξ : ξ ∈ Ioo (0:ℝ) 1)
+theorem neg_log_euclideanMass_le {ξ r : ℝ} (hξ : ξ ∈ Ioo (0:ℝ) 1)
     (hr : 0 < r) (hu : r ≤ 1) :
     -log (euclideanMass J (ξ*r)) ≤
       (1+(-log ξ)/normalUnitCost)*(-log (euclideanMass J r)) := by
   have he := log_le_log (mul_pos (pow_pos hξ.1 (Fintype.card J)) (euclideanMass_pos J hr))
-    (euclideanMass_dilation J hξ.1 hξ.2.le r)
+    (pow_mul_euclideanMass_le_euclideanMass J hξ.1 hξ.2.le r)
   rw [log_mul (pow_pos hξ.1 _).ne' (euclideanMass_pos J hr).ne',log_pow] at he
   have hp := normalUnitCost_pos
-  have hh := mul_le_mul_of_nonneg_left (euclideanMass_cost J hr hu)
+  have hh := mul_le_mul_of_nonneg_left (card_mul_normalUnitCost_le_neg J hr hu)
     (div_nonneg (neg_nonneg.mpr (log_nonpos hξ.1.le hξ.2.le)) hp.le)
   rw [← mul_assoc,mul_right_comm,div_mul_cancel₀ _ hp.ne'] at hh
   linarith
@@ -48,7 +48,7 @@ def BallEquation (K n ε : ℝ) :=
   0 < ε ∧ euclideanMass J (K*ε) = exp (-(n*ε^2))
 
 omit [Nonempty J] in
-theorem ballEquation_compare {K n ε r : ℝ} (hk : 0 < K) (hn : 0 < n)
+theorem ballEquation_compare_le {K n ε r : ℝ} (hk : 0 < K) (hn : 0 < n)
     (h : BallEquation J K n ε) (hr : 0 < r)
     (hb : exp (-(n*r^2)) ≤ euclideanMass J (K*r)) : ε ≤ r := by
   by_contra! hh
@@ -56,9 +56,9 @@ theorem ballEquation_compare {K n ε r : ℝ} (hk : 0 < K) (hn : 0 < n)
   exact (exp_lt_exp.mpr (neg_lt_neg (mul_lt_mul_of_pos_left
     (pow_lt_pow_left₀ hh hr.le (by decide : 2 ≠ 0)) hn))).not_ge he
 
-theorem ballEquation_exists {K n : ℝ} (hk : 0 < K) (hn : 0 < n) :
+theorem existsUnique_ballEquation {K n : ℝ} (hk : 0 < K) (hn : 0 < n) :
     ∃! ε, BallEquation J K n ε := by
-  have hp := normalUnitMass_range
+  have hp := normalUnitMass_mem_Ioo_zero
   have hu : normalUnitMass^Fintype.card J < 1 :=
     pow_lt_one₀ hp.1.le hp.2 Fintype.card_pos.ne'
   have h₀ : Tendsto (fun ε : ℝ => exp (-(n*ε^2))) (𝓝[>] 0) (𝓝 1) := by
@@ -75,17 +75,18 @@ theorem ballEquation_exists {K n : ℝ} (hk : 0 < K) (hn : 0 < n) :
   obtain ⟨b,hab,hb⟩ := ((eventually_ge_atTop a).and (h₁.eventually (gt_mem_nhds hx))).exists
   have hc : ContinuousOn (fun x => euclideanMass J (K*x) - exp (-(n*x^2))) (Icc a b) := by
     refine ContinuousOn.sub ?_ (by fun_prop)
-    exact (euclideanMass_continuous J).comp
+    exact (continuousOn_euclideanMass J).comp
       (continuous_const.mul continuous_id).continuousOn
       (fun x hx => mul_pos hk (ha.trans_le hx.1))
   have hs : euclideanMass J (K*a) ≤ exp (-(n*a^2)) := by
-    exact (euclideanMass_unit_upper J (by linarith [(lt_div_iff₀ hk).mp hak])).trans ha'.le
+    exact (euclideanMass_le_normalUnitMass_pow J (by linarith [(lt_div_iff₀ hk).mp hak])).trans
+        ha'.le
   have ht := hb.le.trans (euclideanMass_mono J (mul_le_mul_of_nonneg_left hab hk.le))
   obtain ⟨ε,hε,he⟩ := intermediate_value_Icc hab hc (show (0:ℝ) ∈ Icc _ _
     from ⟨sub_nonpos.mpr hs,sub_nonneg.mpr ht⟩)
   have hw : BallEquation J K n ε := ⟨ha.trans_le hε.1,sub_eq_zero.mp he⟩
   refine ⟨ε,hw,fun y hy => le_antisymm ?_ ?_⟩
-  · exact ballEquation_compare J hk hn hy hw.1 hw.2.symm.le
-  exact ballEquation_compare J hk hn hw hy.1 hy.2.symm.le
+  · exact ballEquation_compare_le J hk hn hy hw.1 hw.2.symm.le
+  exact ballEquation_compare_le J hk hn hw hy.1 hy.2.symm.le
 
 end NonparametricBayes

@@ -37,7 +37,8 @@ omit [IsProbabilityMeasure P] in
 theorem Centered.nonneg (h : Centered P T D V) : 0 ≤ V := (integral_nonneg fun z => sq_nonneg (T z)).trans h.square
 
 /-- The second moment of the normalized sum. -/
-theorem Centered.second_moment (h : Centered P T D V) (n : ℕ) : ∫⁻ d, ENNReal.ofReal (normalized T d^2) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal V := by
+theorem Centered.second_moment_le (h : Centered P T D V) (n : ℕ) : ∫⁻ d,
+    ENNReal.ofReal (normalized T d^2) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal V := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have e : ∀ d : Fin 0 → Ω, normalized T d^2 = 0 := fun d => by simp [normalized]
     simp only [e]
@@ -75,7 +76,8 @@ theorem Centered.second_moment (h : Centered P T D V) (n : ℕ) : ∫⁻ d, ENNR
   exact h.square
 
 /-- The Laplace transform of one random variable. -/
-theorem Centered.laplace (h : Centered P T D V) {u : ℝ} (hu : abs u*D ≤ κ) : ∫⁻ z, ENNReal.ofReal (Real.exp (u*T z)) ∂P ≤ ENNReal.ofReal (Real.exp (u^2*(Real.exp κ*V))) := by
+theorem Centered.laplace_le (h : Centered P T D V) {u : ℝ} (hu : abs u*D ≤ κ) : ∫⁻ z,
+    ENNReal.ofReal (Real.exp (u*T z)) ∂P ≤ ENNReal.ofReal (Real.exp (u^2*(Real.exp κ*V))) := by
   have i₁ : Integrable T P := h.memLp.integrable one_le_two
   have i₂ : Integrable (fun z => T z^2) P := h.memLp.integrable_sq
   have h₁ : ∀ᵐ z ∂P, Real.exp (u*T z) ≤ 1+u*T z+u^2*Real.exp κ*T z^2 := h.bound.mono fun z hz => by
@@ -101,7 +103,10 @@ theorem Centered.laplace (h : Centered P T D V) {u : ℝ} (hu : abs u*D ≤ κ) 
   linarith [Real.add_one_le_exp (u^2*(Real.exp κ*V))]
 
 /-- The Laplace transform of the normalized sum. -/
-theorem Centered.sum_laplace (h : Centered P T D V) {n : ℕ} (hn : 0 < n) {s : ℝ} (hs : abs s*D ≤ κ*√(n : ℝ)) : ∫⁻ d, ENNReal.ofReal (Real.exp (s*normalized T d)) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (Real.exp (s^2*(Real.exp κ*V))) := by
+theorem Centered.sum_laplace_le (h : Centered P T D V) {n : ℕ} (hn : 0 < n) {s : ℝ}
+    (hs : abs s*D ≤ κ*√(n : ℝ)) : ∫⁻ d,
+      ENNReal.ofReal (Real.exp (s*normalized T d)) ∂Measure.pi (fun _ : Fin n => P) ≤
+        ENNReal.ofReal (Real.exp (s^2*(Real.exp κ*V))) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
   let f : Ω → ℝ≥0∞ := fun z => ENNReal.ofReal (Real.exp (s/√(n : ℝ)*T z))
   have mf : Measurable f := (Real.measurable_exp.comp (h.measurable.const_mul _)).ennreal_ofReal
@@ -112,7 +117,7 @@ theorem Centered.sum_laplace (h : Centered P T D V) {n : ℕ} (hn : 0 < n) {s : 
   simp only [e]
   rw [lintegral_pi_prod (P := fun _ : Fin n => P) (f := fun _ => f) fun _ => mf]
   have h₁ : ∫⁻ z, f z ∂P ≤ ENNReal.ofReal (Real.exp ((s/√(n : ℝ))^2*(Real.exp κ*V))) := by
-    refine h.laplace ?_
+    refine h.laplace_le ?_
     rw [abs_div,abs_of_pos hr,div_mul_eq_mul_div,div_le_iff₀ hr]
     exact hs
   refine (Finset.prod_le_prod fun _ _ => h₁).trans (le_of_eq ?_)

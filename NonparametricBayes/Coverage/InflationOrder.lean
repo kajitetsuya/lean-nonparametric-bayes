@@ -21,9 +21,9 @@ variable {B p ρ L A : ℝ}
 `(2 * ρ) ^ A`. -/
 def inflation (p B ρ L A : ℝ) := sufficient p B ρ L 0 * (2*ρ)^A
 
-def printed (p ρ : ℝ) := 3*ρ^(3*(1+2*p))
+def inflationBase (p ρ : ℝ) := 3*ρ^(3*(1+2*p))
 
-theorem blockPrice_scale (hr : 2 ≤ ρ) (B A : ℝ) :
+theorem blockPrice_scale_eq (hr : 2 ≤ ρ) (B A : ℝ) :
     blockPrice ρ B A = blockPrice ρ B 0*((2*ρ)^A)^2 := by
   have hp : 0 < 2*ρ := by linarith
   rw [blockPrice,blockPrice,rpow_add hp,← rpow_mul_natCast hp.le]
@@ -31,13 +31,13 @@ theorem blockPrice_scale (hr : 2 ≤ ρ) (B A : ℝ) :
   rw [mul_zero,add_zero,rpow_one,mul_comm A]
   ring
 
-theorem lossPrice_scale (hr : 2 ≤ ρ) (hb : 1 ≤ B) (ha : 0 ≤ A) (L : ℝ) :
+theorem lossPrice_scale_le (hr : 2 ≤ ρ) (hb : 1 ≤ B) (ha : 0 ≤ A) (L : ℝ) :
     lossPrice ρ L B A ≤ lossPrice ρ L B 0*((2*ρ)^A)^2 := by
   have he : 1 ≤ ((2*ρ)^A)^2 := one_le_pow₀ (one_le_rpow (by linarith) ha)
   have hu := upper_pos hb
   have hp := zero_lt_one.trans_le hb
   unfold lossPrice biasPrice
-  rw [blockPrice_scale hr]
+  rw [blockPrice_scale_eq hr]
   linarith only [mul_le_mul_of_nonneg_left he
     (show 0 ≤ 3*B^2*upperPrice B+8*B by positivity)]
 
@@ -50,18 +50,18 @@ theorem inflation_ge (hr : 2 ≤ ρ) (hb : 1 ≤ B) (ha : 0 ≤ A) (hl : 0 ≤ L
   refine (sqrt_le_iff).mpr ⟨by unfold inflation;positivity,?_⟩
   rw [inflation,mul_pow,sufficient,sq_sqrt (by positivity)]
   rw [div_mul_eq_mul_div]
-  exact div_le_div_of_nonneg_right (by linarith only [lossPrice_scale hr hb ha L]) he.le
+  exact div_le_div_of_nonneg_right (by linarith only [lossPrice_scale_le hr hb ha L]) he.le
 
-theorem printed_base (hr : 2 ≤ ρ) (hp : 0 ≤ p) : 2*ρ ≤ printed p ρ := by
+theorem two_mul_le_inflationBase (hr : 2 ≤ ρ) (hp : 0 ≤ p) : 2*ρ ≤ inflationBase p ρ := by
   have hx : 1 ≤ ρ := by linarith
   have he := rpow_le_rpow_of_exponent_le hx (show (1:ℝ) ≤ 3*(1+2*p) by linarith)
   rw [rpow_one] at he
-  unfold printed;linarith
+  unfold inflationBase;linarith
 
-theorem inflation_order (hr : 2 ≤ ρ) (hb : 1 ≤ B) (hp : 0 ≤ p)
+theorem inflation_le_sufficient (hr : 2 ≤ ρ) (hb : 1 ≤ B) (hp : 0 ≤ p)
     (ha : 0 ≤ A) (hl : 0 ≤ L) :
-    inflation p B ρ L A ≤ sufficient p B ρ L 0*(printed p ρ)^A :=
-  mul_le_mul_of_nonneg_left (rpow_le_rpow (by linarith) (printed_base hr hp) ha)
+    inflation p B ρ L A ≤ sufficient p B ρ L 0*(inflationBase p ρ)^A :=
+  mul_le_mul_of_nonneg_left (rpow_le_rpow (by linarith) (two_mul_le_inflationBase hr hp) ha)
     (sufficient_pos hr hl hb p 0).le
 
 end NonparametricBayes.AdaptiveCredibleBall

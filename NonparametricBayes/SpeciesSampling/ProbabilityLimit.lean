@@ -17,7 +17,9 @@ open BridgeLimit (atMeasure)
 variable {S : Type*} [MeasurableSpace S] {s : StickParameters} {G : Measure S} [hG : IsProbabilityMeasure G] {T : Type*} {f : T → S → ℝ} {F : S → ℝ} {P₀ : Measure S}
 
 /-- A totally bounded family is approximated by finitely many of its members. -/
-theorem finite_places {X : Type*} [PseudoMetricSpace X] {φ : T → X} (h : TotallyBounded (range φ)) {δ : ℝ} (hδ : 0 < δ) : ∃ (k : ℕ) (c : Fin k → T) (e : T → Fin k), ∀ t, dist (φ t) (φ (c (e t))) < δ := by
+theorem exists_places_lt {X : Type*} [PseudoMetricSpace X] {φ : T → X}
+    (h : TotallyBounded (range φ)) {δ : ℝ} (hδ : 0 < δ) : ∃ (k : ℕ) (c : Fin k → T) (e : T → Fin k),
+      ∀ t, dist (φ t) (φ (c (e t))) < δ := by
   obtain ⟨A,hA,hf,hc⟩ := Metric.finite_approx_of_totallyBounded h δ hδ
   have := hf.fintype
   let i := Fintype.equivFin A
@@ -61,9 +63,12 @@ theorem position_totallyBounded [IsProbabilityMeasure P₀] (hf : MeanEnvelope F
   exact (totallyBounded_product h₁ h₂).subset (by rintro _ ⟨t,rfl⟩; exact ⟨⟨t,rfl⟩,⟨t,rfl⟩⟩)
 
 /-- Finite approximations of the class. -/
-theorem exists_nets [IsProbabilityMeasure P₀] (hf : MeanEnvelope F f G) (hl : ∀ t, MemLp (f t) 2 P₀) (hd : IsDonskerL2 P₀ (range f)) (hQ : ProcessDonsker s G F f) :
+theorem exists_nets_iff [IsProbabilityMeasure P₀] (hf : MeanEnvelope F f G)
+    (hl : ∀ t, MemLp (f t) 2 P₀) (hd : IsDonskerL2 P₀ (range f)) (hQ : ProcessDonsker s G F f) :
     ∃ N : Nets T, ∀ m t u, N.near m t u ↔ Close s G P₀ F f (1/((m : ℝ)+1)) t u := by
-  choose k c e h using fun m : ℕ => finite_places (position_totallyBounded (s := s) hf hl hd hQ) (show 0 < 1/((m : ℝ)+1) by positivity)
+  choose k c e h using fun m :
+      ℕ => exists_places_lt (position_totallyBounded (s := s) hf hl hd hQ)
+        (show 0 < 1/((m : ℝ)+1) by positivity)
   refine ⟨⟨k,c,e,fun m => Close s G P₀ F f (1/((m : ℝ)+1)),fun {m m'} hm {t u} h₁ => ?_,fun m t => position_close hf hl (h m t)⟩,fun m t u => Iff.rfl⟩
   have h₂ : 1/((m' : ℝ)+1) ≤ 1/((m : ℝ)+1) := one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hm)
   exact ⟨h₁.1.trans_le h₂,h₁.2.trans_le h₂⟩
@@ -72,15 +77,22 @@ section Oscillation
 variable [StandardBorelSpace S] [IsProbabilityMeasure P₀] {N : Nets T}
 
 /-- The posterior law of the process gives small probability to large oscillations, with large probability of the data. -/
-theorem oscillation_probability (hf : MeanEnvelope F f G) (hi : Integrable F P₀) (hd : IsDonskerL2 P₀ (range f)) (hQ : ProcessDonsker s G F f) (hN : ∀ m t u, N.near m t u ↔ Close s G P₀ F f (1/((m : ℝ)+1)) t u) {ε κ : ℝ} (hε : 0 < ε) (hκ : 0 < κ) :
+theorem exists_eventually_oscillation_le (hf : MeanEnvelope F f G) (hi : Integrable F P₀)
+    (hd : IsDonskerL2 P₀ (range f)) (hQ : ProcessDonsker s G F f)
+      (hN : ∀ m t u, N.near m t u ↔ Close s G P₀ F f (1/((m : ℝ)+1)) t u) {ε κ : ℝ} (hε : 0 < ε)
+        (hκ : 0 < κ) :
     ∃ m, ∀ᶠ n in atTop, canonLaw P₀ {ω | ENNReal.ofReal κ < speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω) (bridgeProcess s G f ω n ⁻¹' N.osc m ε)} ≤ ENNReal.ofReal κ := by
   have he : 0 < ε*κ/240 := by positivity
   have hκ₃ : 0 < κ/3 := by positivity
-  obtain ⟨δ₁,hδ₁,h₁⟩ := weight_probability hd hf.envelope_measurable hi hf.bound he hκ₃
-  obtain ⟨δ,hδ,h₂⟩ := posterior_oscillation (s := s) hf (fun t => hd.1 _ ⟨t,rfl⟩) hQ (∫ x, F x ∂P₀+1) hε hκ hδ₁
+  obtain ⟨δ₁,hδ₁,h₁⟩ := exists_weight hd hf.envelope_measurable hi hf.bound he hκ₃
+  obtain ⟨δ,hδ,h₂⟩ :=
+      exists_eventually_measure_speciesPosterior_prefixSample_le (s := s) hf
+        (fun t => hd.1 _ ⟨t,rfl⟩) hQ (∫ x, F x ∂P₀+1) hε hκ hδ₁
   obtain ⟨m,hm⟩ := exists_nat_one_div_lt hδ
   refine ⟨m,?_⟩
-  filter_upwards [h₁,h₂,average_probability hd hf.measurable hi hf.bound he hκ₃,envelope_probability hf.envelope_measurable hi hκ₃] with n k₁ k₂ k₃ k₄
+  filter_upwards
+      [h₁,h₂,eventually_average_le hd hf.measurable hi hf.bound he hκ₃,
+        eventually_envelope_le hf.envelope_measurable hi hκ₃] with n k₁ k₂ k₃ k₄
   refine (measure_mono fun ω hω => ?_).trans ((measure_union_le _ _).trans ((add_le_add ((measure_union_le _ _).trans (add_le_add k₁ k₃)) k₄).trans_eq ?_))
   · by_contra hc
     rw [mem_union,mem_union,not_or,not_or] at hc
@@ -93,13 +105,19 @@ theorem oscillation_probability (hf : MeanEnvelope F f G) (hi : Integrable F P�
     ring
 
 /-- The oscillation is small for almost every data sequence when the envelope is square integrable under the true law. -/
-theorem oscillation_ae (hf : MeanEnvelope F f G) (hF : MemLp F 2 P₀) (hd : IsDonskerL2 P₀ (range f)) (hQ : ProcessDonsker s G F f) (hN : ∀ m t u, N.near m t u ↔ Close s G P₀ F f (1/((m : ℝ)+1)) t u) :
+theorem ae_exists_eventually_measure_speciesPosterior_prefixSample_le (hf : MeanEnvelope F f G)
+    (hF : MemLp F 2 P₀) (hd : IsDonskerL2 P₀ (range f)) (hQ : ProcessDonsker s G F f)
+      (hN : ∀ m t u, N.near m t u ↔ Close s G P₀ F f (1/((m : ℝ)+1)) t u) :
     ∀ᵐ ω ∂canonLaw P₀, ∀ ε κ : ℝ, 0 < ε → 0 < κ → ∃ m, ∀ᶠ n in atTop, speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω) (bridgeProcess s G f ω n ⁻¹' N.osc m ε) ≤ ENNReal.ofReal κ := by
   have hi := hF.integrable one_le_two
-  filter_upwards [uniformPath_ae hd hf.measurable hf.envelope_measurable hF hf.bound,envelope_ae hf.envelope_measurable hi] with ω h₁ h₂ ε κ hε hκ
+  filter_upwards
+      [uniformPath_ae hd hf.measurable hf.envelope_measurable hF hf.bound,
+        ae_tendsto_envelope hf.envelope_measurable hi] with ω h₁ h₂ ε κ hε hκ
   have he : 0 < ε*κ/240 := by positivity
   obtain ⟨δ₁,hδ₁,h₃⟩ := h₁.weights _ he
-  obtain ⟨δ,hδ,h₄⟩ := posterior_oscillation (s := s) hf (fun t => hd.1 _ ⟨t,rfl⟩) hQ (∫ x, F x ∂P₀+1) hε hκ hδ₁
+  obtain ⟨δ,hδ,h₄⟩ :=
+      exists_eventually_measure_speciesPosterior_prefixSample_le (s := s) hf
+        (fun t => hd.1 _ ⟨t,rfl⟩) hQ (∫ x, F x ∂P₀+1) hε hκ hδ₁
   obtain ⟨m,hm⟩ := exists_nat_one_div_lt hδ
   refine ⟨m,?_⟩
   filter_upwards [h₃,h₄,h₁.average _ he,h₂.eventually (ge_mem_nhds (lt_add_one _))] with n k₁ k₂ k₃ k₄
@@ -135,20 +153,26 @@ theorem MeanPair.donskerL2 (h : MeanPair s G P₀ F f) : IsDonskerL2 P₀ (range
     (by rintro _ ⟨t,rfl⟩; exact norm_integral_le_of_norm_le (f := f t) h.integrable (ae_of_all _ (h.envelope.bound t)))
 
 omit [StandardBorelSpace S] in
-theorem MeanPair.processL2 (h : MeanPair s G P₀ F f) : ProcessDonsker s G F f := fun h₀ =>
+theorem MeanPair.processDonsker_processL2 (h : MeanPair s G P₀ F f) : ProcessDonsker s G F f :=
+    fun h₀ =>
   (h.process h₀).isDonskerL2 (M := ∫ P, cutMean F F P ∂baseLaw s G) (by rintro _ ⟨t,rfl⟩; exact measurable_cutMean h.envelope.envelope_measurable (h.envelope.measurable t)) (by rintro _ ⟨t,rfl⟩; exact h.envelope.process_memLp _ t)
-    (by rintro _ ⟨t,rfl⟩; exact norm_integral_le_of_norm_le (f := cutMean F (f t)) (h.envelope.process_envelope _) (ae_of_all _ fun P => abs_cutMean_le (h.envelope.bound t) P))
+    (by rintro _ ⟨t,rfl⟩; exact norm_integral_le_of_norm_le (f := cutMean F (f t))
+          (h.envelope.integrable_cutMean _)
+            (ae_of_all _ fun P => abs_cutMean_le (h.envelope.bound t) P))
 
 /-- The laws of finitely many values converge along a choice of the data if the processes converge. -/
-theorem path_values (hf : MeanEnvelope F f G) {W : Measure (LInf T)} [IsProbabilityMeasure W] {ω : ℕ → ℕ → S} (h : WeakConv (fun n => speciesPosterior (pitmanYorWeights s) G n (prefixSample n (ω n))) (fun n => bridgeProcess s G f (ω n) n) atTop W) {k : ℕ} (c : Fin k → T) :
+theorem tendsto_dBL_map_values (hf : MeanEnvelope F f G) {W : Measure (LInf T)}
+    [IsProbabilityMeasure W] {ω : ℕ → ℕ → S}
+      (h : WeakConv (fun n => speciesPosterior (pitmanYorWeights s) G n (prefixSample n (ω n)))
+        (fun n => bridgeProcess s G f (ω n) n) atTop W) {k : ℕ} (c : Fin k → T) :
     Tendsto (fun n => dBL ((speciesPosterior (pitmanYorWeights s) G n (prefixSample n (ω n))).map fun P => MeanPosterior.values s G f c n (ω n,P)) (W.map (coordVec c))) atTop (𝓝 0) := by
   have hc : Measurable (coordVec c) := (continuous_coordVec c).measurable
   have : IsProbabilityMeasure (W.map (coordVec c)) := (Measure.isProbabilityMeasure_map_iff hc.aemeasurable).mpr inferInstance
   have hm (n : ℕ) : Measurable fun P => MeanPosterior.values s G f c n (ω n,P) := (measurable_values s G hf.measurable c n).comp measurable_prodMk_left
   have hp (n : ℕ) : IsProbabilityMeasure ((speciesPosterior (pitmanYorWeights s) G n (prefixSample n (ω n))).map fun P => MeanPosterior.values s G f c n (ω n,P)) := (Measure.isProbabilityMeasure_map_iff (hm n).aemeasurable).mpr inferInstance
   have h₃ := h.map (continuous_coordVec c)
-  refine distance_limit fun g => (h₃ g).congr fun n => ?_
-  have hv := bridge_values (s := s) hf n (ω n)
+  refine tendsto_dBL fun g => (h₃ g).congr fun n => ?_
+  have hv := ae_bridgeProcess_eq_sqrt (s := s) hf n (ω n)
   have h₅ : outerExp (speciesPosterior (pitmanYorWeights s) G n (prefixSample n (ω n))) (fun P => g (coordVec c (bridgeProcess s G f (ω n) n P))) = outerExp (speciesPosterior (pitmanYorWeights s) G n (prefixSample n (ω n))) (fun P => g (MeanPosterior.values s G f c n (ω n,P))) :=
     outerExp_congr_of_eq_off_null (isBoundedMap_comp g _) (isBoundedMap_comp g _) hv fun P hP => congrArg g (congrArg (WithLp.toLp 2) (funext fun j => (not_not.mp hP) (c j)))
   refine h₅.trans ?_
@@ -159,12 +183,15 @@ def limitGap (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G] (X :
   supBL1 (fun n => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω)) (X ω) W n
 
 /-- The marginal laws of a limit in probability. -/
-theorem limit_values (hf : MeanEnvelope F f G) (hl : ∀ t, MemLp (f t) 2 P₀) {W : Measure (LInf T)} [IsProbabilityMeasure W]
+theorem map_coordVec_eq_limitLaw (hf : MeanEnvelope F f G) (hl : ∀ t, MemLp (f t) 2 P₀)
+    {W : Measure (LInf T)} [IsProbabilityMeasure W]
     (h : ∀ ε : ℝ, 0 < ε → Tendsto (fun n => canonLaw P₀ {ω | ε < limitGap s G (bridgeProcess s G f) W n ω}) atTop (𝓝 0)) {k : ℕ} (c : Fin k → T) : W.map (coordVec c) = limitLaw s G P₀ f c := by
-  obtain ⟨ω,h₁,h₂⟩ := DataPaths.two_paths (fun n ω => supBL1_nonneg n) (fun n ω => dBL_nonneg _ _) h fun ε hε => margin_probability s hf hl c hε
+  obtain ⟨ω,h₁,h₂⟩ :=
+      DataPaths.exists_two_paths (fun n ω => supBL1_nonneg n) (fun n ω => dBL_nonneg _ _) h fun ε hε
+        => tendsto_measure_canonLaw_setOf_lt s hf hl c hε
   have : IsProbabilityMeasure (W.map (coordVec c)) := (Measure.isProbabilityMeasure_map_iff (continuous_coordVec c).measurable.aemeasurable).mpr inferInstance
-  have h₄ := path_values hf (weakConv_of_tendsto_supBL1 h₁) c
-  simp only [bridge_law hf] at h₂
+  have h₄ := tendsto_dBL_map_values hf (weakConv_of_tendsto_supBL1 h₁) c
+  simp only [map_coordVec_bridgeProcess_eq_map_values hf] at h₂
   have hp (n : ℕ) : IsProbabilityMeasure ((speciesPosterior (pitmanYorWeights s) G n (prefixSample n (ω n))).map fun P => MeanPosterior.values s G f c n (ω n,P)) := (Measure.isProbabilityMeasure_map_iff ((measurable_values s G hf.measurable c n).comp measurable_prodMk_left).aemeasurable).mpr inferInstance
   have h₃ := h₄.add h₂
   rw [add_zero] at h₃
@@ -174,18 +201,33 @@ theorem limit_values (hf : MeanEnvelope F f G) (hl : ∀ t, MemLp (f t) 2 P₀) 
   exact (dBL_eq_zero_iff _ _).mp (le_antisymm h₅ (dBL_nonneg _ _))
 
 /-- **The Bernstein–von Mises theorem for a Donsker class**, in probability and for almost every data sequence, with one limit. -/
-theorem MeanPair.limit (h : MeanPair s G P₀ F f) : ∃ W : Measure (LInf T), HasLimit s G P₀ F (bridgeProcess s G f) (fun t u => limitCovariance s G P₀ ((diffusePart P₀).real univ) (f t) (f u)) W := by
+theorem MeanPair.exists_limit (h : MeanPair s G P₀ F f) : ∃ W : Measure (LInf T),
+    HasLimit s G P₀ F (bridgeProcess s G f)
+      (fun t u => limitCovariance s G P₀ ((diffusePart P₀).real univ) (f t) (f u)) W := by
   have hf := h.envelope
-  obtain ⟨N,hN⟩ := exists_nets hf h.square h.donskerL2 h.processL2
-  have h₁ (m : ℕ) (ε : ℝ) (hε : 0 < ε) := margin_probability s hf h.square (N.point m) hε
-  have h₂ (ε κ : ℝ) (hε : 0 < ε) (hκ : 0 < κ) := oscillation_probability (N := N) hf h.integrable h.donskerL2 h.processL2 hN hε hκ
-  obtain ⟨W,hW⟩ := exists_limit (N := N) (Q := canonLaw P₀) (p := fun n ω => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω)) (x := fun n ω => bridgeProcess s G f ω n) (Γ := fun m => limitLaw s G P₀ f (N.point m))
+  obtain ⟨N,hN⟩ := exists_nets_iff hf h.square h.donskerL2 h.processDonsker_processL2
+  have h₁ (m : ℕ) (ε : ℝ) (hε : 0 < ε) :=
+      tendsto_measure_canonLaw_setOf_lt s hf h.square (N.point m) hε
+  have h₂ (ε κ : ℝ) (hε : 0 < ε) (hκ : 0 < κ) :=
+      exists_eventually_oscillation_le (N := N) hf h.integrable h.donskerL2
+        h.processDonsker_processL2 hN hε hκ
+  obtain ⟨W,hW⟩ :=
+      RandomLimit.exists_limit (N := N) (Q := canonLaw P₀)
+        (p := fun n ω => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω))
+          (x := fun n ω => bridgeProcess s G f ω n) (Γ := fun m => limitLaw s G P₀ f (N.point m))
     (fun n ω t => bridge_aemeasurable hf n ω t) (fun m => inferInstance) h₁ h₂
   have := hW.prob
-  have h₃ (ε : ℝ) (hε : 0 < ε) := hW.probability (Q := canonLaw P₀) (p := fun n ω => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω)) (x := fun n ω => bridgeProcess s G f ω n) (Eventually.of_forall fun n ω t => bridge_aemeasurable hf n ω t) h₁ h₂ hε
-  refine ⟨W,hW.prob,hW.tight,fun k c => limit_values hf h.square h₃ c,h₃,fun hF => ?_⟩
-  filter_upwards [oscillation_ae (N := N) hf hF h.donskerL2 h.processL2 hN,ae_all_iff.mpr fun m => margin_ae s hf h.square (N.point m)] with ω h₄ h₅
-  exact hW.path (Eventually.of_forall fun n t => bridge_aemeasurable hf n ω t) h₅ h₄
+  have h₃ (ε : ℝ) (hε : 0 < ε) :=
+      hW.tendsto_measure_setOf_lt_supBL1 (Q := canonLaw P₀)
+        (p := fun n ω => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω))
+          (x := fun n ω => bridgeProcess s G f ω n)
+            (Eventually.of_forall fun n ω t => bridge_aemeasurable hf n ω t) h₁ h₂ hε
+  refine ⟨W,hW.prob,hW.tight,fun k c => map_coordVec_eq_limitLaw hf h.square h₃ c,h₃,fun hF => ?_⟩
+  filter_upwards
+      [ae_exists_eventually_measure_speciesPosterior_prefixSample_le (N := N) hf hF h.donskerL2
+        h.processDonsker_processL2 hN,ae_all_iff.mpr fun m => ae_tendsto_marginGap s hf h.square
+          (N.point m)] with ω h₄ h₅
+  exact hW.weakConv_path (Eventually.of_forall fun n t => bridge_aemeasurable hf n ω t) h₅ h₄
 
 end Main
 

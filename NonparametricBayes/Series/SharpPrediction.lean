@@ -52,7 +52,7 @@ theorem sharp_price (hc : 0 ≤ C) (hp : 1 ≤ p) (hD : 0 ≤ D) (hd : 1 ≤ d)
     mul_rpow (by positivity) (by positivity),← rpow_mul hz.le,sharpConstant]
   nlinarith [sq_nonneg (noiseRadius n-1),mul_le_mul_of_nonneg_left he hc]
 
-theorem sharp_center (hD : 0 ≤ D) (hl : 1 ≤ L) (hd : 1 ≤ d)
+theorem sharp_center_le (hD : 0 ≤ D) (hl : 1 ≤ L) (hd : 1 ≤ d)
     (hg : |g| ≤ G) (hm : G+2 ≤ L) (hs : exp (-(D*L^d)) ≤ |s|) :
     |g/s|+exp (-L) ≤ exp ((D+1)*L^d)-1 := by
   have hz : 0 < L := by linarith
@@ -77,7 +77,7 @@ theorem sharp_resolves {H : Measure ℝ} (hf : IntervalFloor H C p)
     Resolves H t s g (noiseRadius n) (sharpRadius C p D d n) (2*log n) := by
   obtain ⟨hr,he⟩ := sharp_price hc hp hD hd hl hn
   refine hf.resolves (abs_pos.mp ((exp_pos _).trans_le hs))
-    (sharp_center hD hl hd le_rfl hg hs) ?_ hr he
+    (sharp_center_le hD hl hd le_rfl hg hs) ?_ hr he
   have hx : 0 < n := by linarith
   rw [exp_neg,exp_log hx,← div_eq_mul_inv]
   exact (div_le_one hx).mpr ht

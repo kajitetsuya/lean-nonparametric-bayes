@@ -22,7 +22,7 @@ variable {x k L β q M n s : ℝ}
 theorem cap_pos (hl : 0 < L) (hx : 0 < x) (hk : 0 < k) (β : ℝ) : 0 < cap β L x k :=
   by unfold cap;positivity
 
-theorem cap_sqrt (hx : 0 < x) (hk : 0 < k) (β L : ℝ) :
+theorem sqrt_mul_cap_eq (hx : 0 < x) (hk : 0 < k) (β L : ℝ) :
     √k * cap β L x k = L^3*x^(-β)*(k/x)^(-(β/2)) := by
   rw [cap,sqrt_eq_rpow]
   calc
@@ -35,14 +35,14 @@ theorem cap_sqrt (hx : 0 < x) (hk : 0 < k) (β L : ℝ) :
         show β/2 + -β = -(β/2) by ring]
       ring
 
-theorem cap_truth (hb : 0 < β) (hx : 0 < x) (hu : x ≤ n)
+theorem sq_noiseLevel_le_cap (hb : 0 < β) (hx : 0 < x) (hu : x ≤ n)
     (hl : 1 ≤ log n) (he : 1 ≤ k) (hk : x ≤ k) {g : ℝ} (hg : |g| ≤ M*k^(-(1/2+β)))
     (hc : 4*(2+(β/4)⁻¹)^2*M ≤ log n) :
     4*noiseLevel n k ^ 2*|g| ≤ cap β (log n) x k := by
   have hp := hx.trans_le hk
   have hn : 0 ≤ log n := by linarith
   have ha : 0 ≤ noiseLevel n k := add_nonneg hn (log_nonneg he)
-  have ht := pow_le_pow_left₀ ha (high_noise hl hx hu hk (by positivity : 0 < β/4)) 2
+  have ht := pow_le_pow_left₀ ha (high_noise_le hl hx hu hk (by positivity : 0 < β/4)) 2
   rw [mul_pow,← rpow_mul_natCast (by positivity),show β/4*((2:ℕ):ℝ) = β/2 by push_cast;ring] at ht
   refine (mul_le_mul (mul_le_mul_of_nonneg_left ht (by norm_num : (0:ℝ) ≤ 4))
     hg (abs_nonneg _) (by positivity)).trans ?_
@@ -51,7 +51,7 @@ theorem cap_truth (hb : 0 < β) (hx : 0 < x) (hu : x ≤ n)
   unfold cap
   linarith
 
-theorem cap_ratio (hq : 1 ≤ q) (hb : 0 < β) (hl : 1 ≤ L)
+theorem abs_div_cap_le (hq : 1 ≤ q) (hb : 0 < β) (hl : 1 ≤ L)
     (hx : 0 < x) (hk : x ≤ k) {z : ℝ} (hz : 1 ≤ z) (hu : z ≤ k/x)
     (hs : |s| ≤ k^(-(1/2+(β+1/q)))) :
     (|s|/cap β L x k)^q ≤ (L^3)⁻¹*z^(-(β/2))*k⁻¹ := by

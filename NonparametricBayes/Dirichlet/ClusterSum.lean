@@ -23,7 +23,7 @@ def dpScale (a : ℝ≥0∞) : ℕ → ℝ≥0∞
   | 0 => 1
   | k+1 => dpScale a k * (a+k)
 
-theorem dpScale_valid {a : ℝ≥0∞} (ha : a ∈ Ioo (0:ℝ≥0∞) ∞) (n : ℕ) :
+theorem dpScale_mem_Ioo_zero {a : ℝ≥0∞} (ha : a ∈ Ioo (0:ℝ≥0∞) ∞) (n : ℕ) :
     dpScale a n ∈ Ioo (0:ℝ≥0∞) ∞ := by
   induction n with
   | zero => exact ⟨zero_lt_one,ENNReal.one_lt_top⟩
@@ -48,14 +48,14 @@ theorem IsDirichletProcess.cluster_sum (h : IsDirichletProcess α D)
     have he : Fin.cons (f 0) g = f := by
       ext j
       cases j using Fin.cases <;> simp [g]
-    have hu := h.product_delete (hf 0) hg
+    have hu := h.product_delete_eq (hf 0) hg
     rw [he] at hu
     rw [clusterSum,dpScale,mul_assoc,hu,mul_add,mul_left_comm _ (∫⁻ x, f 0 x ∂α),
       Finset.mul_sum]
     exact congrArg₂ (· + ·) (congrArg (_ * ·) (ih hg))
       (Finset.sum_congr rfl fun i _ => ih (joinFactor_measurable (hf 0) hg i))
 
-theorem IsDirichletProcess.mixture_mean (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.lintegral_weightedUpdate_eq_clusterSum (h : IsDirichletProcess α D)
     {f : Fin n → X → ℝ≥0∞} (hf : ∀ i, Measurable (f i))
     (hz : (∫⁻ p, dpProduct f p ∂D) ∈ Ioo (0:ℝ≥0∞) ∞)
     (F : Measure (ProbabilityMeasure X)) {g : X → ℝ≥0∞} (hg : Measurable g) :
@@ -70,7 +70,7 @@ theorem IsDirichletProcess.mixture_mean (h : IsDirichletProcess α D)
     funext p
     simp only [dpProduct,Fin.prod_univ_succ,Fin.cons_zero,Fin.cons_succ]
     rw [mul_comm]
-  have hs := dpScale_valid (a := α univ) ⟨pos_iff_ne_zero.mpr h.1,measure_lt_top _ _⟩ (n+1)
+  have hs := dpScale_mem_Ioo_zero (a := α univ) ⟨pos_iff_ne_zero.mpr h.1,measure_lt_top _ _⟩ (n+1)
   rw [weightedUpdate,ite_eq_left hz,lintegral_smul_measure,smul_eq_mul,
     lintegral_withDensity_eq_lintegral_mul D (dpProduct_measurable hf)
       (g := fun p => ∫⁻ x, g x ∂(p : Measure X)) (hg.lintegral_kernel (κ := sampleOnce X))]

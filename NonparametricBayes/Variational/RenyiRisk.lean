@@ -21,7 +21,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsProbabilityMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
 
-theorem IsPosterior.renyi_risk (hR : IsPosterior π K R)
+theorem IsPosterior.renyi_risk_le (hR : IsPosterior π K R)
     {A S W : Set Θ} (hA : MeasurableSet A) (hW : MeasurableSet W)
     {u v t b δ c : ℝ} (hd : 0 < δ) (hp : ENNReal.ofReal (Real.exp (-u)) ≤ π W)
     (hm : ∀ θ ∈ W, P ≪ K θ ∧
@@ -51,7 +51,8 @@ theorem IsPosterior.renyi_risk (hR : IsPosterior π K R)
   have hfail : P {x | (∫⁻ θ, ratio P K x θ ∂π) < z} ≤ a := by
     refine le_trans (measure_mono (t := {x | (∫⁻ θ, ratio P K x θ ∂π) ≤ z}) (fun x hx =>
         (show (∫⁻ θ, ratio P K x θ ∂π) < z from hx).le))
-      ((evidence_full_exp (measurable_ratio P K) hW hp' (fun θ _ => ratio_ae P K θ) hd hm t).trans ?_)
+      ((evidence_full_exp_le (measurable_ratio P K) hW hp' (fun θ _ => ratio_ae P K θ) hd hm
+        t).trans ?_)
     exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (by linarith))
   have hi : (∫⁻ θ in A, ∫⁻ x, g x ∂K θ ∂π) ≤ z * (a+a) := by
     calc
@@ -72,7 +73,7 @@ theorem IsPosterior.renyi_risk (hR : IsPosterior π K R)
   rw [← mul_assoc, ENNReal.inv_mul_cancel hz hzt, one_mul] at hj
   have he : e ≤ a := ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (neg_le_neg hb))
   apply (hR.risk_le hA (measurable_ratio _ _).lintegral_prod_right
-    (predictive_lower _ _ _) hf hg hsplit hz hzt).trans
+    (withDensity_lintegral_ratio_le_bind _ _ _) hf hg hsplit hz hzt).trans
   apply (add_le_add (add_le_add (hsize.trans he) hfail) hj).trans
   change a + a + (a+a) ≤ 4 * a
   exact le_of_eq (by ring)

@@ -25,7 +25,7 @@ def smallPaths (F : ℕ → ℝ → Ω → ℝ) (A ε : ℝ) :=
   {z | ∃ᶠ j in atTop, ∀ t ∈ Icc (0:ℝ) A, |F j t z| < ε}
 
 omit [IsProbabilityMeasure P] in
-theorem majorant_failure {R : ℕ → Ω → ℝ≥0∞} {B : ℝ≥0∞}
+theorem majorant_failure_le {R : ℕ → Ω → ℝ≥0∞} {B : ℝ≥0∞}
     (hR : ∀ n, Measurable (R n)) (hb : ∀ n, (∫⁻ z, R n z ∂P) ≤ B)
     (hh : ∀ j t, t ∈ Icc (0:ℝ) A → ∀ z, ‖F j t z‖ₑ ≤ R j z)
     {ε : ℝ} (he : 0 < ε) :
@@ -47,7 +47,7 @@ theorem majorant_failure {R : ℕ → Ω → ℝ≥0∞} {B : ℝ≥0∞}
   rw [div_eq_mul_inv,div_eq_mul_inv]
   exact mul_le_mul' h le_rfl
 
-theorem uniform_score_event {u v : ℝ≥0∞}
+theorem uniform_score_event_le {u v : ℝ≥0∞}
     (hm : ∀ j, Measurable (F j 0)) (hd : ∀ j, Measurable (Function.uncurry (D j)))
     (h : ∀ j t, t ∈ Icc (0:ℝ) A → ∀ z, HasDerivAt (fun x => F j x z) (D j t z) t)
     (hc : ∀ j z, ContinuousOn (fun t => D j t z) (Icc (0:ℝ) A))
@@ -55,8 +55,8 @@ theorem uniform_score_event {u v : ℝ≥0∞}
     (hv : ∀ j t, t ∈ Icc (0:ℝ) A → (∫⁻ z, ‖D j t z‖ₑ ∂P) ≤ v)
     {ε : ℝ} (he : 0 < ε) :
     P (smallPaths F A ε)ᶜ ≤ (u + v*ENNReal.ofReal A)/ENNReal.ofReal ε :=
-  majorant_failure (fun j => path_measurable (hm j) (hd j) A)
-    (fun j => path_mean (hm j) (hd j) (hu j) (hv j))
-    (fun j _ ht => path_bound (h j) (hc j) ht) he
+  majorant_failure_le (fun j => path_measurable (hm j) (hd j) A)
+    (fun j => lintegral_pathCost_le_add_ofReal (hm j) (hd j) (hu j) (hv j))
+    (fun j _ ht => eNorm_le_pathCost (h j) (hc j) ht) he
 
 end NonparametricBayes.AdaptiveCredibleBall

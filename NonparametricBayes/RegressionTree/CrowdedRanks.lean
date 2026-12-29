@@ -24,7 +24,7 @@ def thirds (m : ℕ) : Set ℝ :=
        (∃ i : ℕ, 1 ≤ i ∧ i < m ∧ x = 1/3+i/(3*(m:ℝ))) ∨
        (∃ i : ℕ, i < m^4 ∧ x = 2/3+i/(3*(m:ℝ)^4))}
 
-theorem thirds_min {m : ℕ} (hm : 2 ≤ m) {x : ℝ} (hx : x ∈ thirds m) :
+theorem thirdGap_le {m : ℕ} (hm : 2 ≤ m) {x : ℝ} (hx : x ∈ thirds m) :
     thirdGap m ≤ |x-1/3| := by
   have hp : 2 ≤ (m:ℝ) := by exact_mod_cast hm
   have hz : 0 < (m:ℝ) := by linarith
@@ -44,7 +44,7 @@ theorem thirds_min {m : ℕ} (hm : 2 ≤ m) {x : ℝ} (hx : x ∈ thirds m) :
       exact (le_mul_of_one_le_left hh.le (by nlinarith : 1 ≤ (m:ℝ)^2)).trans_eq he
     exact le_trans (by linarith [show 0 ≤ (i:ℝ)/(3*(m:ℝ)^4) by positivity]) (le_abs_self _)
 
-theorem thirds_cuts {m : ℕ} (hm : 2 ≤ m) :
+theorem one_mem_thirds_and_two_mem_thirds {m : ℕ} (hm : 2 ≤ m) :
     1/3-thirdGap m ∈ thirds m ∧ 2/3+thirdGap m ∈ thirds m := by
   have hp : 0 < (m:ℝ) := by positivity
   have hh : 2 ≤ m^2 := by nlinarith
@@ -69,9 +69,9 @@ theorem three_depths {L : ℕ} (hL : 0 < L) :
   change m ≤ m^2-1 ∧ m ≤ m+m^2 ∧ m ≤ m^4-m^2
   omega
 
-theorem middle_leaf (L i : ℕ) (hi : 1 ≤ i) (hu : i ≤ 2^L) :
+theorem middle_leaf_eq (L i : ℕ) (hi : 1 ≤ i) (hu : i ≤ 2^L) :
     route L 0 (2^L+(2^L)^2) i = 2^L+1 := by
   rw [show 2^L+(2^L)^2 = 2^L*(2^L+1) by ring]
-  exact first_leaf (L := L) (s := 2^L+1) (by omega) (by omega) |>.trans (zero_add _)
+  exact route_eq_add (L := L) (s := 2^L+1) (by omega) (by omega) |>.trans (zero_add _)
 
 end NonparametricBayes.RegressionTree

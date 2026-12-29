@@ -25,7 +25,7 @@ def normalVariance (m n : ℝ) (v w : ℝ≥0) : ℝ :=
 
 def quadraticNoise (a b v x : ℝ) := a*(x^2-v) + b*x
 
-theorem normal_log_density (m x : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+theorem log_gaussianPDFReal_eq_neg (m x : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     log (gaussianPDFReal m v x) =
       -(log (2 * Real.pi) + log v)/2 - (x-m)^2/(2*v) := by
   have hp : 0 < (v:ℝ) := by positivity
@@ -33,32 +33,33 @@ theorem normal_log_density (m x : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     Real.log_sqrt (by positivity),Real.log_mul (by positivity) hp.ne',Real.log_exp]
   ring
 
-theorem normal_log_ratio (m n x : ℝ) {v w : ℝ≥0} (hv : v ≠ 0) (hw : w ≠ 0) :
+theorem log_gaussianPDFReal_eq_normalKL (m n x : ℝ) {v w : ℝ≥0} (hv : v ≠ 0) (hw : w ≠ 0) :
     log (gaussianPDFReal m v x / gaussianPDFReal n w x) =
       normalKL m n v w + quadraticNoise ((1/(w:ℝ)-1/(v:ℝ))/2) ((m-n)/w) v (x-m) := by
   have hp : (v:ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hv
   have hq : (w:ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hw
   rw [Real.log_div (gaussianPDFReal_pos _ _ _ hv).ne' (gaussianPDFReal_pos _ _ _ hw).ne',
-    normal_log_density _ _ hv,normal_log_density _ _ hw,normalKL,quadraticNoise,Real.log_div hq hp]
+    log_gaussianPDFReal_eq_neg _ _ hv,log_gaussianPDFReal_eq_neg _ _
+      hw,normalKL,quadraticNoise,Real.log_div hq hp]
   field_simp
   ring
 
-theorem normal_ac (m n : ℝ) {v w : ℝ≥0} (hv : v ≠ 0) (hw : w ≠ 0) :
+theorem absolutelyContinuous_gaussianReal (m n : ℝ) {v w : ℝ≥0} (hv : v ≠ 0) (hw : w ≠ 0) :
     gaussianReal m v ≪ gaussianReal n w :=
   (gaussianReal_absolutelyContinuous _ hv).trans (gaussianReal_absolutelyContinuous' _ hw)
 
-theorem llr_normal (m n : ℝ) {v w : ℝ≥0} (hv : v ≠ 0) (hw : w ≠ 0) :
+theorem llr_gaussianReal_ae_eq_normalKL (m n : ℝ) {v w : ℝ≥0} (hv : v ≠ 0) (hw : w ≠ 0) :
     llr (gaussianReal m v) (gaussianReal n w) =ᵐ[gaussianReal m v]
       fun x => normalKL m n v w + quadraticNoise ((1/(w:ℝ)-1/(v:ℝ))/2) ((m-n)/w) v (x-m) := by
   have hp := gaussianReal_absolutelyContinuous m hv
-  have hq := normal_ac m n hv hw
+  have hq := absolutelyContinuous_gaussianReal m n hv hw
   filter_upwards [hp.ae_le (Measure.rnDeriv_mul_rnDeriv (κ := volume) hq),
     hp.ae_le (rnDeriv_gaussianReal m v),hp.ae_le (rnDeriv_gaussianReal n w)] with x he h1 h2
   have hu := congrArg ENNReal.toReal he
   simp only [Pi.mul_apply,ENNReal.toReal_mul,h1,h2,gaussianPDF,
     ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)] at hu
   unfold llr
-  rw [← normal_log_ratio _ _ _ hv hw,
+  rw [← log_gaussianPDFReal_eq_normalKL _ _ _ hv hw,
     (eq_div_iff (gaussianPDFReal_pos _ _ _ hw).ne').mpr hu]
 
 end NonparametricBayes

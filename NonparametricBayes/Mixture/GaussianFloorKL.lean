@@ -36,7 +36,8 @@ theorem floor_excess_control {p q : ℝ≥0∞} {L a x r : ℝ}
   exact ⟨lt_of_lt_of_le (ENNReal.ofReal_pos.mpr (by positivity)) he,
     max_le (by linarith [neg_abs_le (log a)]) (by positivity)⟩
 
-theorem BoundedSecond.uniform_kl {P : Measure ℝ} [IsProbabilityMeasure P] (hp : BoundedSecond P)
+theorem BoundedSecond.exists_uniform_kl {P : Measure ℝ} [IsProbabilityMeasure P]
+    (hp : BoundedSecond P)
     {r c : ℝ} (hc : 0 < c) :
     ∃ B : ℝ, 0 < B ∧ ∀ (F : Measure ℝ), IsProbabilityMeasure F →
       c ≤ F.real (Icc (-r) r) → ∀ (v : ℝ≥0), (v:ℝ) ∈ Icc (1:ℝ) 2 →
@@ -50,14 +51,14 @@ theorem BoundedSecond.uniform_kl {P : Measure ℝ} [IsProbabilityMeasure P] (hp 
   refine ⟨1+∫ x, g x ∂P,by positivity,?_⟩
   intro F hF hM v hv
   have hv' : 0 < v := by exact_mod_cast (zero_lt_one.trans_le hv.1)
-  have hQ : IsProbabilityMeasure (normalLocationLaw F v) := sumLaw_probability _
+  have hQ : IsProbabilityMeasure (normalLocationLaw F v) := isProbabilityMeasure_sumLaw _
   have hA : P ≪ volume := by rw [he];exact withDensity_absolutelyContinuous _ _
   have hq := measurable_normalMixturePDF F v
-  have hd := normalLocation_density F hv'
+  have hd := normalLocationLaw_eq_withDensity_volume F hv'
   have hb : ∀ᵐ x ∂P, 0 < normalMixturePDF F v x ∧
       extraLogLoss (p x) (normalMixturePDF F v x) ≤ g x := by
-    filter_upwards [density_finite_under hq hd hA] with x hx
-    exact floor_excess_control ha (hp x) hx (normalMixture_floor hv hM x)
+    filter_upwards [ae_density_under_lt hq hd hA] with x hx
+    exact floor_excess_control ha (hp x) hx (ofReal_le_normalMixturePDF hv hM x)
   have hu : Integrable (fun x => extraLogLoss (p x) (normalMixturePDF F v x)) P := by
     apply hg.mono' (by
       apply Measurable.aestronglyMeasurable
@@ -68,7 +69,7 @@ theorem BoundedSecond.uniform_kl {P : Measure ℝ} [IsProbabilityMeasure P] (hp 
     exact hx.2
   have hz : kl P P = 0 := InformationTheory.klDiv_self _
   have hk : FiniteKL P P := by rw [FiniteKL,hz];exact ENNReal.zero_lt_top
-  obtain ⟨hf,hb'⟩ := kl_density_excess hk hm hq he hd (hb.mono fun _ hx => hx.1) hu
+  obtain ⟨hf,hb'⟩ := exists_toReal_kl_le hk hm hq he hd (hb.mono fun _ hx => hx.1) hu
   rw [hz,ENNReal.toReal_zero,zero_add] at hb'
   exact ⟨hf,hb'.trans ((integral_mono_ae hu hg (hb.mono fun _ hx => hx.2)).trans
     (le_add_of_nonneg_left zero_le_one))⟩

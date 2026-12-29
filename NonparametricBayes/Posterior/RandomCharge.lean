@@ -67,7 +67,7 @@ theorem IsRandomCharge.integrable (h : IsRandomCharge π Z μ)
 
 variable [IsFiniteMeasure μ]
 
-theorem IsRandomCharge.from_below (h : IsRandomCharge π Z μ)
+theorem IsRandomCharge.ae_tendsto_from_below (h : IsRandomCharge π Z μ)
     {s : ℕ → Set X} (hs : ∀ n, MeasurableSet (s n)) (hm : Monotone s) :
     ∀ᵐ ω ∂π, Tendsto (fun n => Z (s n) ω) atTop (𝓝 (Z (⋃ n, s n) ω)) := by
   have hu := MeasurableSet.iUnion hs
@@ -79,7 +79,7 @@ theorem IsRandomCharge.from_below (h : IsRandomCharge π Z μ)
       h.mono (hs i) (hs j) (hm hij)
   exact ae_all_iff.mpr fun i => h.mono (hs i) hu (subset_iUnion s i)
 
-theorem IsRandomCharge.from_above (h : IsRandomCharge π Z μ)
+theorem IsRandomCharge.ae_tendsto_from_above (h : IsRandomCharge π Z μ)
     {s : ℕ → Set X} (hs : ∀ n, MeasurableSet (s n)) (hm : Antitone s) :
     ∀ᵐ ω ∂π, Tendsto (fun n => Z (s n) ω) atTop (𝓝 (Z (⋂ n, s n) ω)) := by
   have hu := MeasurableSet.iInter hs

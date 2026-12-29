@@ -45,7 +45,7 @@ theorem common_event_selection
   have hr : ∀ᶠ i in l, (∫⁻ x in G i, R i x (A i) ∂P i) ≤ ENNReal.ofReal (3*exp (-(t i))) := by
     filter_upwards [htest,hg] with i hi hgi
     obtain ⟨b,D,φ,hb,hD,hm,hφ,h₁,h₂⟩ := hi
-    exact (hR i).exponential_event (ha i) hgi hb hD hm hφ h₁ h₂
-  exact ⟨hr,variational_selection_limit ha hg ht hu he hcost hkl (by norm_num) hr hsel⟩
+    exact (hR i).exponential_event_le (ha i) hgi hb hD hm hφ h₁ h₂
+  exact ⟨hr,tendsto_variational_selection ha hg ht hu he hcost hkl (by norm_num) hr hsel⟩
 
 end NonparametricBayes

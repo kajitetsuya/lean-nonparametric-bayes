@@ -25,7 +25,7 @@ theorem laplaceProfile_pos (x : ℝ) : 0 < laplaceProfile x := by
   unfold laplaceProfile
   positivity
 
-theorem laplaceProfile_unit : IsUnitDensity volume laplaceProfile := by
+theorem isUnitDensity_laplaceProfile : IsUnitDensity volume laplaceProfile := by
   have hi := (integrable_indicator_iff measurableSet_Iic).mpr (integrableOn_exp_Iic 0)
   have hj := (integrable_indicator_iff measurableSet_Ioi).mpr (integrableOn_exp_neg_Ioi 0)
   have he : laplaceProfile = fun x => ((Iic (0:ℝ)).indicator exp x+
@@ -41,14 +41,14 @@ theorem laplaceProfile_unit : IsUnitDensity volume laplaceProfile := by
     integral_indicator measurableSet_Ioi,integral_exp_Iic_zero,integral_exp_neg_Ioi_zero]
   norm_num
 
-theorem laplaceTruth_probability : IsProbabilityMeasure laplaceTruth :=
-  laplaceProfile_unit.probability
+theorem isProbabilityMeasure_laplaceTruth : IsProbabilityMeasure laplaceTruth :=
+  isUnitDensity_laplaceProfile.isProbabilityMeasure_profileLaw
 
-theorem laplaceProfile_upper (x : ℝ) : laplaceProfile x ≤ exp (-1*‖x‖^1) := by
+theorem laplaceProfile_le_exp (x : ℝ) : laplaceProfile x ≤ exp (-1*‖x‖^1) := by
   rw [Real.norm_eq_abs,pow_one,neg_one_mul,laplaceProfile]
   exact div_le_self (exp_pos _).le one_le_two
 
-theorem laplaceProfile_ratio (x y : ℝ) :
+theorem laplaceProfile_ratio_le (x y : ℝ) :
     laplaceProfile y ≤ laplaceProfile x*exp |y-x| := by
   rw [laplaceProfile,laplaceProfile,div_mul_eq_mul_div,← exp_add]
   apply div_le_div_of_nonneg_right _ zero_le_two
@@ -56,10 +56,10 @@ theorem laplaceProfile_ratio (x y : ℝ) :
   linarith [abs_sub_le x y 0,abs_sub_comm x y,show |x| ≤ |x-y|+|y| from by
     simpa using abs_sub_le x y 0]
 
-theorem laplaceProfile_increment (x y : ℝ) :
+theorem abs_laplaceProfile_le_exp (x y : ℝ) :
     |laplaceProfile (x+y)-laplaceProfile x| ≤ exp 1*laplaceProfile x*exp (‖y‖^2)*‖y‖ := by
-  have hh := laplaceProfile_ratio x (x+y)
-  have hh' := laplaceProfile_ratio (x+y) x
+  have hh := laplaceProfile_ratio_le x (x+y)
+  have hh' := laplaceProfile_ratio_le (x+y) x
   rw [abs_sub_comm] at hh'
   rw [add_sub_cancel_left] at hh hh'
   have ha : exp |y|-1 ≤ exp |y| * |y| := by
@@ -81,20 +81,22 @@ theorem laplaceProfile_increment (x y : ℝ) :
     linarith
   linarith
 
-theorem laplaceProfile_moment :
+theorem integrable_sq_exp_one :
     Integrable (fun x => (exp 1*laplaceProfile x/laplaceProfile x)^2) laplaceTruth := by
-  have hi := laplaceTruth_probability
+  have hi := isProbabilityMeasure_laplaceTruth
   simp_rw [fun x => mul_div_cancel_right₀ (exp 1) (laplaceProfile_pos x).ne']
   exact integrable_const _
 
-theorem laplace_right {r : ℝ} (hr : 0 ≤ r) :
+theorem measureReal_laplaceTruth_eq_exp {r : ℝ} (hr : 0 ≤ r) :
     laplaceTruth.real (Ioi r) = exp (-r)/2 := by
-  rw [laplaceTruth,laplaceProfile_unit.mass measurableSet_Ioi,← integral_exp_neg_Ioi r,← integral_div]
+  rw [laplaceTruth,
+      isUnitDensity_laplaceProfile.measureReal_profileLaw_eq_integral_restrict measurableSet_Ioi,←
+        integral_exp_neg_Ioi r,← integral_div]
   exact setIntegral_congr_fun measurableSet_Ioi fun x hx => by
     rw [laplaceProfile,abs_of_pos (hr.trans_lt hx)]
 
-theorem laplaceTruth_target : BroadTarget laplaceTruth := by
-  have hi := laplaceTruth_probability
+theorem broadTarget_laplaceTruth : BroadTarget laplaceTruth := by
+  have hi := isProbabilityMeasure_laplaceTruth
   constructor
   · have he := measureReal_union_le (μ := laplaceTruth) (Icc (-2:ℝ) 2) (Ioi 2)
     have hs : Ioi (0:ℝ) ⊆ Icc (-2:ℝ) 2 ∪ Ioi 2 := by
@@ -103,7 +105,8 @@ theorem laplaceTruth_target : BroadTarget laplaceTruth := by
       · exact Or.inl ⟨by linarith [show 0 < x from hx],h⟩
       exact Or.inr h
     have ht := (measureReal_mono hs).trans he
-    rw [laplace_right le_rfl,laplace_right zero_le_two,neg_zero,exp_zero,exp_neg] at ht
+    rw [measureReal_laplaceTruth_eq_exp le_rfl,measureReal_laplaceTruth_eq_exp zero_le_two,neg_zero,
+        exp_zero,exp_neg] at ht
     have hh : (exp 2)⁻¹ ≤ 1/2 := by rw [one_div];exact inv_anti₀ zero_lt_two (by linarith [add_one_le_exp 2])
     linarith
   filter_upwards [eventually_ge_atTop (8192:ℝ)] with r hr
@@ -113,7 +116,7 @@ theorem laplaceTruth_target : BroadTarget laplaceTruth := by
   rw [exp_sub,le_div_iff₀ (exp_pos _)] at he
   refine le_trans ?_ (measureReal_mono (μ := laplaceTruth)
     (show Ioi (3*r) ⊆ Ici (3*r) from Ioi_subset_Ici_self))
-  rw [laplace_right (by linarith),mixtureThreshold]
+  rw [measureReal_laplaceTruth_eq_exp (by linarith),mixtureThreshold]
   linarith
 
 end NonparametricBayes

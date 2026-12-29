@@ -28,7 +28,7 @@ variable {X Ω : Type*} [MeasurableSpace X] [MeasurableSpace Ω]
 def row (Z : ℕ → Ω → X) (n : ℕ) (ω : Ω) : Fin n → X := fun i => Z i ω
 
 omit [IsProbabilityMeasure P] [IsProbabilityMeasure μ] in
-theorem empirical_slln (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iIndepFun Z μ)
+theorem ae_tendsto_empirical (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iIndepFun Z μ)
     (hg : Measurable G) (hi : Integrable G P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n => empirical G (row Z n ω)) atTop (𝓝 (∫ x, G x ∂P)) := by
   let U := fun n => G ∘ Z n
@@ -43,7 +43,7 @@ theorem empirical_slln (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iInde
   exact hω.congr fun n => by rw [Finset.sum_range,div_eq_inv_mul];rfl
 
 omit [IsFiniteMeasure α] [IsProbabilityMeasure D] in
-theorem penalty_vanish {x : ∀ n, Fin n → X} {b : ℝ}
+theorem tendsto_penalty {x : ∀ n, Fin n → X} {b : ℝ}
     (h : Tendsto (fun n => empirical G (x n)) atTop (𝓝 b)) :
     Tendsto (fun n => penalty α D G (x n)) atTop (𝓝 0) := by
   have ht := (tendsto_beta_perturbation_const (a := α.real univ) measureReal_nonneg
@@ -60,11 +60,11 @@ theorem measurable_penalty (α : Measure X) (D : Measure (ProbabilityMeasure X))
   fun_prop
 
 omit [IsProbabilityMeasure P] [IsProbabilityMeasure μ] in
-theorem penalty_slln (α : Measure X)
+theorem ae_tendsto_penalty (α : Measure X)
     (D : Measure (ProbabilityMeasure X))
     (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iIndepFun Z μ)
     (hg : Measurable G) (hi : Integrable G P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n => penalty α D G (row Z n ω)) atTop (𝓝 0) :=
-  (empirical_slln hme hind hg hi).mono fun _ h => penalty_vanish h
+  (ae_tendsto_empirical hme hind hg hi).mono fun _ h => tendsto_penalty h
 
 end NonparametricBayes.BridgeLimit

@@ -20,30 +20,30 @@ open scoped Topology
 -/
 def hyperPosterior (n : ℝ) := weightedUpdate productPrior (segmentWeight n) productPrior
 
-theorem hyper_probability (n : ℝ) : IsProbabilityMeasure (hyperPosterior n) := by
+theorem isProbabilityMeasure_hyperPosterior (n : ℝ) : IsProbabilityMeasure (hyperPosterior n) := by
   unfold hyperPosterior;infer_instance
-attribute [instance] hyper_probability
+attribute [instance] isProbabilityMeasure_hyperPosterior
 
-theorem omitted_positive {n : ℝ} (hn : 1 ≤ n) :
+theorem lintegral_restrict_productPrior_mem_Ioo_zero {n : ℝ} (hn : 1 ≤ n) :
     (∫⁻ z in exceptional n, segmentWeight n z ∂productPrior) ∈ Ioo (0:ℝ≥0∞) ∞ := by
-  rw [exceptional_part]
+  rw [lintegral_restrict_productPrior_eq]
   refine ⟨?_,measure_lt_top _ _⟩
   have hp := zero_lt_one.trans_le hn
   have hq := success_pos
   exact lt_of_lt_of_le (ENNReal.ofReal_pos.mpr (by positivity :
-    0 < n^(-(1/8):ℝ)*(success:ℝ))) ((omitted_mass hn).trans
+    0 < n^(-(1/8):ℝ)*(success:ℝ))) ((le_omitted_mass hn).trans
       (measure_mono (singleton_subset_iff.mpr (mem_Ici.mpr le_rfl))))
 
-theorem relative_cost {n : ℝ} (hn : 1 ≤ n) :
+theorem relative_cost_le {n : ℝ} (hn : 1 ≤ n) :
     (∫⁻ z in (exceptional n)ᶜ, segmentWeight n z ∂productPrior) /
       (∫⁻ z in exceptional n, segmentWeight n z ∂productPrior) ≤
       ENNReal.ofReal ((2/(success:ℝ))*n^(-(1/8):ℝ)) := by
-  rw [exceptional_part]
+  rw [lintegral_restrict_productPrior_eq]
   have hp := zero_lt_one.trans_le hn
   have hq := success_pos
-  have hl := (omitted_mass hn).trans
+  have hl := (le_omitted_mass hn).trans
     (measure_mono (singleton_subset_iff.mpr (mem_Ici.mpr le_rfl)))
-  refine (ENNReal.div_le_div_right (retained_part hn) _).trans
+  refine (ENNReal.div_le_div_right (retained_part_le hn) _).trans
     ((ENNReal.div_le_div_left hl _).trans_eq ?_)
   rw [← ENNReal.ofReal_div_of_pos (by positivity)]
   have he : n^(-(1/4):ℝ) = (n^(-(1/8):ℝ))^2 := by
@@ -52,14 +52,17 @@ theorem relative_cost {n : ℝ} (hn : 1 ≤ n) :
   congr 1
   field_simp
 
-theorem omitted_limit : Tendsto (fun n => (hyperPosterior n).real (exceptional n)) atTop (𝓝 1) := by
+theorem tendsto_omitted :
+    Tendsto (fun n => (hyperPosterior n).real (exceptional n)) atTop (𝓝 1) := by
   have ht := ENNReal.tendsto_ofReal ((tendsto_rpow_neg_atTop
     (by norm_num : (0:ℝ) < 1/8)).const_mul (2/(success:ℝ)))
   rw [mul_zero,ENNReal.ofReal_zero] at ht
-  refine exceptional_limit (ρ := fun _ => productPrior) (F := fun _ => productPrior)
+  refine tendsto_measureReal_weightedUpdate (ρ := fun _ => productPrior)
+      (F := fun _ => productPrior)
     (E := exceptional) (w := segmentWeight) ht ?_
   filter_upwards [eventually_ge_atTop (1:ℝ)] with n hn
-  exact ⟨exceptional_measurable n,omitted_positive hn,(retained_part hn).trans_lt
-    ENNReal.ofReal_lt_top,relative_cost hn⟩
+  exact ⟨measurableSet_exceptional n,lintegral_restrict_productPrior_mem_Ioo_zero hn,
+      (retained_part_le hn).trans_lt
+    ENNReal.ofReal_lt_top,relative_cost_le hn⟩
 
 end NonparametricBayes.SieveCoverage

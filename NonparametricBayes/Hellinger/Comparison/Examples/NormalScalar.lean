@@ -26,7 +26,7 @@ namespace NonparametricBayes.Hellinger.Comparison.Examples.NormalScalar
 
 /-- Completing the square in a Gaussian density under an exponential tilt.
 The zero-variance case is included: mathlib's real Gaussian PDF is then zero. -/
-theorem gaussianPDFReal_exp_tilt (mu : ℝ) (v : ℝ≥0) (t x : ℝ) :
+theorem gaussianPDFReal_mul_exp_eq_exp (mu : ℝ) (v : ℝ≥0) (t x : ℝ) :
     gaussianPDFReal mu v x * Real.exp (t * x) =
       Real.exp (mu * t + (v : ℝ) * t ^ 2 / 2) *
         gaussianPDFReal (mu + (v : ℝ) * t) v x := by

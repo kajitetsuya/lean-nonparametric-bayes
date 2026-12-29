@@ -22,12 +22,12 @@ open EmpiricalGram
 /-- The uniform design law on `(0, 1]`. -/
 def design : Measure ℝ := volume.restrict (Ioc 0 1)
 
-theorem design_probability : IsProbabilityMeasure design := by
+theorem isProbabilityMeasure_design : IsProbabilityMeasure design := by
   constructor
   rw [design,Measure.restrict_apply_univ,Real.volume_Ioc]
   norm_num
 
-attribute [local instance] design_probability sample_probability
+attribute [local instance] isProbabilityMeasure_design isProbabilityMeasure_sample
 
 def cell (j : ℕ) := Ioc (1/(j+2:ℝ)) (1/(j+1:ℝ))
 def scale (j : ℕ) := (j+1:ℝ)*(j+2:ℝ)
@@ -36,7 +36,7 @@ def basis (j : ℕ) := (cell j).indicator (fun _ => √(scale j))
 
 theorem scale_pos (j : ℕ) : 0 < scale j := by unfold scale;positivity
 
-theorem cell_mass (j : ℕ) : design.real (cell j) = 1/scale j := by
+theorem measureReal_design_eq (j : ℕ) : design.real (cell j) = 1/scale j := by
   have hs : cell j ⊆ Ioc (0:ℝ) 1 := Ioc_subset_Ioc (by positivity)
     (by rw [div_le_iff₀ (by positivity)];linarith [Nat.cast_nonneg (α := ℝ) j])
   rw [design,measureReal_def,Measure.restrict_apply (show MeasurableSet (cell j) from measurableSet_Ioc),
@@ -62,13 +62,13 @@ theorem basis_sq (j : ℕ) :
   · simp [basis,h,sq_sqrt (scale_pos j).le]
   simp [basis,h]
 
-theorem orthonormal (i j : ℕ) :
+theorem integral_design_eq_ite (i j : ℕ) :
     (∫ x, basis i x*basis j x ∂design) = if i = j then 1 else 0 := by
   by_cases h : i = j
   · subst j
     simp_rw [← sq]
     rw [basis_sq,integral_indicator (show MeasurableSet (cell i) from measurableSet_Ioc),setIntegral_const,smul_eq_mul,
-      cell_mass,one_div,inv_mul_cancel₀ (scale_pos i).ne',ite_eq_left trivial]
+      measureReal_design_eq,one_div,inv_mul_cancel₀ (scale_pos i).ne',ite_eq_left trivial]
   rw [ite_eq_right h]
   refine integral_eq_zero_of_ae (ae_of_all _ fun x => ?_)
   change basis i x * basis j x = 0
@@ -77,7 +77,7 @@ theorem orthonormal (i j : ℕ) :
       (cell_disjoint h) he hh),mul_zero]
   rw [basis_zero he,zero_mul]
 
-theorem row_bound {J : ℕ} (x : ℝ) :
+theorem row_le {J : ℕ} (x : ℝ) :
     (∑ j : Fin J, (basis j.val x)^2) ≤ J*((J:ℝ)+1) := by
   by_cases h : ∃ j : Fin J, x ∈ cell j.val
   · obtain ⟨i,hi⟩ := h

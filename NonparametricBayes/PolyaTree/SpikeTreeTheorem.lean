@@ -29,13 +29,14 @@ structure HaarRegular (μ : Measure X) (code : X → ℕ → Bool) (f : X → �
   range : ∀ᵐ x ∂μ, f x ∈ Icc c C
   decay : ∀ l : List Bool, |∫ x, f x*codedHaar code l x ∂μ| ≤ H*((2:ℝ)^(-(α+1/2)))^l.length
 
-theorem coded_mass (h : IsUnitDensity μ f) (hc : Measurable code) (l : List Bool) :
+theorem binaryMass_eq (h : IsUnitDensity μ f) (hc : Measurable code) (l : List Bool) :
     binaryMass ((profileLaw μ f).map code) l = ∫ x in code ⁻¹' binaryCell l, f x ∂μ := by
   rw [binaryMass,measureReal_def,Measure.map_apply hc (measurableSet_binaryCell l)]
-  exact h.mass (hc (measurableSet_binaryCell l))
+  exact h.measureReal_profileLaw_eq_integral_restrict (hc (measurableSet_binaryCell l))
 
 /-- The Haar coefficients of a density are the scaled differences of cell masses. -/
-theorem coded_coefficient (h : IsUnitDensity μ f) (hc : Measurable code) (l : List Bool) :
+theorem integral_codedHaar_eq_haarMass (h : IsUnitDensity μ f) (hc : Measurable code)
+    (l : List Bool) :
     ∫ x, f x*codedHaar code l x ∂μ = haarMass (binaryMass ((profileLaw μ f).map code)) l := by
   have hs (b : Bool) : MeasurableSet (code ⁻¹' binaryCell (b::l)) := hc (measurableSet_binaryCell _)
   have h₁ (x : X) : f x*codedHaar code l x = (√2)^l.length*
@@ -45,30 +46,32 @@ theorem coded_coefficient (h : IsUnitDensity μ f) (hc : Measurable code) (l : L
     split <;> split <;> ring
   simp only [h₁]
   rw [integral_const_mul,integral_sub (h.2.2.1.indicator (hs _)) (h.2.2.1.indicator (hs _)),integral_indicator (hs _),
-    integral_indicator (hs _),haarMass,coded_mass h hc,coded_mass h hc]
+    integral_indicator (hs _),haarMass,binaryMass_eq h hc,binaryMass_eq h hc]
 
 variable [IsProbabilityMeasure μ]
 
-theorem HaarRegular.path (h : HaarRegular μ code f α H c C) (hc : Measurable code) (hμ : μ.map code = uniformPaths Bool)
+theorem HaarRegular.regularPathTruth_map_profileLaw (h : HaarRegular μ code f α H c C)
+    (hc : Measurable code) (hμ : μ.map code = uniformPaths Bool)
     (hc₀ : 0 < c) : RegularPathTruth ((profileLaw μ f).map code) α c (max C (H/(2*c))) := by
-  have hi := h.density.probability
+  have hi := h.density.isProbabilityMeasure_profileLaw
   let P := (profileLaw μ f).map code
   have hP : IsProbabilityMeasure P := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
   intro l
   let S := code ⁻¹' binaryCell l
   have hm (a : ℝ) : (∫ _x in S, a ∂μ)*2^l.length = a := by
-    rw [setIntegral_const,smul_eq_mul,mul_right_comm,coded_cell_size hc hμ l,one_mul]
+    rw [setIntegral_const,smul_eq_mul,mul_right_comm,measureReal_preimage_binaryCell_eq_one hc hμ l,
+        one_mul]
   have h₁ : c ≤ binaryMass P l*2^l.length := by
-    rw [coded_mass h.density hc]
+    rw [binaryMass_eq h.density hc]
     refine (hm c).symm.trans_le (mul_le_mul_of_nonneg_right ?_ (by positivity))
     exact setIntegral_mono_ae (integrable_const _).integrableOn h.density.2.2.1.integrableOn (h.range.mono fun _ hx => hx.1)
   have h₂ : binaryMass P l*2^l.length ≤ C := by
-    rw [coded_mass h.density hc]
+    rw [binaryMass_eq h.density hc]
     refine (mul_le_mul_of_nonneg_right ?_ (by positivity)).trans_eq (hm C)
     exact setIntegral_mono_ae h.density.2.2.1.integrableOn (integrable_const _).integrableOn (h.range.mono fun _ hx => hx.2)
   refine ⟨⟨h₁,h₂.trans (le_max_left _ _)⟩,?_⟩
   have h₃ := h.decay l
-  rw [coded_coefficient h.density hc] at h₃
+  rw [integral_codedHaar_eq_haarMass h.density hc] at h₃
   change |haarMass (binaryMass P) l| ≤ _ at h₃
   let k := l.length
   let p := binaryMass P l
@@ -116,7 +119,8 @@ def UniformSupRate (μ : Measure X) (code : X → ℕ → Bool) (S : ∀ n : ℕ
     (S n ∘ₘ sampleLaw (profileLaw μ f) n) (densitySupBall μ (profileLaw μ f) (M*holderSupRate α n))ᶜ ≤ e n
 
 /-- Contraction for general slabs and weights. -/
-theorem spike_tree_rate (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
+theorem uniformSupRate_spike_tree (hc : Measurable code) (hg : mX = MeasurableSpace.pi.comap code)
+    (hμ : μ.map code = uniformPaths Bool)
     (hα : 0 < α) (hc₀ : 0 < c) (hC : c ≤ C) (hν : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1)
     (ht : ∀ η > 0, η ≤ 1/2 → ∃ a > 0, ThickSlab ν η a) (hκ : 2*log 2 < κ) (hw : DecayingWeights w κ)
     (hd : ∀ n, ∃ D, ∀ k, D ≤ k → w n k = 0) (hΓ : ∀ n, (Γ n).map (lawCode code) = nodeLawPrior (spikeTree (w n) ν))
@@ -125,55 +129,66 @@ theorem spike_tree_rate (hc : Measurable code) (hg : mX = MeasurableSpace.pi.com
   have hC₁ : c ≤ C₁ := hC.trans (le_max_left _ _)
   have hC₀ : 0 < C₁ := hc₀.trans_le hC₁
   obtain ⟨a,ha,hν₁⟩ := ht (c/(4*C₁)) (by positivity) (by rw [div_le_iff₀ (by positivity)]; linarith)
-  obtain ⟨M,hM,e,he,h₁⟩ := spike_rate hα hc₀ hC₀ hν ha hν₁ hκ hw
+  obtain ⟨M,hM,e,he,h₁⟩ := exists_spike_rate hα hc₀ hC₀ hν ha hν₁ hκ hw
   refine ⟨M,hM,e,he,?_⟩
   filter_upwards [h₁] with n h₂ f hf
   obtain ⟨D,hD⟩ := hd n
-  have hi := hf.density.probability
+  have hi := hf.density.isProbabilityMeasure_profileLaw
   have hi₁ : IsProbabilityMeasure ((profileLaw μ f).map code) :=
     ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
-  exact (node_density_error (T := profileLaw μ f) (spikeTree_interior (w n) hν) (spikeTree_depth hD ν) hc hg hμ (hΓ n)
-    (withDensity_absolutelyContinuous _ _) (hS n) _).trans (h₂ _ (hf.path hc hμ hc₀))
+  exact (node_density_error_le (T := profileLaw μ f) (interiorSplits_spikeTree (w n) hν)
+      (finiteDepth_spikeTree hD ν) hc hg hμ (hΓ n)
+    (withDensity_absolutelyContinuous _ _) (hS n) _).trans
+      (h₂ _ (hf.regularPathTruth_map_profileLaw hc hμ hc₀))
 
 /-- Theorem 2 of the source for normalized exponential weights and any beta slab. -/
-theorem spike_normalized {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurable code)
+theorem uniformSupRate_spike_normalized {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurable code)
     (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
     (hα : 0 < α) (hc₀ : 0 < c) (hC : c ≤ C) (hκ : 2*log 2 < κ)
     (hΓ : ∀ n, (Γ n).map (lawCode code) =
-      nodeLawPrior (spikeTree (normalizedWeight κ (printedDepth n)) (dirichletLaw a)))
+      nodeLawPrior (spikeTree (normalizedWeight κ (balancedDepth n)) (dirichletLaw a)))
     (hS : ∀ n, IsPosterior (Γ n) (sampleIID X n) (S n)) : UniformSupRate μ code S α H c C :=
-  spike_tree_rate hc hg hμ hα hc₀ hC (dirichlet_interior ha) (fun _ h₁ h₂ => beta_thick ha h₁ h₂) hκ
-    (normalized_decay ((by positivity : 0 ≤ 2*log 2).trans_lt hκ) printed_deep)
-    (fun n => ⟨printedDepth n,fun _ => normalizedWeight_zero⟩) hΓ hS
+  uniformSupRate_spike_tree hc hg hμ hα hc₀ hC (dirichlet_interior ha)
+      (fun _ h₁ h₂ => exists_beta_thick ha h₁ h₂) hκ
+    (decayingWeights_normalizedWeight ((by positivity : 0 ≤ 2*log 2).trans_lt hκ)
+      deepEnough_balancedDepth)
+    (fun n => ⟨balancedDepth n,fun _ => normalizedWeight_zero⟩) hΓ hS
 
 /-- The same rate for the weights of (28) and (29) in the source, which are one at the first levels and are not normalized. -/
-theorem spike_flat {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurable code)
+theorem uniformSupRate_spike_flat {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurable code)
     (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
     (hα : 0 < α) (hc₀ : 0 < c) (hC : c ≤ C) (hκ₀ : 0 < κ) (hκ : 2*log 2 < κ) {m : ℕ → ℕ}
     (hm : Tendsto (fun n : ℕ => (m n:ℝ)/log n) atTop (𝓝 0))
     (hΓ : ∀ n, (Γ n).map (lawCode code) =
-      nodeLawPrior (spikeTree (flatWeight κ hκ₀.le (m n) (printedDepth n)) (dirichletLaw a)))
+      nodeLawPrior (spikeTree (flatWeight κ hκ₀.le (m n) (balancedDepth n)) (dirichletLaw a)))
     (hS : ∀ n, IsPosterior (Γ n) (sampleIID X n) (S n)) : UniformSupRate μ code S α H c C :=
-  spike_tree_rate hc hg hμ hα hc₀ hC (dirichlet_interior ha) (fun _ h₁ h₂ => beta_thick ha h₁ h₂) hκ
-    (flat_decay hκ₀ printed_deep hm) (fun n => ⟨printedDepth n,fun _ => flatWeight_zero⟩) hΓ hS
+  uniformSupRate_spike_tree hc hg hμ hα hc₀ hC (dirichlet_interior ha)
+      (fun _ h₁ h₂ => exists_beta_thick ha h₁ h₂) hκ
+    (decayingWeights_flatWeight hκ₀ deepEnough_balancedDepth hm)
+      (fun n => ⟨balancedDepth n,fun _ => flatWeight_zero⟩) hΓ hS
 
 omit [∀ n, IsProbabilityMeasure (Γ n)] [∀ n, IsMarkovKernel (S n)] in
 /-- On the unit interval the priors and their posteriors exist, and they contract at the stated rate. They are chosen before the class, so the result adapts to α. -/
 theorem spikeSlabTree_contraction {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hκ : 2*log 2 < κ) :
     ∃ G : ℕ → ProbabilityMeasure (ProbabilityMeasure I),
       (∀ n, (G n : Measure _).map (lawCode dyadicCode) =
-        nodeLawPrior (spikeTree (normalizedWeight κ (printedDepth n)) (dirichletLaw a))) ∧
+        nodeLawPrior (spikeTree (normalizedWeight κ (balancedDepth n)) (dirichletLaw a))) ∧
       ∃ Q : ∀ n : ℕ, Kernel (Fin n → I) (ProbabilityMeasure I), ∃ _ : ∀ n, IsMarkovKernel (Q n),
         (∀ n, IsPosterior (G n : Measure _) (sampleIID I n) (Q n)) ∧
         ∀ α H c C : ℝ, 0 < α → 0 < c → c ≤ C → UniformSupRate (volume : Measure I) dyadicCode Q α H c C := by
-  have hc := dyadicCode_embedding
-  have hi (n : ℕ) := spikeTree_interior (normalizedWeight κ (printedDepth n)) (dirichlet_interior ha)
-  have hd (n : ℕ) : FiniteDepth (spikeTree (normalizedWeight κ (printedDepth n)) (dirichletLaw a)) (printedDepth n) :=
-    spikeTree_depth (fun _ => normalizedWeight_zero) _
-  choose G hG using fun n => exists_node_prior (μ := (volume : Measure I)) (hi n) (hd n) hc dyadic_uniform
+  have hc := measurableEmbedding_dyadicCode
+  have hi (n : ℕ) :=
+      interiorSplits_spikeTree (normalizedWeight κ (balancedDepth n)) (dirichlet_interior ha)
+  have hd (n : ℕ) :
+      FiniteDepth (spikeTree (normalizedWeight κ (balancedDepth n)) (dirichletLaw a))
+        (balancedDepth n) :=
+    finiteDepth_spikeTree (fun _ => normalizedWeight_zero) _
+  choose G hG using fun n => exists_node_prior_eq (μ := (volume : Measure I)) (hi n) (hd n) hc
+      map_dyadicCode_eq_uniformPaths
   choose Q hQ hQ₁ using fun n => exists_node_posterior (Γ := (G n : Measure _)) (hi n) (hd n) hc.measurable hc.comap_eq.symm
-    dyadic_uniform (hG n) n
+    map_dyadicCode_eq_uniformPaths (hG n) n
   exact ⟨G,hG,Q,hQ,hQ₁,fun α H c C hα hc₀ hC =>
-    spike_normalized ha hc.measurable hc.comap_eq.symm dyadic_uniform hα hc₀ hC hκ hG hQ₁⟩
+    uniformSupRate_spike_normalized ha hc.measurable hc.comap_eq.symm map_dyadicCode_eq_uniformPaths
+      hα hc₀ hC hκ hG hQ₁⟩
 
 end NonparametricBayes

@@ -39,7 +39,7 @@ theorem rejects_independentArray_of_kl (hR : ∀ i, IsPosterior (π i) (K i) (R 
   obtain ⟨hv,hw,hp,hm,hA⟩ := hi
   refine ⟨hv,hw,hp,fun θ hθ => ?_,hA⟩
   rw [(hm θ hθ).1]
-  exact array_kl_witness hv (hm θ hθ).2
+  exact finiteKL_pi_and_toReal_kl_le hv (hm θ hθ).2
 
 theorem rejects_independentArray_of_moment (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     (q : ∀ i, Θ i → ∀ j, Measure (X i j)) [∀ i θ j, IsProbabilityMeasure (q i θ j)]
@@ -63,6 +63,6 @@ theorem rejects_independentArray_of_moment (hR : ∀ i, IsPosterior (π i) (K i)
   obtain ⟨heq,hu,hf,hv⟩ := hm θ hθ
   unfold centeredLogMoment
   rw [heq]
-  exact array_moment_witness he hk hn hu hf hv
+  exact exists_array_moment_witness he hk hn hu hf hv
 
 end NonparametricBayes

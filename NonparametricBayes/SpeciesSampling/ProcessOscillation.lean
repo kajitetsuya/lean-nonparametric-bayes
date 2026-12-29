@@ -46,7 +46,9 @@ theorem measurePreserving_select {I J : Type*} [Fintype I] [Fintype J] {X : J �
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P] {R : Measure ℝ} [IsProbabilityMeasure R] {F : Set (X → ℝ)} {G : X → ℝ}
 
 /-- The mean of the largest weight is small against the square root of the number of weights. -/
-theorem maximum_bound (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ≥0∞} (he : 0 < ε) : ∃ B : ℝ≥0∞, B ≠ ⊤ ∧ ∀ K : ℕ, ∫⁻ w : Fin K → ℝ, ⨆ i, ‖w i‖ₑ ∂Measure.pi (fun _ : Fin K => R) ≤ B+ENNReal.ofReal √K*ε := by
+theorem exists_maximum (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ≥0∞} (he : 0 < ε) : ∃ B : ℝ≥0∞, B ≠ ⊤ ∧
+    ∀ K : ℕ, ∫⁻ w : Fin K → ℝ, ⨆ i, ‖w i‖ₑ ∂Measure.pi (fun _ : Fin K => R) ≤
+      B+ENNReal.ofReal √K*ε := by
   have h₁ := (tendsto_lintegral_iSup_enorm_div_sqrt R hL).eventually (ge_mem_nhds he)
   obtain ⟨N,hN⟩ := eventually_atTop.mp h₁
   let m (K : ℕ) := ∫⁻ w : Fin K → ℝ, ⨆ i, ‖w i‖ₑ ∂Measure.pi (fun _ : Fin K => R)
@@ -66,17 +68,26 @@ theorem maximum_bound (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ≥0∞} (he : 0 <
     exact le_add_left ((ENNReal.inv_mul_le_iff h₃ ENNReal.ofReal_ne_top).mp h₂)
 
 /-- The outer mean of the weighted sums over a small part of the class, for every number of terms. -/
-theorem weighted_small (hd : IsDonskerL2 P F) (hm : AEMeasurable G P) (hG : MemLp G 2 P) (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ} (he : 0 < ε) :
+theorem exists_weighted (hd : IsDonskerL2 P F) (hm : AEMeasurable G P) (hG : MemLp G 2 P)
+    (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z) (hL : lorentzNorm R 2 ≠ ⊤) {ε : ℝ} (he : 0 < ε) :
     ∃ δ : ℝ, 0 < δ ∧ ∃ B : ℝ≥0∞, B ≠ ⊤ ∧ ∀ K : ℕ, outerLIntegral ((Measure.pi fun _ : Fin K => P).prod (Measure.pi fun _ : Fin K => R))
       (fun z => ⨆ h ∈ centeredPairs P F δ, ‖∑ i, z.2 i*h (z.1 i)‖ₑ) ≤ B+ENNReal.ofReal √K*ENNReal.ofReal ε := by
   let l := (lorentzNorm R 2).toReal
   have hl : 0 ≤ l := ENNReal.toReal_nonneg
-  obtain ⟨δ,hδ,h⟩ := centered_mean hd hm hG hg (show 0 < ε/(4*(l+1)) by positivity)
-  obtain ⟨C,hC,hb⟩ := exists_envelopePrice P (evals (centeredPairs P F δ)) (budget_measurable P hm) ((budget_mem hG).integrable one_le_two)
+  obtain ⟨δ,hδ,h⟩ :=
+      exists_eventually_outerLIntegral_pi_le hd hm hG hg (show 0 < ε/(4*(l+1)) by positivity)
+  obtain ⟨C,hC,hb⟩ :=
+      exists_blockMean_le_envelopePrice P (evals (centeredPairs P F δ)) (aemeasurable_budget P hm)
+        ((memLp_budget hG).integrable one_le_two)
     (fun h => centeredPairs_le hG hg h h.2) h
-  obtain ⟨B,hB,hB'⟩ := maximum_bound hL (show 0 < ENNReal.ofReal (ε/2)/(2*(C+1)) from ENNReal.div_pos (by positivity) (ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.mpr ⟨hC,by norm_num⟩)))
+  obtain ⟨B,hB,hB'⟩ :=
+      exists_maximum hL
+        (show 0 <
+          ENNReal.ofReal (ε/2)/(2*(C+1)) from ENNReal.div_pos (by positivity)
+            (ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.mpr ⟨hC,by norm_num⟩)))
   refine ⟨δ,hδ,2*C*B,ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num) hC) hB,fun K => ?_⟩
-  have h₁ := joint_bound P (evals (centeredPairs P F δ)) hb (Measure.pi fun _ : Fin K => R)
+  have h₁ :=
+      outerLIntegral_prod_pi_le P (evals (centeredPairs P F δ)) hb (Measure.pi fun _ : Fin K => R)
   simp only [iSup_subtype,evals] at h₁
   refine h₁.trans ?_
   let e := ENNReal.ofReal (ε/2)/(2*(C+1))

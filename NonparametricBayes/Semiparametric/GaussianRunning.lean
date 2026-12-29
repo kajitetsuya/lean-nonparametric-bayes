@@ -21,7 +21,7 @@ open scoped Topology
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {f : ℕ → Ω → ℝ} {v : ℕ → ℝ≥0}
 
-theorem gaussian_prefix (hm : ∀ i, Measurable (f i)) (hi : iIndepFun f μ)
+theorem hasLaw_sum_range (hm : ∀ i, Measurable (f i)) (hi : iIndepFun f μ)
     (hf : ∀ i, HasLaw (f i) (gaussianReal 0 (v i)) μ) (n : ℕ) :
     HasLaw (∑ i ∈ Finset.range n, f i) (gaussianReal 0 (∑ i ∈ Finset.range n, v i)) μ := by
   induction n with
@@ -34,9 +34,9 @@ theorem gaussian_prefix (hm : ∀ i, Measurable (f i)) (hi : iIndepFun f μ)
       simpa only [zero_add] using gaussianReal_add_gaussianReal_of_indepFun
         (hi.indepFun_sum_range_succ hm n) ih (hf n)⟩
 
-theorem gaussian_one_bound {g : Ω → ℝ} {u : ℝ≥0}
+theorem gaussian_one_le {g : Ω → ℝ} {u : ℝ≥0}
     (hg : HasLaw g (gaussianReal 0 u) μ) : eLpNorm g 1 μ ≤ 1 + (u:ℝ≥0∞) := by
-  have he := normal_affine_mse 0 0 1 u
+  have he := normal_affine_mse_eq 0 0 1 u
   simp only [zero_add,sub_zero,one_mul,one_pow,zero_pow (by decide : 2 ≠ 0),
     ENNReal.ofReal_coe_nnreal] at he
   rw [eLpNorm_one_eq_lintegral_eNorm hg.aemeasurable.aestronglyMeasurable]
@@ -53,10 +53,10 @@ theorem gaussian_one_bound {g : Ω → ℝ} {u : ℝ≥0}
       rw [← hg.map_eq,lintegral_map' (by fun_prop) hg.aemeasurable] at he
       rw [he]
 
-theorem independent_gaussian_limit (hm : ∀ i, Measurable (f i)) (hi : iIndepFun f μ)
+theorem ae_sumsTo_independent_gaussian (hm : ∀ i, Measurable (f i)) (hi : iIndepFun f μ)
     (hf : ∀ i, HasLaw (f i) (gaussianReal 0 (v i)) μ) (hv : Summable fun i => (v i:ℝ)) :
     ∀ᵐ x ∂μ, sumsTo (fun i => f i x) (ordered fun i => f i x) := by
-  refine running_limit (R := 1+(∑' i, (v i:ℝ)).toNNReal)
+  refine ae_sumsTo_running (R := 1+(∑' i, (v i:ℝ)).toNNReal)
     (fun i => (hm i).stronglyMeasurable) hi ?_ ?_ ?_
   · intro i
     have h : Integrable id (gaussianReal 0 (v i)) :=
@@ -74,7 +74,7 @@ theorem independent_gaussian_limit (hm : ∀ i, Measurable (f i)) (hi : iIndepFu
     funext x
     simp [running,Finset.sum_apply]
   rw [he,ENNReal.coe_add,ENNReal.coe_one]
-  refine (gaussian_one_bound (gaussian_prefix hm hi hf (n+1))).trans
+  refine (gaussian_one_le (hasLaw_sum_range hm hi hf (n+1))).trans
     (add_le_add_right (ENNReal.coe_le_coe.mpr ?_) _)
   rw [← NNReal.coe_le_coe,NNReal.coe_sum,Real.coe_toNNReal _ (by positivity)]
   exact hv.sum_le_tsum _ (fun i _ => (v i).coe_nonneg)

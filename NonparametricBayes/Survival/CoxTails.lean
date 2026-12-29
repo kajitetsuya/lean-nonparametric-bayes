@@ -18,7 +18,8 @@ namespace NonparametricBayes.CoxTails
 open HazardMoments hiding moment
 open CoxFactors CoxNorming
 
-theorem power_gap {w R s : ℝ} (hw : 0 < w) (hR : w ≤ R) (hs : s ∈ Ioo (0 : ℝ) 1) : (1-s)^(R-w)*(1-(1-s)^w) ≤ w/R := by
+theorem power_gap_le {w R s : ℝ} (hw : 0 < w) (hR : w ≤ R) (hs : s ∈ Ioo (0 : ℝ) 1) :
+    (1-s)^(R-w)*(1-(1-s)^w) ≤ w/R := by
   have p := sub_pos.mpr hs.2
   have hR₀ := hw.trans_le hR
   have h := Real.geom_mean_le_arith_mean2_weighted (w₁ := (R-w)/R) (w₂ := w/R) (p₁ := (1-s)^R) (p₂ := 1) (div_nonneg (sub_nonneg.mpr hR) hR₀.le) (by positivity) (Real.rpow_nonneg p.le _) zero_le_one (by field_simp; ring)
@@ -41,13 +42,13 @@ theorem failure_le {w s : ℝ} (hw : 0 < w) (hs : 0 < s) (hs' : s ≤ 1/2) : 1-(
   linarith
 
 theorem integral_power {y : ℝ} (hy : 0 < y+1) : IntegrableOn (fun s : ℝ => (1-s)^y) (Ioo 0 1) ∧ ∫ s in Ioo (0 : ℝ) 1, (1-s)^y = 1/(y+1) := by
-  have h₁ := integrable_beta one_pos hy
+  have h₁ := integrableOn_rpow_mul_one one_pos hy
   have h₂ := integral_beta one_pos hy
   simp only [sub_self,Real.rpow_zero,one_mul,add_sub_cancel_right] at h₁ h₂
   exact ⟨h₁,h₂.trans (beta_one hy)⟩
 
 theorem integral_root {θ : ℝ} (hθ : 0 < θ) : IntegrableOn (fun s : ℝ => s^(θ-1)) (Ioo 0 1) ∧ ∫ s in Ioo (0 : ℝ) 1, s^(θ-1) = 1/θ := by
-  have h₁ := integrable_beta hθ one_pos
+  have h₁ := integrableOn_rpow_mul_one hθ one_pos
   have h₂ := integral_beta hθ one_pos
   simp only [sub_self,Real.rpow_zero,mul_one] at h₁ h₂
   refine ⟨h₁,h₂.trans ?_⟩
@@ -56,7 +57,8 @@ theorem integral_root {θ : ℝ} (hθ : 0 < θ) : IntegrableOn (fun s : ℝ => s
   field_simp
 
 /-- An upper bound for the norming constant that holds for all relative risks. -/
-theorem norming_upper {q : ℝ → ℝ} {q₀ A B C α κ : ℝ} (h : Near q q₀ C α κ) (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hA : |q₀| ≤ A) (hC : 0 ≤ C) (hα : 0 < α) (hκ : 0 ≤ κ)
+theorem norming_le {q : ℝ → ℝ} {q₀ A B C α κ : ℝ} (h : Near q q₀ C α κ)
+    (hq : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ q s) (hA : |q₀| ≤ A) (hC : 0 ≤ C) (hα : 0 < α) (hκ : 0 ≤ κ)
     (hi : IntegrableOn q (Ioo 0 1)) (hB : ∫ s in Ioo (0 : ℝ) 1, q s ≤ B) {w R m : ℝ} (hw : 0 < w) (hR : w ≤ R) (hm : 1 ≤ m) (hwm : w ≤ Real.exp m) :
     norming q w R ≤ (12*(A+C*2^κ)+2*B)*(m*(w/R)) := by
   have hR₀ := hw.trans_le hR
@@ -93,7 +95,7 @@ theorem norming_upper {q : ℝ → ℝ} {q₀ A B C α κ : ℝ} (h : Near q q�
           have e : weight w R s = (1-s)^(R-w)*(1-(1-s)^w)*s⁻¹ := by rw [weight,CoxFactors.ratio]; ring
           have h₄ : s⁻¹ ≤ 2 := (inv_le_comm₀ hs.1 two_pos).mpr (by linarith)
           rw [e,mul_comm 2]
-          exact mul_le_mul (power_gap hw hR hs) h₄ (inv_nonneg.mpr hs.1.le) hwR.le
+          exact mul_le_mul (power_gap_le hw hR hs) h₄ (inv_nonneg.mpr hs.1.le) hwR.le
         have h₄ := mul_le_mul_of_nonneg_right h₃ (hq s hs)
         have h₅ := mul_nonneg hA₁ (hG₀ s hs)
         linarith

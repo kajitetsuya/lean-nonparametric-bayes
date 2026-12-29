@@ -17,7 +17,7 @@ open MeasureTheory Filter Set Real
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem witnessBudget_charge {u w : ℝ≥0∞} (hw : 0 < w) (hf : w ≠ ∞) (t : ℝ) :
+theorem inv_witnessBudget_mul_eq {u w : ℝ≥0∞} (hw : 0 < w) (hf : w ≠ ∞) (t : ℝ) :
     (witnessBudget t w)⁻¹*u = 2 * (ENNReal.ofReal (exp (2*t)) * (u/w)) := by
   have hp := witnessBudget_ne_zero hw hf t
   have ht : witnessBudget t w ≠ ∞ := by unfold witnessBudget;finiteness
@@ -36,7 +36,7 @@ theorem witnessBudget_charge {u w : ℝ≥0∞} (hw : 0 < w) (hf : w ≠ ∞) (t
       rw [← mul_assoc,← mul_assoc,← mul_assoc,ENNReal.inv_mul_cancel hp ht,one_mul,
         mul_assoc]
 
-theorem oracle_charge_zero {t : ℕ → ℝ} {u v a w : ℕ → ℝ≥0∞}
+theorem tendsto_oracle_charge_zero {t : ℕ → ℝ} {u v a w : ℕ → ℝ≥0∞}
     (hw : ∀ᶠ n in atTop, 0 < a n ∧ a n ≤ w n ∧ w n ≠ ∞)
     (hu : Tendsto (fun n => ENNReal.ofReal (exp (2*t n)) * (u n/a n)) atTop (𝓝 0))
     (hv : Tendsto (fun n => ENNReal.ofReal (exp (2*t n)) * (v n/a n)) atTop (𝓝 0)) :
@@ -49,12 +49,12 @@ theorem oracle_charge_zero {t : ℕ → ℝ} {u v a w : ℕ → ℝ≥0∞}
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hh
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [hw] with n hn
-  rw [witnessBudget_charge (hn.1.trans_le hn.2.1) hn.2.2,← mul_add]
+  rw [inv_witnessBudget_mul_eq (hn.1.trans_le hn.2.1) hn.2.2,← mul_add]
   refine mul_le_mul' le_rfl (mul_le_mul' le_rfl ?_)
   simp only [div_eq_mul_inv,← add_mul]
   exact mul_le_mul' le_rfl (ENNReal.inv_le_inv.mpr hn.2.1)
 
-theorem oracleResidual_cost {Θ I : Type*} [MeasurableSpace Θ]
+theorem tsum_measure_oracleResidual_le {Θ I : Type*} [MeasurableSpace Θ]
     (ν : I → Measure Θ) (S : I → Set Θ) (d : Θ → ℝ) (M H ε : ℝ) (x : I → ℝ) :
     (∑' i, ν i (oracleResidual (S i) d M H ε (x i))) ≤
       (∑' i, ν i (S i)ᶜ) +

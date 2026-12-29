@@ -52,11 +52,11 @@ theorem variance_pos {k : Seq} (hk : ∀ i, k i ≠ 0) {n : ℝ} (hn : 0 < n)
   unfold variance shrinkVariance
   positivity
 
-theorem adaptive_mass {k : Seq} (hk : ∀ i, k i ≠ 0) {n p : ℝ} (hn : 0 < n)
+theorem measure_family_region_eq {k : Seq} (hk : ∀ i, k i ≠ 0) {n p : ℝ} (hn : 0 < n)
     (hp : p ∈ Ioo (0:ℝ) 1) {f : Seq → ℝ} (hf : Measurable f) {y : Seq} (hy : 0 < f y) :
     family k n hf y (region k n (f y) p 1 y) = ENNReal.ofReal p := by
-  rw [family_law,region,squaredRadius,ite_eq_left hy,one_pow,ENNReal.ofReal_one,one_mul]
-  exact exact_ball _ (variance_pos hk hn _ 0) (variance_sum k n hy) hp
+  rw [family_eq_sequenceLaw,region,squaredRadius,ite_eq_left hy,one_pow,ENNReal.ofReal_one,one_mul]
+  exact ball_eq _ (variance_pos hk hn _ 0) (summable_variance k n hy) hp
 
 theorem coverage_iff (k t : Seq) (n p L : ℝ) {f : Seq → ℝ} {y : Seq} (hy : 0 < f y) :
     y ∈ coverage k t n p L f ↔ sequenceLoss (estimate k n (f y) y) t ≤

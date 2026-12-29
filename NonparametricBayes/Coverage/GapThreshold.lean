@@ -17,39 +17,40 @@ namespace NonparametricBayes.AdaptiveCredibleBall
 open HeavyTailedSeries
 variable {k t z : Seq} {β p a n B M ρ A : ℝ}
 
-theorem gap_info (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
+theorem infoSum_le_chargePrice (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
     (ht : rectangle β M t) (hm : 0 ≤ M) (hg : gap t ρ (effective β p n))
     (hr : 1 ≤ ρ) (hT : 1 < effective β p n) (he : ρ^2 ≤ effective β p n)
     (ha : β ≤ a) (ha' : a ≤ liftBy β ρ (effective β p n))
     (hl : 1 ≤ log (effective a p n)) (m : ℕ) :
     infoSum k t n a m ≤ M*chargePrice B*effective a p n*log (effective a p n) := by
-  have hx := (dimension_range (hb.le.trans ha) h.1 hn).1
+  have hx := (dimension_range_bounds (hb.le.trans ha) h.1 hn).1
   have hq := zero_lt_one.trans_le hx
   have hp := zero_lt_one.trans hT
   have h₀ := ha'.trans (lift_bounds hr hT he β).2
-  obtain ⟨hu,hv⟩ := gap_comparison hn hb h.1 ha h₀
-  have hw := head_factor hT hq hr ha' hu
+  obtain ⟨hu,hv⟩ := gap_le hn hb h.1 ha h₀
+  have hw := head_factor_le hT hq hr ha' hu
   have hh := Finset.sum_le_sum (s := Finset.range m) fun i _ =>
-    local_charge h hn hb ht hm ha hg i
+    info_le_headCap h hn hb ht hm ha hg i
   rw [Finset.sum_add_distrib,← Finset.mul_sum] at hh
-  have ht' := deterministic_upper h hn hb.le m
+  have ht' := deterministic_le h hn hb.le m
     (hl.trans (log_le_log hq (dimension_anti hb.le h.1 hn ha)))
-  exact hh.trans ((add_le_add (headCap_sum hm hn hb h.1 hr a m)
+  exact hh.trans ((add_le_add (sum_range_le_effective hm hn hb h.1 hr a m)
     (mul_le_mul_of_nonneg_left ht' (by positivity))).trans
-      (gap_scalar hm (show 0 ≤ price B by unfold price;positivity)
+      (gap_scalar_le hm (show 0 ≤ price B by unfold price;positivity)
         (by positivity) hT.le hx hv hu hw))
 
-theorem early_charge (hB : 1 ≤ B) : 8*price B ≤ chargePrice B := by
+theorem price_le_chargePrice (hB : 1 ≤ B) : 8*price B ≤ chargePrice B := by
   have hh : 8 ≤ (1+B)^2*16 := by nlinarith
   unfold chargePrice
   linarith [mul_le_mul_of_nonneg_right hh (show 0 ≤ price B by unfold price;positivity)]
 
-theorem choose_amplitude (hB : 1 ≤ B) : ∃ M : ℝ, 0 < M ∧ M*chargePrice B ≤ tolerance B/4 := by
+theorem exists_chargePrice_le_tolerance_div (hB : 1 ≤ B) : ∃ M : ℝ, 0 < M ∧ M*chargePrice B ≤
+    tolerance B/4 := by
   have hp : 0 < chargePrice B := by unfold chargePrice price;positivity
   have ht := tolerance_pos hB
   exact ⟨tolerance B/4/chargePrice B,by positivity,le_of_eq (div_mul_cancel₀ _ hp.ne')⟩
 
-theorem forced_lift (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
+theorem liftBy_le (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
     (ht : rectangle β M t) (hm : 0 ≤ M) (hc : M*chargePrice B ≤ tolerance B/4)
     (hg : gap t ρ (effective β p n)) (hr : 1 ≤ ρ) (he : ρ^2 ≤ effective β p n)
     (hd : 4 ≤ effective (β+1/8) p n) (hl : 1 ≤ log (effective (β+1/8) p n))
@@ -64,15 +65,15 @@ theorem forced_lift (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
       4 ≤ effective x p n ∧ 1 ≤ log (effective x p n) := by
     have hs := dimension_anti hx.1.le h.1 hn (hx.2.le.trans hv)
     exact ⟨hd.trans hs,hl.trans (log_le_log (by linarith) hs)⟩
-  refine forced_smoothness h hn hz hmax ⟨hb.le.trans hu,hA⟩ hp ?_
+  refine forced_smoothness_le h hn hz hmax ⟨hb.le.trans hu,hA⟩ hp ?_
   intro x hx m
   obtain ⟨h₁,h₂⟩ := hp x hx
   have hh : infoSum k t n x m ≤ M*chargePrice B*effective x p n*log (effective x p n) := by
     rcases le_total β x with ha|ha
-    · exact gap_info h hn hb ht hm hg hr hT he ha hx.2.le h₂ m
-    refine (early_info h hn ht hm ⟨hx.1.le,ha⟩ h₂ m).trans ?_
+    · exact infoSum_le_chargePrice h hn hb ht hm hg hr hT he ha hx.2.le h₂ m
+    refine (infoSum_le_price h hn ht hm ⟨hx.1.le,ha⟩ h₂ m).trans ?_
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (early_charge h.2.1) hm) (by linarith)) (by linarith)
+      (mul_le_mul_of_nonneg_left (price_le_chargePrice h.2.1) hm) (by linarith)) (by linarith)
   exact hh.trans (mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_right hc (by linarith)) (by linarith))
 

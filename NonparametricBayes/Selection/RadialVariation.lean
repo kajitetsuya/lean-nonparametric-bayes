@@ -32,7 +32,7 @@ theorem radialVariation_nonneg : 0 ≤ radialVariation B P Q :=
   (abs_nonneg _).trans (le_max_right _ _)
 
 omit [IsProbabilityMeasure B] in
-theorem radialVariation_zero : radialVariation B P Q = 0 ↔ P = Q := by
+theorem radialVariation_eq_zero_iff : radialVariation B P Q = 0 ↔ P = Q := by
   constructor
   · intro h
     have ht : tvDist P Q/64 ≤ 0 := (le_max_left _ _).trans_eq h
@@ -62,18 +62,18 @@ theorem radialVariation_le : radialVariation B P Q ≤ tvDist P Q / 2 := by
   exact abs_le.mpr ⟨by linarith,by linarith [tvDist_triangle P Q B]⟩
 
 omit [IsProbabilityMeasure B] in
-theorem radialVariation_diameter : radialVariation B P Q ≤ 1 := by
+theorem radialVariation_le_one : radialVariation B P Q ≤ 1 := by
   have h : tvDist P Q ≤ 2 := by simpa [probReal_univ,one_add_one_eq_two] using
     (tvDist_le_add (μ := P) (ν := Q))
   exact (radialVariation_le B P Q).trans (by linarith)
 
 omit [IsProbabilityMeasure P] [IsProbabilityMeasure B] in
-theorem radialVariation_base : radialVariation B P B = tvDist P B / 2 := by
+theorem radialVariation_eq_tvDist : radialVariation B P B = tvDist P B / 2 := by
   rw [radialVariation,tvDist_self,zero_div,sub_zero,abs_of_nonneg (div_nonneg tvDist_nonneg (by norm_num : (0:ℝ) ≤ 2))]
   exact max_eq_right (by linarith [show 0 ≤ tvDist P B from tvDist_nonneg])
 
 omit [IsProbabilityMeasure B] in
-theorem radialVariation_sphere (h : tvDist P B = tvDist Q B) :
+theorem radialVariation_le_one_div (h : tvDist P B = tvDist Q B) :
     radialVariation B P Q ≤ 1/32 := by
   have ht : tvDist P Q ≤ 2 := by simpa [probReal_univ,one_add_one_eq_two] using
     (tvDist_le_add (μ := P) (ν := Q))

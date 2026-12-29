@@ -20,18 +20,19 @@ namespace NonparametricBayes
 variable {P : Measure I} [IsProbabilityMeasure P] {a f : ℕ → ℝ≥0} {n : ℕ}
     {b d e c C A F : ℝ}
 
-attribute [local instance] map_dyadic_probability intervalPredictive_probability
+attribute [local instance] isProbabilityMeasure_map_dyadicCode
+    isProbabilityMeasure_intervalPredictive
 
 def CdfCenterClose {n : ℕ} (x : Fin n → I) (D : Measure IntervalLaw) (ε : ℝ) :=
   ∀ t, √(n:ℝ)*|intervalCdf (intervalPredictive D) t-empiricalCdf x t| ≤ ε
 
-theorem predictive_level_limit {D : Measure IntervalLaw} [IsProbabilityMeasure D]
+theorem tendsto_predictive_level {D : Measure IntervalLaw} [IsProbabilityMeasure D]
     (hs : CdfSupported n D) {y : TreeData n} (he : D.map toPaths = treeLawPosterior a n y)
     (t : I) : Tendsto (fun j => levelIntegral (binaryMass (meanPosteriorLaw a y)) j t)
       atTop (𝓝 (intervalCdf (intervalPredictive D) t)) := by
-  have ht := levelIntegral_cdf (intervalPredictive D) t
-    ((intervalPredictive_ac hs.1) (measure_singleton t))
-  rw [intervalPredictive_map,he,treeLawPosterior_predictive] at ht
+  have ht := tendsto_levelIntegral_cdf (intervalPredictive D) t
+    ((absolutelyContinuous_intervalPredictive hs.1) (measure_singleton t))
+  rw [intervalPredictive_map,he,bind_treeLawPosterior_eq_meanPosteriorLaw] at ht
   exact ht
 
 def sampleSplitFailure (P : Measure I) (a : ℕ → ℝ≥0) (n : ℕ) (H : ℝ) :=
@@ -41,12 +42,12 @@ def sampleSplitFailure (P : Measure I) (a : ℕ → ℝ≥0) (n : ℕ) (H : ℝ)
 theorem sampleSplitFailure_le (P : Measure I) [IsProbabilityMeasure P] (n : ℕ)
     (ha : ∀ j, 0 < a j) {H : ℝ} (hh : 0 < H) (ht : 2*Real.exp (-(H^2/256)) ≤ 1/2) :
     sampleLaw P n (sampleSplitFailure P a n H) ≤ ENNReal.ofReal (16*Real.exp (-(H^2/256))) := by
-  have he := sample_centered_splits (P.map dyadicCode) n ha hh ht
-  have hf := sampleCode_preserving P dyadicCode_embedding.measurable n
+  have he := sample_centered_splits_le (P.map dyadicCode) n ha hh ht
+  have hf := measurePreserving_sampleCode P measurableEmbedding_dyadicCode.measurable n
   rw [← hf.map_eq] at he
   exact (Measure.le_map_apply hf.measurable.aemeasurable _).trans he
 
-theorem two_grid_sampling
+theorem tendsto_two_grid_sampling
     (h : ProcessRegular (P.map dyadicCode) a b d c C)
     (hg : ProcessRegular (P.map dyadicCode) f b e c C)
     (ha : ShapeCeiling a d A) (hfd : ShapeCeiling f d F) (hfe : ShapeCeiling f e F)
@@ -65,15 +66,16 @@ theorem two_grid_sampling
   refine tendsto_order.mpr ⟨fun u hu => (not_lt_of_ge bot_le hu).elim,?_⟩
   intro u hu
   obtain ⟨δ,hδ,hδ'⟩ := exists_between hu
-  obtain ⟨H,hH,ht,he'⟩ := haar_tail_choice hδ
+  obtain ⟨H,hH,ht,he'⟩ := exists_haar_tail_choice hδ
   have hbe := hb.2.trans hf
-  have hv := twoGridCost_zero hd he hbd hbe hf c C A F H hl hj
+  have hv := tendsto_twoGridCost hd he hbd hbe hf c C A F H hl hj
   filter_upwards [hk,hm,eventually_gt_atTop (0:ℕ),hv.eventually (gt_mem_nhds hε)]
     with n hkn hmn hn hvn
   have h₁ := sampleSplitFailure_le P n (h.positive_shape hc) hH ht
   have h₂ := sampleSplitFailure_le P n (hg.positive_shape hc) hH ht
   have h₃ := coded_posterior_eq (h.positive_shape hc) (h.summable hd hc)
-    dyadicCode_embedding.measurable dyadicCode_embedding.comap_eq.symm hp (h.ac hb hC) (hR n)
+    measurableEmbedding_dyadicCode.measurable measurableEmbedding_dyadicCode.comap_eq.symm hp
+      (h.absolutelyContinuous_uniformPaths hb hC) (hR n)
   have h₄ := cdfSupported_ae h hb hd hc hC hp (hR n) hn
   refine lt_of_le_of_lt ((measure_mono_ae ?_).trans ((measure_union_le _ _).trans
     (add_le_add h₁ h₂))) (lt_of_le_of_lt ?_ (he'.trans_lt hδ'))
@@ -85,8 +87,8 @@ theorem two_grid_sampling
     have h₆ : CenteredSplits (P.map dyadicCode) f n H
         (posteriorSplit f (sampleCode dyadicCode n x)) :=
       Classical.byContradiction fun h' => hh (Or.inr h')
-    exact hbad fun t => (two_grid_cdf h₅ h₆ h hg ha hfd hfe hb hd he hbd hbe hc hC hA hF
-      hH hn hkn hmn (predictive_level_limit hs hx t)).trans (le_of_lt hvn)
+    exact hbad fun t => (sqrt_le_twoGridCost h₅ h₆ h hg ha hfd hfe hb hd he hbd hbe hc hC hA hF
+      hH hn hkn hmn (tendsto_predictive_level hs hx t)).trans (le_of_lt hvn)
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal (by linarith)
 

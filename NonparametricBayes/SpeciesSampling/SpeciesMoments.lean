@@ -51,7 +51,9 @@ theorem tsum_two {F : (Fin 2 → ℕ) → ℝ≥0∞} (hF : ∀ c, ¬IsPath c �
   rcases isPath_two h₁ with h₂ | h₂ <;> simp [h₂]
 
 /-- The second moments of integrals of nonnegative functions. -/
-theorem species_cross (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) (G : Measure S) [IsProbabilityMeasure G] {g h : S → ℝ≥0∞} (hg : Measurable g) (hh : Measurable h) :
+theorem lintegral_speciesLaw_eq_tieProbability (hs : SwapInvariant ρ id)
+    (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) (G : Measure S) [IsProbabilityMeasure G] {g h : S → ℝ≥0∞}
+      (hg : Measurable g) (hh : Measurable h) :
     ∫⁻ P, (∫⁻ x, g x ∂(P : Measure S))*(∫⁻ x, h x ∂(P : Measure S)) ∂speciesLaw ρ G =
       tieProbability ρ*∫⁻ x, g x*h x ∂G+splitProbability ρ*((∫⁻ x, g x ∂G)*∫⁻ x, h x ∂G) := by
   let F (p : ProbabilityMeasure S × (Fin 2 → S)) : ℝ≥0∞ := g (p.2 0)*h (p.2 1)
@@ -63,7 +65,7 @@ theorem species_cross (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑' i,
     exact lintegral_prod_mul hg.aemeasurable hh.aemeasurable
   have hm : Measurable fun P : ProbabilityMeasure S => (∫⁻ x, g x ∂(P : Measure S))*∫⁻ x, h x ∂(P : Measure S) :=
     ((Measure.measurable_lintegral hg).comp measurable_subtypeVal).mul ((Measure.measurable_lintegral hh).comp measurable_subtypeVal)
-  have hj := species_joint hs h₁ G hF
+  have hj := species_joint_eq hs h₁ G hF
   simp only [hp] at hj
   unfold speciesLaw
   rw [lintegral_map hm measurable_draw,hj,tsum_two fun c hc => by simp [pathWeight_eq_zero _ _ hc]]
@@ -87,35 +89,41 @@ theorem species_cross (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑' i,
     exact h₆
   exact congrArg₂ (· + ·) (congrArg _ h₃) (congrArg _ h₅)
 
-theorem tie_add_split (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) : tieProbability ρ+splitProbability ρ = 1 := by
-  have h := species_cross hs h₁ (Measure.dirac ()) (g := fun _ => 1) (h := fun _ => 1) measurable_const measurable_const
+theorem tieProbability_add_splitProbability_eq_one (hs : SwapInvariant ρ id)
+    (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) : tieProbability ρ+splitProbability ρ = 1 := by
+  have h :=
+      lintegral_speciesLaw_eq_tieProbability hs h₁ (Measure.dirac ()) (g := fun _ => 1)
+        (h := fun _ => 1) measurable_const measurable_const
   simpa using h.symm
 
 /-- The mean of a species sampling process is the center measure. -/
-theorem species_mean (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) (G : Measure S) [IsProbabilityMeasure G] {g : S → ℝ≥0∞} (hg : Measurable g) :
+theorem lintegral_speciesLaw_eq_lintegral (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1)
+    (G : Measure S) [IsProbabilityMeasure G] {g : S → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ P, ∫⁻ x, g x ∂(P : Measure S) ∂speciesLaw ρ G = ∫⁻ x, g x ∂G := by
-  have h := species_cross hs h₁ G hg (h := fun _ => 1) measurable_const
+  have h := lintegral_speciesLaw_eq_tieProbability hs h₁ G hg (h := fun _ => 1) measurable_const
   simp only [lintegral_one,measure_univ,mul_one] at h
-  rw [h,← add_mul,tie_add_split hs h₁,one_mul]
+  rw [h,← add_mul,tieProbability_add_splitProbability_eq_one hs h₁,one_mul]
 
-theorem pitmanYor_tie (s : StickParameters) : tieProbability (pitmanYorWeights s) = ENNReal.ofReal ((1-s.discount)/(s.concentration+1)) := by
+theorem tieProbability_eq (s : StickParameters) : tieProbability (pitmanYorWeights s) =
+    ENNReal.ofReal ((1-s.discount)/(s.concentration+1)) := by
   have hc : IsPath (![0,0] : Fin 2 → ℕ) := ⟨⟨trivial,Nat.zero_le _⟩,Nat.zero_le _⟩
   have hh : height (![0,0] : Fin 2 → ℕ) = 1 := by decide
   have hl : labelCount (![0,0] : Fin 2 → ℕ) 0 = 2 := by decide
   unfold tieProbability
-  rw [pitmanYor_pathProbability s hc]
+  rw [pitmanYor_pathProbability_eq s hc]
   unfold pitmanYorProbability
   rw [hh]
   simp [hl,rising]
   ring_nf
 
-theorem pitmanYor_split (s : StickParameters) : splitProbability (pitmanYorWeights s) = ENNReal.ofReal ((s.concentration+s.discount)/(s.concentration+1)) := by
+theorem splitProbability_eq (s : StickParameters) : splitProbability (pitmanYorWeights s) =
+    ENNReal.ofReal ((s.concentration+s.discount)/(s.concentration+1)) := by
   have hc : IsPath (![0,1] : Fin 2 → ℕ) := ⟨⟨trivial,Nat.zero_le _⟩,by decide⟩
   have hh : height (![0,1] : Fin 2 → ℕ) = 2 := by decide
   have hl : labelCount (![0,1] : Fin 2 → ℕ) 0 = 1 := by decide
   have hl' : labelCount (![0,1] : Fin 2 → ℕ) 1 = 1 := by decide
   unfold splitProbability
-  rw [pitmanYor_pathProbability s hc]
+  rw [pitmanYor_pathProbability_eq s hc]
   unfold pitmanYorProbability
   rw [hh]
   simp [Finset.prod_range_succ,hl,hl',rising]
@@ -130,7 +138,7 @@ theorem species_variance (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑'
   let t := tieProbability ρ
   let q := splitProbability ρ
   let L (g : S → ℝ≥0∞) (P : ProbabilityMeasure S) : ℝ≥0∞ := ∫⁻ x, g x ∂(P : Measure S)
-  have htq : t+q = 1 := tie_add_split hs h₁
+  have htq : t+q = 1 := tieProbability_add_splitProbability_eq_one hs h₁
   have ht : t ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (htq ▸ le_self_add)
   have hq : q ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (htq ▸ le_add_self)
   have hu : Measurable u := hf.sub_const _
@@ -145,7 +153,7 @@ theorem species_variance (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑'
   have hreal {g h : S → ℝ≥0∞} (hg : Measurable g) (hh : Measurable h) (h₂ : ∫⁻ x, g x*h x ∂G ≠ ∞) (h₃ : ∫⁻ x, g x ∂G ≠ ∞) (h₄ : ∫⁻ x, h x ∂G ≠ ∞) :
       Integrable (fun P => (L g P).toReal*(L h P).toReal) (speciesLaw ρ G) ∧
         ∫ P, (L g P).toReal*(L h P).toReal ∂speciesLaw ρ G = t.toReal*(∫⁻ x, g x*h x ∂G).toReal+q.toReal*((∫⁻ x, g x ∂G).toReal*(∫⁻ x, h x ∂G).toReal) := by
-    have h₅ := species_cross hs h₁ G hg hh
+    have h₅ := lintegral_speciesLaw_eq_tieProbability hs h₁ G hg hh
     have h₆ : t*∫⁻ x, g x*h x ∂G+q*((∫⁻ x, g x ∂G)*∫⁻ x, h x ∂G) ≠ ∞ := by finiteness
     have h₇ : Measurable fun P => L g P*L h P := (hLm hg).mul (hLm hh)
     have h₈ : ∫⁻ P, L g P*L h P ∂speciesLaw ρ G ≠ ∞ := h₅.trans_ne h₆
@@ -185,7 +193,7 @@ theorem species_variance (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑'
   obtain ⟨i₃,e₃⟩ := hreal ha hb (habfin.trans_ne ENNReal.zero_ne_top) hafin hbfin
   have hint : ∀ᵐ P : ProbabilityMeasure S ∂speciesLaw ρ G, Integrable u (P : Measure S) := by
     have hn : Measurable fun x => ‖u x‖ₑ := hu.eNorm
-    have h₂ := species_mean hs h₁ G hn
+    have h₂ := lintegral_speciesLaw_eq_lintegral hs h₁ G hn
     have h₃ : ∫⁻ x, ‖u x‖ₑ ∂G ≠ ∞ := hu₁.2.ne
     filter_upwards [ae_lt_top (hLm hn) (h₂.trans_ne h₃)] with P hP
     exact ⟨hu.aestronglyMeasurable,hP⟩
@@ -221,13 +229,15 @@ theorem species_variance (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑'
   rw [← h₂]
   ring
 
-/-- Proposition 14.34 for the variance. For nonnegative functions, the mean is given by `species_mean`. -/
+/-- Proposition 14.34 for the variance. For nonnegative functions, the mean is given by
+`lintegral_speciesLaw_eq_lintegral`. -/
 theorem pitmanYor_variance (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G] {f : S → ℝ} (hf : Measurable f) (hf₂ : MemLp f 2 G) :
     (∀ᵐ P : ProbabilityMeasure S ∂s.law G, Integrable f (P : Measure S)) ∧ Integrable (fun P => (atMeasure f P-∫ x, f x ∂G)^2) (s.law G) ∧
       ∫ P, (atMeasure f P-∫ x, f x ∂G)^2 ∂s.law G = (1-s.discount)/(s.concentration+1)*∫ x, (f x-∫ y, f y ∂G)^2 ∂G := by
-  have h := species_variance (pitmanYorWeights_swapInvariant s) (pitmanYorWeights_total s) G hf hf₂
-  rw [pitmanYor_tie,ENNReal.toReal_ofReal (div_nonneg (sub_pos.mpr s.range.2).le (concentration_pos s).le)] at h
-  simp only [pitmanYor_speciesLaw]
+  have h := species_variance (pitmanYorWeights_swapInvariant s) (ae_tsum_eq_one s) G hf hf₂
+  rw [tieProbability_eq,
+      ENNReal.toReal_ofReal (div_nonneg (sub_pos.mpr s.range.2).le (concentration_pos s).le)] at h
+  simp only [law_eq_speciesLaw]
   exact h
 
 end NonparametricBayes.SpeciesSampling

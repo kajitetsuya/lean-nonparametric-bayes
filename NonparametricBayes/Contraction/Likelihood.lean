@@ -24,7 +24,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 
 /-- A polynomial likelihood lower-tail bound for every positive real order.
 Absolute continuity is required in the direction from truth to candidate only. -/
-theorem likelihood_lower_tail (hf : FiniteKL P Q) {u D k : ℝ}
+theorem measure_setOf_lt_le_centeredLogMoment (hf : FiniteKL P Q) {u D k : ℝ}
     (hu : (kl P Q).toReal ≤ u) (hD : 0 < D) (hk : 0 < k) :
     P {x | Q.rnDeriv P x < ENNReal.ofReal (Real.exp (-(u + D)))} ≤
       centeredLogMoment P Q k hf / ENNReal.ofReal (D ^ k) := by
@@ -35,7 +35,7 @@ theorem likelihood_lower_tail (hf : FiniteKL P Q) {u D k : ℝ}
   refine le_trans ?_ (meas_ge_le_lintegral_div hm.aemeasurable
     (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos hD k)).ne' ENNReal.ofReal_ne_top)
   apply measure_mono_ae
-  filter_upwards [exp_neg_llr (finiteKL_ac hf)] with x hx
+  filter_upwards [exp_neg_llr (absolutelyContinuous_finiteKL hf)] with x hx
   intro h
   change Q.rnDeriv P x < _ at h
   have hh : Real.exp (-llr P Q x) < Real.exp (-(u + D)) := by
@@ -49,7 +49,7 @@ theorem likelihood_lower_tail (hf : FiniteKL P Q) {u D k : ℝ}
 /-- An evidence bound for a measurable witness with a uniform centered moment
 budget. No i.i.d. structure or common dominating measure of candidates is used.
 The reserve is kept explicit to allow optimization of the constants. -/
-theorem evidence_failure_of_moments {π : Measure Θ} [SFinite π]
+theorem evidence_failure_le_of_moments {π : Measure Θ} [SFinite π]
     (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     (hw : Measurable (Function.uncurry (fun x θ => (q θ).rnDeriv P x)))
     {W : Set Θ} (hW : MeasurableSet W) {r d v : ℝ≥0∞} (hm : d + r ≤ π W)
@@ -63,6 +63,6 @@ theorem evidence_failure_of_moments {π : Measure Θ} [SFinite π]
   refine lintegral_mono_ae ?_
   filter_upwards [ae_restrict_mem hW] with θ hθ
   obtain ⟨hf, hu, hv⟩ := h θ hθ
-  exact (likelihood_lower_tail hf hu hD hk).trans (ENNReal.div_le_div_right hv _)
+  exact (measure_setOf_lt_le_centeredLogMoment hf hu hD hk).trans (ENNReal.div_le_div_right hv _)
 
 end NonparametricBayes

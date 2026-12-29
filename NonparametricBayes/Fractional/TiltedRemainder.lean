@@ -40,6 +40,7 @@ theorem tilted_rejects_off_sieve {I : Type*} {l : Filter I}
   rw [mul_zero,add_zero] at ht
   filter_upwards [h,ht.eventually (gt_mem_nhds h₁)] with i hi hi'
   obtain ⟨hv,hW,hp,hf,hm,ho⟩ := hi
-  exact (weighted_residual_shift (hw i) (F i) hf (ha i) hW hp hv hm ho hL).trans_lt hi'
+  exact (lintegral_measure_updateKernel_le_one (hw i) (F i) hf (ha i) hW hp hv hm ho hL).trans_lt
+      hi'
 
 end NonparametricBayes

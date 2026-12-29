@@ -23,7 +23,7 @@ variable {X : Type*} [mX : MeasurableSpace X] {code : X → ℕ → Bool}
 
 def sampleCode (code : X → ℕ → Bool) (n : ℕ) (x : Fin n → X) (i : Fin n) := code (x i)
 
-theorem sampleCode_preserving (P : Measure X) [IsProbabilityMeasure P] (hc : Measurable code)
+theorem measurePreserving_sampleCode (P : Measure X) [IsProbabilityMeasure P] (hc : Measurable code)
     (n : ℕ) :
     MeasurePreserving (sampleCode code n) (sampleLaw P n) (sampleLaw (P.map code) n) :=
   ⟨Measurable.of_eval fun _ => hc.comp (measurable_pi_apply _),
@@ -48,13 +48,14 @@ theorem coded_posterior_eq (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:�
     exact hh
   have hq (q : ProbabilityMeasure X) :
       (sampleIID X n q).map (sampleCode code n) = sampleIID (ℕ → Bool) n (lawCode code q) :=
-    (sampleCode_preserving (q : Measure X) hc n).map_eq
+    (measurePreserving_sampleCode (q : Measure X) hc n).map_eq
   have hu : (sampleLaw P n).map (sampleCode code n) ≪
       sampleIID (ℕ → Bool) n ∘ₘ π.map (lawCode code) := by
-    rw [hπ,(sampleCode_preserving P hc n).map_eq]
-    exact treeLaw_predictive_domination ha hs hp n
-  exact posterior_generating_map (measurable_lawCode hc) (sampleCode_preserving P hc n).measurable
-    (generating_map_product hc hg _) hq hR hw hu
+    rw [hπ,(measurePreserving_sampleCode P hc n).map_eq]
+    exact absolutelyContinuous_treeLaw_predictive_domination ha hs hp n
+  exact posterior_generating_map (measurable_lawCode hc)
+      (measurePreserving_sampleCode P hc n).measurable
+    (generating_map_product_eq hc hg _) hq hR hw hu
 
 /-- The posterior fluctuation field, read through a binary code and centered at the posterior
 mean, converges to the Haar field of the bridge in the space weighted by `w`, in outer
@@ -76,16 +77,17 @@ theorem coded_multiscale {b d c C : ℝ} (h : ProcessRegular (P.map code) a b d 
     ⟨by rw [Measure.map_apply hm .univ,preimage_univ,measure_univ]⟩
   intro δ hδ
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (h.multiscale_bridge hb hd hc hC hw hr hδ) (.of_forall fun _ => bot_le) ?_
+    (h.tendsto_measure_sampleLaw_multiscaleFailure hb hd hc hC hw hr hδ)
+      (.of_forall fun _ => bot_le) ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   have he := coded_posterior_eq (h.positive_shape hc) (h.summable hd hc) hm hg hπ
-    (h.ac hb hC) (hR n)
-  have hf := sampleCode_preserving P hm n
+    (h.absolutelyContinuous_uniformPaths hb hC) (hR n)
+  have hf := measurePreserving_sampleCode P hm n
   have hy := hf.quasiMeasurePreserving.ae (h.support_laws hb hd hc hC hw hr hn).1
   rw [← hf.map_eq]
   refine (measure_mono_ae ?_).trans (Measure.le_map_apply hf.measurable.aemeasurable _)
   filter_upwards [he,hy] with x hx hx' hs
   rw [hx] at hs
-  exact fieldSeparated_tree hw hx' hs
+  exact fieldSeparated_tree_mem_multiscaleFailure hw hx' hs
 
 end NonparametricBayes

@@ -21,7 +21,7 @@ variable {X : Type*} [MeasurableSpace X] {P : Measure X}
 def inside (d : X → X → ℝ) (c : X) (s : ℝ) (S : Set X) :=
   {z | d z c ≤ s} ∩ S
 
-theorem recenter (ht : ∀ y z w, d y w ≤ d y z+d z w)
+theorem measure_inside_le (ht : ∀ y z w, d y w ≤ d y z+d z w)
     (hs : ∀ z, d c z = d z c) (hc : d x c ≤ R) (hr : 2*s ≤ r)
     {b : ℝ≥0∞} (h : ∀ y ∈ S, d x y ≤ R+s → P (inside d y r S) ≤ b) :
     P (inside d c s S) ≤ b := by
@@ -32,7 +32,7 @@ theorem recenter (ht : ∀ y z w, d y w ≤ d y z+d z w)
   exact fun z hz => ⟨(ht z c y).trans ((add_le_add hz.1 he).trans
     (by rw [← two_mul];exact hr)),hz.2⟩
 
-theorem relative_radius {k n K c δ e : ℝ} (_hk : 0 < k) (hn : 1 < n)
+theorem relative_radius_le {k n K c δ e : ℝ} (_hk : 0 < k) (hn : 1 < n)
     (hc : 0 < c) (hd : 0 ≤ δ) (_he : 0 ≤ e)
     (h : n*e^2 ≤ 2*K*log n) (hb : c*K ≤ k) :
     2*(δ*e/√(log n)) ≤ 2*δ*√(2/c)*√(k/n) := by
@@ -47,7 +47,7 @@ theorem relative_radius {k n K c δ e : ℝ} (_hk : 0 < k) (hn : 1 < n)
   exact (show 2*(δ*e/√(log n)) = 2*δ*(e/√(log n)) by ring).trans_le
     ((mul_le_mul_of_nonneg_left ht (by positivity : 0 ≤ 2*δ)).trans_eq (by ring))
 
-theorem near_center_mass {w : X → ℝ≥0∞} {W : Set X} {F : Measure X}
+theorem measure_weightedUpdate_inside_le {w : X → ℝ≥0∞} {W : Set X} {F : Measure X}
     {b u v : ℝ} (hS : MeasurableSet S) (hm : Measurable (fun z => d z c))
     (ht : ∀ y z w, d y w ≤ d y z+d z w) (hs : ∀ z, d c z = d z c)
     (hc : d x c ≤ R) (hr : 2*s ≤ r)
@@ -57,8 +57,8 @@ theorem near_center_mass {w : X → ℝ≥0∞} {W : Set X} {F : Measure X}
     (hp : ∀ y ∈ S, d x y ≤ R+s →
       P (inside d y r S) ≤ ENNReal.ofReal (exp v)*P W) :
     weightedUpdate P w F (inside d c s S) ≤ ENNReal.ofReal (exp (b+v+u)) := by
-  refine conditional_ball ((measurableSet_le hm measurable_const).inter hS) hn hd ?_
-    (recenter ht hs hc hr hp)
+  refine measure_weightedUpdate_le ((measurableSet_le hm measurable_const).inter hS) hn hd ?_
+    (measure_inside_le ht hs hc hr hp)
   exact fun z hz => hw z hz.2 ((ht x c z).trans (add_le_add hc ((hs z).trans_le hz.1)))
 
 end NonparametricBayes.SieveCoverage

@@ -16,7 +16,7 @@ open scoped ENNReal
 namespace NonparametricBayes.HazardLaplace
 open HazardExpansion
 
-theorem rest_error (u : ℝ) : |rest u-u^2/2| ≤ |u|^3*Real.exp |u| := by
+theorem abs_rest_le (u : ℝ) : |rest u-u^2/2| ≤ |u|^3*Real.exp |u| := by
   have h₁ := Complex.norm_exp_sub_sum_le_norm_mul_exp ((-u : ℝ) : ℂ) 3
   have h₂ : Complex.exp ((-u : ℝ) : ℂ)-∑ m ∈ Finset.range 3, ((-u : ℝ) : ℂ)^m/(m.factorial : ℂ) = ((rest u-u^2/2 : ℝ) : ℂ) := by
     simp only [Finset.sum_range_succ,Finset.sum_range_zero,rest,Nat.factorial]
@@ -28,7 +28,9 @@ theorem rest_error (u : ℝ) : |rest u-u^2/2| ≤ |u|^3*Real.exp |u| := by
 variable {n : ℕ} {ν : Measure ℝ} {d : Fin n → ℝ × Bool} {l l₀ h m : ℝ → ℝ} {B δ : ℝ}
 
 /-- The error of the Gaussian form of the change of the log likelihood. -/
-theorem functional_error (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B) (hm : Measurable m) (hm₁ : ∀ x, |m x| ≤ 1) (hd : ∀ x, √(n : ℝ)*|atRisk d x-m x| ≤ δ) (t : ℝ) :
+theorem functional_error_le (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l x)
+    (hl₀ : Integrable l₀ ν) (hp₀ : ∀ x, 0 ≤ l₀ x) (hh : Measurable h) (hB : ∀ x, |h x| ≤ B)
+      (hm : Measurable m) (hm₁ : ∀ x, |m x| ≤ 1) (hd : ∀ x, √(n : ℝ)*|atRisk d x-m x| ≤ δ) (t : ℝ) :
     |t*√(n : ℝ)*∫ x, (l x-l₀ x)*h x*m x ∂ν+logLik ν d l-logLik ν d (tilt l h (t/√(n : ℝ)))-t*scoreAt ν l₀ d h-t^2/2*∫ x, l₀ x*h x^2*m x ∂ν| ≤
       abs t*(δ*(B*∫ x, |l x-l₀ x| ∂ν))+abs t^3*B^3*Real.exp (abs t*B/√(n : ℝ))/√(n : ℝ)*∫ x, l x ∂ν+t^2/2*(B^2*∫ x, |l x-l₀ x| ∂ν+B^2*(δ/√(n : ℝ))*∫ x, l₀ x ∂ν) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
@@ -78,7 +80,10 @@ theorem functional_error (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l 
     rw [e,Real.norm_eq_abs,abs_mul,abs_mul,abs_mul,abs_of_pos (hp x),Nat.abs_cast]
     have h₁ : n*|rest (t/√(n : ℝ)*h x)-(t/√(n : ℝ)*h x)^2/2| ≤ abs t^3*B^3*Real.exp (abs t*B/√(n : ℝ))/√(n : ℝ) := by
       calc n*|rest (t/√(n : ℝ)*h x)-(t/√(n : ℝ)*h x)^2/2| ≤ n*((abs t*B/√(n : ℝ))^3*Real.exp (abs t*B/√(n : ℝ))) := by
-            refine mul_le_mul_of_nonneg_left ((rest_error _).trans (mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) (hu x) 3) (Real.exp_le_exp.mpr (hu x)) (Real.exp_nonneg _) ?_)) (Nat.cast_nonneg n)
+            refine mul_le_mul_of_nonneg_left
+                ((abs_rest_le _).trans
+                  (mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) (hu x) 3)
+                    (Real.exp_le_exp.mpr (hu x)) (Real.exp_nonneg _) ?_)) (Nat.cast_nonneg n)
             exact pow_nonneg (div_nonneg (mul_nonneg (abs_nonneg _) hB₀) hr.le) 3
         _ = √(n : ℝ)^2*((abs t*B/√(n : ℝ))^3*Real.exp (abs t*B/√(n : ℝ))) := by rw [hq]
         _ = _ := by field_simp
@@ -101,7 +106,7 @@ theorem functional_error (hn : 0 < n) (hl : Integrable l ν) (hp : ∀ x, 0 < l 
       exact hd x
     rw [e,Real.norm_eq_abs,abs_mul,abs_mul,abs_of_nonneg (hp₀ x)]
     exact mul_le_mul_of_nonneg_right (mul_le_mul (hh₂ x) h₁ (abs_nonneg _) (sq_nonneg B)) (hp₀ x)
-  have h₄ := expansion (d := d) hn hl hp hl₀ hh hB t
+  have h₄ := logLik_sub_logLik_eq_scoreAt (d := d) hn hl hp hl₀ hh hB t
   have e : t*√(n : ℝ)*∫ x, (l x-l₀ x)*h x*m x ∂ν+logLik ν d l-logLik ν d (tilt l h (t/√(n : ℝ)))-t*scoreAt ν l₀ d h-t^2/2*∫ x, l₀ x*h x^2*m x ∂ν =
       t*(√(n : ℝ)*(∫ x, (l x-l₀ x)*h x*m x ∂ν-∫ x, (l x-l₀ x)*h x*atRisk d x ∂ν))+(n*∫ x, l x*rest (t/√(n : ℝ)*h x)*atRisk d x ∂ν-t^2/2*∫ x, l x*h x^2*atRisk d x ∂ν)+
         t^2/2*((∫ x, l x*h x^2*atRisk d x ∂ν-∫ x, l₀ x*h x^2*atRisk d x ∂ν)+(∫ x, l₀ x*h x^2*atRisk d x ∂ν-∫ x, l₀ x*h x^2*m x ∂ν)) := by linarith

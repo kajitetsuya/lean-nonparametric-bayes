@@ -47,12 +47,12 @@ theorem path_transition_exists (P : Measure (ℕ → A)) [IsProbabilityMeasure P
   intro x n
   have hd : D (pathNode x n) = pathCell x n := by
     ext y
-    simp only [D,pathNode_length,pathCell_iff,mem_ofPred_eq]
+    simp only [D,length_pathNode_eq,pathCell_iff,mem_ofPred_eq]
   have he : B n (x n) ∩ pathCell x n = pathCell x (n+1) := by
     ext y
     rw [mem_inter_iff,pathCell_iff,pathCell_iff,pathNode,pathNode,List.cons.injEq]
     rfl
-  simp only [pathNode_length]
+  simp only [length_pathNode_eq]
   rw [measureReal_def,ENNReal.ofReal_toReal (measure_ne_top _ _)]
   by_cases hz : P (pathCell x n) = 0
   · rw [hz,zero_mul,← he]
@@ -77,7 +77,7 @@ theorem aboveFraction_open (v : A → ℝ) (c : ℝ) : IsOpen (aboveFraction v c
 
 def shallowNodes (A : Type*) [Fintype A] (n : ℕ) := (List.finite_length_lt A n).toFinset
 
-theorem tree_head_event {a : List A → A → ℝ≥0} (ha : ∀ l i, 0 < a l i)
+theorem exists_tree_head_event {a : List A → A → ℝ≥0} (ha : ∀ l i, 0 < a l i)
     (P : Measure (ℕ → A)) [IsProbabilityMeasure P] (m : ℕ) {δ : ℝ} (hd : 0 < δ) :
     ∃ U : List A → Set (A → ℝ), (∀ l, MeasurableSet (U l)) ∧
       0 < treePrior a (Set.pi (shallowNodes A m : Set (List A)) U) ∧
@@ -98,7 +98,7 @@ theorem tree_head_event {a : List A → A → ℝ≥0} (ha : ∀ l i, 0 < a l i)
   · rw [treePrior, Measure.infinitePi_pi _ (fun i _ => hm i)]
     exact pos_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ => (hU i).ne')
   have ha' (l) : ∃ i, 0 < a l i := ⟨_,ha l (Classical.arbitrary A)⟩
-  filter_upwards [dirichletTree_split ha'] with u hu
+  filter_upwards [ae_measure_dirichletTree_pathCell_eq ha'] with u hu
   intro hu' x
   have hbound (k : ℕ) (hk : k ≤ m) :
       ENNReal.ofReal c ^ k * P (pathCell x k) ≤ dirichletTree A u (pathCell x k) := by
@@ -106,7 +106,7 @@ theorem tree_head_event {a : List A → A → ℝ≥0} (ha : ∀ l i, 0 < a l i)
     | zero => simp [pathCell]
     | succ k ih =>
       have hj : pathNode x k ∈ shallowNodes A m := by
-        simp [shallowNodes,pathNode_length,show k < m from hk]
+        simp [shallowNodes,length_pathNode_eq,show k < m from hk]
       have ht : ENNReal.ofReal c * ENNReal.ofReal (v (pathNode x k) (x k)) ≤
           ENNReal.ofReal (u (pathNode x k) (x k)) := by
         rw [← ENNReal.ofReal_mul' (hv _ _)]

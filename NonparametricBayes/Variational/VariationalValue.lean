@@ -62,7 +62,7 @@ theorem variationalValue_le (Q R : Measure Θ)
   · exact bot_le
   exact EReal.coe_le_coe_iff.mpr (sub_le_self _ ENNReal.toReal_nonneg)
 
-theorem variationalValue_order (Q T R : Measure Θ)
+theorem variationalValue_le_variationalValue_iff_klDiv_le_klDiv (Q T R : Measure Θ)
     [IsProbabilityMeasure Q] [IsProbabilityMeasure T] [IsProbabilityMeasure R]
     {z : ℝ≥0∞} (hz : z ∈ Ioo (0:ℝ≥0∞) ∞) :
     variationalValue Q (z • R) ≤ variationalValue T (z • R) ↔
@@ -76,7 +76,7 @@ theorem variationalValue_order (Q T R : Measure Θ)
   rw [ite_eq_right hq,ite_eq_right ht,EReal.coe_le_coe_iff,
     sub_le_sub_iff_left, ENNReal.toReal_le_toReal ht hq]
 
-theorem variationalValue_eq (Q R : Measure Θ)
+theorem variationalValue_eq_log_toReal_iff (Q R : Measure Θ)
     [IsProbabilityMeasure Q] [IsProbabilityMeasure R]
     {z : ℝ≥0∞} (hz : z ∈ Ioo (0:ℝ≥0∞) ∞) :
     variationalValue Q (z • R) = ↑(Real.log z.toReal) ↔ Q = R := by
@@ -84,7 +84,8 @@ theorem variationalValue_eq (Q R : Measure Θ)
     simp [variationalValue_smul R R hz,klDiv_self]
   constructor
   · intro h
-    have hh := (variationalValue_order R Q R hz).mp (he.trans h.symm).le
+    have hh :=
+        (variationalValue_le_variationalValue_iff_klDiv_le_klDiv R Q R hz).mp (he.trans h.symm).le
     rw [klDiv_self] at hh
     exact klDiv_eq_zero_iff.mp (le_antisymm hh bot_le)
   · rintro rfl
@@ -99,6 +100,6 @@ theorem variationalValue_optimal (Q R : Measure Θ)
     (∀ T ∈ S, klDiv Q R ≤ klDiv T R) := by
   refine forall_congr' fun T => forall_congr' fun ht => ?_
   let _ := hS T ht
-  exact variationalValue_order T Q R hz
+  exact variationalValue_le_variationalValue_iff_klDiv_le_klDiv T Q R hz
 
 end NonparametricBayes

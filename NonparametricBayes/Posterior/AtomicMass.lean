@@ -31,11 +31,11 @@ theorem measurable_atomicMass (x : I → X) : Measurable (atomicMass x) := by
   exact Finset.measurable_sum _ fun i _ =>
     (measurable_pi_apply i).ennreal_ofReal.mul measurable_const
 
-theorem atomicMass_total (x : I → X) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i) :
+theorem measure_atomicMass_univ_eq (x : I → X) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i) :
     atomicMass x w univ = ENNReal.ofReal (∑ i, w i) := by
   simp [atomicMass, ENNReal.ofReal_sum_of_nonneg (fun i _ => hw i)]
 
-theorem atomicMass_fiber (x : I → X) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
+theorem measure_atomicMass_preimage_eq_ofReal_groupMass (x : I → X) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
     {J : Type*} [MeasurableSpace J] [MeasurableSingletonClass J] [DecidableEq J]
     {f : X → J} (hf : Measurable f) (j : J) :
     atomicMass x w (f ⁻¹' {j}) = ENNReal.ofReal (groupMass (f ∘ x) w j) := by
@@ -50,7 +50,8 @@ theorem atomicMass_fiber (x : I → X) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
 /-- A total measurable realization. The fallback is used off the simplex. -/
 def atomicDraw (x : I → X) (a : I → ℝ≥0) (x₀ : X) (w : I → ℝ) : ProbabilityMeasure X :=
   if h : OnFace a w then
-    ⟨atomicMass x w, ⟨by rw [atomicMass_total x (fun i => (h.2 i).1), h.1, ENNReal.ofReal_one]⟩⟩
+    ⟨atomicMass x w,
+      ⟨by rw [measure_atomicMass_univ_eq x (fun i => (h.2 i).1), h.1, ENNReal.ofReal_one]⟩⟩
   else ⟨Measure.dirac x₀, inferInstance⟩
 
 theorem measurable_atomicDraw (x : I → X) (a : I → ℝ≥0) (x₀ : X) :

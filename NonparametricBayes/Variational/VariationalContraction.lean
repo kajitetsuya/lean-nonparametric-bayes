@@ -38,7 +38,7 @@ theorem variational_contraction (hR : IsPosterior π K R)
       ((⨅ q ∈ V, ∫⁻ x, klDiv q (R x) ∂P) + expTailConstant 4) := by
   have hb : ENNReal.ofReal (c₁*(2+2/δ)) ∈ Ioo (0:ℝ≥0∞) ∞ :=
     ⟨ENNReal.ofReal_pos.mpr (by positivity),ENNReal.ofReal_lt_top⟩
-  refine variational_loss_of_tails hL hb (by norm_num : (1:ℝ≥0∞) ≤ 4) ?_ V hQ
+  refine variational_loss_le_of_tails hL hb (by norm_num : (1:ℝ≥0∞) ≤ 4) ?_ V hQ
   intro k hk
   have hk' : 0 < (k:ℝ) := by exact_mod_cast hk
   let s := m + (2+2/δ)*k
@@ -57,7 +57,7 @@ theorem variational_contraction (hR : IsPosterior π K R)
     rw [mul_add c₁ m,← mul_assoc c₁ (2+2/δ),ENNReal.ofReal_add (by positivity) (by positivity),
       ENNReal.ofReal_mul (by positivity : 0 ≤ c₁*(2+2/δ)),ENNReal.ofReal_natCast]
   simp_rw [he,neg_mul]
-  refine hR.renyi_risk (measurableSet_le measurable_const hL) hW hd hp hr
+  refine hR.renyi_risk_le (measurableSet_le measurable_const hL) hW hd hp hr
     (t := c₃*m+s) ?_ ?_ ?_ hS hT
   · rwa [add_sub_cancel_left]
   · nlinarith [mul_le_mul_of_nonneg_right hc hs']

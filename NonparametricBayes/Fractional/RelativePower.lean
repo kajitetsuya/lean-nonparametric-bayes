@@ -24,7 +24,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 def affinityDivergence (a : ℝ) (b : ℝ≥0∞) : EReal :=
   (↑((1-a)⁻¹) : EReal) * (-ENNReal.log b)
 
-theorem affinityDivergence_ge {b : ℝ≥0∞} (ha : a < 1) (z : ℝ) :
+theorem one_sub_le_affinityDivergence_iff {b : ℝ≥0∞} (ha : a < 1) (z : ℝ) :
     (↑(z/(1-a)) : EReal) ≤ affinityDivergence a b ↔ b ≤ ENNReal.ofReal (Real.exp (-z)) := by
   have hp := inv_pos.mpr (sub_pos.mpr ha)
   rw [affinityDivergence,← ENNReal.log_le_log_iff,ENNReal.log_ofReal_of_pos (Real.exp_pos _),
@@ -48,7 +48,7 @@ theorem relativePower_measurable (hw : Measurable (Function.uncurry w)) (hr : Me
 def relativeDivergence (P : Measure X) (w : X → Θ → ℝ≥0∞) (r : X → ℝ≥0∞) (a : ℝ) (θ : Θ) :=
   affinityDivergence a (∫⁻ x, relativePower w r a x θ ∂P)
 
-theorem raw_budget_power {f : X → ℝ≥0∞} {m : ℝ}
+theorem logWeightBudget_powerWeight {f : X → ℝ≥0∞} {m : ℝ}
     (ha : a ∈ Ioo (0:ℝ) 1)
     (hzero : ∃ g : X → ℝ, Measurable g ∧
       (∀ᵐ x ∂P, f x = ENNReal.ofReal (Real.exp (-g x))) ∧

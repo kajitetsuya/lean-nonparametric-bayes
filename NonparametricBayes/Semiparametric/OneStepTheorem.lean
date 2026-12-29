@@ -36,7 +36,8 @@ def InfluenceProcess (P : Measure Z) (ψ : ∀ n, Θ n → Z → ℝ) (ψ₀ : Z
     |∑ i, (ψ p.1 θ (p.2 i)-ψ₀ (p.2 i))-p.1*∫ z, (ψ p.1 θ z-ψ₀ z) ∂P| ≤ ε*√p.1
 
 /-- The influence functions converge uniformly in mean square over the sample. No envelope is needed. -/
-theorem squares_eventually (hψ : ∀ n, ∀ θ ∈ H n, MemLp (ψ n θ) 2 P) (hψ₀ : MemLp ψ₀ 2 P) (hb : InfluenceDistance P ψ ψ₀ H)
+theorem eventually_empirical_le (hψ : ∀ n, ∀ θ ∈ H n, MemLp (ψ n θ) 2 P) (hψ₀ : MemLp ψ₀ 2 P)
+    (hb : InfluenceDistance P ψ ψ₀ H)
     (hc : InfluenceProcess P ψ ψ₀ H) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ p : Σ n : ℕ, Fin n → Z in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => P), ∀ θ ∈ H p.1,
       empirical (fun z => (ψ p.1 θ z-ψ₀ z)^2) p.2 ≤ ε := by
@@ -61,7 +62,9 @@ theorem squares_eventually (hψ : ∀ n, ∀ θ ∈ H n, MemLp (ψ n θ) 2 P) (h
     linarith
   have hv₀ (θ : H n) : 0 ≤ ∫ z, g θ z^2 ∂P := integral_nonneg fun _ => sq_nonneg _
   have hr : √(n:ℝ)^2 = n := sq_sqrt hn₀.le
-  obtain ⟨M,_,hM₁,hM₂⟩ := SignCube.square_sums (F := P) (g := g) (K := κ*√n) (fun θ => (hl θ).sub (memLp_const _)) (fun θ => by
+  obtain ⟨M,_,hM₁,hM₂⟩ :=
+      SignCube.exists_square_sums (F := P) (g := g) (K := κ*√n)
+        (fun θ => (hl θ).sub (memLp_const _)) (fun θ => by
       change ∫ z, (ψ n θ z-ψ₀ z-m θ) ∂P = 0
       rw [integral_sub ((hl θ).integrable one_le_two) (integrable_const _),integral_const,probReal_univ,one_smul]
       exact sub_self _) (by positivity) (fun θ => by
@@ -89,7 +92,8 @@ theorem squares_eventually (hψ : ∀ n, ∀ θ ∈ H n, MemLp (ψ n θ) 2 P) (h
   nlinarith [hv ⟨θ,hθ⟩,hv₀ ⟨θ,hθ⟩]
 
 /-- The one-step estimates at the posterior draws are uniformly close to the center `χ₀+empirical ψ₀` in outer probability. -/
-theorem bias_eventually (hψ : ∀ n, ∀ θ ∈ H n, MemLp (ψ n θ) 2 P) (hψ₀ : MemLp ψ₀ 2 P) (h₀ : ∫ z, ψ₀ z ∂P = 0) (ha : NoBias P χ χ₀ ψ H)
+theorem eventually_bias_le (hψ : ∀ n, ∀ θ ∈ H n, MemLp (ψ n θ) 2 P) (hψ₀ : MemLp ψ₀ 2 P)
+    (h₀ : ∫ z, ψ₀ z ∂P = 0) (ha : NoBias P χ χ₀ ψ H)
     (hc : InfluenceProcess P ψ ψ₀ H) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ p : Σ n : ℕ, Fin n → Z in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => P), ∀ θ ∈ H p.1,
       |√p.1*(χ p.1 θ+empirical (ψ p.1 θ) p.2-(χ₀+empirical ψ₀ p.2))| ≤ ε := by
@@ -133,9 +137,12 @@ theorem one_step_bernstein_von_mises {G : ∀ p : Σ n : ℕ, Fin n → Z, Measu
   have h₂ := mean_tendsto (P := P) (hψ₀.pow_const 2) hψ₂.integrable_sq
   have hv := h₂.sub (h₁.pow 2)
   rw [h₀,zero_pow two_ne_zero,sub_zero] at hv
-  exact one_step_filter (I := Σ n : ℕ, Fin n → Z) (N := fun p => p.1) (Θ := fun p => Θ p.1) (x := fun p => p.2) (χ := fun p => χ p.1) (ψ := fun p => ψ p.1)
+  exact tendsto_one_step_filter (I := Σ n : ℕ, Fin n → Z) (N := fun p => p.1) (Θ := fun p => Θ p.1)
+      (x := fun p => p.2) (χ := fun p => χ p.1) (ψ := fun p => ψ p.1)
     (H := fun p => H p.1) (c := fun p => χ₀+empirical ψ₀ p.2) OuterMaps.tendsto_index hQ (fun p => hχ p.1) (fun p => hψ p.1) hψ₀ (fun p => hH p.1) hmass
-    (fun ε hε => bias_eventually hψ₁ hψ₂ h₀ ha hc hε) (fun ε hε => squares_eventually hψ₁ hψ₂ hb hc hε) (fun ε hε => max_eventually hψ₀ hψ₂ hε)
+    (fun ε hε => eventually_bias_le hψ₁ hψ₂ h₀ ha hc hε)
+      (fun ε hε => eventually_empirical_le hψ₁ hψ₂ hb hc hε)
+        (fun ε hε => eventually_max_le hψ₀ hψ₂ hε)
     (by rw [Real.coe_toNNReal _ (integral_nonneg fun _ => sq_nonneg _)]; exact hv)
 
 end NonparametricBayes.OneStep

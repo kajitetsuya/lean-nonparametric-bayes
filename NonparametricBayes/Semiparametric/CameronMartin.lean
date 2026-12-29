@@ -16,14 +16,15 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Topology
 namespace NonparametricBayes
 
-theorem mapped_probability {Ω F : Type*} [MeasurableSpace Ω] [MeasurableSpace F] (P : Measure Ω)
+theorem isProbabilityMeasure_map {Ω F : Type*} [MeasurableSpace Ω] [MeasurableSpace F]
+    (P : Measure Ω)
     [IsProbabilityMeasure P] {X : Ω → F} (hX : AEMeasurable X P) : IsProbabilityMeasure (P.map X) :=
   ⟨by rw [Measure.map_apply_of_aemeasurable hX MeasurableSet.univ,preimage_univ,measure_univ]⟩
 
 section Limit
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-theorem square_limit {X : ℕ → Ω → ℝ} {f : Ω → ℝ} (hX : ∀ n, MemLp (X n) 2 P) (hf : MemLp f 2 P)
+theorem tendsto_square {X : ℕ → Ω → ℝ} {f : Ω → ℝ} (hX : ∀ n, MemLp (X n) 2 P) (hf : MemLp f 2 P)
     (h : Tendsto (fun n => eLpNorm (X n-f) 2 P) atTop (𝓝 0)) :
     Tendsto (fun n => ∫ x, X n x^2 ∂P) atTop (𝓝 (∫ x, f x^2 ∂P)) := by
   have he {g : Ω → ℝ} (hg : MemLp g 2 P) : ∫ x, g x^2 ∂P = ‖hg.toLp g‖^2 := by
@@ -36,14 +37,15 @@ theorem square_limit {X : ℕ → Ω → ℝ} {f : Ω → ℝ} (hX : ∀ n, MemL
   exact ((ht.norm.pow 2)).congr fun n => (he (hX n)).symm
 
 /-- A limit in mean square of centered Gaussian variables is centered Gaussian. -/
-theorem gaussian_limit [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} {f : Ω → ℝ} (hX : ∀ n, MemLp (X n) 2 P) (hf : MemLp f 2 P)
+theorem gaussian_eq [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} {f : Ω → ℝ} (hX : ∀ n, MemLp (X n) 2 P)
+    (hf : MemLp f 2 P)
     (hg : ∀ n, P.map (X n) = gaussianReal 0 (∫ x, X n x^2 ∂P).toNNReal)
     (h : Tendsto (fun n => eLpNorm (X n-f) 2 P) atTop (𝓝 0)) :
     P.map f = gaussianReal 0 (∫ x, f x^2 ∂P).toNNReal := by
   have hc (t : ℝ) {g : Ω → ℝ} (hg : AEMeasurable g P) :
       charFun (P.map g) t = ∫ x, Complex.exp (t*g x*Complex.I) ∂P := by
     rw [charFun_apply_real,integral_map hg (by fun_prop)]
-  have := mapped_probability P hf.aestronglyMeasurable.aemeasurable
+  have := isProbabilityMeasure_map P hf.aestronglyMeasurable.aemeasurable
   refine Measure.ext_of_charFun (funext fun t => ?_)
   obtain ⟨s,hs,ha⟩ := (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero h).exists_seq_tendsto_ae
   have h₁ : Tendsto (fun n => charFun (P.map (X (s n))) t) atTop (𝓝 (charFun (P.map f) t)) := by
@@ -59,7 +61,7 @@ theorem gaussian_limit [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} {f : Ω
   refine tendsto_nhds_unique h₁ ?_
   simp_rw [hg,charFun_gaussianReal]
   have h₂ := (Complex.continuous_ofReal.tendsto _).comp ((NNReal.continuous_coe.tendsto _).comp
-    ((continuous_real_toNNReal.tendsto _).comp ((square_limit hX hf h).comp hs.tendsto_atTop)))
+    ((continuous_real_toNNReal.tendsto _).comp ((tendsto_square hX hf h).comp hs.tendsto_atTop)))
   exact (Complex.continuous_exp.tendsto _).comp
     (tendsto_const_nhds.sub ((h₂.mul_const _).div_const _))
 
@@ -82,7 +84,8 @@ structure JointScore (P : Measure Ω) (X : Ω → F) (s : Ω → ℝ) (h : F) (e
   variance : ∀ M, 0 ≤ V M
 
 omit [IsProbabilityMeasure P] [SecondCountableTopology F] [CompleteSpace F] in
-theorem JointScore.mgf_tilt (hs : JointScore P X s h e V) (M : StrongDual ℝ F) (t : ℝ) :
+theorem JointScore.mgf_withDensity_eq_exp (hs : JointScore P X s h e V) (M : StrongDual ℝ F) (t : ℝ)
+    :
     mgf (fun ω => M (X ω)) (P.withDensity fun ω => ENNReal.ofReal (exp (s ω-e/2))) t =
       exp (t*M h+V M*t^2/2) := by
   have hm : Measurable fun ω => ENNReal.ofReal (exp (s ω-e/2)) := by
@@ -102,21 +105,21 @@ theorem JointScore.mgf_tilt (hs : JointScore P X s h e V) (M : StrongDual ℝ F)
   ring
 
 omit [IsProbabilityMeasure P] [SecondCountableTopology F] [CompleteSpace F] in
-theorem JointScore.tilt_probability (hs : JointScore P X s h e V) :
+theorem JointScore.isProbabilityMeasure_withDensity_ofReal_exp (hs : JointScore P X s h e V) :
     IsProbabilityMeasure (P.withDensity fun ω => ENNReal.ofReal (exp (s ω-e/2))) := by
-  have ht := hs.mgf_tilt 0 0
+  have ht := hs.mgf_withDensity_eq_exp 0 0
   simp only [mgf,zero_mul,exp_zero,integral_const,smul_eq_mul,mul_one,mul_zero,zero_pow two_ne_zero,
     zero_div,add_zero] at ht
   exact ⟨(ENNReal.toReal_eq_one_iff _).mp ht⟩
 
 /-- Tilting by a jointly Gaussian score shifts the law of `X`. -/
-theorem JointScore.tilt_law (hs : JointScore P X s h e V) :
+theorem JointScore.tilt_law_eq (hs : JointScore P X s h e V) :
     (P.withDensity fun ω => ENNReal.ofReal (exp (s ω-e/2))).map X = P.map fun ω => X ω+h := by
-  have := hs.tilt_probability
+  have := hs.isProbabilityMeasure_withDensity_ofReal_exp
   have hy : Measurable fun ω => X ω+h := hs.value.add_const h
-  have := mapped_probability P hs.value.aemeasurable
-  have := mapped_probability P hy.aemeasurable
-  have := mapped_probability (P.withDensity fun ω => ENNReal.ofReal (exp (s ω-e/2)))
+  have := isProbabilityMeasure_map P hs.value.aemeasurable
+  have := isProbabilityMeasure_map P hy.aemeasurable
+  have := isProbabilityMeasure_map (P.withDensity fun ω => ENNReal.ofReal (exp (s ω-e/2)))
     hs.value.aemeasurable
   apply Measure.ext_of_charFunDual
   funext M
@@ -125,7 +128,7 @@ theorem JointScore.tilt_law (hs : JointScore P X s h e V) :
     funext t
     have hl : HasLaw (fun ω => M (X ω)) (gaussianReal 0 (V M).toNNReal) P :=
       ⟨(M.measurable.comp hs.value).aemeasurable,hs.marginal M⟩
-    rw [hs.mgf_tilt,mgf]
+    rw [hs.mgf_withDensity_eq_exp,mgf]
     have h' (ω : Ω) : exp (t*M (X ω+h)) = exp (t*M h)*exp (t*M (X ω)) := by
       rw [map_add,mul_add,add_comm,exp_add]
     simp_rw [h']
@@ -134,7 +137,7 @@ theorem JointScore.tilt_law (hs : JointScore P X s h e V) :
   have hi : integrableExpSet (fun ω => M (X ω+h)) P = univ := by
     ext t
     change Integrable (fun ω => exp (t*M (X ω+h))) P ↔ True
-    rw [← mgf_pos_iff,hmg,hs.mgf_tilt]
+    rw [← mgf_pos_iff,hmg,hs.mgf_withDensity_eq_exp]
     exact iff_true_intro (exp_pos _)
   have hm : complexMGF (fun ω => M (X ω+h)) P =
       complexMGF (fun ω => M (X ω)) (P.withDensity fun ω => ENNReal.ofReal (exp (s ω-e/2))) :=
@@ -176,13 +179,15 @@ theorem ShiftScore.density_measurable (hs : ShiftScore μ h f) : Measurable (shi
   unfold shiftDensity
   fun_prop
 
-theorem dual_square [IsGaussian μ] (M : StrongDual ℝ E) : MemLp M 2 μ := IsGaussian.memLp_dual μ M 2 (by simp)
+theorem memLp_dual_square [IsGaussian μ] (M : StrongDual ℝ E) : MemLp M 2 μ :=
+    IsGaussian.memLp_dual μ M 2 (by simp)
 
-theorem ShiftScore.combination_square [IsGaussian μ] (hs : ShiftScore μ h f) (M : StrongDual ℝ E)
+theorem ShiftScore.integral_sq_add_eq_shiftEnergy [IsGaussian μ] (hs : ShiftScore μ h f)
+    (M : StrongDual ℝ E)
     (t : ℝ) : ∫ x, (f x+t*M x)^2 ∂μ = shiftEnergy μ f+2*t*M h+t^2*∫ x, M x^2 ∂μ := by
   have h₁ := hs.square.integrable_sq
-  have h₂ : Integrable (fun x => f x*M x) μ := hs.square.integrable_mul (dual_square M)
-  have h₃ := (dual_square (μ := μ) M).integrable_sq
+  have h₂ : Integrable (fun x => f x*M x) μ := hs.square.integrable_mul (memLp_dual_square M)
+  have h₃ := (memLp_dual_square (μ := μ) M).integrable_sq
   have he : (∫ x, (f x+t*M x)^2 ∂μ) = ∫ x, (f x^2+2*t*(f x*M x))+t^2*M x^2 ∂μ :=
     integral_congr_ae (ae_of_all _ fun x => by ring)
   have h₄ : Integrable (fun x => f x^2+2*t*(f x*M x)) μ := h₁.add (h₂.const_mul _)
@@ -191,55 +196,58 @@ theorem ShiftScore.combination_square [IsGaussian μ] (hs : ShiftScore μ h f) (
 
 variable [SecondCountableTopology E] [CompleteSpace E] [IsGaussian μ]
 
-theorem dual_law (hc : (∫ x, x ∂μ) = 0) (M : StrongDual ℝ E) :
+theorem dual_law_eq (hc : (∫ x, x ∂μ) = 0) (M : StrongDual ℝ E) :
     μ.map M = gaussianReal 0 (∫ x, M x^2 ∂μ).toNNReal := by
   have h₀ : ∫ x, M x ∂μ = 0 := by rw [IsGaussian.integral_dual M,hc,map_zero]
   rw [IsGaussian.map_eq_gaussianReal M,h₀,variance_of_integral_eq_zero M.measurable.aemeasurable h₀]
 
 omit [SecondCountableTopology E] [CompleteSpace E] in
-theorem ShiftScore.combination (hs : ShiftScore μ h f) (M : StrongDual ℝ E) (t : ℝ) :
+theorem ShiftScore.memLp_add_and_exists_tendsto_eLpNorm_sub_add (hs : ShiftScore μ h f)
+    (M : StrongDual ℝ E) (t : ℝ) :
     MemLp (fun x => f x+t*M x) 2 μ ∧
     ∃ L : ℕ → StrongDual ℝ E, Tendsto (fun n => eLpNorm (⇑(L n)-fun x => f x+t*M x) 2 μ) atTop (𝓝 0) := by
-  refine ⟨hs.square.add ((dual_square M).const_mul t),?_⟩
+  refine ⟨hs.square.add ((memLp_dual_square M).const_mul t),?_⟩
   obtain ⟨L,hL⟩ := hs.limit
   refine ⟨fun n => L n+t • M,hL.congr fun n => ?_⟩
   congr 1
   funext x
   simp
 
-theorem ShiftScore.combination_law (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
+theorem ShiftScore.combination_law_eq (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f)
     (M : StrongDual ℝ E) (t : ℝ) :
     μ.map (fun x => f x+t*M x) =
       gaussianReal 0 (shiftEnergy μ f+2*t*M h+t^2*∫ x, M x^2 ∂μ).toNNReal := by
-  obtain ⟨hm,L,hL⟩ := hs.combination M t
-  rw [gaussian_limit (fun n => dual_square (L n)) hm (fun n => dual_law hc (L n)) hL,
-    hs.combination_square]
+  obtain ⟨hm,L,hL⟩ := hs.memLp_add_and_exists_tendsto_eLpNorm_sub_add M t
+  rw [gaussian_eq (fun n => memLp_dual_square (L n)) hm (fun n => dual_law_eq hc (L n)) hL,
+    hs.integral_sq_add_eq_shiftEnergy]
 
-theorem ShiftScore.score_law (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) :
+theorem ShiftScore.score_law_eq (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) :
     μ.map f = gaussianReal 0 (shiftEnergy μ f).toNNReal := by
-  simpa using hs.combination_law hc 0 0
+  simpa using hs.combination_law_eq hc 0 0
 
-theorem ShiftScore.joint (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) :
+theorem ShiftScore.jointScore_shiftEnergy (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) :
     JointScore μ id f h (shiftEnergy μ f) fun M => ∫ x, M x^2 ∂μ where
   value := measurable_id
   score := hs.measurable
-  nonneg M t := (integral_nonneg fun _ => sq_nonneg _).trans_eq (hs.combination_square M t)
-  law := hs.combination_law hc
-  marginal := dual_law hc
+  nonneg M t :=
+      (integral_nonneg fun _ => sq_nonneg _).trans_eq (hs.integral_sq_add_eq_shiftEnergy M t)
+  law := hs.combination_law_eq hc
+  marginal := dual_law_eq hc
   variance _ := integral_nonneg fun _ => sq_nonneg _
 
 /-- The Cameron–Martin theorem. -/
-theorem ShiftScore.shift_law (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) :
+theorem ShiftScore.map_add_eq_withDensity_shiftDensity (hc : (∫ x, x ∂μ) = 0)
+    (hs : ShiftScore μ h f) :
     μ.map (fun x => x+h) = μ.withDensity (shiftDensity μ f) := by
-  have := (hs.joint hc).tilt_law
+  have := (hs.jointScore_shiftEnergy hc).tilt_law_eq
   rw [Measure.map_id] at this
   exact this.symm
 
 /-- A covariance direction has the functional that generates it as its score. -/
-theorem covDirection_score (L : StrongDual ℝ E) :
+theorem shiftScore_covDirection (L : StrongDual ℝ E) :
     ShiftScore μ (covDirection μ L) L where
   measurable := L.measurable
-  square := dual_square L
+  square := memLp_dual_square L
   limit := ⟨fun _ => L,by simp⟩
   pairing M := by
     rw [covDirection,← M.integral_comp_comm (covDirection_integrable μ L)]
@@ -274,7 +282,7 @@ theorem exists_score {C : ℝ} (hC : 0 ≤ C)
     ∃ f, ShiftScore μ h f ∧ shiftEnergy μ f ≤ C^2 := by
   have hid : MemLp id 2 μ := IsGaussian.memLp_id μ 2 (by simp)
   let T : StrongDual ℝ E →ₗ[ℝ] Lp ℝ 2 μ := StrongDual.toLpₗ μ 2
-  have hT (M) : T M = (dual_square M).toLp M := StrongDual.toLpₗ_apply hid M
+  have hT (M) : T M = (memLp_dual_square M).toLp M := StrongDual.toLpₗ_apply hid M
   have hsq {g : E → ℝ} (hg : MemLp g 2 μ) : ∫ x, g x^2 ∂μ = ‖hg.toLp g‖^2 := by
     rw [← real_inner_self_eq_norm_sq,L2.inner_def]
     refine integral_congr_ae ?_
@@ -282,7 +290,7 @@ theorem exists_score {C : ℝ} (hC : 0 ≤ C)
     simp [hx,sq]
   have hn (M) : |M h| ≤ C*‖T M‖ := by
     refine (hb M).trans_eq ?_
-    rw [hsq (dual_square M),sqrt_sq (norm_nonneg _),hT]
+    rw [hsq (memLp_dual_square M),sqrt_sq (norm_nonneg _),hT]
   let ev : StrongDual ℝ E →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ h).toLinearMap
   have hk : LinearMap.ker T ≤ LinearMap.ker ev := fun M hM => by
     have := hn M
@@ -325,14 +333,15 @@ theorem exists_score {C : ℝ} (hC : 0 ≤ C)
   refine ⟨f,⟨(Lp.memLp w).aestronglyMeasurable.stronglyMeasurable_mk.measurable,hm,?_,fun M => ?_⟩,?_⟩
   · obtain ⟨x,hx,ht⟩ := mem_closure_iff_seq_limit.mp hw
     choose L hL using hx
-    refine ⟨L,(Lp.tendsto_Lp_iff_tendsto_eLpNorm'' (fun n => ⇑(L n)) (fun n => dual_square (L n))
+    refine ⟨L,
+        (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' (fun n => ⇑(L n)) (fun n => memLp_dual_square (L n))
       f hm).mp ?_⟩
     rw [hfw]
     simp_rw [← hT,hL]
     exact ht
   · rw [← hp M,hT,L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [hf,(dual_square (μ := μ) M).coeFn_toLp] with x h₁ h₂
+    filter_upwards [hf,(memLp_dual_square (μ := μ) M).coeFn_toLp] with x h₁ h₂
     simp [h₁,h₂,mul_comm]
   · rw [shiftEnergy,hsq hm,hfw]
     exact pow_le_pow_left₀ (norm_nonneg _) hu 2
@@ -344,10 +353,10 @@ theorem density_restrict_le (s : Set E) (d : E → ℝ≥0∞) : (μ.restrict s)
     rw [withDensity_apply _ hA,withDensity_apply _ hA]
     exact lintegral_mono' (Measure.restrict_mono_measure Measure.restrict_le_self A) le_rfl
 
-theorem ShiftScore.score_exp (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) (c : ℝ) :
+theorem ShiftScore.score_exp_eq (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) (c : ℝ) :
     ∫⁻ x, ENNReal.ofReal (exp (c*f x)) ∂μ = ENNReal.ofReal (exp (shiftEnergy μ f*c^2/2)) := by
   have hl : HasLaw f (gaussianReal 0 (shiftEnergy μ f).toNNReal) μ :=
-    ⟨hs.measurable.aemeasurable,hs.score_law hc⟩
+    ⟨hs.measurable.aemeasurable,hs.score_law_eq hc⟩
   have hm : mgf f μ c = exp (shiftEnergy μ f*c^2/2) := by
     rw [mgf_gaussianReal hl,coe_toNNReal _ (shiftEnergy_nonneg _ _),zero_mul,zero_add]
   have hi : Integrable (fun x => exp (c*f x)) μ := mgf_pos_iff.mp (by rw [hm];exact exp_pos _)
@@ -358,7 +367,7 @@ theorem ShiftScore.score_exp (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f
 def shiftTail (e b l : ℝ) := ENNReal.ofReal (exp (-(l*b)+l*(1+l)*e/2))
 
 /-- A Gaussian measure and its shift bound each other up to a factor and a small additive error. -/
-theorem ShiftScore.compare (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) (b : ℝ) {l : ℝ}
+theorem ShiftScore.exists_compare (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) (b : ℝ) {l : ℝ}
     (hl : 0 ≤ l) : ∃ A₁ A₂ : Set E, MeasurableSet A₁ ∧ MeasurableSet A₂ ∧
       μ.map (fun x => x+h) A₁ ≤ shiftTail (shiftEnergy μ f) b l ∧
       μ A₂ ≤ shiftTail (shiftEnergy μ f) b l ∧
@@ -380,13 +389,13 @@ theorem ShiftScore.compare (hc : (∫ x, x ∂μ) = 0) (hs : ShiftScore μ h f) 
       have := hs.measurable
       fun_prop
     simp_rw [h₁]
-    rw [lintegral_mul_const _ hm,hs.score_exp hc,← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
+    rw [lintegral_mul_const _ hm,hs.score_exp_eq hc,← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
     rfl
   have hsplit (ν : Measure E) {A : Set E} (hA : MeasurableSet A) {B : Measure E}
       (h' : ν.restrict Aᶜ ≤ B) : ν ≤ B+ν.restrict A :=
     (Measure.restrict_compl_add_restrict hA).symm.trans_le (add_le_add_left h' _)
   have hd : μ.map (fun x => x+h) = μ.withDensity fun x => ENNReal.ofReal (exp (u x)) :=
-    hs.shift_law hc
+    hs.map_add_eq_withDensity_shiftDensity hc
   have hmu : Measurable fun x => ENNReal.ofReal (exp (u x)) := by fun_prop
   refine ⟨_,_,hA₁,hA₂,?_,?_,hsplit _ hA₁ ?_,hsplit _ hA₂ ?_⟩
   · rw [hd,withDensity_apply _ hA₁]

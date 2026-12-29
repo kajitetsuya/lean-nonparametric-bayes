@@ -29,7 +29,7 @@ theorem point_finiteKL {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass
 theorem point_kl {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
     {Q : Measure X} [IsProbabilityMeasure Q] {x : X} (hx : Q {x} ≠ 0) :
     (kl (Measure.dirac x) Q).toReal = -Real.log (Q {x}).toReal := by
-  have he := Measure.setLIntegral_rnDeriv' (finiteKL_ac (point_finiteKL hx))
+  have he := Measure.setLIntegral_rnDeriv' (absolutelyContinuous_finiteKL (point_finiteKL hx))
     (measurableSet_singleton x)
   rw [Measure.restrict_singleton, lintegral_smul_measure, smul_eq_mul,
     lintegral_dirac, Measure.dirac_apply_of_mem (mem_singleton x)] at he
@@ -50,7 +50,7 @@ theorem point_product {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, Measu
       centeredLogMoment (Measure.pi fun i => Measure.dirac (x i)) (Measure.pi Q) 2 hf = 0 := by
   have h := fun i => point_finiteKL (hx i)
   refine ⟨finiteKL_pi h, ?_, ?_⟩
-  · rw [kl_pi, ENNReal.toReal_sum (fun i _ => (h i).ne)]
+  · rw [kl_eq_sum, ENNReal.toReal_sum (fun i _ => (h i).ne)]
     exact Finset.sum_congr rfl fun i _ => point_kl (hx i)
   rw [centeredLogMoment_two_pi h]
   refine Finset.sum_eq_zero fun i _ => ?_

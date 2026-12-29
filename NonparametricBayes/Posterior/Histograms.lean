@@ -31,10 +31,10 @@ theorem histogram_normalized [SFinite ν] (G : Kernel Ω I) [IsMarkovKernel G]
     (hb : ∀ i, MeasurableSet (B i)) (h : ∀ i, ν (B i) ∈ Ioo 0 ∞) :
     Measurable (Function.uncurry (mixtureDensity G (binDensity ν B))) ∧
       ∀ ω, (∫⁻ x, mixtureDensity G (binDensity ν B) x ω ∂ν) = 1 := by
-  have := binKernel_markov h
+  have := isMarkovKernel_binKernel h
   have hm := measurable_binDensity ν hb
-  exact ⟨measurable_mixtureDensity G hm, mixture_integral_one G (K := binKernel ν B)
-    hm (fun ω => .of_forall (binKernel_density ν hb))⟩
+  exact ⟨measurable_mixtureDensity G hm, lintegral_mixtureDensity_eq_one G (K := binKernel ν B)
+    hm (fun ω => .of_forall (binKernel_eq_withDensity_indicator ν hb))⟩
 
 /-- Binning preserves and reflects equality of mixing laws on disjoint bins.
 In particular this identifies the law of the bin label from the data law. -/
@@ -44,7 +44,8 @@ theorem histogram_injective (ν : Measure X) (B : I → Set X)
     Function.Injective (fun G : Kernel Ω I => binKernel ν B ∘ₖ G) := by
   intro G H he
   have hh (ω) (i) : G ω {i} = H ω {i} := by
-    rw [← histogram_cell G ν B hb hs h ω i, ← histogram_cell H ν B hb hs h ω i]
+    rw [← measure_comp_binKernel_eq_measure_singleton G ν B hb hs h ω i,
+        ← measure_comp_binKernel_eq_measure_singleton H ν B hb hs h ω i]
     exact congrArg (fun K : Kernel Ω X => K ω (B i)) he
   ext ω s hsm
   rw [← Measure.tsum_indicator_apply_singleton _ s hsm,

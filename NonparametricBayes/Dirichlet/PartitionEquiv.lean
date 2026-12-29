@@ -27,8 +27,8 @@ theorem ClassPlan.relation_injective :
     rw [h]
   apply ClassPlan.ext
   intro i
-  exact le_antisymm ((q.above _).trans_eq ((he _ _).mp (p.fixed i)))
-    ((p.above _).trans_eq ((he _ _).mpr (q.fixed i)))
+  exact le_antisymm ((q.le_root _).trans_eq ((he _ _).mp (p.fixed_eq i)))
+    ((p.le_root _).trans_eq ((he _ _).mpr (q.fixed_eq i)))
 
 theorem ClassPlan.relation_surjective :
     Function.Surjective (ClassPlan.relation (n := n)) := by

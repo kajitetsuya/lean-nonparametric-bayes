@@ -18,23 +18,25 @@ namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
 open scoped Topology
-attribute [local instance] scalar_markov array_markov polynomial_probability
-  direct_markov posterior_markov
+attribute [local instance] isMarkovKernel_scalar isMarkovKernel_array
+    isProbabilityMeasure_polynomialPrior
+  isMarkovKernel_directData isMarkovKernel_posterior
 
 variable {α β p c ρ L : ℝ}
 
-theorem escape_zero (hc : 0 < c) (hp : 0 < p) (ha : β < α) (hb : 0 < β) :
+theorem tendsto_card_bandIndex_mul_escapeFactor (hc : 0 < c) (hp : 0 < p) (ha : β < α) (hb : 0 < β)
+    :
     Tendsto (fun n : ℕ => (bandIndex (complexity α β p) n).card *
       (escapeFactor p * e (-(c^2*dimension α β p n^(p*(α-β)))/2))) atTop (𝓝 0) := by
   let d := p*(α-β)
   have hd : 0 < d := mul_pos hp (sub_pos.mpr ha)
   have ht : Tendsto (fun n : ℕ => dimension α β p n) atTop atTop :=
-    effective_top (dim_pos hb ha.le hp) (le_refl 0)
+    tendsto_effective (dim_pos hb ha.le hp) (le_refl 0)
   have he := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1/d)
     (c^2/2) (by positivity)).comp ((tendsto_rpow_atTop hd).comp ht)
   have hu := ENNReal.tendsto_ofReal (he.const_mul 2)
   rw [mul_zero,ENNReal.ofReal_zero] at hu
-  have hv := ENNReal.Tendsto.const_mul hu (Or.inr (escapeFactor_finite hp))
+  have hv := ENNReal.Tendsto.const_mul hu (Or.inr (escapeFactor_ne_top hp))
   rw [mul_zero] at hv
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hv
     (.of_forall fun _ => bot_le) ?_
@@ -50,25 +52,26 @@ theorem escape_zero (hc : 0 < c) (hp : 0 < p) (ha : β < α) (hb : 0 < β) :
     rpow_one,← mul_assoc 2,show -(c^2/2)*x^d = -(c^2*x^d)/2 by ring]
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hj (exp_pos _).le)
 
-theorem saturation_lower (hb : 0 < β) (ha : β < α) (hp : 0 < p) (hu : p ≤ 1)
+theorem tendsto_lintegral_directData_saturated (hb : 0 < β) (ha : β < α) (hp : 0 < p) (hu : p ≤ 1)
     (hc : 0 < c) (hl : c ≤ 1/64) (hr : 0 < ρ) (hv : ρ ≤ 1) :
-    let _ := law_probability hp
+    let _ := isProbabilityMeasure_law hp
     let g := saturated β c
     Tendsto (fun n => ∫⁻ y, posterior (polynomialPrior (law p) α) ρ n y
       {f | sequenceDistance g f < ENNReal.ofReal (tiny β c * scaleRate α β p n)}
       ∂directData n g) atTop (𝓝 0) := by
   intro hH g
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (escape_zero hc hp ha hb) (.of_forall fun _ => bot_le) ?_
+    (tendsto_card_bandIndex_mul_escapeFactor hc hp ha hb) (.of_forall fun _ => bot_le) ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   refine le_trans ?_ (anyLarge_le (polynomialPrior (law p) α) ρ n g _
-    (band_escape hb ha hp hu hc hl hr hv hn))
+    (lintegral_observe_saturated_le_escapeFactor hb ha hp hu hc hl hr hv hn))
   refine lintegral_mono fun y => measure_mono fun f hf => ?_
   by_contra h
-  exact (not_le_of_gt hf) (outside_small (by positivity : 0 < (n:ℝ)) hb ha hp hu hc h)
+  exact (not_le_of_gt hf)
+      (ofReal_tiny_le_sequenceDistance (by positivity : 0 < (n:ℝ)) hb ha hp hu hc h)
 
 theorem contraction_rate_lower_bound (hb : 0 < β) (ha : β < α) (hp : 0 < p) (hu : p ≤ 1) (hl : 0 < L) :
-    let _ := law_probability hp
+    let _ := isProbabilityMeasure_law hp
     ∃ g : ℕ → ℝ, Hyper g β L ∧ ∃ m : ℝ, 0 < m ∧ ∀ ρ : ℝ, 0 < ρ → ρ ≤ 1 →
       Tendsto (fun n => ∫⁻ y, posterior (polynomialPrior (law p) α) ρ n y
         {f | sequenceDistance g f < ENNReal.ofReal (m*fixedRate p α β n)}
@@ -76,9 +79,9 @@ theorem contraction_rate_lower_bound (hb : 0 < β) (ha : β < α) (hp : 0 < p) (
   intro hH
   let c := min L (1/64)
   have hc : 0 < c := lt_min hl (by norm_num)
-  refine ⟨saturated β c,saturated_mem _ hc (min_le_left _ _),tiny β c,
+  refine ⟨saturated β c,hyper_saturated _ hc (min_le_left _ _),tiny β c,
     by unfold tiny;positivity,fun ρ hr hv => ?_⟩
-  refine (saturation_lower hb ha hp hu hc (min_le_right _ _) hr hv).congr' ?_
+  refine (tendsto_lintegral_directData_saturated hb ha hp hu hc (min_le_right _ _) hr hv).congr' ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   rw [rate_eq _ _ _ hn,min_eq_right ha.le]
 

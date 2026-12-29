@@ -50,7 +50,7 @@ theorem DensityRow.transfer [IsProbabilityMeasure P] [SigmaFinite μ]
       R =ᵐ[sampleLaw P n] updateKernel π (repeatedWeight (relativeWeight p r) n)
         (repeatedWeight_measurable (relativeWeight_measurable hp hr) n) R := by
   obtain ⟨ha,hn,hx,hp',hd,hk,ht,hu,hut,hi,hw,hw',hint,hc,htest,hband,hoff⟩ := h
-  refine ⟨⟨ht,hu,hut,hi,hw,hw',relative_normalizer_finite ha hp hp' ?_ hx n,
+  refine ⟨⟨ht,hu,hut,hi,hw,hw',ae_lintegral_repeatedWeight_lt_top ha hp hp' ?_ hx n,
     hint,fun θ x => div_nonneg (hp' θ x) (hn x),hc,htest,hband,hoff⟩,
     hR.relative_ae ha hp hp' hd hk hr hx hw' hc⟩
   filter_upwards [hd] with θ hθ

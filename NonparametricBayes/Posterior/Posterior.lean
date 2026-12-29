@@ -45,7 +45,8 @@ theorem IsPosterior.ae_eq [MeasurableSpace.CountableOrCountablyGenerated X Θ]
 
 /-- A common s-finite dominator of the likelihoods implies posterior domination by
 the prior. Forward direction of GV Lemma 1.2 (p. 8), for any given version. -/
-theorem IsPosterior.ac_prior [MeasurableSpace.CountableOrCountablyGenerated X Θ]
+theorem IsPosterior.ae_absolutelyContinuous_prior
+    [MeasurableSpace.CountableOrCountablyGenerated X Θ]
     (hQ : IsPosterior π K Q)
     {ν : Measure X} [SFinite ν] (h : ∀ᵐ θ ∂π, K θ ≪ ν) :
     ∀ᵐ x ∂(K ∘ₘ π), Q x ≪ π := by
@@ -59,7 +60,7 @@ theorem IsPosterior.ac_prior [MeasurableSpace.CountableOrCountablyGenerated X Θ
 
 /-- Reverse direction of GV Lemma 1.2 (p. 8). A common dominator of the posteriors
 forces the predictive law itself to dominate almost every experiment law. -/
-theorem IsPosterior.ac_predictive [MeasurableSpace.CountableOrCountablyGenerated Θ X]
+theorem IsPosterior.ae_absolutelyContinuous_bind [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     (hQ : IsPosterior π K Q)
     {ν : Measure Θ} [SFinite ν] (h : ∀ᵐ x ∂(K ∘ₘ π), Q x ≪ ν) :
     ∀ᵐ θ ∂π, K θ ≪ K ∘ₘ π := by
@@ -79,7 +80,7 @@ theorem IsPosterior.ac_predictive [MeasurableSpace.CountableOrCountablyGenerated
 theorem IsPosterior.ac_iff [MeasurableSpace.CountableOrCountablyGenerated X Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ X] (hQ : IsPosterior π K Q) :
     (∀ᵐ x ∂(K ∘ₘ π), Q x ≪ π) ↔ ∀ᵐ θ ∂π, K θ ≪ K ∘ₘ π :=
-  ⟨hQ.ac_predictive, hQ.ac_prior⟩
+  ⟨hQ.ae_absolutelyContinuous_bind, hQ.ae_absolutelyContinuous_prior⟩
 
 /-- A standard Borel prior space suffices for existence (GV §1.3, p. 6). -/
 theorem isPosterior_canonical [StandardBorelSpace Θ] [Nonempty Θ] :

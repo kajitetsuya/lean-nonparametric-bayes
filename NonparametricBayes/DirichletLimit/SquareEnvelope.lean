@@ -22,7 +22,7 @@ theorem empirical_mono {f g : X → ℝ} (x : Fin n → X) (h : ∀ z, f z ≤ g
     empirical f x ≤ empirical g x :=
   mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => h (x i)) (by positivity)
 
-theorem empirical_sup {G : X → ℝ} (x : Fin n → X) (k : ℕ) (i : Fin n) :
+theorem empirical_sup_le {G : X → ℝ} (x : Fin n → X) (k : ℕ) (i : Fin n) :
     |G (x i)| ≤ √(width k ^ 2 + (n:ℝ)*empirical (excess k ∘ G) x) := by
   have h := Finset.single_le_sum (f := fun j => (excess k ∘ G) (x j))
     (fun _ _ => le_max_right _ _) (Finset.mem_univ i)
@@ -39,15 +39,15 @@ theorem square_integrable (hi : Integrable (fun z => G z ^ 2) P) (hf : Measurabl
   rw [Real.norm_of_nonneg (sq_nonneg _)]
   exact (sq_abs _).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) (h z) 2)
 
-theorem square_error (hm : Measurable G) (hi : Integrable (fun z => G z ^ 2) P)
+theorem square_error_le (hm : Measurable G) (hi : Integrable (fun z => G z ^ 2) P)
     (hf : Measurable f) (h : ∀ z, |f z| ≤ G z) (x : Fin n → X) (k : ℕ)
     (hk : Integrable (clipped k ∘ f) P) :
     |empirical (fun z => f z^2) x - ∫ z, f z^2 ∂P| ≤
       2*width k*|empirical (clipped k ∘ f) x - ∫ z, clipped k (f z) ∂P| +
       empirical (excess k ∘ G) x + (∫ z, excess k (G z) ∂P) := by
   let r := fun z => f z^2-2*width k*clipped k (f z)
-  have h₀ : ∀ z, 0 ≤ r z := fun z => (clip_sandwich k (h z)).1
-  have h₁ : ∀ z, r z ≤ (excess k ∘ G) z := fun z => (clip_sandwich k (h z)).2
+  have h₀ : ∀ z, 0 ≤ r z := fun z => (sq_sub_two_nonneg_and_sq_le_excess k (h z)).1
+  have h₁ : ∀ z, r z ≤ (excess k ∘ G) z := fun z => (sq_sub_two_nonneg_and_sq_le_excess k (h z)).2
   have he := empirical_mono x h₁
   have hr : 0 ≤ empirical r x :=
     mul_nonneg (by positivity) (Finset.sum_nonneg fun i _ => h₀ _)

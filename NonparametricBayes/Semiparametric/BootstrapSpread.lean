@@ -19,7 +19,8 @@ open LaplaceTransform BridgeLimit
 variable {X : Type*} [MeasurableSpace X] {n : ℕ} {x : Fin n → X} {f : X → ℝ}
 
 /-- The product moments of uniform Dirichlet weights. -/
-theorem ones_cross (i j : Fin n) : Integrable (fun p : Fin n → ℝ => p i*p j) (dirichletLaw (ones n)) ∧
+theorem integrable_dirichletLaw_and_integral_dirichletLaw_eq (i j : Fin n) :
+    Integrable (fun p : Fin n → ℝ => p i*p j) (dirichletLaw (ones n)) ∧
     ∫ p, p i*p j ∂dirichletLaw (ones n) = (1+if i = j then 1 else 0)/(n*(n+1)) := by
   have hn : 0 < n := i.pos
   have hp := dirichletLaw_onFace (a := ones n) ⟨⟨0,hn⟩,zero_lt_one⟩
@@ -33,7 +34,7 @@ theorem ones_cross (i j : Fin n) : Integrable (fun p : Fin n → ℝ => p i*p j)
     rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (hp i).1,abs_of_nonneg (hp j).1]
     exact (mul_le_mul (hp i).2 (hp j).2 (hp j).1 zero_le_one).trans_eq (one_mul 1)
   refine ⟨hi,?_⟩
-  have h := dirichlet_cross_mul (ones n) i j
+  have h := lintegral_dirichletLaw_eq_update (ones n) i j
   have he : ∫⁻ p, ENNReal.ofReal (p i)*ENNReal.ofReal (p j) ∂dirichletLaw (ones n) = ENNReal.ofReal (∫ p, p i*p j ∂dirichletLaw (ones n)) := by
     rw [ofReal_integral_eq_lintegral_ofReal hi (by filter_upwards [hb] with p hp using mul_nonneg (hp i).1 (hp j).1)]
     refine lintegral_congr_ae ?_
@@ -64,7 +65,7 @@ theorem bootstrap_variance (x : Fin n → X) (i : Fin n) (hf : Measurable f) :
   have hu : ∑ j, u j = 0 := by
     simp only [u,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,empirical_sum,sub_self]
   have hu₂ : ∑ j, u j^2 = n*varianceRow x f := by
-    have h := direction_energy hn x f √n
+    have h := quad_eq hn x f √n
     simp only [quad,ones,NNReal.coe_one,one_mul,direction] at h
     rw [sq_sqrt hn₀.le] at h
     rw [← h]
@@ -75,13 +76,14 @@ theorem bootstrap_variance (x : Fin n → X) (i : Fin n) (hf : Measurable f) :
       fun p => ∑ j, ∑ k, u j*u k*(p j*p k) := by
     filter_upwards [dirichletLaw_onFace (a := ones n) ⟨i,zero_lt_one⟩] with p hp
     have h₁ : atMeasure f (atomicDraw x (ones n) (x i) p)-empirical f x = ∑ j, u j*p j := by
-      rw [at_atomic hp x i hf,mix]
+      rw [atMeasure_eq_mix hp x i hf,mix]
       simp only [u,sub_mul,Finset.sum_sub_distrib,← Finset.mul_sum,hp.1,mul_one,Function.comp_apply]
     simp only [Function.comp_apply]
     rw [h₁,sq,Finset.sum_mul_sum]
     exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
   have hi : Integrable (fun p : Fin n → ℝ => ∑ j, ∑ k, u j*u k*(p j*p k)) (dirichletLaw (ones n)) :=
-    integrable_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => (ones_cross j k).1.const_mul _
+    integrable_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ =>
+      (integrable_dirichletLaw_and_integral_dirichletLaw_eq j k).1.const_mul _
   have hd := measurable_atomicDraw x (ones n) (x i)
   constructor
   · rw [bayesianBootstrap_eq]
@@ -89,8 +91,12 @@ theorem bootstrap_variance (x : Fin n → X) (i : Fin n) (hf : Measurable f) :
   · have he := integral_map (μ := dirichletLaw (ones n)) hd.aemeasurable hm.aestronglyMeasurable
     rw [bayesianBootstrap_eq]
     refine he.trans ((integral_congr_ae hc).trans ?_)
-    rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => (ones_cross j k).1.const_mul _]
-    simp only [integral_finsetSum _ fun k _ => (ones_cross _ k).1.const_mul _,integral_const_mul,(ones_cross _ _).2]
+    rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ =>
+        (integrable_dirichletLaw_and_integral_dirichletLaw_eq j k).1.const_mul _]
+    simp only
+        [integral_finsetSum _ fun k _ =>
+          (integrable_dirichletLaw_and_integral_dirichletLaw_eq _ k).1.const_mul
+            _,integral_const_mul,(integrable_dirichletLaw_and_integral_dirichletLaw_eq _ _).2]
     have h₂ : ∀ j k : Fin n, u j*u k*((1+if j = k then 1 else 0)/(n*(n+1))) = (u j*u k+if j = k then u j*u k else 0)/(n*(n+1)) := by
       intro j k
       split_ifs <;> ring
@@ -99,7 +105,8 @@ theorem bootstrap_variance (x : Fin n → X) (i : Fin n) (hf : Measurable f) :
     field_simp
 
 /-- Chebyshev's inequality under the Bayesian bootstrap. -/
-theorem bootstrap_tail (x : Fin n → X) (i : Fin n) (hf : Measurable f) {ε : ℝ} (hε : 0 < ε) :
+theorem measure_bayesianBootstrap_le (x : Fin n → X) (i : Fin n) (hf : Measurable f) {ε : ℝ}
+    (hε : 0 < ε) :
     bayesianBootstrap x i {p | ε ≤ |√n*(atMeasure f p-empirical f x)|} ≤ ENNReal.ofReal (empirical (fun z => f z^2) x/ε^2) := by
   have hn : 0 < n := i.pos
   obtain ⟨h₁,h₂⟩ := bootstrap_variance x i hf

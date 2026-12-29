@@ -44,7 +44,7 @@ theorem rejects_sieve_of_band_costs (hR : ∀ i, IsPosterior (π i) (K i) (R i))
   have ha (i) : MeasurableSet (A i) := (hs i).inter (measurableSet_lt measurable_const (hd i))
   have hu : Rejects l P R A := by
     have hl := layerSeries_tendsto ht
-    have hlim := (hl.add (layerScale_kl_error hc hb hm hv)).add hl
+    have hlim := (hl.add (tendsto_layerScale_kl_error hc hb hm hv)).add hl
     rw [zero_add,zero_add] at hlim
     apply rejects_of_mean ha
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
@@ -52,11 +52,12 @@ theorem rejects_sieve_of_band_costs (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     filter_upwards [h,hr,hv',ht.eventually (eventually_gt_atTop 0),hm.eventually (eventually_ge_atTop J),
       hm.eventually (eventually_gt_atTop 0)] with i hi he hvt hti hj hm'
     obtain ⟨W,hW,hw,hk,hT⟩ := hi
-    have hh := (hR i).band_risk (hs i) (hd i) hw.ne' hT he hj hm' hti hvt le_rfl
-      (measurable_ratio (P i) (K i)).lintegral_prod_right (predictive_lower _ _ _)
+    have hh := (hR i).lintegral_le_layerSeries (hs i) (hd i) hw.ne' hT he hj hm' hti hvt le_rfl
+      (measurable_ratio (P i) (K i)).lintegral_prod_right
+        (withDensity_lintegral_ratio_le_bind _ _ _)
     refine hh.trans (add_le_add (add_le_add le_rfl ?_) le_rfl)
     rw [ENNReal.ofReal_div_of_pos (add_pos hti hti)]
-    exact evidence_full_kl (π := π i) (measurable_ratio _ _) hW
+    exact measure_lintegral_lt_le_of_kl (π := π i) (measurable_ratio _ _) hW
       (fun θ _ => ratio_ae _ _ θ) (add_pos hti hti) hk
   apply hu.mono
   filter_upwards [hr,hM.eventually (eventually_gt_atTop 0)] with i he hmi

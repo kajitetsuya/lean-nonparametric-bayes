@@ -28,7 +28,7 @@ def ReproducesPower (s : Set X) (B : I → X → ℝ) (z : X → ℝ) (r : ℕ) 
 
 /-- The extraction rule depends only on the two degrees. In particular,
 changing the shift, knots, or number of coefficients does not change the rule. -/
-theorem shift_extraction (hk : k ≤ r) :
+theorem exists_shift_extraction (hk : k ≤ r) :
     ∃ E : (ℝ → ℝ) → ℝ → ℝ, (∀ g, ContDiff ℝ ∞ g → ContDiff ℝ ∞ (E g)) ∧
       ∀ {J : Type} [Fintype J] (u : J → ℝ → ℝ) (v : J → ℝ) (y : ℝ),
         (∀ i, ContDiff ℝ ∞ (u i)) → (∀ t, (∑ i, u i t*v i) = (t-y)^r) →
@@ -55,23 +55,23 @@ theorem shift_extraction (hk : k ≤ r) :
 theorem ReproducesPower.lower (h : ReproducesPower s B z r) (hk : k ≤ r) :
     ReproducesPower s B z k := by
   obtain ⟨u,hu,he⟩ := h
-  obtain ⟨E,hE,h⟩ := shift_extraction hk
+  obtain ⟨E,hE,h⟩ := exists_shift_extraction hk
   exact ⟨fun i => E (u i),fun i => hE _ (hu i),fun x hx => h u (fun i => B i x) (z x) hu (he x hx)⟩
 
-theorem splineBasis_reproduces (K r : ℕ) [NeZero K] (hk : k ≤ r) :
+theorem reproducesPower_Ico_zero (K r : ℕ) [NeZero K] (hk : k ≤ r) :
     ReproducesPower (Ico (0:ℝ) 1) (splineBasis K r) (fun x => x*K) k := by
   refine ReproducesPower.lower (r := r) ?_ hk
-  refine ⟨fun i t => knotProduct K r t i.val,?_,fun x hx t => splineBasis_power r hx t⟩
+  refine ⟨fun i t => knotProduct K r t i.val,?_,fun x hx t => basisSeries_eq_sub_pow r hx t⟩
   intro i
   have h (j l : ℕ) : ContDiff ℝ ∞ (fun t => knotProduct K l t j) := by
     induction l with
     | zero => simpa [knotProduct] using (contDiff_const : ContDiff ℝ ∞ (fun _ : ℝ => (1:ℝ)))
     | succ l ih =>
-      simp_rw [knotProduct_left]
+      simp_rw [knotProduct_left_eq]
       exact ih.mul (contDiff_id.sub contDiff_const)
   exact h _ _
 
-theorem ReproducesPower.polynomial (h : ReproducesPower s B z r)
+theorem ReproducesPower.exists_basisSeries_eq_sum (h : ReproducesPower s B z r)
     (a : Fin (r+1) → ℝ) (t : ℝ) :
     ∃ u : I → ℝ, ∀ x ∈ s,
       basisSeries B u x = ∑ k : Fin (r+1), a k*(t-z x)^k.val := by

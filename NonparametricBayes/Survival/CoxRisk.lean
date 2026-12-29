@@ -30,7 +30,10 @@ theorem halfLine_neg (x y : ℝ) : halfLine (-x) (-y) = if x ≤ y then 1 else 0
   · simp [halfLine,h]
   · simp [halfLine,h]
 
-theorem outer_bound (hT : Measurable T) (hw : Measurable w) (hB : 0 < B) (hwB : ∀ z, |w z| ≤ B) (hab : a ≤ b) (hn : 0 < n) : outerLIntegral (Measure.pi fun _ : Fin n => P) (empProcSup P (weightClass T w a b)) ≤ ENNReal.ofReal (B*weightConstant) := by
+theorem outerLIntegral_pi_le_ofReal_weightConstant (hT : Measurable T) (hw : Measurable w)
+    (hB : 0 < B) (hwB : ∀ z, |w z| ≤ B) (hab : a ≤ b) (hn : 0 < n) :
+      outerLIntegral (Measure.pi fun _ : Fin n => P) (empProcSup P (weightClass T w a b)) ≤
+        ENNReal.ofReal (B*weightConstant) := by
   have hv : 0 < b-a+1 := by linarith
   have h := outerLIntegral_empProcSup_weight_halfLine_le (Q := P) (T := fun z => -T z) hT.neg hw hB hwB (t := -b-1) (C := (b-a+1)⁻¹) (v := b-a+1) (inv_pos.mpr hv) hv (by
     rw [inv_mul_cancel₀ hv.ne']
@@ -63,7 +66,8 @@ theorem error_le (hP : ∀ᵐ z ∂P, T z ∈ Icc a b) {d : Fin n → Ω} (hd : 
   exact le_iSup₂ (f := fun g (_ : g ∈ weightClass T w a b) => ENNReal.ofReal |empProc P g d|) f hf
 
 /-- The largest error is of the order 1/√n in probability. The left side is an outer probability. -/
-theorem weight_bound (hT : Measurable T) (hw : Measurable w) (hB : 0 < B) (hwB : ∀ z, |w z| ≤ B) (hab : a ≤ b) (hP : ∀ᵐ z ∂P, T z ∈ Icc a b) (hn : 0 < n) {r : ℝ} (hr : 0 < r) :
+theorem weight_le (hT : Measurable T) (hw : Measurable w) (hB : 0 < B) (hwB : ∀ z, |w z| ≤ B)
+    (hab : a ≤ b) (hP : ∀ᵐ z ∂P, T z ∈ Icc a b) (hn : 0 < n) {r : ℝ} (hr : 0 < r) :
     (Measure.pi fun _ : Fin n => P) {d | ∃ x ∈ Icc a b, r < √(n : ℝ)*|riskError P T w d x|} ≤ ENNReal.ofReal (B*weightConstant/r) := by
   let μ : Measure (Fin n → Ω) := Measure.pi fun _ : Fin n => P
   let U := measurableCover μ (empProcSup P (weightClass T w a b))
@@ -75,7 +79,7 @@ theorem weight_bound (hT : Measurable T) (hw : Measurable w) (hB : 0 < B) (hwB :
     exact (ENNReal.ofReal_le_ofReal hx'.le).trans ((error_le hP hd hx).trans (le_measurableCover μ _ d))
   have h₃ : ∫⁻ d, U d ∂μ ≤ ENNReal.ofReal (B*weightConstant) := by
     rw [← outerLIntegral_eq_lintegral_measurableCover]
-    exact outer_bound hT hw hB hwB hab hn
+    exact outerLIntegral_pi_le_ofReal_weightConstant hT hw hB hwB hab hn
   refine h₂.trans ((meas_ge_le_lintegral_div hU.aemeasurable (ENNReal.ofReal_pos.mpr hr).ne' ENNReal.ofReal_ne_top).trans ?_)
   rw [ENNReal.ofReal_div_of_pos hr]
   exact ENNReal.div_le_div_right h₃ _
@@ -110,7 +114,8 @@ theorem gapRisk_sum {ι : Type*} [Fintype ι] {q : ι → V → ℝ} (hq : ∀ i
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- The error of the average with a weight at all times, for typical data. -/
-theorem gap_bound (h : Design P c D ρ) (hn : 0 < n) {q : V → ℝ} (hq : Measurable q) {B : ℝ} (hB : 0 < B) (hb : ∀ z, ‖z‖ ≤ c → |q z| ≤ B) {r : ℝ} (hr : 0 < r) :
+theorem gap_le (h : Design P c D ρ) (hn : 0 < n) {q : V → ℝ} (hq : Measurable q) {B : ℝ}
+    (hB : 0 < B) (hb : ∀ z, ‖z‖ ≤ c → |q z| ≤ B) {r : ℝ} (hr : 0 < r) :
     (Measure.pi fun _ : Fin n => P) {d | ∃ x, r < √(n : ℝ)*|gapRisk P q d x|} ≤ ENNReal.ofReal (B*weightConstant/r) := by
   let w : ℝ × Bool × V → ℝ := fun z => if ‖z.2.2‖ ≤ c then q z.2.2 else 0
   have mz : Measurable fun z : ℝ × Bool × V => z.2.2 := measurable_snd.comp measurable_snd
@@ -121,7 +126,9 @@ theorem gap_bound (h : Design P c D ρ) (hn : 0 < n) {q : V → ℝ} (hq : Measu
       exact hb _ hz
     · rw [show w z = 0 from ite_eq_right hz,abs_zero]
       exact hB.le
-  have k := weight_bound (P := P) (T := fun z => z.1) (w := w) (n := n) measurable_fst mw hB bw zero_le_one h.support hn hr
+  have k :=
+      weight_le (P := P) (T := fun z => z.1) (w := w) (n := n) measurable_fst mw hB bw zero_le_one
+        h.support hn hr
   refine le_trans (measure_mono_ae ?_) k
   have g₁ : ∀ᵐ d ∂Measure.pi (fun _ : Fin n => P), ∀ i, (d i).1 ∈ Icc (0 : ℝ) 1 ∧ ‖(d i).2.2‖ ≤ c := ae_all_iff.mpr fun i => (measurePreserving_eval (fun _ : Fin n => P) i).quasiMeasurePreserving.ae (h.support.and h.covariate)
   filter_upwards [g₁] with d hd
@@ -255,7 +262,7 @@ theorem close_of_weights (h : Design P c D ρ) {d : Fin n → ℝ × Bool × V} 
       nlinarith [mul_nonneg hp this]
 
 /-- The averages of the data are close to their means, with a probability bound that does not depend on n. -/
-theorem close_bound (h : Design P c D ρ) (θ₀ : V) (hn : 0 < n) {r : ℝ} (hr : 0 < r) :
+theorem close_le (h : Design P c D ρ) (θ₀ : V) (hn : 0 < n) {r : ℝ} (hr : 0 < r) :
     (Measure.pi fun _ : Fin n => P) {d | ¬ Close θ₀ d (population θ₀ P) ((1+Module.finrank ℝ V : ℝ)^2*r)} ≤ Fintype.card (Option (Fin (Module.finrank ℝ V)) × Option (Fin (Module.finrank ℝ V)))*ENNReal.ofReal (momentBound θ₀ c*weightConstant/r) := by
   have hc := h.bound_nonneg
   have hK : 0 < momentBound θ₀ c := by
@@ -267,7 +274,8 @@ theorem close_bound (h : Design P c D ρ) (θ₀ : V) (hn : 0 < n) {r : ℝ} (hr
     by_contra h''
     exact h' (mem_iUnion.mpr ⟨o,x,not_le.mp h''⟩)
   · rw [tsum_fintype]
-    refine (Finset.sum_le_sum fun o _ => gap_bound h hn (measurable_weightAt o) hK (fun z hz => weightAt_le hc o hz) hr).trans_eq ?_
+    refine (Finset.sum_le_sum fun o _ => gap_le h hn (measurable_weightAt o) hK
+        (fun z hz => weightAt_le hc o hz) hr).trans_eq ?_
     rw [Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
 
 end close

@@ -31,7 +31,7 @@ theorem Sandwich.mono (hf : Sandwich P f b r) {s : ℝ} (h : r ≤ s) :
   obtain ⟨l,u,hl,hu,he,h₁,h₂⟩ := hf
   exact ⟨l,u,hl,hu,he,by linarith,by linarith⟩
 
-theorem Sandwich.integral (hf : Sandwich P f b r) (hm : Measurable f) :
+theorem Sandwich.integrable_and_abs_integral_sub_le (hf : Sandwich P f b r) (hm : Measurable f) :
     Integrable f P ∧ |(∫ x, f x ∂P)-b| ≤ r := by
   obtain ⟨l,u,hl,hu,he,h₁,h₂⟩ := hf
   have hi : Integrable f P := by

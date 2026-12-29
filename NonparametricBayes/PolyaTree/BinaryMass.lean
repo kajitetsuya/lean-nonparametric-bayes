@@ -23,14 +23,15 @@ def binaryCell (l : List Bool) := {x : ℕ → Bool | pathNode x l.length = l}
 
 def binaryMass (P : Measure (ℕ → Bool)) (l : List Bool) := P.real (binaryCell l)
 
-theorem binaryCell_path (x : ℕ → Bool) (n : ℕ) : binaryCell (pathNode x n) = pathCell x n := by
+theorem binaryCell_eq_pathCell (x : ℕ → Bool) (n : ℕ) : binaryCell (pathNode x n) =
+    pathCell x n := by
   ext y
-  simp only [binaryCell,pathNode_length,pathCell_iff,mem_ofPred_eq]
+  simp only [binaryCell,length_pathNode_eq,pathCell_iff,mem_ofPred_eq]
 
 theorem measurableSet_binaryCell (l : List Bool) : MeasurableSet (binaryCell l) := by
   by_cases h : (binaryCell l).Nonempty
   · obtain ⟨x,hx⟩ := h
-    have he := binaryCell_path x l.length
+    have he := binaryCell_eq_pathCell x l.length
     rw [show pathNode x l.length = l from hx] at he
     rw [he]
     exact measurableSet_pathCell _ _
@@ -66,7 +67,7 @@ def binaryTransition (P : Measure (ℕ → Bool)) (l : List Bool) :=
 
 variable {P Q : Measure (ℕ → Bool)} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem binaryMass_flow (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] :
+theorem binaryFlow_binaryMass (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] :
     BinaryFlow (binaryMass P) (binaryTransition P) := by
   refine ⟨?_,?_⟩
   · simp [binaryMass,binaryCell,pathNode]
@@ -89,7 +90,7 @@ theorem binaryMass_flow (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] :
   rw [mul_sub,mul_one,mul_div_cancel₀ _ hz]
   linarith
 
-theorem level_average (P : Measure (ℕ → Bool))
+theorem lintegral_eq_sum_binaryLevel (P : Measure (ℕ → Bool))
     (f : List Bool → ℝ≥0∞) (n : ℕ) :
     (∫⁻ x, f (pathNode x n) ∂P) =
       ∑ l ∈ binaryLevel n, f l * P (binaryCell l) := by
@@ -97,13 +98,14 @@ theorem level_average (P : Measure (ℕ → Bool))
   let g := fun l => (binaryCell l).indicator (fun _ => f l)
   have hm (l) : Measurable (g l) := measurable_const.indicator (measurableSet_binaryCell l)
   have he (x) : f (pathNode x n) = ∑ l ∈ binaryLevel n, g l x := by
-    rw [Finset.sum_eq_single_of_mem (pathNode x n) (mem_binaryLevel.mpr (pathNode_length x n))]
+    rw [Finset.sum_eq_single_of_mem (pathNode x n)
+        (mem_binaryLevel_iff_length_eq.mpr (length_pathNode_eq x n))]
     · exact (indicator_of_mem (show x ∈ binaryCell (pathNode x n) by
-        rw [binaryCell_path];exact fun _ _ => rfl) (fun _ => f (pathNode x n))).symm
+        rw [binaryCell_eq_pathCell];exact fun _ _ => rfl) (fun _ => f (pathNode x n))).symm
     intro l hl hn
     refine indicator_of_notMem ?_ _
     change pathNode x l.length ≠ l
-    rw [mem_binaryLevel.mp hl]
+    rw [mem_binaryLevel_iff_length_eq.mp hl]
     exact Ne.symm hn
   simp_rw [he]
   rw [lintegral_finsetSum _ (fun i _ => hm i)]

@@ -13,7 +13,7 @@ noncomputable section
 namespace NonparametricBayes.PosteriorArray
 open SpeciesSampling DistinctAverages DirichletAverages RandomMixture OuterTest GammaMoments GammaDomination
 
-theorem gamma_lorentz (b : ℝ≥0) : lorentzNorm (gammaCell b) 2 ≠ ⊤ := by
+theorem lorentzNorm_gammaCell_ne_top (b : ℝ≥0) : lorentzNorm (gammaCell b) 2 ≠ ⊤ := by
   refine LipschitzGaussianization.lorentzNorm_two_ne_top_of_integrable_rpow (r := 3) (by norm_num) ?_
   refine (gammaCell_pow_integrable b 3).congr ((gammaCell_support b).mono fun x hx => ?_)
   change x^3 = |x|^(3 : ℝ)
@@ -38,7 +38,9 @@ def ProcessDonsker (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G
   0 < s.discount → IsDonskerL2 (baseLaw s G) (range fun t => cutMean F (f t))
 
 theorem Envelope.process_memLp (hf : Envelope F f G) (r : StickParameters) (t : T) : MemLp (cutMean F (f t)) 2 (r.law G) :=
-  (hf.process_envelope r).of_le (measurable_cutMean hf.envelope_measurable (hf.measurable t)).aestronglyMeasurable (ae_of_all _ fun P => by
+  (hf.memLp_cutMean r).of_le
+      (measurable_cutMean hf.envelope_measurable (hf.measurable t)).aestronglyMeasurable
+        (ae_of_all _ fun P => by
     rw [Real.norm_eq_abs,Real.norm_eq_abs]
     exact (abs_cutMean_le (hf.bound t) P).trans (le_abs_self _))
 
@@ -51,15 +53,19 @@ theorem mean_le_gap {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabil
   exact integral_norm_eq_lintegral_eNorm h₁.aestronglyMeasurable
 
 /-- The distance of the means is small. -/
-theorem Envelope.mean_gap (hf : Envelope F f G) (t u : T) : √s.discount*abs (∫ x, f t x ∂G-∫ x, f u x ∂G) ≤ processGap s G F f t u := by
+theorem Envelope.sqrt_discount_le_processGap (hf : Envelope F f G) (t u : T) :
+    √s.discount*abs (∫ x, f t x ∂G-∫ x, f u x ∂G) ≤ processGap s G F f t u := by
   let r := withConcentration s s.discount
   have h₁ : ∫ x, f t x ∂G-∫ x, f u x ∂G = ∫ P, (cutMean F (f t) P-cutMean F (f u) P) ∂baseLaw s G := by
-    rw [integral_sub ((hf.process_memLp r t).integrable one_le_two) ((hf.process_memLp r u).integrable one_le_two),hf.process_mean r t,hf.process_mean r u]
+    rw [integral_sub ((hf.process_memLp r t).integrable one_le_two)
+        ((hf.process_memLp r u).integrable one_le_two),hf.process_mean_eq r t,hf.process_mean_eq r
+          u]
   rw [h₁]
   exact mul_le_mul_of_nonneg_left (abs_integral_le_integral_abs.trans (mean_le_gap (hf.process_memLp r t) (hf.process_memLp r u))) (Real.sqrt_nonneg _)
 
 /-- The part from the random measures after the first one. -/
-theorem process_small (hf : Envelope F f G) (hd : ProcessDonsker s G F f) (P₀ : Measure S) {ε : ℝ} (he : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∃ B : ℝ≥0∞, B ≠ ⊤ ∧ ∀ δ' ≤ δ, ∀ K : ℕ,
+theorem exists_process (hf : Envelope F f G) (hd : ProcessDonsker s G F f) (P₀ : Measure S) {ε : ℝ}
+    (he : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∃ B : ℝ≥0∞, B ≠ ⊤ ∧ ∀ δ' ≤ δ, ∀ K : ℕ,
     outerLIntegral ((Measure.pi fun _ : Fin K => baseLaw s G).prod (Measure.pi fun _ : Fin K => gammaCell s.discount.toNNReal))
       (fun z => ⨆ p : {p : T × T // Close s G P₀ F f δ' p.1 p.2}, ‖∑ i, z.2 i*(cutMean F (f p.1.1) (z.1 i)-cutMean F (f p.1.2) (z.1 i)-(∫ x, f p.1.1 x ∂G-∫ x, f p.1.2 x ∂G))‖ₑ) ≤ B+ENNReal.ofReal √K*ENNReal.ofReal ε := by
   let r := withConcentration s s.discount
@@ -80,8 +86,12 @@ theorem process_small (hf : Envelope F f G) (hd : ProcessDonsker s G F f) (P₀ 
         exact le_top
     · rw [lintegral_indicator hA.compl,setLIntegral_const,show ((Measure.pi fun _ : Fin K => baseLaw s G).prod (Measure.pi fun _ : Fin K => gammaCell s.discount.toNNReal)) Aᶜ = 0 from h₂,mul_zero]
       exact zero_le
-  · obtain ⟨δ,hδ,B,hB,h₁⟩ := weighted_small (P := baseLaw s G) (hd h₀) (measurable_cutMean hf.envelope_measurable hf.envelope_measurable).aemeasurable (hf.process_envelope r)
-      (by rintro _ ⟨t,rfl⟩ P; exact abs_cutMean_le (hf.bound t) P) (gamma_lorentz s.discount.toNNReal) he
+  · obtain ⟨δ,hδ,B,hB,h₁⟩ :=
+      exists_weighted (P := baseLaw s G) (hd h₀)
+        (measurable_cutMean hf.envelope_measurable hf.envelope_measurable).aemeasurable
+          (hf.memLp_cutMean r)
+      (by rintro _ ⟨t,rfl⟩ P; exact abs_cutMean_le (hf.bound t) P)
+        (lorentzNorm_gammaCell_ne_top s.discount.toNNReal) he
     refine ⟨√s.discount*δ,by positivity,B,hB,fun δ' hδ' K => (outerLIntegral_mono fun z => iSup_le fun p => ?_).trans (h₁ K)⟩
     have h₂ := lt_of_lt_of_le p.2.2 hδ'
     have h₃ := lt_of_mul_lt_mul_left h₂ (Real.sqrt_nonneg _)
@@ -91,14 +101,17 @@ theorem process_small (hf : Envelope F f G) (hd : ProcessDonsker s G F f) (P₀ 
     · rw [← ENNReal.ofReal_toReal h₄.eLpNorm_ne_top]
       exact (ENNReal.ofReal_lt_ofReal_iff hδ).mpr h₃
     · have h₅ : ∫ Q, (cutMean F (f p.1.1)-cutMean F (f p.1.2)) Q ∂baseLaw s G = ∫ x, f p.1.1 x ∂G-∫ x, f p.1.2 x ∂G := by
-        rw [← hf.process_mean r p.1.1,← hf.process_mean r p.1.2]
+        rw [← hf.process_mean_eq r p.1.1,← hf.process_mean_eq r p.1.2]
         exact integral_sub ((hf.process_memLp r p.1.1).integrable one_le_two) ((hf.process_memLp r p.1.2).integrable one_le_two)
       rw [h₅]
       rfl
 
 /-- The part from the first random measure. -/
-theorem first_finite (hf : Envelope F f G) (r : StickParameters) (b : ℝ≥0) : ∫⁻ z : ℝ × ProbabilityMeasure S, ‖z.1*(2*(cutMean F F z.2+∫ x, F x ∂G))‖ₑ ∂(gammaCell b).prod (r.law G) ≠ ⊤ := by
-  have h₁ : Integrable (fun P : ProbabilityMeasure S => 2*(cutMean F F P+∫ x, F x ∂G)) (r.law G) := (((hf.process_envelope r).integrable one_le_two).add (integrable_const _)).const_mul 2
+theorem lintegral_prod_gammaCell_ne_top (hf : Envelope F f G) (r : StickParameters) (b : ℝ≥0) :
+    ∫⁻ z : ℝ × ProbabilityMeasure S,
+      ‖z.1*(2*(cutMean F F z.2+∫ x, F x ∂G))‖ₑ ∂(gammaCell b).prod (r.law G) ≠ ⊤ := by
+  have h₁ : Integrable (fun P : ProbabilityMeasure S => 2*(cutMean F F P+∫ x, F x ∂G)) (r.law G) :=
+      (((hf.memLp_cutMean r).integrable one_le_two).add (integrable_const _)).const_mul 2
   have h₂ : Integrable (fun x : ℝ => x) (gammaCell b) := (gamma_memLp b).integrable one_le_two
   exact (h₂.mul_prod h₁).2.ne
 

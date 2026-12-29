@@ -19,12 +19,14 @@ open CoxFactors CoxNorming CoxTails CoxBounds CoxLipschitz PartialLikelihood Cox
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-theorem exp_logPartial {n : ℕ} (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) : ∏ i ∈ fails d, rel Z β i/total d Z β (d i).1 = Real.exp (logPartial d Z β) := by
+theorem prod_fails_eq_exp_logPartial {n : ℕ} (d : Fin n → ℝ × Bool) (Z : Fin n → E) (β : E) :
+    ∏ i ∈ fails d, rel Z β i/total d Z β (d i).1 = Real.exp (logPartial d Z β) := by
   rw [logPartial,Real.exp_sum]
   refine Finset.prod_congr rfl fun i _ => ?_
   rw [Real.exp_sub,Real.exp_log (total_pos d Z β i),rel]
 
-theorem log_growth {c Q : ℝ} (hc : 0 < c) (hQ : 0 < Q) : ∀ᶠ x : ℝ in atTop, Real.log (Q*x) ≤ c*x := by
+theorem eventually_log_growth_le {c Q : ℝ} (hc : 0 < c) (hQ : 0 < Q) : ∀ᶠ x : ℝ in atTop,
+    Real.log (Q*x) ≤ c*x := by
   have h₁ := Real.isLittleO_log_id_atTop.bound (half_pos hc)
   have h₂ : Tendsto (fun x : ℝ => c/2*x) atTop atTop := tendsto_id.const_mul_atTop (half_pos hc)
   filter_upwards [h₁,h₂.eventually_ge_atTop (Real.log Q),eventually_gt_atTop 0] with x h₁ h₂ hx
@@ -35,20 +37,31 @@ theorem log_growth {c Q : ℝ} (hc : 0 < c) (hQ : 0 < Q) : ∀ᶠ x : ℝ in atT
 variable {α : Measure ℝ} {q : ℝ → ℝ → ℝ} {q₀ : ℝ → ℝ} {a b l A B C γ κ r K : ℝ}
 
 /-- An upper bound for the density, for all regression coefficients. -/
-theorem density_upper {n : ℕ} {d : Fin n → ℝ × Bool} {Z : Fin n → E} (hI : Intensity α q q₀ a b l A B C γ κ) (hd : ∀ i, (d i).1 ∈ Icc a b) (hZ : ∀ i, ‖Z i‖ ≤ K) (hK : 0 ≤ K) (β : E) :
+theorem density_le {n : ℕ} {d : Fin n → ℝ × Bool} {Z : Fin n → E}
+    (hI : Intensity α q q₀ a b l A B C γ κ) (hd : ∀ i, (d i).1 ∈ Icc a b) (hZ : ∀ i, ‖Z i‖ ≤ K)
+      (hK : 0 ≤ K) (β : E) :
     density α q b d Z β ≤ ((12*(A+C*2^κ)+2*B)*(1+K*‖β‖))^(fails d).card*Real.exp (logPartial d Z β) := by
-  rw [← exp_logPartial,← Finset.prod_const,← Finset.prod_mul_distrib,CoxDensity.density]
+  rw [← prod_fails_eq_exp_logPartial,← Finset.prod_const,← Finset.prod_mul_distrib,
+      CoxDensity.density]
   have h₁ : Real.exp (-poisson α q b d Z β) ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (hI.poisson_nonneg β))
   refine (mul_le_of_le_one_left (Finset.prod_nonneg fun i _ => norming_nonneg (hI.nonneg _) (rel_pos Z β i).le _) h₁).trans ?_
   refine Finset.prod_le_prod₀ (fun i _ => norming_nonneg (hI.nonneg _) (rel_pos Z β i).le _) fun i _ => ?_
-  have h₂ := norming_upper (m := 1+K*‖β‖) (hI.near _ (hd i)) (hI.nonneg _) (hI.center_le (hd i)) hI.constant_nonneg hI.exponent_pos hI.singular_nonneg (hI.integrable _ (hd i)) (hI.integral_le _ (hd i)) (rel_pos Z β i) (rel_le_total d Z β i)
-    (by linarith [mul_nonneg hK (norm_nonneg β)]) ((rel_bounds hZ β i).2.trans (Real.exp_le_exp.mpr (by linarith)))
+  have h₂ :=
+      norming_le (m := 1+K*‖β‖) (hI.near _ (hd i)) (hI.nonneg _) (hI.center_le (hd i))
+        hI.constant_nonneg hI.exponent_pos hI.singular_nonneg (hI.integrable _ (hd i))
+          (hI.integral_le _ (hd i)) (rel_pos Z β i) (rel_le_total d Z β i)
+    (by linarith [mul_nonneg hK (norm_nonneg β)])
+      ((rel_mem_Icc_exp_neg hZ β i).2.trans (Real.exp_le_exp.mpr (by linarith)))
   rwa [← mul_assoc] at h₂
 
 /-- A lower bound for the density. -/
-theorem density_lower {n : ℕ} {d : Fin n → ℝ × Bool} {Z : Fin n → E} {β : E} (hl : 0 < l) (h : ∀ i, l/4*(rel Z β i/total d Z β (d i).1) ≤ norming (q (d i).1) (rel Z β i) (total d Z β (d i).1)) :
+theorem exp_neg_poisson_le_density {n : ℕ} {d : Fin n → ℝ × Bool} {Z : Fin n → E} {β : E}
+    (hl : 0 < l)
+      (h : ∀ i, l/4*(rel Z β i/total d Z β (d i).1) ≤
+        norming (q (d i).1) (rel Z β i) (total d Z β (d i).1)) :
     Real.exp (-poisson α q b d Z β)*((l/4)^(fails d).card*Real.exp (logPartial d Z β)) ≤ density α q b d Z β := by
-  rw [← exp_logPartial,← Finset.prod_const,← Finset.prod_mul_distrib,CoxDensity.density]
+  rw [← prod_fails_eq_exp_logPartial,← Finset.prod_const,← Finset.prod_mul_distrib,
+      CoxDensity.density]
   refine mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun i _ => ?_) fun i _ => h i) (Real.exp_pos _).le
   have := div_pos (rel_pos Z β i) (total_pos d Z β i)
   positivity
@@ -57,7 +70,9 @@ variable [MeasurableSpace E] [BorelSpace E] {d : ∀ n, Fin n → ℝ × Bool} {
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The Poisson factor at the maximizer is negligible. -/
-theorem poisson_small (h : Regular d Z β₀ m J a b r K) (hI : Intensity α q q₀ a b l A B C γ κ) {c : ℝ} (hc : 0 < c) : ∀ᶠ n : ℕ in atTop, poisson α q b (d n) (Z n) (m n) ≤ c*n := by
+theorem eventually_poisson_le (h : Regular d Z β₀ m J a b r K)
+    (hI : Intensity α q q₀ a b l A B C γ κ) {c : ℝ} (hc : 0 < c) : ∀ᶠ n : ℕ in atTop,
+      poisson α q b (d n) (Z n) (m n) ≤ c*n := by
   have hK := h.bound_nonneg
   have hA := hI.upper_nonneg
   have hB := hI.integral_nonneg
@@ -82,9 +97,10 @@ theorem poisson_small (h : Regular d Z β₀ m J a b r K) (hI : Intensity α q q
   linarith
 
 /-- The likelihood ratio is exponentially small outside a large ball. -/
-theorem outside [FiniteDimensional ℝ E] (h : Regular d Z β₀ m J a b r K) (hI : Intensity α q q₀ a b l A B C γ κ) :
+theorem exists_outside [FiniteDimensional ℝ E] (h : Regular d Z β₀ m J a b r K)
+    (hI : Intensity α q q₀ a b l A B C γ κ) :
     ∃ M c : ℝ, 1 ≤ M ∧ 0 < c ∧ ∀ᶠ n : ℕ in atTop, ∀ v, M < ‖v‖ → likelihoodRatio α q b d Z m n (m n+v) ≤ Real.exp (-c*√(n : ℝ)^2) := by
-  obtain ⟨c',hc',hexp⟩ := h.expansion
+  obtain ⟨c',hc',hexp⟩ := h.exists_expansion
   obtain ⟨c,hc₁⟩ : ∃ c, c = c'*Real.exp (-(2*K)) := ⟨_,rfl⟩
   have hc : 0 < c := by rw [hc₁]; positivity
   have hK := h.bound_nonneg
@@ -98,16 +114,20 @@ theorem outside [FiniteDimensional ℝ E] (h : Regular d Z β₀ m J a b r K) (h
   have hQ₀ : 1 ≤ Q := by
     rw [hQ]
     exact one_le_mul_of_one_le_of_one_le (le_add_of_nonneg_right (by positivity)) (le_add_of_nonneg_right (by positivity))
-  obtain ⟨M,hM⟩ := eventually_atTop.mp (log_growth (c := c/2) (by positivity) (zero_lt_one.trans_le hQ₀))
-  obtain ⟨D,N,hD,hcomp⟩ := hI.compact (E := E) hK h.rate_pos (M := ‖β₀‖+1) (by positivity)
+  obtain ⟨M,hM⟩ :=
+      eventually_atTop.mp
+        (eventually_log_growth_le (c := c/2) (by positivity) (zero_lt_one.trans_le hQ₀))
+  obtain ⟨D,N,hD,hcomp⟩ := hI.exists_compact (E := E) hK h.rate_pos (M := ‖β₀‖+1) (by positivity)
   have hcenter : ∀ᶠ n in atTop, ‖m n‖ < ‖β₀‖+1 := h.center.norm.eventually (gt_mem_nhds (lt_add_one _))
   refine ⟨max 1 M,c/4,le_max_left _ _,by positivity,?_⟩
-  filter_upwards [h.risk,hcenter,tendsto_natCast_atTop_atTop.eventually_ge_atTop N,hexp,poisson_small h hI (c := c/4) (by positivity)] with n hr hcn hN he hp v hv
+  filter_upwards
+      [h.risk,hcenter,tendsto_natCast_atTop_atTop.eventually_ge_atTop N,hexp,
+        eventually_poisson_le h hI (c := c/4) (by positivity)] with n hr hcn hN he hp v hv
   have hv₁ : 1 ≤ ‖v‖ := (le_max_left _ _).trans hv.le
   have hv₂ : M ≤ ‖v‖ := (le_max_right _ _).trans hv.le
   have g₁ := (hcomp n (d n) (Z n) hN (h.times n) (h.bounded n) hr).1 (m n) hcn.le
-  have low := density_lower (α := α) (b := b) hl g₁
-  have up := density_upper hI (h.times n) (h.bounded n) hK (m n+v)
+  have low := exp_neg_poisson_le_density (α := α) (b := b) hl g₁
+  have up := density_le hI (h.times n) (h.bounded n) hK (m n+v)
   rw [← hP] at up
   obtain ⟨k,hk⟩ : ∃ k, k = (fails (d n)).card := ⟨_,rfl⟩
   have hkn : k ≤ n := by rw [hk]; exact (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)
@@ -148,13 +168,17 @@ theorem outside [FiniteDimensional ℝ E] (h : Regular d Z β₀ m J a b r K) (h
 theorem shape [FiniteDimensional ℝ E] [SFinite α] (h : Regular d Z β₀ m J a b r K) (hI : Intensity α q q₀ a b l A B C γ κ) (hγ : 1/2 < γ)
     {Pi : Measure E} {p : E → ℝ≥0} {ε₀ : ℝ} (hε : 0 < ε₀) (hp : Pi.restrict (ball β₀ ε₀) = (volume.restrict (ball β₀ ε₀)).withDensity fun β => (p β : ℝ≥0∞)) (hpm : Measurable p) (hpc : ContinuousAt p β₀) (hp₀ : 0 < p β₀) :
     ∃ M c C' : ℝ, ∃ δ : ℕ → ℝ, Shape Pi β₀ p ε₀ M c C' (fun n => √(n : ℝ)) δ m (likelihoodRatio α q b d Z m) fun v => Real.exp (-(J v/2)) := by
-  obtain ⟨M,c₁,hM,hc₁,hout⟩ := outside h hI
-  obtain ⟨c',hc',hexp⟩ := h.expansion
-  obtain ⟨D,hD,hcomp⟩ := h.compare hI (M := M) (by linarith)
+  obtain ⟨M,c₁,hM,hc₁,hout⟩ := exists_outside h hI
+  obtain ⟨c',hc',hexp⟩ := h.exists_expansion
+  obtain ⟨D,hD,hcomp⟩ := h.exists_compare hI (M := M) (by linarith)
   obtain ⟨c,hc₂⟩ : ∃ c, c = c'*Real.exp (-(2*(K*M))) := ⟨_,rfl⟩
   have hc : 0 < c := by rw [hc₂]; positivity
   have hroot : Tendsto (fun n : ℕ => √(n : ℝ)) atTop atTop := Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  refine ⟨M,c/2,Real.exp (D^2/(2*c)),fun n => Real.exp (-c₁*√(n : ℝ)^2),⟨hε,hp,hpm,hpc,hp₀,hroot,h.center,fun n β => div_nonneg (density_nonneg hI.nonneg β) (density_nonneg hI.nonneg _),fun n => (measurable_density α hI.measurable b (d n) (Z n)).div_const _,h.pointwise hI hγ,by linarith,by positivity,?_,hout,power_decay _ hc₁ hroot⟩⟩
+  refine ⟨M,c/2,Real.exp (D^2/(2*c)),fun n => Real.exp (-c₁*√(n : ℝ)^2),
+      ⟨hε,hp,hpm,hpc,hp₀,hroot,h.center,
+        fun n β => div_nonneg (density_nonneg hI.nonneg β) (density_nonneg hI.nonneg _),fun n =>
+          (measurable_density α hI.measurable b (d n) (Z n)).div_const _,h.tendsto_likelihoodRatio
+            hI hγ,by linarith,by positivity,?_,hout,tendsto_power_decay _ hc₁ hroot⟩⟩
   filter_upwards [hcomp,hexp,eventually_ge_atTop 1] with n h₁ h₂ hn v hv
   have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast hn
   obtain ⟨g₁,g₂⟩ := h₁.2 v hv

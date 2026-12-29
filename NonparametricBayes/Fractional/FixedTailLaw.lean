@@ -23,7 +23,7 @@ open scoped Topology
 
 variable {H : Measure ℝ} [IsProbabilityMeasure H] {p q c d D A B : ℝ}
 
-theorem tail_clipping (hd : 0 < d) (hq : 0 < q) :
+theorem eventually_tail_clipping_le (hd : 0 < d) (hq : 0 < q) :
     ∀ᶠ x : ℝ in atTop, exp (-(d*x^q)) ≤ 1/x^3 := by
   have ht := (isLittleO_log_rpow_rpow_atTop (1:ℝ) hq).tendsto_div_nhds_zero
   filter_upwards [eventually_gt_atTop (0:ℝ),ht.eventually (gt_mem_nhds
@@ -36,16 +36,16 @@ theorem tail_clipping (hd : 0 < d) (hq : 0 < q) :
   push_cast
   linarith
 
-theorem survival_second (ha : 0 ≤ A) (hd : 0 < d) (hq : 0 < q)
+theorem moment_ne_top (ha : 0 ≤ A) (hd : 0 < d) (hq : 0 < q)
     (hs : H.map Neg.neg = H)
     (ht : ∀ x : ℝ, B ≤ x → H (Ici x) ≤ ENNReal.ofReal (A*exp (-(d*x^q)))) :
     moment H 2 ≠ ∞ := by
-  obtain ⟨K,hK⟩ := eventually_atTop.mp ((tail_clipping hd hq).and
+  obtain ⟨K,hK⟩ := eventually_atTop.mp ((eventually_tail_clipping_le hd hq).and
     ((eventually_ge_atTop B).and (eventually_ge_atTop 1)))
   let T := max K 1
   have hT : 1 ≤ T := le_max_right _ _
   have h₀ : 0 < T := by linarith
-  refine weak_moment_finite (by positivity : 0 ≤ T^3+2*A) ?_ zero_lt_two (by norm_num : (2:ℝ) < 3)
+  refine weak_moment_ne_top (by positivity : 0 ≤ T^3+2*A) ?_ zero_lt_two (by norm_num : (2:ℝ) < 3)
   intro x hx
   have hp : 0 < x := by linarith
   rw [show x^(3:ℝ) = x^3 by norm_cast]

@@ -17,7 +17,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.OuterTest
 
 open BridgeLimit
-attribute [local instance] exponential_probability
+attribute [local instance] isProbabilityMeasure_exponentials
 variable {I : Type*} {m n : ℕ}
 
 def coordinates (a : Fin n → Fin m → ℝ) (y : Fin n → ℝ) (j : Fin m) :=

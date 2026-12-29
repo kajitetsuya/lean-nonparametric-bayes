@@ -53,7 +53,7 @@ theorem blendPower_integrable (hi : ∀ j, Integrable (q j) P)
     (fun j _ => hi j))).mono' ?_ (Eventually.of_forall (finiteBlend_power_le hn hw ht))
   exact (hf.aemeasurable.pow_const t).aestronglyMeasurable
 
-theorem blendPower_continuous (hi : ∀ j, Integrable (q j) P)
+theorem continuousOn_blendPower (hi : ∀ j, Integrable (q j) P)
     (hn : ∀ j x, 0 ≤ q j x) {t : ℝ} (ht : t ∈ Ioo (0:ℝ) 1) :
     ContinuousOn (fun w => blendPower P q w t) (mixWeights J) := by
   intro w hw
@@ -70,7 +70,7 @@ theorem blendPower_continuous (hi : ∀ j, Integrable (q j) P)
     (Real.continuous_rpow_const ht.1.le).comp (by unfold finiteBlend; fun_prop)
   exact h.continuousWithinAt
 
-theorem blendPower_concave (hi : ∀ j, Integrable (q j) P)
+theorem concaveOn_blendPower (hi : ∀ j, Integrable (q j) P)
     (hn : ∀ j x, 0 ≤ q j x) {t : ℝ} (ht : t ∈ Ioo (0:ℝ) 1) :
     ConcaveOn ℝ (mixWeights J) (fun w => blendPower P q w t) := by
   refine ⟨mixWeights_convex J,?_⟩

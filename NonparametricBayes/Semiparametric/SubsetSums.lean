@@ -22,7 +22,7 @@ variable {Z T : Type*} [MeasurableSpace Z] {F : Measure Z} [IsProbabilityMeasure
 /-- The sample that takes the coordinates in `S` from the first sample and the others from the second. -/
 def splice (S : Finset (Fin n)) (p : (Fin n → Z) × (Fin n → Z)) : Fin n → Z := fun i => if i ∈ S then p.1 i else p.2 i
 
-theorem splice_preserving (S : Finset (Fin n)) :
+theorem measurePreserving_splice (S : Finset (Fin n)) :
     MeasurePreserving (splice (Z := Z) S) ((Measure.pi fun _ => F).prod (Measure.pi fun _ => F)) (Measure.pi fun _ => F) := by
   have h₁ := (measurePreserving_arrowProdEquivProdArrow Z Z (Fin n) (fun _ => F) fun _ => F).symm
   have h₂ : ∀ i : Fin n, MeasurePreserving (fun p : Z × Z => if i ∈ S then p.1 else p.2) (F.prod F) F := fun i => by
@@ -32,7 +32,8 @@ theorem splice_preserving (S : Finset (Fin n)) :
   exact (measurePreserving_pi _ _ h₂).comp h₁
 
 /-- One centered sum over part of the sample is small with probability at least three quarters. -/
-theorem part_small {f : Z → ℝ} (hf : MemLp f 2 F) (h₀ : ∫ z, f z ∂F = 0) (hK : 0 < K) (hv : n*∫ z, f z^2 ∂F ≤ K^2/4) (S : Finset (Fin n)) :
+theorem part_le {f : Z → ℝ} (hf : MemLp f 2 F) (h₀ : ∫ z, f z ∂F = 0) (hK : 0 < K)
+    (hv : n*∫ z, f z^2 ∂F ≤ K^2/4) (S : Finset (Fin n)) :
     (Measure.pi fun _ : Fin n => F) {y | K ≤ |∑ i, if i ∈ S then 0 else f (y i)|} ≤ ENNReal.ofReal (1/4) := by
   let X : Fin n → Z → ℝ := fun i => if i ∈ S then 0 else f
   have hX (i : Fin n) : MemLp (X i) 2 F := by
@@ -75,21 +76,23 @@ theorem part_small {f : Z → ℝ} (hf : MemLp f 2 F) (h₀ : ∫ z, f z ∂F = 
   linarith
 
 /-- The sums over a subset are uniformly small outside a measurable set. -/
-theorem subset_sums (hg : ∀ t, MemLp (g t) 2 F) (h₀ : ∀ t, ∫ z, g t z ∂F = 0) (hK : 0 < K) (hv : ∀ t, n*∫ z, g t z^2 ∂F ≤ K^2/4)
+theorem exists_sums (hg : ∀ t, MemLp (g t) 2 F) (h₀ : ∀ t, ∫ z, g t z ∂F = 0) (hK : 0 < K)
+    (hv : ∀ t, n*∫ z, g t z^2 ∂F ≤ K^2/4)
     {G : Set (Fin n → Z)} (hG : MeasurableSet G) (hs : ∀ x ∈ G, ∀ t, |∑ i, g t (x i)| ≤ K) (S : Finset (Fin n)) :
     ∃ B, MeasurableSet B ∧ (Measure.pi fun _ => F) B ≤ 2*(Measure.pi fun _ => F) Gᶜ ∧ ∀ x ∉ B, ∀ t, |∑ i ∈ S, g t (x i)| ≤ 2*K := by
   let μ := Measure.pi fun _ : Fin n => F
   let q : (Fin n → Z) → ℝ≥0∞ := fun x => μ (Prod.mk x ⁻¹' (splice S ⁻¹' Gᶜ))
-  have hq : Measurable q := measurable_measure_prodMk_left ((splice_preserving (F := F) S).measurable hG.compl)
+  have hq : Measurable q :=
+      measurable_measure_prodMk_left ((measurePreserving_splice (F := F) S).measurable hG.compl)
   have hq₁ : ∫⁻ x, q x ∂μ = μ Gᶜ := by
-    rw [← (splice_preserving (F := F) S).measure_preimage hG.compl.nullMeasurableSet,
-      Measure.prod_apply ((splice_preserving (F := F) S).measurable hG.compl)]
+    rw [← (measurePreserving_splice (F := F) S).measure_preimage hG.compl.nullMeasurableSet,
+      Measure.prod_apply ((measurePreserving_splice (F := F) S).measurable hG.compl)]
   refine ⟨{x | 2⁻¹ ≤ q x},measurableSet_le measurable_const hq,?_,fun x hx t => ?_⟩
   · have h := meas_ge_le_lintegral_div (μ := μ) hq.aemeasurable (ENNReal.inv_ne_zero.mpr ENNReal.ofNat_ne_top) (ENNReal.inv_ne_top.mpr two_ne_zero)
     rw [hq₁,div_eq_mul_inv,inv_inv,mul_comm] at h
     exact h
   have h₁ : q x < 2⁻¹ := not_le.mp hx
-  have h₂ := part_small (hg t) (h₀ t) hK (hv t) S
+  have h₂ := part_le (hg t) (h₀ t) hK (hv t) S
   have h₃ : μ (Prod.mk x ⁻¹' (splice S ⁻¹' Gᶜ) ∪ {y | K ≤ |∑ i, if i ∈ S then 0 else g t (y i)|}) < 1 := by
     refine (measure_union_le _ _).trans_lt ?_
     have h₄ : ENNReal.ofReal (1/4) ≤ 2⁻¹ := by

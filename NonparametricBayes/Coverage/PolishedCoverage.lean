@@ -44,11 +44,12 @@ theorem misses_eq (k t : Seq) (hn : 0 < n) (hu : u ∈ Ioo (0:ℝ) 1)
     (U : ℝ) {f : Seq → ℝ} (hf : Measurable f) :
     misses k t n u U f =
       standard ℕ {z | readings k t n z ∉ coverage k t n u U f} := by
-  rw [misses,← (readings_law k t hn).map_eq,
-    Measure.map_apply (readings_law k t hn).measurable (coverage_measurable _ _ _ _ hu hf).compl]
+  rw [misses,← (measurePreserving_readings k t hn).map_eq,
+    Measure.map_apply (measurePreserving_readings k t hn).measurable
+      (coverage_measurable _ _ _ _ hu hf).compl]
   rfl
 
-theorem polished_risk (h : mild k p B) (hn : 1 ≤ n) (hA : 0 ≤ A)
+theorem missRisk_le (h : mild k p B) (hn : 1 ≤ n) (hA : 0 ≤ A)
     (hr : 2 ≤ ρ) (hl : 0 ≤ L) (he : ready (effective A p n) ρ M)
     (hk : K ≤ halfBlock (effective A p n)) (hp : u ∈ Ioo (0:ℝ) 1)
     (hd : standard ℕ (balanced K)ᶜ < ENNReal.ofReal u)
@@ -58,11 +59,11 @@ theorem polished_risk (h : mild k p B) (hn : 1 ≤ n) (hA : 0 ≤ A)
   refine iSup_le fun t => iSup_le fun ht => iSup_le fun f => iSup_le fun hf => ?_
   rw [misses_eq k t (zero_lt_one.trans_le hn) hp U hf.1]
   refine le_trans (measure_mono ?_) ((measure_union_le _ _).trans
-    (add_le_add (good_probability h hn hA ht.2.1)
+    (add_le_add (measure_standard_le h hn hA ht.2.1)
       (le_refl (standard ℕ (balanced K)ᶜ))))
   intro z hz
   by_cases hu : z ∈ goodScore k t n p B A
-  · exact Or.inr (fun hx => hz (adaptive_inclusion h hn hr hl ht hu hx
+  · exact Or.inr (fun hx => hz (adaptive_inclusion_mem_region h hn hr hl ht hu hx
       (hf.2 _ hu.1) he hk hp hd hU))
   exact Or.inl hu
 

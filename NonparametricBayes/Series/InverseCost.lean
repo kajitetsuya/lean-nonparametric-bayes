@@ -17,7 +17,7 @@ namespace NonparametricBayes.HeavyTailedSeries
 
 variable {β ν c C R : ℝ} {n : ℕ} {κ : ℕ → ℝ}
 
-theorem low_charge (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
+theorem sq_abs_sensitivity_le (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
     (op : Diagonal freq κ ν c C) (hr : 0 ≤ R) (i : ℕ) (hi : i < cutoff β ν n) :
     (R / |sensitivity κ n i|)^2 ≤
       (R * ((2:ℝ)^ν/c) * baseRate β ν n)^2 / effective β ν n := by
@@ -25,16 +25,16 @@ theorem low_charge (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
   have hx : 0 < x := by unfold x effective;positivity
   have hf := zero_lt_one.trans_le (freq_ge i)
   have hc := op.1.1
-  have ht : 0 < |sensitivity κ n i| := abs_pos.mpr (op.nonzero freq_ge hn i)
+  have ht : 0 < |sensitivity κ n i| := abs_pos.mpr (op.sensitivity_ne_zero freq_ge hn i)
   have h : c/(2*x)^ν ≤ |κ i| := by
     refine le_trans ?_ (op.2 i).1
     rw [rpow_neg hf.le,← div_eq_mul_inv]
     exact div_le_div_of_nonneg_left hc.le (by positivity)
-      (rpow_le_rpow hf.le (cut_low hb hv hn hi).2 hv)
+      (rpow_le_rpow hf.le (cut_low_le hb hv hn hi).2 hv)
   rw [mul_rpow (by norm_num) hx.le] at h
   have hu : √x ≤ (2:ℝ)^ν / c * baseRate β ν n * |sensitivity κ n i| := by
     have hl := (div_le_iff₀ (by positivity)).mp h
-    have he : √x*x^ν = √(n:ℝ)*baseRate β ν n := effective_balance hb hv (by positivity)
+    have he : √x*x^ν = √(n:ℝ)*baseRate β ν n := sqrt_effective_eq_sqrt hb hv (by positivity)
     rw [sensitivity,abs_mul,abs_of_nonneg (sqrt_nonneg _)]
     apply le_of_mul_le_mul_right _ (by positivity : 0 < c*x^ν)
     calc
@@ -52,7 +52,7 @@ theorem low_charge (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
 def sobolevCost (β ν c L R E : ℝ) :=
   2*(R*((2:ℝ)^ν/c))^2 + 34*((2+(β/4)⁻¹)*L)^4*E
 
-theorem base_cost_bound (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
+theorem base_cost_le (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
     (hl : 1 ≤ log n) (op : Diagonal freq κ ν c C) (hr : 0 ≤ R)
     {g : ℕ → ℝ} {E : ℝ} (hE : 0 ≤ E)
     (he : (∑' i, ENNReal.ofReal (frequencyWeight β i*(g i)^2)) ≤ ENNReal.ofReal E) :
@@ -82,11 +82,11 @@ theorem base_cost_bound (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
     by_cases hi : i ∈ F
     · simp only [baseCost,Finset.mem_coe,show i ∈ Finset.range (cutoff β ν n) from hi,
         U,hi,ite_true]
-      exact (ENNReal.ofReal_le_ofReal (low_charge hb hv hn op hr i
+      exact (ENNReal.ofReal_le_ofReal (sq_abs_sensitivity_le hb hv hn op hr i
         (Finset.mem_range.mp hi))).trans le_self_add
     refine le_trans ?_ le_add_self
     rw [baseCost,ite_eq_right (show i ∉ (↑F : Set ℕ) from hi),← ENNReal.ofReal_mul hw]
-    exact ENNReal.ofReal_le_ofReal (high_bias hb hv hn hl i
+    exact ENNReal.ofReal_le_ofReal (high_bias_le hb hv hn hl i
       (le_of_not_gt (mt Finset.mem_range.mpr hi)) (g i))
   refine (add_le_add hs (mul_le_mul' le_rfl he)).trans_eq ?_
   rw [← ENNReal.ofReal_mul hw,← ENNReal.ofReal_add (by positivity) (mul_nonneg hw hE)]

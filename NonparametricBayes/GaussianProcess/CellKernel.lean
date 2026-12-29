@@ -10,7 +10,7 @@ public import NonparametricBayes.Series.GaussianConjugacy
 /-! # Kernels for noisy responses and a working Gaussian update
 Rosa, arXiv:2512.20503v1, Theorem 1. The sampling variances need not match the working
 variance. The posterior is a specific version for every finite
-input, established by the likelihood identity in cell_update.
+input, established by the likelihood identity in cell_update_eq.
 -/
 @[expose] public section
 noncomputable section
@@ -28,11 +28,11 @@ theorem reading_measurable (f : ℕ → ℝ) : Measurable (reading f) := by
     ext x
     by_cases h : ∃ j, x ∈ cell j
     · obtain ⟨j,hj⟩ := h
-      rw [mem_preimage,reading_on hj]
+      rw [mem_preimage,reading_eq hj]
       refine ⟨fun hu => Or.inl (mem_iUnion₂.mpr ⟨j,hu,hj⟩),?_⟩
       rintro (hx|hx)
       · obtain ⟨i,hi,hx⟩ := mem_iUnion₂.mp hx
-        rwa [← reading_on hj f,reading_on hx f]
+        rwa [← reading_eq hj f,reading_eq hx f]
       exact (hx.1 (mem_iUnion.mpr ⟨j,hj⟩)).elim
     simp [reading,show ∀ j, x ∉ cell j from fun j hx => h ⟨j,hx⟩]
   rw [he]
@@ -65,13 +65,13 @@ def grouped (n : ℕ) (V : ℝ) : Kernel (Data n) Values :=
           unfold posteriorVariance
           fun_prop)
 
-theorem grouped_markov (n V) : IsMarkovKernel (grouped n V) := by
+theorem isMarkovKernel_grouped (n V) : IsMarkovKernel (grouped n V) := by
   unfold grouped;infer_instance
 
 theorem grouped_update {V : ℝ} (hv : 0 < V) (x y : Draw n) :
     grouped n V (x,y) =
       weightedUpdate (law scale) (fun f => ENNReal.ofReal (exp (logWeight V x y f))) (law scale) :=
-  (cell_update hv x y).symm
+  (cell_update_eq hv x y).symm
 
 def noises (n : ℕ) (r : ℕ → ℝ) : Kernel (Draw n) (Draw n) :=
   finiteExperiment (X := fun _ : Fin n => ℝ) fun i =>
@@ -79,15 +79,15 @@ def noises (n : ℕ) (r : ℕ → ℝ) : Kernel (Draw n) (Draw n) :=
       (v := fun x : Draw n => (reading r (x i)).toNNReal) measurable_const
       (((reading_measurable r).comp (measurable_pi_apply i)).real_toNNReal)
 
-theorem noises_markov (n r) : IsMarkovKernel (noises n r) := by
+theorem isMarkovKernel_noises (n r) : IsMarkovKernel (noises n r) := by
   unfold noises;infer_instance
 
-attribute [local instance] grouped_markov noises_markov
+attribute [local instance] isMarkovKernel_grouped isMarkovKernel_noises
 
 def mixture (n : ℕ) (V : ℝ) (r : ℕ → ℝ) :=
   grouped n V ∘ₖ (Kernel.id ×ₖ noises n r)
 
-theorem mixture_markov (n V r) : IsMarkovKernel (mixture n V r) := by
+theorem isMarkovKernel_mixture (n V r) : IsMarkovKernel (mixture n V r) := by
   unfold mixture;infer_instance
 
 end NonparametricBayes.RidgeRegression

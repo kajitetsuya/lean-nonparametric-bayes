@@ -36,7 +36,7 @@ def CommonStrong (α : Measure ℝ) [IsFiniteMeasure α] (P : Measure ℝ) [IsPr
       sampleLaw P n ⊗ₘ generated Q (F n)) ∧
   ∃ A : ℝ, 0 ≤ A ∧ ∀ᵐ z ∂μ, StrongAt α P K F A z.1 z.2
 
-theorem Approximates.iid {α : Measure ℝ} [IsFiniteMeasure α] {P : Measure ℝ}
+theorem Approximates.commonStrong_iid {α : Measure ℝ} [IsFiniteMeasure α] {P : Measure ℝ}
     [IsProbabilityMeasure P] {Q : Measure Ω} [IsProbabilityMeasure Q]
     {K : UnitTime × ℝ≥0 → Ω → ℝ} {F : Generator Ω}
     (h : Approximates α Q K F) {C : ℝ} (hc : 0 ≤ C)
@@ -46,9 +46,11 @@ theorem Approximates.iid {α : Measure ℝ} [IsFiniteMeasure α] {P : Measure �
   have hk : Measurable (fun ω => fun s => K s ω) := Measurable.of_eval h.1.1
   refine ⟨measurePreserving_fst,indepFun_prod measurable_id measurable_id,
     indepFun_prod measurable_id hk,h.1.pull measurePreserving_snd,?_,
-    strongConstant (α.real univ) C,strongConstant_nonneg measureReal_nonneg,strong_transfer h hc he⟩
+    strongConstant (α.real univ) C,strongConstant_nonneg
+      measureReal_nonneg,ae_strongAt_strongConstant h hc he⟩
   intro n hn
   have hm := (h.2 n hn).1
-  exact ⟨generated_markov hm,generated_dp h hn,simulated_joint hm (prefix_preserving P n)⟩
+  exact ⟨isMarkovKernel_generated hm,exists_generated_dp h hn,
+      map_prod_eq_compProd_generated hm (measurePreserving_prefix P n)⟩
 
 end NonparametricBayes.KieferCoupling

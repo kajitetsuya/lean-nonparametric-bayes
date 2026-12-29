@@ -73,11 +73,15 @@ include h hd
 omit hd in
 theorem evidence_ne_zero (j : ℕ) : total (Pi (N j)) univ unit (d j) (lam (N j)) ≠ 0 := total_ne_zero (h.prior_ne_zero _) (h.measurable _) _
 
-theorem posterior_isProbability (j : ℕ) : IsProbabilityMeasure (posterior (Pi (N j)) unit (d j) (lam (N j))) := posterior_probability (evidence_ne_zero h j) (hd.finite j)
+theorem isProbabilityMeasure_posterior (j : ℕ) :
+    IsProbabilityMeasure (posterior (Pi (N j)) unit (d j) (lam (N j))) :=
+      PosteriorMass.isProbabilityMeasure_posterior (evidence_ne_zero h j) (hd.finite j)
 
 omit h in
 /-- The two sets together have a large posterior mass. -/
-theorem both_mass : Tendsto (fun j => posterior (Pi (N j)) unit (d j) (lam (N j)) (A (N j) ∩ B (N j))ᶜ) atTop (𝓝 0) := by
+theorem tendsto_both_mass :
+    Tendsto (fun j => posterior (Pi (N j)) unit (d j) (lam (N j)) (A (N j) ∩ B (N j))ᶜ) atTop
+      (𝓝 0) := by
   have h₁ := hd.close_mass.add hd.uniform_mass
   rw [add_zero] at h₁
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h₁ (fun _ => zero_le) fun j => ?_
@@ -87,8 +91,10 @@ theorem both_mass : Tendsto (fun j => posterior (Pi (N j)) unit (d j) (lam (N j)
 
 /-- The reciprocal of the posterior mass of the two sets is at most two. -/
 theorem inv_mass_le : ∀ᶠ j in atTop, (posterior (Pi (N j)) unit (d j) (lam (N j)) (A (N j) ∩ B (N j)))⁻¹ ≤ 2 := by
-  filter_upwards [(both_mass hd).eventually (ge_mem_nhds (ENNReal.inv_pos.mpr ENNReal.ofNat_ne_top : (0 : ℝ≥0∞) < 2⁻¹))] with j hj
-  have hp := posterior_isProbability h hd j
+  filter_upwards
+      [(tendsto_both_mass hd).eventually
+        (ge_mem_nhds (ENNReal.inv_pos.mpr ENNReal.ofNat_ne_top : (0 : ℝ≥0∞) < 2⁻¹))] with j hj
+  have hp := isProbabilityMeasure_posterior h hd j
   have hs : MeasurableSet (A (N j) ∩ B (N j)) := (h.measurable_close _).inter (h.measurable_uniform _)
   rw [ENNReal.inv_le_iff_inv_le]
   have h₁ : posterior (Pi (N j)) unit (d j) (lam (N j)) (A (N j) ∩ B (N j)) = 1-posterior (Pi (N j)) unit (d j) (lam (N j)) (A (N j) ∩ B (N j))ᶜ := by
@@ -110,7 +116,8 @@ theorem eventually_near : ∀ᶠ j in atTop, Near (K (N j)) (Pi (N j)) (A (N j) 
   calc 2*Real.exp (R*(1+t^2)) ≤ Real.exp (1+t^2)*Real.exp (R*(1+t^2)) := mul_le_mul_of_nonneg_right h₄ (Real.exp_nonneg _)
     _ = _ := by rw [← Real.exp_add]; congr 1; ring
 
-theorem bias_level : Tendsto (fun j => biasRate (N j) (K (N j)) c C (ε (N j))*K (N j)) atTop (𝓝 0) := by
+theorem tendsto_biasRate_mul :
+    Tendsto (fun j => biasRate (N j) (K (N j)) c C (ε (N j))*K (N j)) atTop (𝓝 0) := by
   have h₁ := (h.cutoff.comp hd.size).const_mul (C/c^2)
   rw [mul_zero] at h₁
   refine h₁.congr fun j => ?_
@@ -118,7 +125,7 @@ theorem bias_level : Tendsto (fun j => biasRate (N j) (K (N j)) c C (ε (N j))*K
   rw [biasRate]
   ring
 
-theorem small_bias : Tendsto (fun j => √(N j : ℝ)*ε (N j)/2^(K (N j))) atTop (𝓝 0) := by
+theorem tendsto_bias : Tendsto (fun j => √(N j : ℝ)*ε (N j)/2^(K (N j))) atTop (𝓝 0) := by
   refine squeeze_zero' (Eventually.of_forall fun j => div_nonneg (mul_nonneg (Real.sqrt_nonneg _) (h.rate_nonneg _)) (by positivity)) ?_ (h.cutoff.comp hd.size)
   filter_upwards [(h.depth.comp hd.size).eventually_ge_atTop 1] with j hj
   change _ ≤ √(N j : ℝ)*ε (N j)*K (N j)/2^(K (N j))
@@ -129,24 +136,36 @@ theorem small_bias : Tendsto (fun j => √(N j : ℝ)*ε (N j)/2^(K (N j))) atTo
 theorem combination_limit (i : Index) :
     (∀ q : ℚ, Tendsto (fun j => ∫⁻ θ, ENNReal.ofReal (Real.exp (q*coefficient unit (d j) l₀ (combine i.2.1 fun a => i.2.2 a) (direction (K (N j)) m (combine i.2.1 fun a => i.2.2 a)) (lam (N j) θ))) ∂localLaw (Pi (N j)) (A (N j)) unit (d j) (lam (N j))) atTop (𝓝 (ENNReal.ofReal (Real.exp ((q : ℝ)^2/2*variance l₀ m (combine i.2.1 fun a => i.2.2 a)))))) ∧
     Tendsto (fun j => ∫ θ, Complex.exp ((coefficient unit (d j) l₀ (combine i.2.1 fun a => i.2.2 a) (direction (K (N j)) m (combine i.2.1 fun a => i.2.2 a)) (lam (N j) θ) : ℂ)*Complex.I) ∂localLaw (Pi (N j)) (A (N j)) unit (d j) (lam (N j))) atTop (𝓝 ((Real.exp (-(variance l₀ m (combine i.2.1 fun a => i.2.2 a)/2)) : ℝ) : ℂ)) :=
-  marginal_limit hd.size (h.depth.comp hd.size) h.regular h.measurable_true h.integrable_true h.nonneg_true (combine_isStep _ _) (fun _ hx => combine_zero _ _ hx) (combine_bound _ _) (fun _ => h.measurable_close _) (fun _ => h.measurable _) (fun _ => h.integrable _) (fun _ => h.pos _) hd.risk (fun _ => h.close _) (h.rate.comp hd.size) (small_bias h hd) (evidence_ne_zero h) hd.finite hd.close_mass (hd.ratio i)
+  marginal_limit hd.size (h.depth.comp hd.size) h.regular h.measurable_true h.integrable_true
+      h.nonneg_true (combine_isStep _ _) (fun _ hx => combine_zero _ _ hx) (abs_combine_le_sum _ _)
+        (fun _ => h.measurable_close _) (fun _ => h.measurable _) (fun _ => h.integrable _)
+          (fun _ => h.pos _) hd.risk (fun _ => h.close _) (h.rate.comp hd.size) (tendsto_bias h hd)
+            (evidence_ne_zero h) hd.finite hd.close_mass (hd.ratio i)
 
 /-- The centered functional of the paper for a combination. -/
-theorem combination_value (i : Index) : ∀ᶠ j in atTop, ∀ θ, value l₀ m (d j) (combine i.2.1 fun a => i.2.2 a) (lam (N j) θ) = coefficient unit (d j) l₀ (combine i.2.1 fun a => i.2.2 a) (direction (K (N j)) m (combine i.2.1 fun a => i.2.2 a)) (lam (N j) θ)-scoreAt unit l₀ (d j) (CenteringError.gap (K (N j)) m (combine i.2.1 fun a => i.2.2 a)) :=
-  ((h.depth.comp hd.size).eventually_ge_atTop (∑ a, (i.2.1 a).1)).mono fun j hj _ => value_split (d j) h.regular h.integrable_true ((combine_isStep _ _).mono hj) (fun _ hx => combine_zero _ _ hx) (combine_bound _ _) _
+theorem eventually_value_eq_coefficient (i : Index) : ∀ᶠ j in atTop, ∀ θ,
+    value l₀ m (d j) (combine i.2.1 fun a => i.2.2 a) (lam (N j) θ) =
+      coefficient unit (d j) l₀ (combine i.2.1 fun a => i.2.2 a)
+        (direction (K (N j)) m (combine i.2.1 fun a => i.2.2 a)) (lam (N j) θ)-scoreAt unit l₀ (d j)
+          (CenteringError.gap (K (N j)) m (combine i.2.1 fun a => i.2.2 a)) :=
+  ((h.depth.comp hd.size).eventually_ge_atTop (∑ a, (i.2.1 a).1)).mono fun j hj _ =>
+      value_eq_coefficient (d j) h.regular h.integrable_true ((combine_isStep _ _).mono hj)
+        (fun _ hx => combine_zero _ _ hx) (abs_combine_le_sum _ _) _
 
 /-- The mean of the total mass coefficient is bounded. -/
-theorem first_mean : ∃ M₀ : ℝ, ∀ᶠ j in atTop, ∫⁻ θ, ENNReal.ofReal |value l₀ m (d j) base (lam (N j) θ)| ∂localLaw (Pi (N j)) (A (N j) ∩ B (N j)) unit (d j) (lam (N j)) ≤ ENNReal.ofReal M₀ := by
+theorem exists_eventually_lintegral_localLaw_le : ∃ M₀ : ℝ, ∀ᶠ j in atTop, ∫⁻ θ,
+    ENNReal.ofReal |value l₀ m (d j) base (lam (N j) θ)| ∂localLaw (Pi (N j)) (A (N j) ∩ B (N j))
+      unit (d j) (lam (N j)) ≤ ENNReal.ofReal M₀ := by
   let i : Index := ⟨1,fun _ => (0,1),fun _ => 1⟩
   have e : (combine i.2.1 fun a => (i.2.2 a : ℝ)) = base := by
-    have := combine_base ((1 : ℚ) : ℝ)
+    have := combine_eq_base ((1 : ℚ) : ℝ)
     refine this.trans ?_
     funext x
     rw [Rat.cast_one,one_mul]
   obtain ⟨g,-⟩ := combination_limit h hd i
   have g₁ := g 1
   have g₂ := g (-1)
-  have g₃ := combination_value h hd i
+  have g₃ := eventually_value_eq_coefficient h hd i
   have g₄ := hd.gap i
   simp only [e] at g₁ g₂ g₃ g₄
   let V := ENNReal.ofReal (Real.exp ((1 : ℝ)/2*variance l₀ m base))

@@ -24,7 +24,8 @@ variable {J : Type*} {r x y : J → ℝ}
 /-- The weighted supremum norm. Its value is zero when the weighted sequence is unbounded, so it is used only for bounded sequences. -/
 def weightedNorm (r x : J → ℝ) : ℝ := ⨆ l, |x l|/r l
 
-theorem WeightedNull.bounded (hr : ∀ l, 0 < r l) (hx : WeightedNull r x) : BddAbove (range fun l => |x l|/r l) := by
+theorem WeightedNull.bddAbove_range_abs_div (hr : ∀ l, 0 < r l) (hx : WeightedNull r x) :
+    BddAbove (range fun l => |x l|/r l) := by
   have h : Tendsto (fun l => |x l|/r l) cofinite (𝓝 0) := by
     have h₁ := (show Tendsto (fun l => x l/r l) cofinite (𝓝 0) from hx).abs
     rw [abs_zero] at h₁
@@ -38,7 +39,8 @@ theorem weightedNorm_le_iff [Nonempty J] (hr : ∀ l, 0 < r l) (hx : BddAbove (r
     weightedNorm r x ≤ R ↔ ∀ l, |x l| ≤ R*r l :=
   (ciSup_le_iff hx).trans (forall_congr' fun l => div_le_iff₀ (hr l))
 
-theorem weightedNorm_close [Nonempty J] (hr : ∀ l, 0 < r l) (hx : BddAbove (range fun l => |x l|/r l))
+theorem weightedNorm_close_le [Nonempty J] (hr : ∀ l, 0 < r l)
+    (hx : BddAbove (range fun l => |x l|/r l))
     (hy : BddAbove (range fun l => |y l|/r l)) {ε : ℝ} (h : ∀ l, |x l-y l| ≤ ε*r l) :
     |weightedNorm r x-weightedNorm r y| ≤ ε := by
   have key {x y : J → ℝ} (hx : BddAbove (range fun l => |x l|/r l)) (hy : BddAbove (range fun l => |y l|/r l))
@@ -59,14 +61,15 @@ theorem measurable_weightedNorm [Countable J] {Ω : Type*} [MeasurableSpace Ω] 
 /-- A bounded Lipschitz approximation of the indicator of a ball. -/
 def ballTest (r : J → ℝ) (R δ : ℝ) (x : J → ℝ) : ℝ := max 0 (min δ (R+δ-weightedNorm r x))
 
-theorem ballTest_weighted [Nonempty J] (hr : ∀ l, 0 < r l) (R : ℝ) {δ : ℝ} (hδ₁ : δ ≤ 1) :
+theorem weightedTest_ballTest [Nonempty J] (hr : ∀ l, 0 < r l) (R : ℝ) {δ : ℝ} (hδ₁ : δ ≤ 1) :
     WeightedTest r (ballTest r R δ) := by
   refine ⟨fun x _ => ?_,fun x y hx hy ε hε h => ?_⟩
   · rw [ballTest,abs_of_nonneg (le_max_left _ _)]
     exact max_le zero_le_one ((min_le_left _ _).trans hδ₁)
   · refine (abs_max_sub_max_le_max _ _ _ _).trans (max_le (by simpa using hε.le) ?_)
     refine (abs_min_sub_min_le_max _ _ _ _).trans (max_le (by simpa using hε.le) ?_)
-    have h₁ := weightedNorm_close hr (hx.bounded hr) (hy.bounded hr) h
+    have h₁ :=
+        weightedNorm_close_le hr (hx.bddAbove_range_abs_div hr) (hy.bddAbove_range_abs_div hr) h
     rw [abs_sub_comm] at h₁
     refine le_of_eq_of_le (congrArg _ ?_) h₁
     ring
@@ -108,7 +111,7 @@ theorem ball_compare [Countable J] [Nonempty J] (hr : ∀ l, 0 < r l) {V W : Typ
     {δ : ℝ} (hδ : 0 < δ) (hδ₁ : δ ≤ 1) (ρ : ℝ) :
     Q.real {v | weightedNorm r (Y v) ≤ ρ} ≤ R.real {z | weightedNorm r (Z z) ≤ ρ+δ}+ε/δ ∧
       R.real {z | weightedNorm r (Z z) ≤ ρ} ≤ Q.real {v | weightedNorm r (Y v) ≤ ρ+δ}+ε/δ := by
-  have h₁ := not_lt.mp fun h' => h ⟨ballTest r ρ δ,ballTest_weighted hr ρ hδ₁,h'⟩
+  have h₁ := not_lt.mp fun h' => h ⟨ballTest r ρ δ,weightedTest_ballTest hr ρ hδ₁,h'⟩
   have a := ballTest_bounds (r := r) (S := Q) hY hδ ρ
   have b := ballTest_bounds (r := r) (S := R) hZ hδ ρ
   have c := abs_le.mp h₁
@@ -134,7 +137,8 @@ theorem cdf_continuous {P : Measure ℝ} [IsProbabilityMeasure P] (h : ∀ x, P 
   linarith
 
 /-- Weak convergence to a law without atoms gives uniform convergence of distribution functions. -/
-theorem uniform_cdf {ι : Type*} {l : Filter ι} {P : ι → ProbabilityMeasure ℝ} {Q : ProbabilityMeasure ℝ} (h : Tendsto P l (𝓝 Q))
+theorem eventually_abs_cdf_le {ι : Type*} {l : Filter ι} {P : ι → ProbabilityMeasure ℝ}
+    {Q : ProbabilityMeasure ℝ} (h : Tendsto P l (𝓝 Q))
     (hQ : ∀ x, (Q : Measure ℝ) {x} = 0) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ i in l, ∀ x, |cdf (P i : Measure ℝ) x-cdf (Q : Measure ℝ) x| ≤ ε := by
   have hc := cdf_continuous hQ
@@ -222,7 +226,8 @@ section Approximation
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
 /-- Integrals of a bounded Lipschitz function at two statistics that are close in probability. -/
-theorem lipschitz_error {F : ℝ → ℝ} {M : ℝ} (hM : ∀ x y, dist (F x) (F y) ≤ M) {K : ℝ≥0} (hF : LipschitzWith K F) {f g : Ω → ℝ}
+theorem lipschitz_error_le {F : ℝ → ℝ} {M : ℝ} (hM : ∀ x y, dist (F x) (F y) ≤ M) {K : ℝ≥0}
+    (hF : LipschitzWith K F) {f g : Ω → ℝ}
     (hf : Measurable f) (hg : Measurable g) {ε : ℝ} (hε : 0 ≤ ε) (h : P {ω | ε < |f ω-g ω|} ≤ ENNReal.ofReal ε) :
     |(∫ ω, F (f ω) ∂P)-∫ ω, F (g ω) ∂P| ≤ (K+M)*ε := by
   have hM₀ : 0 ≤ M := dist_nonneg.trans (hM 0 0)
@@ -256,7 +261,7 @@ theorem law_integral {F : ℝ → ℝ} (hF : Continuous F) {u : Ω → ℝ} (hu 
     ∫ x, F x ∂(law P hu : Measure ℝ) = ∫ ω, F (u ω) ∂P := integral_map hu.aemeasurable hF.aestronglyMeasurable
 
 /-- Statistics that converge everywhere have converging laws. -/
-theorem pointwise_law {T : ℕ → Ω → ℝ} (hT : ∀ n, Measurable (T n)) {U : Ω → ℝ} (hU : Measurable U)
+theorem tendsto_law {T : ℕ → Ω → ℝ} (hT : ∀ n, Measurable (T n)) {U : Ω → ℝ} (hU : Measurable U)
     (h : ∀ ω, Tendsto (fun n => T n ω) atTop (𝓝 (U ω))) : Tendsto (fun n => law P (hT n)) atTop (𝓝 (law P hU)) := by
   refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mpr fun F => ?_
   rw [law_integral F.continuous hU]
@@ -266,7 +271,8 @@ theorem pointwise_law {T : ℕ → Ω → ℝ} (hT : ∀ n, Measurable (T n)) {U
     (ae_of_all _ fun ω => (F.continuous.tendsto _).comp (h ω))
 
 /-- Weak convergence from approximations whose errors are small in probability. -/
-theorem weak_approximation {Y : ℕ → Type*} [∀ n, MeasurableSpace (Y n)] {S : ∀ n, Measure (Y n)} [∀ n, IsProbabilityMeasure (S n)]
+theorem tendsto_weak_approximation {Y : ℕ → Type*} [∀ n, MeasurableSpace (Y n)]
+    {S : ∀ n, Measure (Y n)} [∀ n, IsProbabilityMeasure (S n)]
     {T : ∀ n, Y n → ℝ} (hT : ∀ n, Measurable (T n)) {U : Ω → ℝ} (hU : Measurable U)
     (h : ∀ ε > (0:ℝ), ∃ (f : ∀ n, Y n → ℝ) (hf : ∀ n, Measurable (f n)) (g : Ω → ℝ) (hg : Measurable g),
       Tendsto (fun n => law (S n) (hf n)) atTop (𝓝 (law P hg)) ∧
@@ -290,8 +296,8 @@ theorem weak_approximation {Y : ℕ → Type*} [∀ n, MeasurableSpace (Y n)] {S
   rw [law_integral hK.continuous hg] at h₄
   replace h₄ := h₄.congr fun n => law_integral hK.continuous (hf n)
   filter_upwards [h₂,Metric.tendsto_nhds.mp h₄ _ (half_pos hε)] with n h₅ h₆
-  have a := abs_le.mp ((lipschitz_error hM hK (hT n) (hf n) hδ.le h₅).trans hδ₁)
-  have b := abs_le.mp ((lipschitz_error hM hK hU hg hδ.le h₃).trans hδ₁)
+  have a := abs_le.mp ((lipschitz_error_le hM hK (hT n) (hf n) hδ.le h₅).trans hδ₁)
+  have b := abs_le.mp ((lipschitz_error_le hM hK hU hg hδ.le h₃).trans hδ₁)
   rw [Real.dist_eq] at h₆ ⊢
   have c := abs_lt.mp h₆
   rw [abs_lt]

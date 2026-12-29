@@ -34,7 +34,7 @@ theorem tree_oscillation (a : R → I → ℝ) (m : R → I → ℕ) (region : X
     Oscillation leaf G f (widthCost H C (Fintype.card I) t) := by
   intro x hx y hy he
   refine (hf x hx y hy (hregion x hx y hy he)).trans (mul_le_mul_of_nonneg_left
-    (((hm (region x)).diameter (ha _) hc (fun _ => abs_nonneg _) (hw x hx y hy he)).trans ?_) hH)
+    (((hm (region x)).diameter_le (ha _) hc (fun _ => abs_nonneg _) (hw x hx y hy he)).trans ?_) hH)
   have hC := zero_lt_one.trans_le hc
   exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
     (rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) (neg_le_neg (ht _)))
@@ -51,18 +51,18 @@ theorem clamp_contraction (a b x y : ℝ) : |clamp a b x-clamp a b y| ≤ |x-y| 
   have h₃ := abs_nonneg (x-y)
   grind
 
-theorem clamp_approximation {a b x c : ℝ} (ha : a ≤ b) (hc : 0 ≤ c)
+theorem abs_clamp_sub_le {a b x c : ℝ} (ha : a ≤ b) (hc : 0 ≤ c)
     (hl : a-c ≤ x) (hu : x ≤ b+c) : |x-clamp a b x| ≤ c := by
   unfold clamp
   rw [abs_le]
   grind
 
-theorem power_clip {a b x y : ℝ} (ha : 0 < a) (hb : a ≤ b)
+theorem power_clip_le {a b x y : ℝ} (ha : 0 < a) (hb : a ≤ b)
     (hx : 0 ≤ x) (hy : y ≤ 1) (hh : x ≤ y) : x^b ≤ y^a :=
   (rpow_le_rpow_of_exponent_ge' hx (hh.trans hy) ha.le hb).trans (rpow_le_rpow hx hh ha.le)
 
 omit [Nonempty I] in
-theorem crossing_cost {f : (I → ℝ) → ℝ} (S : Finset I) (x y : I → ℝ)
+theorem crossing_cost_le {f : (I → ℝ) → ℝ} (S : Finset I) (x y : I → ℝ)
     {a : I → ℝ} {m c H : ℝ} (hm : 0 < m) (ha : ∀ i, m ≤ a i) (hc : c ≤ 1)
     (hH : 0 ≤ H) (hx : ∀ i, |x i-y i| ≤ c) (he : ∀ i ∉ S, x i = y i)
     (hf : |f x-f y| ≤ H * ∑ i, |x i-y i| ^ (a i)) :
@@ -71,6 +71,6 @@ theorem crossing_cost {f : (I → ℝ) → ℝ} (S : Finset I) (x y : I → ℝ)
   rw [← Finset.sum_subset (Finset.subset_univ S) (fun i _ hi => by
     rw [he _ hi,sub_self,abs_zero,zero_rpow (hm.trans_le (ha i)).ne'])]
   simpa [nsmul_eq_mul] using Finset.sum_le_sum (s := S) (fun i _ =>
-    power_clip hm (ha i) (abs_nonneg _) hc (hx i))
+    power_clip_le hm (ha i) (abs_nonneg _) hc (hx i))
 
 end NonparametricBayes.RegressionTree

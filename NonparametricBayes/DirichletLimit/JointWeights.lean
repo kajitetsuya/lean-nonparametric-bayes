@@ -14,14 +14,14 @@ open scoped Topology ENNReal NNReal Classical
 noncomputable section
 namespace NonparametricBayes.OuterTest
 open BridgeLimit
-attribute [local instance] exponential_probability
+attribute [local instance] isProbabilityMeasure_exponentials
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
     {F : Set (X → ℝ)} {G : X → ℝ} {n m : ℕ}
 
 def innovation := (expMeasure 1).map (fun t => t-1)
 
-theorem innovation_law (n : ℕ) :
+theorem measurePreserving_noise (n : ℕ) :
     MeasurePreserving (noise (n := n)) (exponentials n) (Measure.pi fun _ : Fin n => innovation) := by
   have := isProbabilityMeasure_expMeasure one_pos
   have hm : Measurable (fun y : ℝ => y-1) := by fun_prop
@@ -29,41 +29,43 @@ theorem innovation_law (n : ℕ) :
   rw [← Measure.pi_map_pi (fun _ => hm.aemeasurable)]
   exact ⟨by unfold noise;fun_prop,rfl⟩
 
-theorem innovation_prob : IsProbabilityMeasure innovation := by
+theorem isProbabilityMeasure_innovation : IsProbabilityMeasure innovation := by
   have := isProbabilityMeasure_expMeasure one_pos
   exact (Measure.isProbabilityMeasure_map_iff (show AEMeasurable (fun t : ℝ => t-1) (expMeasure 1) by fun_prop)).mpr inferInstance
 
-attribute [local instance] innovation_prob
+attribute [local instance] isProbabilityMeasure_innovation
 
-theorem innovation_lorentz : lorentzNorm innovation 2 ≠ ⊤ := by
+theorem lorentzNorm_innovation_ne_top : lorentzNorm innovation 2 ≠ ⊤ := by
   have := isProbabilityMeasure_expMeasure one_pos
   simpa only [div_one,innovation] using lorentzNorm_map_div_sub_one_ne_top (expMeasure 1)
     one_ne_zero lorentzNorm_expMeasure_one_ne_top
 
-theorem innovation_mean : ∫ y, y ∂innovation = 0 := by
+theorem integral_innovation_eq_zero : ∫ y, y ∂innovation = 0 := by
   have := isProbabilityMeasure_expMeasure one_pos
   have hi : Integrable (fun x => x) (expMeasure 1) := integrable_of_lorentzNorm_ne_top _ lorentzNorm_expMeasure_one_ne_top
   rw [innovation,integral_map (by fun_prop) continuous_id'.aestronglyMeasurable,
     integral_sub hi (integrable_const _),integral_id_expMeasure_one,integral_const,
     probReal_univ,one_smul,sub_self]
 
-theorem innovation_square : ∫ y, y^2 ∂innovation = 1 := by
+theorem integral_innovation_eq_one : ∫ y, y^2 ∂innovation = 1 := by
   rw [innovation,integral_map (by fun_prop) (continuous_pow 2).aestronglyMeasurable]
   simpa only [div_one] using integral_sub_one_sq_expMeasure_one
 
 def exceptional (n : ℕ) := {y : Fin n → ℝ | 1/2 < |sampleMean (noise y)|}
 
-theorem exceptional_measurable (n : ℕ) : MeasurableSet (exceptional n) := by
+theorem measurableSet_exceptional (n : ℕ) : MeasurableSet (exceptional n) := by
   refine measurableSet_lt measurable_const ?_
   unfold sampleMean noise
   fun_prop
 
-theorem exceptional_small :
+theorem tendsto_measure_exponentials_exceptional :
     Tendsto (fun n => exponentials n (exceptional n)) atTop (𝓝 0) := by
   have := isProbabilityMeasure_expMeasure one_pos
   have h := tendsto_measure_abs_mean_div_sub_one_gt (expMeasure 1) 1
-    (by simpa only [div_one,innovation] using memLp_id_two_of_lorentzNorm_ne_top _ innovation_lorentz)
-    (by simpa only [div_one,innovation] using innovation_mean) (by norm_num : (0:ℝ) < 1/2)
+    (by simpa only [div_one,innovation] using memLp_id_two_of_lorentzNorm_ne_top _
+          lorentzNorm_innovation_ne_top)
+    (by simpa only [div_one,innovation] using integral_innovation_eq_zero)
+      (by norm_num : (0:ℝ) < 1/2)
   simp only [div_one] at h
   exact h
 
@@ -80,17 +82,17 @@ theorem weightedCost_measurable (P : Measure X) (H : Set (X → ℝ))
     {D : (ℕ → X) → ℝ≥0∞} (hD : Measurable D) (n : ℕ) :
     Measurable (weightedCost P H D n) := by
   have hc : Measurable (covered P innovation H n) := measurable_measurableCover _ _
-  have hn : Measurable (noise (n := n)) := (innovation_law n).measurable
+  have hn : Measurable (noise (n := n)) := (measurePreserving_noise n).measurable
   unfold weightedCost
   fun_prop
 
 theorem budgetError_measurable (P : Measure X) (H : Set (X → ℝ))
     {D : (ℕ → X) → ℝ≥0∞} (hD : Measurable D) (n : ℕ) :
     Measurable (budgetError P H D n) :=
-  Measurable.ite (measurable_snd (exceptional_measurable _)) measurable_const
+  Measurable.ite (measurable_snd (measurableSet_exceptional _)) measurable_const
     ((clipped_measurable _).comp (measurable_const.mul (weightedCost_measurable P H hD n)))
 
-theorem budgetError_bound (P : Measure X) (H : Set (X → ℝ)) (D : (ℕ → X) → ℝ≥0∞)
+theorem abs_budgetError_le_two (P : Measure X) (H : Set (X → ℝ)) (D : (ℕ → X) → ℝ≥0∞)
     (n : ℕ) (z : (ℕ → X) × (Fin n → ℝ)) : |budgetError P H D n z| ≤ 2 := by
   unfold budgetError
   split
@@ -98,7 +100,7 @@ theorem budgetError_bound (P : Measure X) (H : Set (X → ℝ)) (D : (ℕ → X)
   rw [abs_of_nonneg (clipped_nonneg _ _)]
   simpa using clipped_le 2 (2*weightedCost P H D n z)
 
-theorem weighted_mean (P : Measure X) (H : Set (X → ℝ)) (D : (ℕ → X) → ℝ≥0∞)
+theorem lintegral_exponentials_le_guardCost (P : Measure X) (H : Set (X → ℝ)) (D : (ℕ → X) → ℝ≥0∞)
     (n : ℕ) (x : ℕ → X) :
     (∫⁻ y, weightedCost P H D n (x,y) ∂exponentials n) ≤
       guardCost P innovation H n x + 2*(D x+D x) := by
@@ -109,21 +111,22 @@ theorem weighted_mean (P : Measure X) (H : Set (X → ℝ)) (D : (ℕ → X) →
   let S := fun w : Fin n → ℝ => (ENNReal.ofReal √n)⁻¹*B w+A w*(D x+D x)
   have hm : Measurable (fun w => (ENNReal.ofReal √n)⁻¹*B w) := measurable_const.mul hb
   have hs : Measurable S := hm.add (ha.mul_const _)
-  refine ((innovation_law n).lintegral_comp hs).trans_le ?_
+  refine ((measurePreserving_noise n).lintegral_comp hs).trans_le ?_
   have h := lintegral_ofReal_abs_inv_sqrt_sum_le innovation
-    (memLp_id_two_of_lorentzNorm_ne_top _ innovation_lorentz) innovation_mean n
-  rw [innovation_square,ENNReal.ofReal_one,one_add_one_eq_two] at h
+    (memLp_id_two_of_lorentzNorm_ne_top _ lorentzNorm_innovation_ne_top) integral_innovation_eq_zero
+      n
+  rw [integral_innovation_eq_one,ENNReal.ofReal_one,one_add_one_eq_two] at h
   unfold S
   rw [lintegral_add_left hm,lintegral_const_mul _ hb,lintegral_mul_const _ ha,
     guardCost,ENNReal.div_eq_inv_mul]
   exact add_le_add le_rfl (mul_le_mul_left h _)
 
-theorem budgetError_mean (P : Measure X) (H : Set (X → ℝ))
+theorem lintegral_exponentials_le (P : Measure X) (H : Set (X → ℝ))
     (D : (ℕ → X) → ℝ≥0∞) (n : ℕ) (x : ℕ → X) :
     (∫⁻ y, ENNReal.ofReal (budgetError P H D n (x,y)) ∂exponentials n) ≤
       2*exponentials n (exceptional n)+2*(guardCost P innovation H n x+2*(D x+D x)) := by
   let A := (exceptional n).indicator (fun _ => (2:ℝ≥0∞))
-  have hm : Measurable A := measurable_const.indicator (exceptional_measurable _)
+  have hm : Measurable A := measurable_const.indicator (measurableSet_exceptional _)
   calc
     _ ≤ ∫⁻ y, A y + 2*weightedCost P H D n (x,y) ∂exponentials n := by
       apply lintegral_mono
@@ -136,9 +139,9 @@ theorem budgetError_mean (P : Measure X) (H : Set (X → ℝ))
     _ ≤ _ := by
       rw [lintegral_add_left hm,lintegral_const_mul' _ _ (by norm_num : (2:ℝ≥0∞) ≠ ⊤)]
       have he : ∫⁻ y, A y ∂exponentials n = 2*exponentials n (exceptional n) :=
-        lintegral_indicator_const (exceptional_measurable _) _
+        lintegral_indicator_const (measurableSet_exceptional _) _
       rw [he]
-      exact add_le_add le_rfl (mul_le_mul_right (weighted_mean P H D n x) _)
+      exact add_le_add le_rfl (mul_le_mul_right (lintegral_exponentials_le_guardCost P H D n x) _)
 
 end NonparametricBayes.OuterTest
 end

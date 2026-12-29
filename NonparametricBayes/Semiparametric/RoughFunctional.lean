@@ -17,7 +17,7 @@ namespace NonparametricBayes.WhiteNoise
 
 open scoped Topology
 
-theorem rough_lower {x C D y z q : ℝ} (hx : 0 < x) (hD : 0 < D)
+theorem le_rough {x C D y z q : ℝ} (hx : 0 < x) (hD : 0 < D)
     (hy : 0 < y) (h₁ : y⁻¹ ≤ C*x^(-q/2)) (h₂ : D*x^(-q-1/2)*y ≤ |z|) :
     x^(-q) ≤ (C/D)^2*x*z^2 := by
   have hu : D*x^(-q-1/2) ≤ |z| * (C*x^(-q/2)) := by
@@ -52,11 +52,11 @@ theorem necessary_smoothness (hr : 0 < r) (hc : compatible c (powerPrior r))
     exact (not_lt_of_ge hi) (mul_pos (by positivity) (hp _ (by positivity)))
   refine ⟨?_,(stable_variance (power_pos r) hc hn ht).slowly⟩
   by_contra! h
-  obtain ⟨C,hC,hb⟩ := sampled_subpower hm hs hp (show 0 < -q/2 by linarith)
+  obtain ⟨C,hC,hb⟩ := exists_sampled_subpower hm hs hp (show 0 < -q/2 by linarith)
   refine polynomial_obstruction hr hc (neg_pos.mpr h) (show 0 < (C/D)^2 by positivity) ?_ ht
   filter_upwards [hl] with i hi
   have hu := hb (i+1) (by omega)
   push_cast at hu
-  exact rough_lower (by positivity) hD (hp _ (by positivity)) hu hi
+  exact le_rough (by positivity) hD (hp _ (by positivity)) hu hi
 
 end NonparametricBayes.WhiteNoise

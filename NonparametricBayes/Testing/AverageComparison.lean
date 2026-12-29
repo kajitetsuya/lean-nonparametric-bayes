@@ -26,7 +26,7 @@ theorem coordinate_le_joint (j : ι) :
     (hellingerSq (P j) (Q j)).toReal ≤ (hellingerSq (Measure.pi P) (Measure.pi Q)).toReal := by
   classical
   have h : affinity (Measure.pi P) (Measure.pi Q) ≤ affinity (P j) (Q j) := by
-    rw [affinity_pi,← Finset.mul_prod_erase _ _ (Finset.mem_univ j)]
+    rw [affinity_pi_eq,← Finset.mul_prod_erase _ _ (Finset.mem_univ j)]
     refine mul_le_of_le_one_right (affinity_nonneg _ _) ?_
     simpa using Finset.prod_le_prod₀ (s := Finset.univ.erase j)
       (f := fun i => affinity (P i) (Q i)) (g := fun _ => (1:ℝ))

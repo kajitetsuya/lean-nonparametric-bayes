@@ -16,14 +16,15 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
-attribute [local instance] scale_probability productPrior_prob data_markov product_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_dataLaw isMarkovKernel_productUpdate
 
 variable {I : Type*} [Countable I] {p q : ℝ}
 
 /-- The sum of the `p`-th powers of the absolute coefficients. -/
 def seriesPower (p : ℝ) (f : I → ℝ) := ∑' i, ENNReal.ofReal (|f i|^p)
 
-theorem scale_moment (H : Measure ℝ) (s : ℝ) (hp : 0 ≤ p) :
+theorem scale_moment_eq (H : Measure ℝ) (s : ℝ) (hp : 0 ≤ p) :
     (∫⁻ x, ENNReal.ofReal (|x|^p) ∂scaleLaw H s) =
       ENNReal.ofReal (|s|^p) * moment H p := by
   have hm : Measurable (fun x : ℝ => ENNReal.ofReal (|x|^p)) :=
@@ -33,7 +34,7 @@ theorem scale_moment (H : Measure ℝ) (s : ℝ) (hp : 0 ≤ p) :
   exact lintegral_congr fun z => by rw [abs_mul,mul_rpow (abs_nonneg _) (abs_nonneg _),
     ENNReal.ofReal_mul (by positivity)]
 
-theorem moment_lower {H : Measure ℝ} [IsProbabilityMeasure H]
+theorem moment_ne_top {H : Measure ℝ} [IsProbabilityMeasure H]
     (hp : 0 ≤ p) (hq : p ≤ q) (h : moment H q ≠ ∞) : moment H p ≠ ∞ := by
   refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨ENNReal.one_ne_top,h⟩) ?_
   unfold moment
@@ -44,7 +45,7 @@ theorem moment_lower {H : Measure ℝ} [IsProbabilityMeasure H]
   exact (ENNReal.ofReal_le_ofReal (rpow_le_rpow_of_exponent_le he hq)).trans le_add_self
 
 omit [Countable I] in
-theorem energy_finite {f t : I → ℝ} (hp : 1 ≤ p) (hu : p ≤ 2)
+theorem energy_ne_top {f t : I → ℝ} (hp : 1 ≤ p) (hu : p ≤ 2)
     (hf : seriesPower p f ≠ ∞) {B : ℝ} (ht : ∀ i, |t i| ≤ B) :
     energy t f ≠ ∞ := by
   let A := (seriesPower p f).toReal
@@ -75,7 +76,7 @@ theorem energy_finite {f t : I → ℝ} (hp : 1 ≤ p) (hu : p ≤ 2)
   rw [mul_assoc]
   exact mul_le_mul he hb (sq_nonneg _) (sq_nonneg _)
 
-theorem prior_power (H : Measure ℝ) [IsProbabilityMeasure H] (s : I → ℝ) (hp : 0 ≤ p) :
+theorem prior_power_eq (H : Measure ℝ) [IsProbabilityMeasure H] (s : I → ℝ) (hp : 0 ≤ p) :
     (∫⁻ f, seriesPower p f ∂Measure.infinitePi (productPrior H s)) = seriesPower p s * moment H p := by
   have hm : Measurable (fun x : ℝ => ENNReal.ofReal (|x|^p)) :=
     ((continuous_abs.rpow_const fun _ => Or.inr hp).measurable).ennreal_ofReal
@@ -84,15 +85,15 @@ theorem prior_power (H : Measure ℝ) [IsProbabilityMeasure H] (s : I → ℝ) (
     (fun i => (hm.comp (measurable_pi_apply i)).aemeasurable),← ENNReal.tsum_mul_right]
   refine tsum_congr fun i => ?_
   exact ((measurePreserving_eval_infinitePi (productPrior H s) i).lintegral_comp hm).trans
-    (scale_moment H _ hp)
+    (scale_moment_eq H _ hp)
 
-theorem prior_energy {H : Measure ℝ} [IsProbabilityMeasure H] {s t : I → ℝ}
+theorem ae_energy_ne_top {H : Measure ℝ} [IsProbabilityMeasure H] {s t : I → ℝ}
     (hp : 1 ≤ p) (hu : p ≤ 2) (hs : seriesPower p s ≠ ∞) (hH : moment H p ≠ ∞)
     {B : ℝ} (ht : ∀ i, |t i| ≤ B) :
     ∀ᵐ f ∂Measure.infinitePi (productPrior H s), energy t f ≠ ∞ := by
   have hm : Measurable (seriesPower (I := I) p) := Measurable.tsum fun i => by fun_prop
   have he := ae_lt_top hm (μ := Measure.infinitePi (productPrior H s))
-    (by rw [prior_power H s (by linarith : 0 ≤ p)];exact ENNReal.mul_ne_top hs hH)
-  exact he.mono fun _ h => energy_finite hp hu h.ne ht
+    (by rw [prior_power_eq H s (by linarith : 0 ≤ p)];exact ENNReal.mul_ne_top hs hH)
+  exact he.mono fun _ h => energy_ne_top hp hu h.ne ht
 
 end NonparametricBayes.HeavyTailedSeries

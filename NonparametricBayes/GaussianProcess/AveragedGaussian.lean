@@ -17,9 +17,9 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RidgeRegression
 
 open UnseenBasis
-attribute [local instance] grouped_markov noises_markov mixture_markov
+attribute [local instance] isMarkovKernel_grouped isMarkovKernel_noises isMarkovKernel_mixture
 
-theorem integrate_normals {X : Type*} [MeasurableSpace X] {P : Measure X}
+theorem integrate_normals_eq {X : Type*} [MeasurableSpace X] {P : Measure X}
     [IsProbabilityMeasure P] {g : X → ℝ} (hg : Measurable g)
     {a b : ℝ≥0} (hs : P.map g = gaussianReal 0 a) {S : Set ℝ} (hm : MeasurableSet S) :
     (∫⁻ y, gaussianReal (g y) b S ∂P) = gaussianReal 0 (a+b) S := by
@@ -39,14 +39,14 @@ theorem integrate_normals {X : Type*} [MeasurableSpace X] {P : Measure X}
 
 variable {n : ℕ} {V : ℝ} {r : ℕ → ℝ}
 
-theorem grouped_marginal (x y : Draw n) (j : ℕ) :
+theorem map_grouped_eq_gaussianReal_posteriorMean (x y : Draw n) (j : ℕ) :
     (grouped n V (x,y)).map (fun u => u j) = gaussianReal
       (posteriorMean V (scale j) (hits (cell j) x) (total x y j))
       (posteriorVariance V (scale j) (hits (cell j) x)) := by
   change (fitted V scale (fun l => hits (cell l) x) (total x y)).map (fun u => u j) = _
   rw [fitted,Measure.infinitePi_map_eval]
 
-theorem mixed_marginal (hr : ∀ j, 0 ≤ r j) (x : Draw n) (j : ℕ) :
+theorem map_mixture_eq_gaussianReal_zero (hr : ∀ j, 0 ≤ r j) (x : Draw n) (j : ℕ) :
     let c := hits (cell j) x
     (mixture n V r x).map (fun u => u j) =
       gaussianReal 0 ((c*r j/(c+V*scale j)^2).toNNReal + posteriorVariance V (scale j) c) := by
@@ -61,19 +61,21 @@ theorem mixed_marginal (hr : ∀ j, 0 ≤ r j) (x : Draw n) (j : ℕ) :
       (total_measurable j).comp (show Measurable (Prod.mk x : Draw n → Data n) from measurable_prodMk_left)
     unfold posteriorMean
     fun_prop
-  refine Eq.trans (lintegral_congr ?_) (integrate_normals hm (mean_law x j r hr V) hS)
+  refine Eq.trans (lintegral_congr ?_)
+      (integrate_normals_eq hm (map_posteriorMean_eq_gaussianReal_zero x j r hr V) hS)
   intro y
   unfold c
-  rw [← grouped_marginal,Measure.map_apply (show Measurable (fun u : Values => u j) from measurable_pi_apply j) hS]
+  rw [← map_grouped_eq_gaussianReal_posteriorMean,
+      Measure.map_apply (show Measurable (fun u : Values => u j) from measurable_pi_apply j) hS]
 
-theorem actual_mixture {m : ℕ} (hv : 0 < V) (hr : ∀ j, 0 ≤ r j) :
+theorem averaged_mixture {m : ℕ} (hv : 0 < V) (hr : ∀ j, 0 ≤ r j) :
     Averaged m V r (mixture (m^4) V r) := by
   intro i
   refine ae_of_all _ fun x _ => ?_
   let j := block m i
   let c := hits (cell j) x
   have hc := hits_nonneg x j
-  refine ⟨_,?_,mixed_marginal hr x j⟩
+  refine ⟨_,?_,map_mixture_eq_gaussianReal_zero hr x j⟩
   rw [NNReal.coe_add,posteriorVariance,Real.coe_toNNReal _ (by have := hr j;positivity),
     Real.coe_toNNReal _ (by have := scale_pos j;positivity),dispersion,add_comm]
 

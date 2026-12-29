@@ -124,7 +124,7 @@ theorem dominatedRatio_large_set_pos {theta : ℝ} (htheta : theta ≠ 0) (B : �
   rw [measure_congr hevent]
   exact ratio_large_set_pos htheta B
 
-theorem not_ae_bounded_dominatedRatio {theta : ℝ} (htheta : theta ≠ 0) :
+theorem not_exists_ae_dominatedRatio_le {theta : ℝ} (htheta : theta ≠ 0) :
     ¬ ∃ B : ℝ≥0, ∀ᵐ x ∂normalLaw 0,
       dominatedRatio (normalLaw 0) (normalLaw theta) volume x ≤ (B : ℝ≥0∞) := by
   rintro ⟨B, hB⟩
@@ -135,7 +135,7 @@ theorem not_ae_bounded_dominatedRatio {theta : ℝ} (htheta : theta ≠ 0) :
     exact not_lt_of_ge hx
   exact (dominatedRatio_large_set_pos htheta B).ne' hz
 
-theorem not_pointwise_bounded_ratio {theta : ℝ} (htheta : theta ≠ 0) :
+theorem not_exists_ratio_le {theta : ℝ} (htheta : theta ≠ 0) :
     ¬ ∃ B : ℝ≥0, ∀ x, ratio theta x ≤ (B : ℝ) := by
   rintro ⟨B, hB⟩
   obtain ⟨x, hx⟩ := exists_ratio_gt htheta B

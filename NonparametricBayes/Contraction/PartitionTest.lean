@@ -30,7 +30,7 @@ theorem min_le_partition_cost (n p δ : ℝ≥0∞) :
   norm_num at ht
   exact min_le_iff.mpr ht
 
-theorem partition_test {X Θ : Type*} [MeasurableSpace X] {P : Measure X}
+theorem exists_partition_test {X Θ : Type*} [MeasurableSpace X] {P : Measure X}
     {Q : Θ → Measure X} [∀ θ, IsProbabilityMeasure (Q θ)]
     {U : Set Θ} {n p δ : ℝ≥0∞} (hp : p ≤ n)
     (ht : Testable P Q U (n * δ^2) (δ^2)) :
@@ -49,14 +49,14 @@ theorem partition_test {X Θ : Type*} [MeasurableSpace X] {P : Measure X}
 
 /-- Simultaneous size and prior-integrated miss bounds. One cutoff δ
 applies to every member, including zero-mass cells. -/
-theorem partition_budgets {I : Type*} [Countable I] {X Θ : Type*} [MeasurableSpace X]
+theorem exists_partition_budgets {I : Type*} [Countable I] {X Θ : Type*} [MeasurableSpace X]
     {P : Measure X} {Q : Θ → Measure X} [∀ θ, IsProbabilityMeasure (Q θ)]
     {U : I → Set Θ} {N p : I → ℝ≥0∞} {δ B : ℝ≥0∞} (hp : ∀ i, p i ≤ N i)
     (ht : ∀ i, Testable P Q (U i) (N i * δ^2) (δ^2))
     (hB : (∑' i, (N i*p i)^(1/2:ℝ)) ≤ B) :
     ∃ α β : I → ℝ≥0∞, (∀ i, Testable P Q (U i) (α i) (β i)) ∧
       (∑' i, α i) ≤ B*δ ∧ (∑' i, β i * p i) ≤ B*δ := by
-  choose β hh hu using fun i => partition_test (hp i) (ht i)
+  choose β hh hu using fun i => exists_partition_test (hp i) (ht i)
   have hs : (∑' i, (N i*p i)^(1/2:ℝ) * δ) ≤ B*δ := by
     rw [ENNReal.tsum_mul_right]
     exact mul_le_mul' hB le_rfl

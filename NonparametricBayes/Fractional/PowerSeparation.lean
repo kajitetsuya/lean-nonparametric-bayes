@@ -20,7 +20,7 @@ namespace NonparametricBayes
 variable {J X : Type*} [Fintype J] [MeasurableSpace X]
     {P : Measure X} [IsFiniteMeasure P] {q : J → X → ℝ}
 
-theorem blendPower_order_continuous (hi : ∀ j, Integrable (q j) P)
+theorem continuousOn_blendPower_order (hi : ∀ j, Integrable (q j) P)
     (hn : ∀ j x, 0 ≤ q j x) {w : J → ℝ} (hw : w ∈ mixWeights J) :
     ContinuousOn (blendPower P q w) (Ioo 0 1) := by
   intro t ht
@@ -35,7 +35,7 @@ theorem blendPower_order_continuous (hi : ∀ j, Integrable (q j) P)
   exact Eventually.of_forall fun _ =>
     (Real.continuousAt_const_rpow' ht.1.ne').continuousWithinAt
 
-theorem blendPower_convex (hi : ∀ j, Integrable (q j) P)
+theorem convexOn_blendPower (hi : ∀ j, Integrable (q j) P)
     (hn : ∀ j x, 0 ≤ q j x) {w : J → ℝ} (hw : w ∈ mixWeights J) :
     ConvexOn ℝ (Ioo 0 1) (blendPower P q w) := by
   refine ⟨convex_Ioo _ _,?_⟩
@@ -53,12 +53,12 @@ theorem blendPower_convex (hi : ∀ j, Integrable (q j) P)
       Real.zero_rpow hv.1.ne',mul_zero,add_zero,le_refl]
   exact (convexOn_rpow_left he).2 (mem_univ _) (mem_univ _) ha hb hab
 
-theorem common_mixture_order (hi : ∀ j, Integrable (q j) P)
+theorem exists_common_mixture_order (hi : ∀ j, Integrable (q j) P)
     (hn : ∀ j x, 0 ≤ q j x) {b : ℝ} (hw : (mixWeights J).Nonempty)
     (h : ∀ w ∈ mixWeights J, ∃ t ∈ Ioo (0:ℝ) 1, blendPower P q w t < b) :
     ∃ t ∈ Ioo (0:ℝ) 1, ∀ w ∈ mixWeights J, blendPower P q w t < b :=
-  common_power hw (fun _ => blendPower_continuous hi hn)
-    (fun _ => blendPower_concave hi hn) (fun _ => blendPower_order_continuous hi hn)
-    (fun _ => blendPower_convex hi hn) h
+  exists_common_power hw (fun _ => continuousOn_blendPower hi hn)
+    (fun _ => concaveOn_blendPower hi hn) (fun _ => continuousOn_blendPower_order hi hn)
+    (fun _ => convexOn_blendPower hi hn) h
 
 end NonparametricBayes

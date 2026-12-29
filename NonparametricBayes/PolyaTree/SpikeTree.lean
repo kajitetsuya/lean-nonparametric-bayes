@@ -20,16 +20,20 @@ namespace NonparametricBayes
 /-- The prior laws of the splits, with the slab probability given at every depth. -/
 def spikeTree (w : ℕ → I) (ν : Measure (Bool → ℝ)) (l : List Bool) : Measure (Bool → ℝ) := spikeSlab (w l.length) ν
 
-theorem spikeTree_probability (w : ℕ → I) (ν : Measure (Bool → ℝ)) [IsProbabilityMeasure ν] (l : List Bool) :
-    IsProbabilityMeasure (spikeTree w ν l) := spikeSlab_probability (w l.length).2.1 (w l.length).2.2 ν
-attribute [instance] spikeTree_probability
+theorem isProbabilityMeasure_spikeTree (w : ℕ → I) (ν : Measure (Bool → ℝ)) [IsProbabilityMeasure ν]
+    (l : List Bool) :
+    IsProbabilityMeasure (spikeTree w ν l) :=
+      isProbabilityMeasure_spikeSlab (w l.length).2.1 (w l.length).2.2 ν
+attribute [instance] isProbabilityMeasure_spikeTree
 
-theorem spikeTree_interior (w : ℕ → I) {ν : Measure (Bool → ℝ)} (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) :
+theorem interiorSplits_spikeTree (w : ℕ → I) {ν : Measure (Bool → ℝ)}
+    (h : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) :
     InteriorSplits (spikeTree w ν) := fun l => spikeSlab_interior (w l.length) h
 
-theorem routed_length {n : ℕ} (y : TreeData n) (l : List Bool) : ((routedLabels y l).length:ℝ) = visits y l := by
+theorem length_routedLabels_eq_visits {n : ℕ} (y : TreeData n) (l : List Bool) :
+    ((routedLabels y l).length:ℝ) = visits y l := by
   have h := congrArg (Nat.cast (R := ℝ)) (List.count_false_add_count_true (routedLabels y l))
-  rw [Nat.cast_add,routed_count,routed_count,visits_add] at h
+  rw [Nat.cast_add,count_routedLabels_eq_visits,count_routedLabels_eq_visits,visits_add] at h
   exact h.symm
 
 section Average
@@ -37,7 +41,8 @@ section Average
 variable {ρ : List Bool → Measure (Bool → ℝ)} [∀ l, IsProbabilityMeasure (ρ l)] {n : ℕ}
 
 /-- The averaged posterior law of one split. -/
-theorem node_average (P : Measure (TreeData n)) (l : List Bool) {U : Set (Bool → ℝ)} (hU : MeasurableSet U) :
+theorem measure_bind_nodePosterior_eq (P : Measure (TreeData n)) (l : List Bool)
+    {U : Set (Bool → ℝ)} (hU : MeasurableSet U) :
     (nodePosterior ρ n ∘ₘ P) {u | u l ∈ U} = ∫⁻ y, splitUpdate (ρ l) (routedLabels y l) U ∂P := by
   have hm : MeasurableSet {u : SplitArray | u l ∈ U} := measurable_pi_apply l hU
   rw [Measure.bind_apply hm (nodePosterior ρ n).aemeasurable]
@@ -61,23 +66,24 @@ theorem RegularPathTruth.child_pos (h : RegularPathTruth P α c C) (hc : 0 < c) 
   exact pos_of_mul_pos_left (hc.trans_le (h (b::l)).1.1) (by positivity)
 
 /-- The averaged probability that a split is not fair. -/
-theorem RegularPathTruth.deep (h : RegularPathTruth P α c C) (hc : 0 < c)
+theorem RegularPathTruth.deep_le (h : RegularPathTruth P α c C) (hc : 0 < c)
     (hν : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (n : ℕ) (w : ℕ → I) (l : List Bool) :
     (nodePosterior (spikeTree w ν) n ∘ₘ sampleLaw P n) {u | u l ≠ fairSplit} ≤
       (ENNReal.ofReal (w l.length)/ENNReal.ofReal (1-w l.length))^(1/2:ℝ)*ENNReal.ofReal
         (exp (2*C^3*(n*(((2:ℝ)^(-α))^l.length)^2/2^l.length))) := by
   have hU : MeasurableSet ({fairSplit}ᶜ : Set (Bool → ℝ)) := (measurableSet_singleton _).compl
-  have h₁ := node_average (ρ := spikeTree w ν) (sampleLaw P n) l hU
+  have h₁ := measure_bind_nodePosterior_eq (ρ := spikeTree w ν) (sampleLaw P n) l hU
   change (nodePosterior (spikeTree w ν) n ∘ₘ sampleLaw P n) {u : SplitArray | u l ∈ ({fairSplit}ᶜ : Set (Bool → ℝ))} ≤ _
   rw [h₁]
-  refine (lintegral_mono fun y => ?_).trans ((slab_expectation (h.child_pos hc l) (w l.length) hν n).trans
+  refine (lintegral_mono fun y => ?_).trans
+      ((slab_expectation_le (h.child_pos hc l) (w l.length) hν n).trans
     (mul_le_mul_right (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr ?_)) _))
   · change splitUpdate (spikeSlab (w l.length) ν) (routedLabels y l) _ ≤ _
-    rw [spikeSlab_update (w l.length).2.1 (w l.length).2.2 hν _ hU,Measure.dirac_apply' _ hU]
+    rw [measure_splitUpdate_eq (w l.length).2.1 (w l.length).2.2 hν _ hU,Measure.dirac_apply' _ hU]
     simp only [indicator,mem_compl_iff,mem_singleton_iff,not_true_eq_false,ite_false,mul_zero,zero_add]
     exact mul_le_of_le_one_right' prob_le_one
   · obtain ⟨⟨h₂,h₃⟩,h₄⟩ := h l
-    obtain ⟨h₅,_,h₆,h₇⟩ := (binaryMass_flow P).2 l
+    obtain ⟨h₅,_,h₆,h₇⟩ := (binaryFlow_binaryMass P).2 l
     let p := binaryMass P l
     let t := binaryTransition P l
     let e := ((2:ℝ)^(-α))^l.length
@@ -95,10 +101,11 @@ theorem RegularPathTruth.deep (h : RegularPathTruth P α c C) (hc : 0 < c)
     calc _ ≤ (n:ℝ)*(2*(C/2^l.length)*(C*e)^2) := by gcongr
       _ = _ := by ring
 
-theorem RegularPathTruth.transition_range (h : RegularPathTruth P α c C) (hc : 0 < c) (l : List Bool) :
+theorem RegularPathTruth.binaryTransition_mem_Icc_two_mul (h : RegularPathTruth P α c C)
+    (hc : 0 < c) (l : List Bool) :
     binaryTransition P l ∈ Icc (c/(2*C)) (1-c/(2*C)) := by
   obtain ⟨⟨h₂,h₃⟩,_⟩ := h l
-  obtain ⟨_,_,h₆,h₇⟩ := (binaryMass_flow P).2 l
+  obtain ⟨_,_,h₆,h₇⟩ := (binaryFlow_binaryMass P).2 l
   have h₄ := (h (false::l)).1.1
   have h₅ := (h (true::l)).1.1
   let z := binaryMass P l*2^l.length
@@ -116,7 +123,7 @@ theorem RegularPathTruth.transition_range (h : RegularPathTruth P α c C) (hc : 
   exact ⟨h₁₀ h₈,by linarith [h₁₀ h₉]⟩
 
 /-- The averaged deviation of one split, with a free confidence level `x`. -/
-theorem RegularPathTruth.shallow (h : RegularPathTruth P α c C) (hc : 0 < c)
+theorem RegularPathTruth.shallow_le (h : RegularPathTruth P α c C) (hc : 0 < c)
     (hν : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) {κ : ℝ} (hκ : 0 < κ) (ht : ThickSlab ν (c/(4*C)) κ)
     (hn : 0 < n) (l : List Bool) (hw : 0 < (w l.length:ℝ)) {x H D : ℝ} (hx : 0 < x) (hH : 0 < H) (hD : 0 ≤ D)
     (h₁ : H*√(2^l.length*x/n) ≤ 1) (h₂ : 4*C*H/c*√(2^l.length*x/n) ≤ c/(4*C)) :
@@ -124,8 +131,8 @@ theorem RegularPathTruth.shallow (h : RegularPathTruth P α c C) (hc : 0 < c)
       {u | (4*C*H/c+D)*√(2^l.length*x/n) < |u l false-binaryTransition P l|} ≤
       ENNReal.ofReal (4*exp (-(C*H^2*x/8))+2*√(n:ℝ)/(w l.length*κ*(c/(4*C)))*exp (1-c*D^2*x)) := by
   obtain ⟨⟨h₃,h₄⟩,_⟩ := h l
-  obtain ⟨_,_,h₅,_⟩ := (binaryMass_flow P).2 l
-  have hr := h.transition_range hc l
+  obtain ⟨_,_,h₅,_⟩ := (binaryFlow_binaryMass P).2 l
+  have hr := h.binaryTransition_mem_Icc_two_mul hc l
   let t := binaryTransition P l
   let p := binaryMass P l
   let e := √(2^l.length*x/n)
@@ -160,10 +167,10 @@ theorem RegularPathTruth.shallow (h : RegularPathTruth P α c C) (hc : 0 < c)
   let B₂ := {y : TreeData n | A*(H*e) ≤ |eventCount (binaryCell (false::l)) y-n*P.real (binaryCell (false::l))|}
   have hB₁ : (sampleLaw P n).real B₁ ≤ 2*exp (-(C*H^2*x/8)) := by
     rw [← hAt,← neg_div]
-    exact event_count_deviation (measurableSet_binaryCell l) hs₁ (mul_pos hH he) h₁
+    exact event_count_deviation_le (measurableSet_binaryCell l) hs₁ (mul_pos hH he) h₁
   have hB₂ : (sampleLaw P n).real B₂ ≤ 2*exp (-(C*H^2*x/8)) := by
     rw [← hAt,← neg_div]
-    exact event_count_deviation (measurableSet_binaryCell (false::l)) hs₂ (mul_pos hH he) h₁
+    exact event_count_deviation_le (measurableSet_binaryCell (false::l)) hs₂ (mul_pos hH he) h₁
   let U := {q : Bool → ℝ | (4*C*H/c+D)*e < |q false-t|}
   have hU : MeasurableSet U := measurableSet_lt measurable_const (by fun_prop)
   let E := 2*√(n:ℝ)/(w l.length*κ*(c/(4*C)))*exp (1-c*D^2*x)
@@ -189,8 +196,8 @@ theorem RegularPathTruth.shallow (h : RegularPathTruth P α c C) (hc : 0 < c)
       have h₁₁ : n*(c/2^l.length) = n/2^l.length*c := by ring
       linarith [(abs_lt.mp h₆).1]
     have hm₀ : 0 < m := lt_of_lt_of_le (by positivity) hm
-    have hlen : ((routedLabels y l).length:ℝ) = m := routed_length y l
-    have hcount : ((routedLabels y l).count false:ℝ) = k := routed_count y l false
+    have hlen : ((routedLabels y l).length:ℝ) = m := length_routedLabels_eq_visits y l
+    have hcount : ((routedLabels y l).count false:ℝ) = k := count_routedLabels_eq_visits y l false
     have hpos : 0 < (routedLabels y l).length := Nat.cast_pos.mp (hlen ▸ hm₀)
     have hdev : |k/m-t| ≤ 4*C*H/c*e := by
       have h₉ : k/m-t = ((k-n*(p*t))-t*(m-n*p))/m := by field_simp;ring
@@ -206,8 +213,8 @@ theorem RegularPathTruth.shallow (h : RegularPathTruth P α c C) (hc : 0 < c)
     have hrange : k/m ∈ Icc (c/(4*C)) (1-c/(4*C)) := by
       have := abs_le.mp (hdev.trans h₂)
       exact ⟨by linarith [ht₁.1],by linarith [ht₁.2]⟩
-    have hz := node_concentration (ρ := spikeTree w ν l) (spikeTree_interior w hν l)
-      (spikeSlab_thick (w l.length).2.1 ht) hη (mul_pos hw hκ) hpos
+    have hz := measure_splitUpdate_le (ρ := spikeTree w ν l) (interiorSplits_spikeTree w hν l)
+      (thickSlab_spikeSlab (w l.length).2.1 ht) hη (mul_pos hw hκ) hpos
       (by rw [hlen,hcount];exact hrange) (t := D*e) (by positivity)
     rw [hlen,hcount] at hz
     refine (measure_mono ?_).trans (hz.trans (ENNReal.ofReal_le_ofReal ?_))
@@ -233,7 +240,7 @@ theorem RegularPathTruth.shallow (h : RegularPathTruth P α c C) (hc : 0 < c)
     exact (measurableSet_le measurable_const (((hv _ (measurableSet_binaryCell l)).sub_const _).norm)).union
       (measurableSet_le measurable_const (((hv _ (measurableSet_binaryCell (false::l))).sub_const _).norm))
   change (nodePosterior (spikeTree w ν) n ∘ₘ sampleLaw P n) {u : SplitArray | u l ∈ U} ≤ _
-  rw [node_average (sampleLaw P n) l hU]
+  rw [measure_bind_nodePosterior_eq (sampleLaw P n) l hU]
   calc _ ≤ ∫⁻ y, (B₁ ∪ B₂).indicator 1 y+ENNReal.ofReal E ∂sampleLaw P n := by
         refine lintegral_mono fun y => ?_
         by_cases hy : y ∈ B₁ ∪ B₂

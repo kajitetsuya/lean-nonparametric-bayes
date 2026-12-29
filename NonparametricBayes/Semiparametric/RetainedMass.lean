@@ -26,13 +26,13 @@ theorem Captures.rescale (h : Captures S M c d) (ha : 0 < a) :
     field_simp
   exact ⟨div_nonneg h.1 ha.le,h.2.1.trans_eq (he _).symm,fun B hB => (he B).trans_le (h.2.2 B hB)⟩
 
-theorem real_tilt (P : Measure X) {B : Set X} (hB : MeasurableSet B)
+theorem real_tilt_eq (P : Measure X) {B : Set X} (hB : MeasurableSet B)
     {w : X → ℝ} (hi : Integrable w P) (hp : ∀ x, 0 ≤ w x) :
     (P.withDensity (fun x => ENNReal.ofReal (w x))).real B = ∫ x in B, w x ∂P := by
   rw [measureReal_def,withDensity_apply _ hB,integral_eq_lintegral_of_nonneg_ae
     (ae_of_all _ hp) hi.integrableOn.aestronglyMeasurable]
 
-theorem tilt_finite (P : Measure X) {w : X → ℝ} (hi : Integrable w P) :
+theorem isFiniteMeasure_tilt (P : Measure X) {w : X → ℝ} (hi : Integrable w P) :
     IsFiniteMeasure (P.withDensity (fun x => ENNReal.ofReal (w x))) :=
   ⟨by rw [withDensity_apply _ MeasurableSet.univ,setLIntegral_univ]; exact hi.lintegral_lt_top⟩
 
@@ -45,14 +45,14 @@ theorem sandwich.localBounds {w : X → ℝ} {A : Set X} {κ : ℝ}
     (hl : Integrable (fun x => exp (-(a*w x))) P) (hu : Integrable (fun x => exp (a*w x)) P)
     (hA : MeasurableSet A) : LocalBounds P M A w a κ := by
   intro B hB
-  have := tilt_finite P hu
+  have := isFiniteMeasure_tilt P hu
   have h₁ := ENNReal.toReal_mono (measure_ne_top M B) (h.1 B)
   have h₂ := ENNReal.toReal_mono (measure_ne_top _ _) (h.2 B)
   rw [smul_apply,smul_eq_mul,Measure.restrict_apply hB,ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (sub_nonneg.mpr hk),← measureReal_def,real_tilt P (hB.inter hA) hl
+    ENNReal.toReal_ofReal (sub_nonneg.mpr hk),← measureReal_def,real_tilt_eq P (hB.inter hA) hl
       (fun _ => (exp_pos _).le)] at h₁
   change M.real B ≤ (P.withDensity (fun x => ENNReal.ofReal (exp (a*w x)))).real B at h₂
-  rw [real_tilt P hB hu (fun _ => (exp_pos _).le)] at h₂
+  rw [real_tilt_eq P hB hu (fun _ => (exp_pos _).le)] at h₂
   exact ⟨h₁,h₂⟩
 
 end NonparametricBayes.LocalAsymptoticNormality

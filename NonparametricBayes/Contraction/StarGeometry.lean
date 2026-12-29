@@ -35,7 +35,7 @@ def MetricLaws {T : Type*} (d : T → T → ℝ) : Prop :=
   (∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧
     (∀ x y, d x y = d y x) ∧ ∀ x y z, d x z ≤ d x y + d y z
 
-theorem metric_of_range {T : Type*} {d : T → T → ℝ} {a : ℝ} (ha : 0 < a)
+theorem metricLaws_metric_of_range {T : Type*} {d : T → T → ℝ} {a : ℝ} (ha : 0 < a)
     (hz : ∀ x, d x x = 0) (hs : ∀ x y, d x y = d y x)
     (hb : ∀ x y, x ≠ y → d x y ∈ Icc a (2*a)) : MetricLaws d := by
   have hn (x y : T) : 0 ≤ d x y := by
@@ -56,16 +56,16 @@ theorem metric_of_range {T : Type*} {d : T → T → ℝ} {a : ℝ} (ha : 0 < a)
   · rw [he,hz]; exact add_nonneg (hn _ _) (hn _ _)
   linarith [(hb x z he).2,(hb x y hx).1,(hb y z hy).1]
 
-theorem loss_metric : MetricLaws (lossMetric (X := X)) := by
-  refine metric_of_range (by norm_num : (0:ℝ)<1/2) (by simp [lossMetric]) ?_ ?_
+theorem metricLaws_lossMetric : MetricLaws (lossMetric (X := X)) := by
+  refine metricLaws_metric_of_range (by norm_num : (0:ℝ)<1/2) (by simp [lossMetric]) ?_ ?_
   · intro x y
     simp only [lossMetric,eq_comm (a := x) (b := y),and_comm]
   intro x y h
   rw [lossMetric,ite_eq_right h]
   split <;> constructor <;> norm_num
 
-theorem cover_metric : MetricLaws (coverMetric (X := X)) := by
-  refine metric_of_range (by norm_num : (0:ℝ)<1/4) (by simp [coverMetric]) ?_ ?_
+theorem metricLaws_coverMetric : MetricLaws (coverMetric (X := X)) := by
+  refine metricLaws_metric_of_range (by norm_num : (0:ℝ)<1/4) (by simp [coverMetric]) ?_ ?_
   · intro x y
     unfold coverMetric
     split_ifs <;> first | rfl | tauto
@@ -73,17 +73,17 @@ theorem cover_metric : MetricLaws (coverMetric (X := X)) := by
   rw [coverMetric,ite_eq_right h]
   split <;> constructor <;> norm_num
 
-@[simp] theorem origin_distance : distance (origin : Bool ⊕ X) = 0 := by
+@[simp] theorem distance_eq_zero : distance (origin : Bool ⊕ X) = 0 := by
   simp [distance,lossMetric]
 
-@[simp] theorem hub_distance : distance (hub : Bool ⊕ X) = 1/2 := by
+@[simp] theorem distance_eq : distance (hub : Bool ⊕ X) = 1/2 := by
   simp [distance,lossMetric,hub,origin]
 
-@[simp] theorem leaf_distance (x : X) : distance (.inr x) = 1 := by
+@[simp] theorem distance_eq_one (x : X) : distance (.inr x) = 1 := by
   simp [distance,lossMetric,origin]
 
 /-- Even the internal covering number is at most two at every scale. -/
-theorem cheap_net {r : ℝ} (hr : 0 < r) :
+theorem exists_cheap_net {r : ℝ} (hr : 0 < r) :
     ∃ F : Finset (Bool ⊕ X), F.card ≤ 2 ∧
       (∀ x ∈ F, distance x < 2*r) ∧
       StrictNet {x | distance x < 2*r} coverMetric (r/2) F := by
@@ -97,9 +97,9 @@ theorem cheap_net {r : ℝ} (hr : 0 < r) :
   · refine ⟨.inl b,Finset.mem_filter.mpr ⟨?_,hx⟩,?_⟩
     · cases b <;> simp [F,origin,hub]
     · simpa [coverMetric] using half_pos hr
-  rw [leaf_distance] at hx
+  rw [distance_eq_one] at hx
   refine ⟨hub,Finset.mem_filter.mpr ⟨by simp [F],?_⟩,?_⟩
-  · rw [hub_distance]; linarith
+  · rw [distance_eq]; linarith
   · simp [coverMetric,hub,origin];linarith
 
 end NonparametricBayes.TwoMetricCounterexample

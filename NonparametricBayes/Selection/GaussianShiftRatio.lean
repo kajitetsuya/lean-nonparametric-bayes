@@ -23,12 +23,12 @@ def shiftScore (m x : ι → ℝ) := ∑ i, (x i*m i-(m i)^2/2)
 
 def shiftLaw (m : ι → ℝ) := normalProduct m (fun _ => 1)
 
-theorem shiftLaw_probability (m : ι → ℝ) : IsProbabilityMeasure (shiftLaw m) :=
-  normalProduct_probability _ _
+theorem isProbabilityMeasure_shiftLaw (m : ι → ℝ) : IsProbabilityMeasure (shiftLaw m) :=
+  isProbabilityMeasure_normalProduct _ _
 
-attribute [local instance] shiftLaw_probability
+attribute [local instance] isProbabilityMeasure_shiftLaw
 
-theorem shift_density (m b : ι → ℝ) :
+theorem shift_density_eq (m b : ι → ℝ) :
     (shiftLaw b).withDensity (fun x => ENNReal.ofReal (exp (shiftScore m x-shiftScore b x))) =
       shiftLaw m := by
   let g (u v y : ℝ) := ENNReal.ofReal (exp ((y*u-u^2/2)-(y*v-v^2/2)))
@@ -48,15 +48,15 @@ theorem shift_density (m b : ι → ℝ) :
     rw [shiftScore,shiftScore,← Finset.sum_sub_distrib,exp_sum,
       ENNReal.ofReal_prod_of_nonneg (fun _ _ => (exp_pos _).le)]
   simp_rw [he]
-  exact pi_withDensity_sigma (P := fun i => gaussianReal (m i) 1)
+  exact pi_withDensity_sigma_eq (P := fun i => gaussianReal (m i) 1)
     (Q := fun i => gaussianReal (b i) 1) (f := fun i => g (m i) (b i))
     (fun _ => by unfold g;fun_prop) (fun i => hg _ _)
 
-theorem shift_reference (m : ι → ℝ) :
+theorem shift_reference_eq (m : ι → ℝ) :
     (shiftLaw 0).withDensity (fun x => ENNReal.ofReal (exp (shiftScore m x))) = shiftLaw m := by
-  simpa [shiftScore] using shift_density m 0
+  simpa [shiftScore] using shift_density_eq m 0
 
-theorem shift_ratio (m b x : ι → ℝ) :
+theorem shiftScore_sub_shiftScore_eq_projection (m b x : ι → ℝ) :
     shiftScore m x-shiftScore b x =
       projection (m-b) x - projection (m-b) m + designSum b m/2 := by
   unfold shiftScore projection designSum
@@ -85,7 +85,7 @@ theorem shift_information (m b : ι → ℝ) :
     Integrable (fun x => shiftScore m x-shiftScore b x) (shiftLaw m) ∧
     (∫ x, shiftScore m x-shiftScore b x ∂shiftLaw m) = designSum b m/2 := by
   obtain ⟨hi,he⟩ := projection_mean m (m-b)
-  simp_rw [shift_ratio]
+  simp_rw [shiftScore_sub_shiftScore_eq_projection]
   refine ⟨(hi.sub (integrable_const _)).add (integrable_const _),?_⟩
   have hi' : Integrable (fun x => projection (m-b) x - projection (m-b) m) (shiftLaw m) :=
     hi.sub (integrable_const _)
@@ -93,13 +93,14 @@ theorem shift_information (m b : ι → ℝ) :
     integral_sub hi (integrable_const _),he]
   simp
 
-theorem shift_centered_mgf (m b : ι → ℝ) (t : ℝ) :
+theorem lintegral_shiftLaw_eq (m b : ι → ℝ) (t : ℝ) :
     (∫⁻ x, ENNReal.ofReal (exp (t*((shiftScore m x-shiftScore b x)-designSum b m/2)))
       ∂shiftLaw m) = ENNReal.ofReal (exp (t^2*designSum b m/2)) := by
-  simp_rw [shift_ratio,add_sub_cancel_right,mul_sub,sub_eq_add_neg (t*_),
+  simp_rw [shiftScore_sub_shiftScore_eq_projection,add_sub_cancel_right,mul_sub,
+      sub_eq_add_neg (t*_),
     exp_add,ENNReal.ofReal_mul (exp_pos _).le]
   rw [lintegral_mul_const _ (by unfold projection;fun_prop),shiftLaw,
-    projection_mgf,projectionVariance_const,NNReal.coe_one,
+    lintegral_normalProduct_eq,projectionVariance_const,NNReal.coe_one,
     ← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   congr 2
   ring

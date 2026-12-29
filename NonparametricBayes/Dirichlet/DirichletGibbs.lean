@@ -26,7 +26,7 @@ def splitLabel {n : ℕ} (i : Fin (n+1)) (X : Type*) [MeasurableSpace X] :
   (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n+1) => X) i).trans MeasurableEquiv.prodComm
 
 omit [IsProbabilityMeasure D] in
-theorem sampleIID_splitLabel {n : ℕ} (i : Fin (n+1)) :
+theorem map_splitLabel_eq_bind {n : ℕ} (i : Fin (n+1)) :
     ((sampleIID X (n+1) ∘ₘ D).map (splitLabel i X)) =
       (sampleIID X n ×ₖ sampleOnce X) ∘ₘ D := by
   have he (p : ProbabilityMeasure X) :
@@ -45,14 +45,14 @@ theorem sampleIID_splitLabel {n : ℕ} (i : Fin (n+1)) :
   rw [← he p,Measure.map_apply (splitLabel i X).measurable hs]
 
 omit [IsFiniteMeasure α] in
-theorem updated_base_integral {I : Type*} [Fintype I] (y : I → X)
+theorem updated_base_integral_eq {I : Type*} [Fintype I] (y : I → X)
     {w : X → ℝ≥0∞} (hw : Measurable w) :
     (∫⁻ x, w x ∂(α + ∑ i, Measure.dirac (y i))) =
       (∫⁻ x, w x ∂α) + ∑ i, w (y i) := by
   rw [lintegral_add_measure,lintegral_finsetSum_measure]
   simp only [lintegral_dirac' _ hw]
 
-theorem predictive_update_apply {I : Type*} [Fintype I] (y : I → X)
+theorem measure_weightedUpdate_eq {I : Type*} [Fintype I] (y : I → X)
     {Q : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure Q]
     (hq : IsDirichletProcess (α + ∑ i, Measure.dirac (y i)) Q)
     {w : X → ℝ≥0∞} (hw : Measurable w)
@@ -67,13 +67,14 @@ theorem predictive_update_apply {I : Type*} [Fintype I] (y : I → X)
     ⟨ENNReal.inv_pos.mpr (measure_ne_top _ _), ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr hq.1)⟩
   have he : sampleOnce X ∘ₘ Q = c • β := by
     ext s hs
-    rw [hq.predictive hs,smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
+    rw [hq.measure_bind_sampleOnce_eq hs,smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
   have ht : (∫⁻ x, w x ∂(c • β)) ∈ Ioo (0:ℝ≥0∞) ∞ := by
-    rw [lintegral_smul_measure,smul_eq_mul,updated_base_integral y hw]
+    rw [lintegral_smul_measure,smul_eq_mul,updated_base_integral_eq y hw]
     exact ⟨pos_iff_ne_zero.mpr (mul_ne_zero hc.1.ne' hz.1.ne'),ENNReal.mul_lt_top hc.2 hz.2⟩
   rw [he,weightedUpdate_apply ht hA,← lintegral_indicator hA,lintegral_smul_measure,lintegral_smul_measure,
     smul_eq_mul,smul_eq_mul,ENNReal.mul_div_mul_left _ _ hc.1.ne' hc.2.ne,
-    updated_base_integral y hw,updated_base_integral y (hw.indicator hA),lintegral_indicator hA]
+    updated_base_integral_eq y hw,updated_base_integral_eq y (hw.indicator hA),lintegral_indicator
+      hA]
 
 theorem IsDirichletProcess.gibbs (h : IsDirichletProcess α D) {n : ℕ} (i : Fin (n+1))
     {v : (Fin n → X) → ℝ≥0∞} {w : X → ℝ≥0∞} (hv : Measurable v) (hw : Measurable w)
@@ -85,12 +86,12 @@ theorem IsDirichletProcess.gibbs (h : IsDirichletProcess α D) {n : ℕ} (i : Fi
           ((∫⁻ x in A, w x ∂α) + ∑ j, A.indicator w (y j)) /
             ((∫⁻ x, w x ∂α) + ∑ j, w (y j)) := by
   obtain ⟨R,hR,hp,hq⟩ := h.posterior_iid n
-  rw [sampleIID_splitLabel,hp.predictive_pair] at hf ⊢
+  rw [map_splitLabel_eq_bind,hp.bind_prod_eq_compProd_bind] at hf ⊢
   refine ⟨conditionalUpdate (sampleOnce X ∘ₖ R) hw, inferInstance,
-    weighted_pair_conditional hv hw hf,?_⟩
+    compProd_fst_withDensity_eq_withDensity_compProd hv hw hf,?_⟩
   intro y hy A hA
   change weightedUpdate ((sampleOnce X ∘ₖ R) y) w _ _ = _
   rw [Kernel.comp_apply]
-  exact predictive_update_apply y (hq y) hw hy _ hA
+  exact measure_weightedUpdate_eq y (hq y) hw hy _ hA
 
 end NonparametricBayes

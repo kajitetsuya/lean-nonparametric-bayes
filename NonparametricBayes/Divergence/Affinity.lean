@@ -96,7 +96,7 @@ theorem hellingerSq_add_affinity [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
       rw [lintegral_add_left (Measure.measurable_rnDeriv _ _), Measure.lintegral_rnDeriv hp,
         Measure.lintegral_rnDeriv hq, measure_univ, measure_univ, one_add_one_eq_two]
 
-theorem affinity_reference [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
+theorem affinity_eq [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R) :
     affinity P Q = (∫⁻ x, affinityDensity P Q R x ∂R).toReal := by
   have h := hellingerSq_add_affinity hp hq
   have hf : hellingerSq P Q + 2 * (∫⁻ x, affinityDensity P Q R x ∂R) ≠ ∞ := by

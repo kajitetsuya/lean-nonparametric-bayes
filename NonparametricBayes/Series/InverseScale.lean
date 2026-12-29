@@ -26,7 +26,7 @@ def baseRate (β ν n : ℝ) := n^(-β/(2*β+2*ν+1))
 
 variable {β ν n : ℝ}
 
-theorem effective_top (hb : 0 < β) (hv : 0 ≤ ν) :
+theorem tendsto_effective (hb : 0 < β) (hv : 0 ≤ ν) :
     Tendsto (fun n : ℕ => effective β ν n) atTop atTop :=
   (tendsto_rpow_atTop (by positivity : 0 < 1/(2*β+2*ν+1))).comp tendsto_natCast_atTop_atTop
 
@@ -54,7 +54,7 @@ theorem base_eq (hn : 0 < n) (β ν : ℝ) :
   congr 1
   ring
 
-theorem effective_sqrt (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) :
+theorem effective_rpow_eq_sqrt (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) :
     effective β ν n ^ (1/2+β+ν) = √n := by
   rw [effective,← rpow_mul hn.le,sqrt_eq_rpow]
   have he : 0 < 2*β+2*ν+1 := by positivity
@@ -62,20 +62,20 @@ theorem effective_sqrt (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) :
   field_simp
   ring
 
-theorem effective_balance (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) :
+theorem sqrt_effective_eq_sqrt (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n) :
     √(effective β ν n)*effective β ν n ^ ν = √n * baseRate β ν n := by
   have hx : 0 < effective β ν n := by unfold effective;positivity
-  rw [base_eq hn,← effective_sqrt hb hv hn,sqrt_eq_rpow,← rpow_add hx,← rpow_add hx]
+  rw [base_eq hn,← effective_rpow_eq_sqrt hb hv hn,sqrt_eq_rpow,← rpow_add hx,← rpow_add hx]
   congr 1
   ring
 
-theorem effective_high (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
+theorem effective_high_le (hb : 0 < β) (hv : 0 ≤ ν) (hn : 0 < n)
     {k : ℝ} (hk : effective β ν n ≤ k) :
     √n*k^(-ν)*k^(-(1/2+β)) ≤ 1 := by
   have hx : 0 < effective β ν n := by unfold effective;positivity
   have hp := hx.trans_le hk
   rw [mul_assoc,← rpow_add hp,show -ν + -(1/2+β) = -(1/2+β+ν) by ring,rpow_neg hp.le,
-    ← div_eq_mul_inv,div_le_one (by positivity),← effective_sqrt hb hv hn]
+    ← div_eq_mul_inv,div_le_one (by positivity),← effective_rpow_eq_sqrt hb hv hn]
   exact rpow_le_rpow hx.le hk (by positivity)
 
 end NonparametricBayes.HeavyTailedSeries

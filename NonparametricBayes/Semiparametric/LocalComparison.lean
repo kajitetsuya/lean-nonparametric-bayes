@@ -21,14 +21,14 @@ variable {S W : Measure ℝ} [IsProbabilityMeasure S] [IsFiniteMeasure W]
 def cost (c L a d e κ : ℝ) :=
   2*d+4*(κ+e+(2*a/(c/8))*momentBudget c L)
 
-theorem normal_comparison
+theorem tvDist_target_le_cost
     (hc : 0 < c) (hI : c ≤ I) (hG : |G| ≤ L) (hs : 0 < s)
     (ha : 0 ≤ a) (ha' : 2*a ≤ c/8) (hd : 0 ≤ d) (hk : 0 ≤ κ)
     (hl : (target θ s I G).real Aᶜ ≤ e) (hw : Captures S W r d)
     (h : LocalBounds (target θ s I G) W A (weight θ s) a κ) :
     tvDist S (target θ s I G) ≤ cost c L a d e κ := by
   obtain ⟨hi,hu⟩ := target_moment hc hI hG hs θ
-  refine (h.tv hw (by unfold weight;fun_prop) (weight_nonneg _ _) hi ha
+  refine (h.tvDist_le hw (by unfold weight;fun_prop) (weight_nonneg _ _) hi ha
     (by positivity) ha' hd hk).trans ?_
   unfold cost
   linarith [mul_le_mul_of_nonneg_left hu (by positivity : 0 ≤ 2*a/(c/8))]
@@ -41,11 +41,11 @@ def Certified (S : Measure ℝ) (θ s I G c L a d e κ : ℝ) :=
       (target θ s I G).real Aᶜ ≤ e ∧ Captures S W r d ∧
       LocalBounds (target θ s I G) W A (weight θ s) a κ
 
-theorem Certified.tv (h : Certified S θ s I G c L a d e κ)
+theorem Certified.tvDist_target_le_cost (h : Certified S θ s I G c L a d e κ)
     (hc : 0 < c) (ha : 0 ≤ a) (ha' : 2*a ≤ c/8) (hd : 0 ≤ d) (hk : 0 ≤ κ) :
     tvDist S (target θ s I G) ≤ cost c L a d e κ := by
   obtain ⟨hs,hI,hG,_,_,_,_,hl,hw,h⟩ := h
-  exact normal_comparison hc hI hG hs ha ha' hd hk hl hw h
+  exact LocalAsymptoticNormality.tvDist_target_le_cost hc hI hG hs ha ha' hd hk hl hw h
 
 variable {X : Type*} [MeasurableSpace X]
 
@@ -55,10 +55,10 @@ def comparison (θ s I : ℝ) {Z : X → ℝ} (hz : Measurable Z) :=
   normalKernel (f := fun x => location θ s I (Z x)) (by unfold location;fun_prop)
     (measurable_const (a := var s I))
 
-theorem comparison_markov (θ s I : ℝ) {Z : X → ℝ} (hz : Measurable Z) :
+theorem isMarkovKernel_comparison (θ s I : ℝ) {Z : X → ℝ} (hz : Measurable Z) :
     IsMarkovKernel (comparison θ s I hz) := by unfold comparison;infer_instance
 
-attribute [instance] comparison_markov
+attribute [instance] isMarkovKernel_comparison
 
 theorem comparison_apply (θ s I : ℝ) {Z : X → ℝ} (hz : Measurable Z) (x : X) :
     comparison θ s I hz x = target θ s I (Z x) := rfl

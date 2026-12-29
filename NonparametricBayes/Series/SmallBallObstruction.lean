@@ -28,7 +28,7 @@ theorem measurableSet_seriesBall {j : ℕ} (x : Fin j → ℝ) (R : ℝ) :
   unfold seriesBall squareError
   exact measurableSet_le (by fun_prop) measurable_const
 
-theorem seriesBall_total {m j : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ)
+theorem sum_le_exp_meshPenalty {m j : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ)
     (P : Measure (Fin j → ℝ)) [IsProbabilityMeasure P] (R : ℝ) :
     (∑ s : Fin j → Fin m, P.real (seriesBall (gridVector δ s) R)) ≤
       exp (meshPenalty m δ * R^2) * 2^j := by
@@ -56,7 +56,7 @@ theorem seriesBall_total {m j : ℕ} (hm : 0 < m) {δ : ℝ} (hd : 0 < δ)
   · intro y
     refine (sum_le_sum fun s _ => h y s).trans ?_
     rw [← Finset.mul_sum]
-    exact mul_le_mul_of_nonneg_left (gridVector_product hm hd y) (exp_pos _).le
+    exact mul_le_mul_of_nonneg_left (gridVector_product_le hm hd y) (exp_pos _).le
   rw [integral_const,probReal_univ,one_smul]
 
 theorem squareBall_small_center {r H : ℝ} (hr : 0 < r) (hH : 0 < H) (R : ℝ) :
@@ -78,7 +78,8 @@ theorem squareBall_small_center {r H : ℝ} (hr : 0 < r) (hH : 0 < H) (R : ℝ) 
     rw [← mul_div_assoc,div_le_iff₀ (by positivity)]
     have hi : ((s i).val:ℝ) ≤ m := by exact_mod_cast (s i).isLt.le
     simpa only [mul_comm H] using mul_le_mul_of_nonneg_right hi hH.le
-  have hu := (sum_le_sum (s := univ) (fun s _ => h _ (hx s))).trans (seriesBall_total hm' hd P R)
+  have hu :=
+      (sum_le_sum (s := univ) (fun s _ => h _ (hx s))).trans (sum_le_exp_meshPenalty hm' hd P R)
   rw [sum_const,card_univ,Fintype.card_fun,Fintype.card_fin,Fintype.card_fin,nsmul_eq_mul,
     Nat.cast_pow,← mul_pow] at hu
   rw [div_pow,lt_div_iff₀ (by positivity)] at hj

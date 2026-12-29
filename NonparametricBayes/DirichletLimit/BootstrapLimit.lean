@@ -41,7 +41,7 @@ theorem tendsto_beta_perturbation_const {a B : ℝ} (ha : 0 ≤ a) (hB : 0 ≤ B
 
 /-- Pointwise domination transfers convergence in outer probability.
 The functions of the data need not be measurable. -/
-theorem outer_limit_of_add_bound {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem tendsto_outer_of_add_bound {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X Y : ℕ → Ω → ℝ} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0))
     (h : ∀ᶠ n in atTop, ∀ ω, X n ω ≤ r n + Y n ω)
     (hY : ∀ ε > 0, Tendsto (fun n => μ {ω | ε < Y n ω}) atTop (𝓝 0)) :

@@ -32,7 +32,8 @@ theorem lintegral_beta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : ∫⁻ s in Ioo (
 
 theorem measurable_beta (a b : ℝ) : Measurable fun s : ℝ => s^(a-1)*(1-s)^(b-1) := (measurable_id.pow_const _).mul ((measurable_const.sub measurable_id).pow_const _)
 
-theorem integrable_beta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : IntegrableOn (fun s : ℝ => s^(a-1)*(1-s)^(b-1)) (Ioo 0 1) := by
+theorem integrableOn_rpow_mul_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    IntegrableOn (fun s : ℝ => s^(a-1)*(1-s)^(b-1)) (Ioo 0 1) := by
   refine ⟨(measurable_beta a b).aestronglyMeasurable,?_⟩
   rw [hasFiniteIntegral_iff_ofReal ((ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ fun s hs => beta_kernel_nonneg hs)),lintegral_beta ha hb]
   exact ENNReal.ofReal_lt_top
@@ -50,7 +51,8 @@ theorem beta_le {a b : ℝ} (ha : 0 < a) (hb : 1 < b) : beta a b ≤ (1/(b-1))^a
     rw [integral_undef h] at h₂
     exact (mul_pos (Real.rpow_pos_of_pos (one_div_pos.mpr h₀) _) (Real.Gamma_pos_of_pos ha)).ne h₂
   have h₃ : ∫ s in Ioo (0 : ℝ) 1, s^(a-1)*(1-s)^(b-1) ≤ ∫ s in Ioo (0 : ℝ) 1, s^(a-1)*Real.exp (-((b-1)*s)) := by
-    refine setIntegral_mono_on (integrable_beta ha (by linarith)) (h₁.mono_set Ioo_subset_Ioi_self) measurableSet_Ioo fun s hs => ?_
+    refine setIntegral_mono_on (integrableOn_rpow_mul_one ha (by linarith))
+        (h₁.mono_set Ioo_subset_Ioi_self) measurableSet_Ioo fun s hs => ?_
     refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hs.1.le _)
     calc (1-s)^(b-1) ≤ Real.exp (-s)^(b-1) := Real.rpow_le_rpow (sub_nonneg.mpr hs.2.le) (Real.one_sub_le_exp_neg s) h₀.le
       _ = _ := by rw [← Real.exp_mul]; ring_nf
@@ -79,10 +81,12 @@ structure Near (q : ℝ → ℝ) (q₀ C α κ : ℝ) : Prop where
 
 theorem kernel_eq (s : ℝ) (k : ℕ) (y : ℝ) : s^k*(1-s)^(y-1) = s^((k : ℝ)+1-1)*(1-s)^(y-1) := by rw [add_sub_cancel_right,Real.rpow_natCast]
 
-theorem moment_near {q : ℝ → ℝ} {q₀ C α κ : ℝ} (h : Near q q₀ C α κ) (hα : 0 < α) (hκ : 0 ≤ κ) (k : ℕ) {y : ℝ} (hy : κ < y) : |moment q k y-q₀*beta (k+1) y| ≤ C*beta (k+1+α) (y-κ) := by
+theorem abs_moment_le_beta {q : ℝ → ℝ} {q₀ C α κ : ℝ} (h : Near q q₀ C α κ) (hα : 0 < α)
+    (hκ : 0 ≤ κ) (k : ℕ) {y : ℝ} (hy : κ < y) : |moment q k y-q₀*beta (k+1) y| ≤
+      C*beta (k+1+α) (y-κ) := by
   have hk : 0 < (k : ℝ)+1 := by positivity
-  have h₀ := integrable_beta hk (show 0 < y by linarith)
-  have h₁ := integrable_beta (show 0 < (k : ℝ)+1+α by positivity) (sub_pos.mpr hy)
+  have h₀ := integrableOn_rpow_mul_one hk (show 0 < y by linarith)
+  have h₁ := integrableOn_rpow_mul_one (show 0 < (k : ℝ)+1+α by positivity) (sub_pos.mpr hy)
   have e₁ (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) : ‖s^k*(1-s)^(y-1)*(q s-q₀)‖ ≤ C*(s^((k : ℝ)+1+α-1)*(1-s)^(y-κ-1)) := by
     have p₁ := sub_pos.mpr hs.2
     have p₂ : 0 ≤ s^k*(1-s)^(y-1) := mul_nonneg (pow_nonneg hs.1.le _) (Real.rpow_nonneg p₁.le _)
@@ -102,7 +106,8 @@ theorem moment_near {q : ℝ → ℝ} {q₀ C α κ : ℝ} (h : Near q q₀ C α
   rw [h₃,add_sub_cancel_right,← integral_beta (show 0 < (k : ℝ)+1+α by positivity) (sub_pos.mpr hy),← integral_const_mul,← Real.norm_eq_abs]
   exact norm_integral_le_of_norm_le (h₁.const_mul C) ((ae_restrict_iff' measurableSet_Ioo).mpr (ae_of_all _ e₁))
 
-theorem scaled_beta (k : ℕ) : ∃ c : ℝ, 0 ≤ c ∧ ∀ y : ℝ, 0 < y → 0 ≤ (k.factorial : ℝ)-y^(k+1)*beta (k+1) y ∧ (k.factorial : ℝ)-y^(k+1)*beta (k+1) y ≤ c/y := by
+theorem exists_scaled_beta (k : ℕ) : ∃ c : ℝ, 0 ≤ c ∧ ∀ y : ℝ, 0 < y → 0 ≤
+    (k.factorial : ℝ)-y^(k+1)*beta (k+1) y ∧ (k.factorial : ℝ)-y^(k+1)*beta (k+1) y ≤ c/y := by
   induction k with
   | zero =>
     refine ⟨0,le_rfl,fun y hy => ?_⟩
@@ -126,16 +131,17 @@ theorem scaled_beta (k : ℕ) : ∃ c : ℝ, 0 ≤ c ∧ ∀ y : ℝ, 0 < y → 
       _ = _ := by ring
 
 /-- The scaled moment integrals, uniformly over the functions q. -/
-theorem scaled_moment {a C α κ : ℝ} (ha : 0 < a) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1) (hκ : 0 ≤ κ) (k : ℕ) :
+theorem exists_scaled_moment {a C α κ : ℝ} (ha : 0 < a) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1)
+    (hκ : 0 ≤ κ) (k : ℕ) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ y : ℝ, 2*(κ+1) ≤ y → ∀ q q₀, a ≤ q₀ → Near q q₀ C α κ → |y^(k+1)*moment q k y/q₀-k.factorial| ≤ D*y^(-α) := by
-  obtain ⟨c,hc,h⟩ := scaled_beta k
+  obtain ⟨c,hc,h⟩ := exists_scaled_beta k
   have hk : 0 < (k : ℝ)+1+α := by positivity
   have hG := (Real.Gamma_pos_of_pos hk).le
   refine ⟨C/a*(2^((k : ℝ)+1+α)*Real.Gamma (k+1+α))+c,by positivity,fun y hy q q₀ hq hn => ?_⟩
   have hy₀ : 0 < y := by linarith
   have hq₀ : 0 < q₀ := ha.trans_le hq
   obtain ⟨h₁,h₂⟩ := h y hy₀
-  have h₃ := moment_near hn hα hκ k (by linarith : κ < y)
+  have h₃ := abs_moment_le_beta hn hα hκ k (by linarith : κ < y)
   have h₄ : beta (k+1+α) (y-κ) ≤ 2^((k : ℝ)+1+α)*Real.Gamma (k+1+α)*(y^(-((k : ℝ)+1+α))) := by
     refine (beta_le hk (by linarith)).trans ?_
     have h₅ : 1/(y-κ-1) ≤ 2/y := by
@@ -164,10 +170,11 @@ theorem scaled_moment {a C α κ : ℝ} (ha : 0 < a) (hC : 0 ≤ C) (hα : 0 < �
     _ = _ := by ring
 
 /-- The moments of a posterior jump are those of an exponential variable with mean 1/y, up to a relative error of order y^{-α}. -/
-theorem moment_ratio {a C α κ : ℝ} (ha : 0 < a) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1) (hκ : 0 ≤ κ) (k : ℕ) :
+theorem exists_moment_ratio {a C α κ : ℝ} (ha : 0 < a) (hC : 0 ≤ C) (hα : 0 < α) (hα' : α ≤ 1)
+    (hκ : 0 ≤ κ) (k : ℕ) :
     ∃ D Y : ℝ, 0 ≤ D ∧ 1 ≤ Y ∧ ∀ y : ℝ, Y ≤ y → ∀ q q₀, a ≤ q₀ → Near q q₀ C α κ → 0 < moment q 0 y ∧ |y^k*(moment q k y/moment q 0 y)-k.factorial| ≤ D*y^(-α) := by
-  obtain ⟨D₀,hD₀,h₀⟩ := scaled_moment ha hC hα hα' hκ 0
-  obtain ⟨D,hD,h⟩ := scaled_moment ha hC hα hα' hκ k
+  obtain ⟨D₀,hD₀,h₀⟩ := exists_scaled_moment ha hC hα hα' hκ 0
+  obtain ⟨D,hD,h⟩ := exists_scaled_moment ha hC hα hα' hκ k
   have h₁ : Tendsto (fun y : ℝ => D₀*y^(-α)) atTop (𝓝 0) := by simpa only [mul_zero] using (tendsto_rpow_neg_atTop hα).const_mul D₀
   obtain ⟨Y₀,hY₀⟩ := eventually_atTop.mp (h₁.eventually (gt_mem_nhds (show (0 : ℝ) < 1/2 by norm_num)))
   refine ⟨2*(D+k.factorial*D₀),max Y₀ (max 1 (2*(κ+1))),by positivity,(le_max_left _ _).trans (le_max_right _ _),fun y hy q q₀ hq hn => ?_⟩

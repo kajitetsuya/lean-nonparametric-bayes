@@ -17,27 +17,28 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
-attribute [local instance] scale_probability scalar_markov observe_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isMarkovKernel_scalar
+    isMarkovKernel_observe
 variable {ρ p t s : ℝ} {H : Measure ℝ} [IsProbabilityMeasure H]
 
-theorem law_unit_mass (hp : 0 < p) {x : ℝ} (hx : -1 ≤ x) (hy : x ≤ 0) :
+theorem measure_law_Icc_pos (hp : 0 < p) {x : ℝ} (hx : -1 ≤ x) (hy : x ≤ 0) :
     0 < law p (Icc x (x+1)) := by
   rw [law,withDensity_apply _ measurableSet_Icc]
   refine lt_of_lt_of_le (b := ∫⁻ _z in Icc x (x+1), (Z p)⁻¹*e (-(1/p))) ?_
     (setLIntegral_mono' measurableSet_Icc fun z hz => ?_)
   · rw [setLIntegral_const,Real.volume_Icc,add_sub_cancel_left,ENNReal.ofReal_one,mul_one]
-    exact ENNReal.mul_pos (ENNReal.inv_pos.mpr (normalizer_good hp).2.ne).ne' (e_pos _).ne'
+    exact ENNReal.mul_pos (ENNReal.inv_pos.mpr (Z_mem_Ioo_zero hp).2.ne).ne' (e_pos _).ne'
   have he : |z| ≤ 1 := abs_le.mpr ⟨hx.trans hz.1,hz.2.trans (by linarith)⟩
   exact mul_le_mul' le_rfl (e_mono (neg_le_neg (div_le_div_of_nonneg_right
     (rpow_le_one (abs_nonneg _) he hp.le) hp.le)))
 
-theorem law_reserve (hp : 0 < p) : 0 < HeavyTailedSeries.reserve (law p) 1 := by
-  refine reserve_pos ?_ ?_ _
-  · simpa using law_unit_mass hp (by norm_num : (-1:ℝ) ≤ 0) le_rfl
-  simpa using law_unit_mass hp le_rfl (by norm_num)
+theorem reserve_pos (hp : 0 < p) : 0 < HeavyTailedSeries.reserve (law p) 1 := by
+  refine HeavyTailedSeries.reserve_pos ?_ ?_ _
+  · simpa using measure_law_Icc_pos hp (by norm_num : (-1:ℝ) ≤ 0) le_rfl
+  simpa using measure_law_Icc_pos hp le_rfl (by norm_num)
 
 omit [IsProbabilityMeasure H] in
-theorem fractional_reserve (hr : 0 < ρ) (hu : ρ ≤ 1) (ht : |t*s| ≤ 1) (y : ℝ) :
+theorem reserve_le_lintegral_scaleLaw (hr : 0 < ρ) (hu : ρ ≤ 1) (ht : |t*s| ≤ 1) (y : ℝ) :
     HeavyTailedSeries.reserve H 1 ≤ ∫⁻ f, weight ρ t y f ∂scaleLaw H s := by
   let S := {f | 0 ≤ y*(t*f) ∧ |t*f| ≤ 1}
   have hm : MeasurableSet S :=
@@ -66,16 +67,16 @@ theorem fractional_reserve (hr : 0 < ρ) (hu : ρ ≤ 1) (ht : |t*s| ≤ 1) (y :
   exact e_mono (le_trans (by nlinarith : -(1^2/2:ℝ) ≤ ρ*(-(1^2/2:ℝ)))
     (mul_le_mul_of_nonneg_left hh hr.le))
 
-theorem posterior_mass_upper (hr : 0 < ρ) (hu : ρ ≤ 1) (ht : |t*s| ≤ 1)
+theorem measure_scalar_le (hr : 0 < ρ) (hu : ρ ≤ 1) (ht : |t*s| ≤ 1)
     {A : Set ℝ} (ha : MeasurableSet A) (y : ℝ) :
     scalar (scaleLaw H s) ρ t y A ≤ (HeavyTailedSeries.reserve H 1)⁻¹ *
       (e (y^2/2)*scaleLaw H s A) := by
-  rw [scalar,updateKernel_apply,weightedUpdate_apply (scalar_normalizer _ _ _ _ hr.le) ha,
+  rw [scalar,updateKernel_apply,weightedUpdate_apply (scalar_normalizer_mem_Ioo _ _ _ _ hr.le) ha,
     ENNReal.div_eq_inv_mul]
-  refine mul_le_mul' (ENNReal.inv_le_inv.mpr (fractional_reserve hr hu ht y)) ?_
+  refine mul_le_mul' (ENNReal.inv_le_inv.mpr (reserve_le_lintegral_scaleLaw hr hu ht y)) ?_
   rw [← setLIntegral_const]
   refine setLIntegral_mono' ha fun f _ => e_mono ?_
-  rw [score_square]
+  rw [score_eq]
   exact (mul_le_mul_of_nonneg_left (sub_le_self _ (by positivity)) hr.le).trans
     (mul_le_of_le_one_left (by positivity) hu)
 

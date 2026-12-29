@@ -32,39 +32,39 @@ theorem measurable_posteriorField (n : ℕ) (D : Measure PathLaw) (l : List Bool
 variable {a : ℕ → ℝ≥0} {n : ℕ} {P : Measure (ℕ → Bool)}
     {w : List Bool → ℝ} {δ : ℝ}
 
-theorem treeLawMap_preserving (a : ℕ → ℝ≥0) (y : TreeData n) :
+theorem measurePreserving_treeLawMap (a : ℕ → ℝ≥0) (y : TreeData n) :
     MeasurePreserving (treeLawMap Bool) (updatedTree (symmetricShapes a) n y)
       (treeLawPosterior a n y) :=
   ⟨measurable_treeLawMap,(Kernel.map_apply _ measurable_treeLawMap _).symm⟩
 
-theorem treeLawPosterior_predictive (a : ℕ → ℝ≥0) (y : TreeData n) :
+theorem bind_treeLawPosterior_eq_meanPosteriorLaw (a : ℕ → ℝ≥0) (y : TreeData n) :
     sampleOnce (ℕ → Bool) ∘ₘ treeLawPosterior a n y = meanPosteriorLaw a y := by
   ext S hS
-  rw [← (treeLawMap_preserving a y).map_eq,Measure.bind_apply hS (sampleOnce _).aemeasurable,
+  rw [← (measurePreserving_treeLawMap a y).map_eq,Measure.bind_apply hS (sampleOnce _).aemeasurable,
     lintegral_map ((sampleOnce _).measurable_coe hS) measurable_treeLawMap,
     meanPosteriorLaw_apply a y hS]
   rfl
 
-theorem posteriorField_tree (a : ℕ → ℝ≥0) (y : TreeData n) (u : SplitArray) :
+theorem posteriorField_eq_posteriorHaar (a : ℕ → ℝ≥0) (y : TreeData n) (u : SplitArray) :
     posteriorField n (treeLawPosterior a n y) (treeLawMap Bool u) = posteriorHaar a y u := by
   funext l
-  rw [posteriorField,treeLawPosterior_predictive]
+  rw [posteriorField,bind_treeLawPosterior_eq_meanPosteriorLaw]
   rfl
 
 def fieldSeparated (P : Measure (ℕ → Bool)) (w : List Bool → ℝ) (δ : ℝ)
     (n : ℕ) (D : Measure PathLaw) :=
   WeightedSeparated w δ D (posteriorField n D) (normalRows (List Bool)) (bridgeHaar P)
 
-theorem fieldSeparated_tree {y : TreeData n} (hw : ∀ l, 0 < w l)
+theorem fieldSeparated_tree_mem_multiscaleFailure {y : TreeData n} (hw : ∀ l, 0 < w l)
     (hy : ∀ᵐ u ∂updatedTree (symmetricShapes a) n y, WeightedNull w (posteriorHaar a y u))
     (h : fieldSeparated P w δ n (treeLawPosterior a n y)) :
     y ∈ multiscaleFailure P a w δ n := by
   obtain ⟨F,hF,he⟩ := h
-  have ht := hF.integral_transfer hw (treeLawMap_preserving a y)
+  have ht := hF.integral_transfer hw (measurePreserving_treeLawMap a y)
     (measurable_posteriorField n (treeLawPosterior a n y)) (by
-      simp_rw [posteriorField_tree]
+      simp_rw [posteriorField_eq_posteriorHaar]
       exact hy)
-  simp_rw [posteriorField_tree] at ht
+  simp_rw [posteriorField_eq_posteriorHaar] at ht
   rw [ht] at he
   exact ⟨F,hF,he⟩
 

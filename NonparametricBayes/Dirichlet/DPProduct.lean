@@ -55,16 +55,16 @@ theorem joinFactor_prod (g : X → ℝ≥0∞) (f : Fin n → X → ℝ≥0∞)
   rw [Finset.prod_mul_distrib]
   simp
 
-theorem IsDirichletProcess.integral_predictive (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.integral_predictive_eq (h : IsDirichletProcess α D)
     (g : X → ℝ≥0∞) :
     α univ * (∫⁻ x, g x ∂(sampleOnce X ∘ₘ D)) = ∫⁻ x, g x ∂α := by
   have he : sampleOnce X ∘ₘ D = (α univ)⁻¹ • α := by
     ext s hs
-    rw [h.predictive hs, smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
+    rw [h.measure_bind_sampleOnce_eq hs, smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
   rw [he,lintegral_smul_measure,smul_eq_mul,← mul_assoc,
     ENNReal.mul_inv_cancel h.1 (measure_ne_top _ _),one_mul]
 
-theorem IsDirichletProcess.product_delete (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.product_delete_eq (h : IsDirichletProcess α D)
     {g : X → ℝ≥0∞} {f : Fin n → X → ℝ≥0∞}
     (hg : Measurable g) (hf : ∀ i, Measurable (f i)) :
     (α univ + n) * (∫⁻ p, dpProduct (Fin.cons g f) p ∂D) =
@@ -77,7 +77,7 @@ theorem IsDirichletProcess.product_delete (h : IsDirichletProcess α D)
       ∫⁻ z, g z.2 * F z.1 ∂((sampleIID X n ×ₖ sampleOnce X) ∘ₘ D) := by
     have hu : Measurable (fun z : (Fin n → X) × X => g z.2 * F z.1) :=
       (hg.comp measurable_snd).mul (hm.comp measurable_fst)
-    rw [← sampleIID_splitLabel (0 : Fin (n+1)),
+    rw [← map_splitLabel_eq_bind (0 : Fin (n+1)),
       lintegral_map hu (splitLabel 0 X).measurable]
     have hall (i) : Measurable ((Fin.cons g f : Fin (n+1) → X → ℝ≥0∞) i) := by
       cases i using Fin.cases
@@ -88,14 +88,14 @@ theorem IsDirichletProcess.product_delete (h : IsDirichletProcess α D)
     change _ = g ((prependEquiv X n).symm y).2 * F ((prependEquiv X n).symm y).1
     rw [prependEquiv_symm,Fin.prod_univ_succ]
     simp [F]
-  rw [he,hp.predictive_pair,Measure.lintegral_compProd
+  rw [he,hp.bind_prod_eq_compProd_bind,Measure.lintegral_compProd
     (show Measurable (fun z : (Fin n → X) × X => g z.2 * F z.1) from
       (hg.comp measurable_snd).mul (hm.comp measurable_fst)),← lintegral_const_mul' _ _ (by finiteness)]
   have hi (y : Fin n → X) :
       (α univ+n) * ∫⁻ x, g x * F y ∂(sampleOnce X ∘ₖ R) y =
       (∫⁻ x, g x ∂α) * F y + ∑ i, g (y i) * F y := by
-    have hu := (hq y).integral_predictive g
-    rw [updated_base_integral y hg] at hu
+    have hu := (hq y).integral_predictive_eq g
+    rw [updated_base_integral_eq y hg] at hu
     simp only [add_apply,sum_apply,measure_univ,Finset.sum_const,
       Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,mul_one] at hu
     rw [Kernel.comp_apply,lintegral_mul_const _ hg,← mul_assoc,hu,add_mul,Finset.sum_mul]

@@ -14,7 +14,7 @@ open MeasureTheory ProbabilityTheory Set Filter
 open scoped ENNReal NNReal
 namespace NonparametricBayes
 
-theorem level_shape_bound {r K d a s : ℝ} (hr : 0 < r) (hK : 0 ≤ K) (hd : 1 ≤ d)
+theorem level_shape_le {r K d a s : ℝ} (hr : 0 < r) (hK : 0 ≤ K) (hd : 1 ≤ d)
     (ha : 0 ≤ a) (hs : 0 < s) (has : a ≤ s) (hlo : d*(r-K) ≤ s) (hhi : a ≤ r+K) :
     d^2 * ((a+1)*a/(s*(s+1))) ≤ Real.exp (2*(d*(4*K+2))*r⁻¹) := by
   let c := d*(4*K+2)*r⁻¹
@@ -47,7 +47,7 @@ theorem level_shape_bound {r K d a s : ℝ} (hr : 0 < r) (hK : 0 ≤ K) (hd : 1 
 
 variable {A : Type*} [Fintype A] [Nonempty A]
 
-theorem splitSecond_level {r K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
+theorem splitSecond_level_le {r K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
     {a : A → ℝ≥0} (ha : ∃ i, 0 < a i) (hc : ∀ j, |(a j:ℝ)-r| ≤ K) (i : A) :
     (Fintype.card A : ℝ≥0∞)^2 * splitSecond a i ≤
       ENNReal.ofReal (Real.exp (2*(Fintype.card A*(4*K+2))*r⁻¹)) := by
@@ -59,7 +59,7 @@ theorem splitSecond_level {r K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
       (g := fun j => (a j:ℝ)) (fun j _ => by linarith [(abs_le.mp (hc j)).1])
     simpa only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,NNReal.coe_sum] using hh
   have hu : a i ≤ ∑ j, a j := Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ i)
-  have he := level_shape_bound hr hK (by exact_mod_cast Fintype.card_pos (α := A) :
+  have he := level_shape_le hr hK (by exact_mod_cast Fintype.card_pos (α := A) :
       (1:ℝ) ≤ Fintype.card A) (NNReal.coe_nonneg (a i)) ht (by exact_mod_cast hu) hl
       (by linarith [(abs_le.mp (hc i)).2])
   have hne : ((∑ j, a j : ℝ≥0) : ℝ≥0∞) ≠ 0 := by exact_mod_cast hs.ne'
@@ -83,6 +83,6 @@ theorem tree_density_of_shapes [MeasurableSpace A] [MeasurableSingletonClass A]
       ∀ᵐ u ∂treePrior a, (uniformPaths A).withDensity (p u) = dirichletTree A u :=
   dirichletTree_density ha (b := fun n => 2*(Fintype.card A*(4*K+2))*(r n)⁻¹)
     (fun n => by have := hr n;positivity) (hs.mul_left _)
-    (fun l => splitSecond_level (hr l.length) hK (ha l) (hc l))
+    (fun l => splitSecond_level_le (hr l.length) hK (ha l) (hc l))
 
 end NonparametricBayes

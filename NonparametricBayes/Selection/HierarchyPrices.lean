@@ -20,7 +20,7 @@ variable {I Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {p : I → ℝ≥0∞} {F : I → Measure Θ} [∀ i, IsProbabilityMeasure (F i)]
     {π : Measure Θ} {P : Measure X} {K : Θ → Measure X}
 
-theorem price_escape {S : Set Θ} (hs : MeasurableSet S)
+theorem price_escape_le {S : Set Θ} (hs : MeasurableSet S)
     (hπ : π = Measure.sum (fun i => p i • F i)) (J : Set I)
     (hj : ∀ i ∈ J, F i Sᶜ = 0) :
     π Sᶜ ≤ ∑' i, Jᶜ.indicator p i := by
@@ -32,7 +32,7 @@ theorem price_escape {S : Set Θ} (hs : MeasurableSet S)
   rw [indicator_of_mem (mem_compl h)]
   exact (mul_le_mul' le_rfl prob_le_one).trans_eq (mul_one _)
 
-theorem price_sublevel {D : I → ℝ} {q : I → ℝ≥0∞}
+theorem tsum_indicator_le_layerDecay {D : I → ℝ} {q : I → ℝ≥0∞}
     (hp : ∀ i, p i ≤ layerDecay (D i) * q i) (hq : (∑' i, q i) ≤ 1) (v : ℝ) :
     (∑' i, {i | D i ≤ v}ᶜ.indicator p i) ≤ layerDecay v := by
   refine le_trans (b := ∑' i, layerDecay v * q i) (tsum_le_tsum ?_) ?_
@@ -46,7 +46,7 @@ theorem price_sublevel {D : I → ℝ} {q : I → ℝ≥0∞}
   exact (mul_le_mul' le_rfl hq).trans_eq (mul_one _)
 
 omit [∀ i, IsProbabilityMeasure (F i)] in
-theorem price_witness (hπ : π = Measure.sum (fun i => p i • F i))
+theorem tiltWitness_price (hπ : π = Measure.sum (fun i => p i • F i))
     {W : Set Θ} (hw : MeasurableSet W) (i : I) {a b B T : ℝ}
     (ha : layerDecay a ≤ p i) (hb : layerDecay b ≤ F i W) (ht : a+b ≤ T)
     (hg : ∀ θ ∈ W, ∃ r : ℝ, 0 < r ∧ LogTilt P (K θ) r (r*B-T)) :
@@ -60,7 +60,7 @@ theorem price_witness (hπ : π = Measure.sum (fun i => p i • F i))
   rw [← ENNReal.ofReal_mul (Real.exp_pos _).le,← Real.exp_add]
   exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr (by linarith))
 
-theorem price_escape_impossible {J : I → Set I} {k : I} (hk : 0 < p k)
+theorem not_tsum_indicator_compl_le_layerDecay {J : I → Set I} {k : I} (hk : 0 < p k)
     {v : I → ℝ} (hv : ∀ t : ℝ, ∃ m, k ∉ J m ∧ t ≤ v m) :
     ¬ ∀ m, (∑' i, (J m)ᶜ.indicator p i) ≤ layerDecay (v m) := by
   intro h

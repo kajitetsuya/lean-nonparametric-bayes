@@ -38,8 +38,8 @@ theorem pointChange_diff (hv : 0 < V) (ha : 0 < a) (hc : 0 ≤ c) (z x y : ℝ) 
   have hw := (posteriorVariance_pos hv ha hc).ne'
   have hp := (priorVariance_pos ha).ne'
   unfold pointChange logChange
-  rw [normal_log_density _ _ hw,normal_log_density _ _ hp,
-    normal_log_density _ _ hw,normal_log_density _ _ hp]
+  rw [log_gaussianPDFReal_eq_neg _ _ hw,log_gaussianPDFReal_eq_neg _ _ hp,
+    log_gaussianPDFReal_eq_neg _ _ hw,log_gaussianPDFReal_eq_neg _ _ hp]
   simp only [posteriorMean,posteriorVariance,priorVariance,
     Real.coe_toNNReal _ (by positivity : 0 ≤ V/(c+V*a)),
     Real.coe_toNNReal _ (by positivity : 0 ≤ 1/a)]
@@ -54,21 +54,21 @@ def fitted (V : ℝ) (a c z : I → ℝ) :=
   Measure.infinitePi (fun i => gaussianReal (posteriorMean V (a i) (c i) (z i))
     (posteriorVariance V (a i) (c i)))
 
-theorem gaussian_product_update (hv : 0 < V) {a c z : I → ℝ}
+theorem gaussian_product_update_eq (hv : 0 < V) {a c z : I → ℝ}
     (ha : ∀ i, 0 < a i) (hc : ∀ i, 0 ≤ c i)
     {L : (I → ℝ) → ℝ} (hl : Measurable L) (hb : ∀ f, L f ≤ 0)
     (he : ∀ i f x, L (Function.update f i x)-L f =
       ((x-f i)*z i-c i*(x^2-(f i)^2)/2)/V) :
     weightedUpdate (law a) (fun f => ENNReal.ofReal (exp (L f))) (law a) = fitted V a c z := by
   unfold law fitted
-  refine coordinate_update _ _
+  refine weightedUpdate_eq_infinitePi _ _
     (r := fun i x => ENNReal.ofReal (exp (pointChange V (a i) (c i) (z i) x))) ?_ ?_
     hl.exp.ennreal_ofReal (likelihood_valid _ hl hb) ?_
   · intro i
     unfold pointChange logChange
     fun_prop
   · intro i
-    exact normalized_change _ (posteriorVariance_pos hv (ha i) (hc i)).ne'
+    exact normalized_change_eq _ (posteriorVariance_pos hv (ha i) (hc i)).ne'
       (priorVariance_pos (ha i)).ne'
   intro i f x
   rw [← ENNReal.ofReal_mul (exp_pos _).le,← ENNReal.ofReal_mul (exp_pos _).le,

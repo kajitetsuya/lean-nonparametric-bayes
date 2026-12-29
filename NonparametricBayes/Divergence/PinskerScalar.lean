@@ -73,7 +73,7 @@ private theorem margin_nonneg {x : ℝ} (hx : 0 < x) : 0 ≤ margin x := by
       exact slope_mono hl.1 zero_lt_one hl.2
     exact hanti ⟨hx,h⟩ ⟨zero_lt_one,le_rfl⟩ h
 
-theorem pinsker_scalar {x : ℝ} (hx : 0 ≤ x) :
+theorem pinsker_scalar_le {x : ℝ} (hx : 0 ≤ x) :
     (1-x)^2 ≤ ((4+2*x)/3) * klFun x := by
   rcases hx.eq_or_lt with h|h
   · subst x
@@ -84,11 +84,11 @@ theorem pinsker_scalar {x : ℝ} (hx : 0 ≤ x) :
   nlinarith
 
 /-- Linear form suitable for integration with either side infinite. -/
-theorem pinsker_linear {x : ℝ} (hx : 0 ≤ x) (t : ℝ) :
+theorem two_le_klFun {x : ℝ} (hx : 0 ≤ x) (t : ℝ) :
     2*t*|1-x| ≤ klFun x + t^2*((4+2*x)/3) := by
   apply (mul_le_mul_iff_right₀ (by positivity : 0 < (4+2*x)/3)).mp
   have h := sq_nonneg (|1-x| - (4+2*x)/3*t)
   rw [sub_sq, sq_abs] at h
-  nlinarith [pinsker_scalar hx]
+  nlinarith [pinsker_scalar_le hx]
 
 end NonparametricBayes

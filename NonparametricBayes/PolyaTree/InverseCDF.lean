@@ -21,13 +21,13 @@ namespace NonparametricBayes
 /-- The uniform law on the open unit interval. -/
 def openUniform := (volume : Measure ℝ).restrict (Ioo 0 1)
 
-theorem openUniform_probability : IsProbabilityMeasure openUniform :=
+theorem isProbabilityMeasure_openUniform : IsProbabilityMeasure openUniform :=
   ⟨by simp [openUniform,Real.volume_Ioo]⟩
 
 def inverseCDF (P : Measure ℝ) (u : ℝ) : ℝ :=
   if u ∈ Ioo (0:ℝ) 1 then sInf {x | u ≤ cdf P x} else 0
 
-theorem inverseCDF_le (P : Measure ℝ) {u : ℝ} (hu : u ∈ Ioo (0:ℝ) 1) (x : ℝ) :
+theorem inverseCDF_le_iff_le_cdf (P : Measure ℝ) {u : ℝ} (hu : u ∈ Ioo (0:ℝ) 1) (x : ℝ) :
     inverseCDF P u ≤ x ↔ u ≤ cdf P x := by
   let S := {t | u ≤ cdf P t}
   have hn : S.Nonempty := by
@@ -51,15 +51,15 @@ theorem measurable_inverseCDF (P : Measure ℝ) : Measurable (inverseCDF P) := b
       (Ioo (0:ℝ) 1 ∩ Iic (cdf P x)) ∪ ((Ioo (0:ℝ) 1)ᶜ ∩ (fun _ => (0:ℝ)) ⁻¹' Iic x) := by
     ext u
     by_cases hu : u ∈ Ioo (0:ℝ) 1
-    · simp [hu,inverseCDF_le P hu]
+    · simp [hu,inverseCDF_le_iff_le_cdf P hu]
     simp [hu,inverseCDF]
   rw [he]
   exact (measurableSet_Ioo.inter measurableSet_Iic).union
     (measurableSet_Ioo.compl.inter (measurable_const measurableSet_Iic))
 
-theorem inverseCDF_law (P : Measure ℝ) [IsProbabilityMeasure P] :
+theorem map_inverseCDF_eq (P : Measure ℝ) [IsProbabilityMeasure P] :
     openUniform.map (inverseCDF P) = P := by
-  have hi := openUniform_probability
+  have hi := isProbabilityMeasure_openUniform
   apply Measure.ext_of_Iic
   intro x
   rw [Measure.map_apply (measurable_inverseCDF _) measurableSet_Iic,openUniform,
@@ -67,9 +67,9 @@ theorem inverseCDF_law (P : Measure ℝ) [IsProbabilityMeasure P] :
   have hl : Ioo (0:ℝ) (cdf P x) ⊆ inverseCDF P ⁻¹' Iic x ∩ Ioo 0 1 := by
     intro u hu
     have ht : u ∈ Ioo (0:ℝ) 1 := ⟨hu.1,hu.2.trans_le (cdf_le_one P _)⟩
-    exact ⟨(inverseCDF_le P ht x).mpr hu.2.le,ht⟩
+    exact ⟨(inverseCDF_le_iff_le_cdf P ht x).mpr hu.2.le,ht⟩
   have hh : inverseCDF P ⁻¹' Iic x ∩ Ioo 0 1 ⊆ Ioc 0 (cdf P x) :=
-    fun _ hu => ⟨hu.2.1,(inverseCDF_le P hu.2 x).mp hu.1⟩
+    fun _ hu => ⟨hu.2.1,(inverseCDF_le_iff_le_cdf P hu.2 x).mp hu.1⟩
   exact le_antisymm ((measure_mono hh).trans_eq (by rw [Real.volume_Ioc,sub_zero]))
     ((by rw [Real.volume_Ioo,sub_zero] : volume (Ioo (0:ℝ) (cdf P x)) = _).symm.trans_le
       (measure_mono hl))
@@ -80,13 +80,14 @@ theorem tendsto_inverseCDF {P : Measure ℝ} {Q : ℕ → Measure ℝ}
     Tendsto (fun n => inverseCDF (Q n) u) atTop (𝓝 (inverseCDF P u)) := by
   refine tendsto_order.mpr ⟨?_,?_⟩
   · intro a ha
-    have hh : cdf P a < u := lt_of_not_ge fun he => ha.not_ge ((inverseCDF_le P hu a).mpr he)
+    have hh : cdf P a < u :=
+        lt_of_not_ge fun he => ha.not_ge ((inverseCDF_le_iff_le_cdf P hu a).mpr he)
     exact ((h a).eventually (gt_mem_nhds hh)).mono fun n hn =>
-      lt_of_not_ge fun he => hn.not_ge ((inverseCDF_le (Q n) hu a).mp he)
+      lt_of_not_ge fun he => hn.not_ge ((inverseCDF_le_iff_le_cdf (Q n) hu a).mp he)
   intro b hb
   obtain ⟨a,ha,hab⟩ := exists_between hb
-  have hh := ((inverseCDF_le P hu _).mp le_rfl).trans_lt (hp ha)
+  have hh := ((inverseCDF_le_iff_le_cdf P hu _).mp le_rfl).trans_lt (hp ha)
   exact ((h a).eventually (lt_mem_nhds hh)).mono fun n hn =>
-    ((inverseCDF_le (Q n) hu a).mpr hn.le).trans_lt hab
+    ((inverseCDF_le_iff_le_cdf (Q n) hu a).mpr hn.le).trans_lt hab
 
 end NonparametricBayes

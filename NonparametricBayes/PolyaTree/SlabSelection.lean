@@ -20,12 +20,13 @@ variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] {l : List Bool}
 /-- The mass of a child of a node. -/
 def childMass (P : Measure (ℕ → Bool)) (l : List Bool) (b : Bool) : ℝ := P.real {x | pathNode x l.length = l ∧ x l.length = b}
 
-theorem child_measurable (l : List Bool) (b : Bool) : MeasurableSet {x : ℕ → Bool | pathNode x l.length = l ∧ x l.length = b} :=
+theorem measurableSet_setOf_and_eq_pathNode (l : List Bool) (b : Bool) :
+    MeasurableSet {x : ℕ → Bool | pathNode x l.length = l ∧ x l.length = b} :=
   (measurableSet_binaryCell l).inter (measurableSet_eq_fun (measurable_pi_apply l.length) measurable_const)
 
 omit [IsProbabilityMeasure P] in
 /-- A function of the label at a node, extended by one outside the node, has a simple integral. -/
-theorem child_integral (P : Measure (ℕ → Bool)) (l : List Bool) (q : Bool → ℝ≥0∞) :
+theorem child_integral_eq (P : Measure (ℕ → Bool)) (l : List Bool) (q : Bool → ℝ≥0∞) :
     ∫⁻ x, (if pathNode x l.length = l then q (x l.length) else 1) ∂P =
       P (binaryCell l)ᶜ+∑ b, q b*P {x | pathNode x l.length = l ∧ x l.length = b} := by
   have h₁ (x : ℕ → Bool) : (if pathNode x l.length = l then q (x l.length) else 1) =
@@ -39,16 +40,18 @@ theorem child_integral (P : Measure (ℕ → Bool)) (l : List Bool) (q : Bool �
       simp [indicator,hx]
   simp_rw [h₁]
   have hm (b : Bool) : Measurable fun x => q b*{x : ℕ → Bool | pathNode x l.length = l ∧ x l.length = b}.indicator 1 x :=
-    (measurable_one.indicator (child_measurable l b)).const_mul _
+    (measurable_one.indicator (measurableSet_setOf_and_eq_pathNode l b)).const_mul _
   rw [lintegral_add_left (measurable_one.indicator (measurableSet_binaryCell l).compl),
     lintegral_indicator_one (measurableSet_binaryCell l).compl,lintegral_finsetSum _ fun b _ => hm b]
   congr 1
   refine Finset.sum_congr rfl fun b _ => ?_
-  rw [lintegral_const_mul _ (measurable_one.indicator (child_measurable l b)),lintegral_indicator_one (child_measurable l b)]
+  rw [lintegral_const_mul _ (measurable_one.indicator (measurableSet_setOf_and_eq_pathNode l b)),
+      lintegral_indicator_one (measurableSet_setOf_and_eq_pathNode l b)]
 
-theorem child_total (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] (l : List Bool) :
+theorem measureReal_compl_binaryCell_eq_one (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+    (l : List Bool) :
     P.real (binaryCell l)ᶜ+(childMass P l true+childMass P l false) = 1 := by
-  have h := child_integral P l fun _ => 1
+  have h := child_integral_eq P l fun _ => 1
   simp only [ite_self,lintegral_const,measure_univ,mul_one,one_mul,Fintype.sum_bool] at h
   have h₁ := congrArg ENNReal.toReal h
   rw [ENNReal.toReal_add (measure_ne_top _ _) (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _,measure_ne_top _ _⟩),
@@ -68,9 +71,10 @@ theorem trueRatio_pos (h : ∀ b, 0 < childMass P l b) (b : Bool) : 0 < trueRati
   positivity
 
 /-- The mean of the likelihood ratio of a split over the true ratio is one. -/
-theorem fair_quotient (h : ∀ b, 0 < childMass P l b) {p : Bool → ℝ} (hp : ∀ i, 0 < p i) (hp₁ : ∑ i, p i = 1) :
+theorem fair_quotient_eq_one (h : ∀ b, 0 < childMass P l b) {p : Bool → ℝ} (hp : ∀ i, 0 < p i)
+    (hp₁ : ∑ i, p i = 1) :
     ∫⁻ x, (if pathNode x l.length = l then ENNReal.ofReal (2*p (x l.length)/trueRatio P l (x l.length)) else 1) ∂P = 1 := by
-  rw [child_integral P l fun b => ENNReal.ofReal (2*p b/trueRatio P l b)]
+  rw [child_integral_eq P l fun b => ENNReal.ofReal (2*p b/trueRatio P l b)]
   have h₁ (b : Bool) : P {x | pathNode x l.length = l ∧ x l.length = b} = ENNReal.ofReal (childMass P l b) :=
     (ofReal_measureReal).symm
   have h₀ : P (binaryCell l)ᶜ = ENNReal.ofReal (P.real (binaryCell l)ᶜ) := (ofReal_measureReal).symm
@@ -82,7 +86,7 @@ theorem fair_quotient (h : ∀ b, 0 < childMass P l b) {p : Bool → ℝ} (hp : 
   rw [Fintype.sum_bool] at hp₁
   have ht := h true
   have hf := h false
-  have hc := child_total P l
+  have hc := measureReal_compl_binaryCell_eq_one P l
   have h₃ : 2*p true/trueRatio P l true*childMass P l true+2*p false/trueRatio P l false*childMass P l false =
       (p true+p false)*(childMass P l true+childMass P l false) := by
     unfold trueRatio
@@ -93,7 +97,7 @@ theorem fair_quotient (h : ∀ b, 0 < childMass P l b) {p : Bool → ℝ} (hp : 
 theorem lintegral_trueRatio_le (h : ∀ b, 0 < childMass P l b) :
     ∫⁻ x, (if pathNode x l.length = l then ENNReal.ofReal (trueRatio P l (x l.length)) else 1) ∂P ≤
       ENNReal.ofReal (exp ((childMass P l true-childMass P l false)^2/(childMass P l true+childMass P l false))) := by
-  rw [child_integral P l fun b => ENNReal.ofReal (trueRatio P l b)]
+  rw [child_integral_eq P l fun b => ENNReal.ofReal (trueRatio P l b)]
   have h₁ (b : Bool) : P {x | pathNode x l.length = l ∧ x l.length = b} = ENNReal.ofReal (childMass P l b) :=
     (ofReal_measureReal).symm
   have h₀ : P (binaryCell l)ᶜ = ENNReal.ofReal (P.real (binaryCell l)ᶜ) := (ofReal_measureReal).symm
@@ -105,14 +109,17 @@ theorem lintegral_trueRatio_le (h : ∀ b, 0 < childMass P l b) :
   refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq ?_) (add_one_le_exp _))
   have ht := h true
   have hf := h false
-  have hc : P.real (binaryCell l)ᶜ = 1-(childMass P l true+childMass P l false) := by linarith [child_total P l]
+  have hc : P.real (binaryCell l)ᶜ =
+      1-(childMass P l true+childMass P l false) := by linarith
+                                                         [measureReal_compl_binaryCell_eq_one P l]
   rw [hc]
   unfold trueRatio
   field_simp
   ring
 
 /-- The expected posterior probability of the slab. -/
-theorem slab_expectation (h : ∀ b, 0 < childMass P l b) (w : ℝ) {ν : Measure (Bool → ℝ)} [IsProbabilityMeasure ν]
+theorem slab_expectation_le (h : ∀ b, 0 < childMass P l b) (w : ℝ) {ν : Measure (Bool → ℝ)}
+    [IsProbabilityMeasure ν]
     (hν : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) (n : ℕ) :
     ∫⁻ y, slabWeight w ν (routedLabels y l) ∂Measure.pi (fun _ : Fin n => P) ≤
       (ENNReal.ofReal w/ENNReal.ofReal (1-w))^(1/2:ℝ)*ENNReal.ofReal
@@ -139,7 +146,7 @@ theorem slab_expectation (h : ∀ b, 0 < childMass P l b) (w : ℝ) {ν : Measur
     rw [slabFactor,← lintegral_const_mul _ (measurable_categoricalWeight _),
       ← lintegral_mul_const _ (show Measurable fun p => ∏ i, f (y i,p) from hf₂.comp measurable_prodMk_left)]
     refine lintegral_congr fun p => ?_
-    rw [← fairRatio_product]
+    rw [← fairRatio_product_eq]
     change _ = (∏ i, f (y i,p))*∏ i, g (y i)
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ => ?_
@@ -153,7 +160,7 @@ theorem slab_expectation (h : ∀ b, 0 < childMass P l b) (w : ℝ) {ν : Measur
     refine (lintegral_congr_ae (hν.mono fun p hp => ?_)).trans (by simp : ∫⁻ _, (1:ℝ≥0∞) ∂ν = 1)
     have h₃ := lintegral_pi_prod (P := fun _ : Fin n => P) (f := fun _ x => f (x,p))
       fun _ => hf.comp measurable_prodMk_right
-    refine h₃.trans (Finset.prod_eq_one fun i _ => fair_quotient h hp.1 hp.2)
+    refine h₃.trans (Finset.prod_eq_one fun i _ => fair_quotient_eq_one h hp.1 hp.2)
   let e := (childMass P l true-childMass P l false)^2/(childMass P l true+childMass P l false)
   have h₃ : ∫⁻ y, H y ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (exp (n*e)) := by
     have h₄ := lintegral_pi_prod (P := fun _ : Fin n => P) (f := fun _ => g) fun _ => hg
@@ -173,7 +180,7 @@ theorem slab_expectation (h : ∀ b, 0 < childMass P l b) (w : ℝ) {ν : Measur
     congr 2
     ring
   calc _ ≤ ∫⁻ y, (ENNReal.ofReal w/ENNReal.ofReal (1-w))^(1/2:ℝ)*(F y*H y)^(1/2:ℝ) ∂Measure.pi (fun _ : Fin n => P) := by
-        refine lintegral_mono fun y => (slabWeight_root w _).trans_eq ?_
+        refine lintegral_mono fun y => (slabWeight_le w _).trans_eq ?_
         rw [h₁,ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
     _ = (ENNReal.ofReal w/ENNReal.ofReal (1-w))^(1/2:ℝ)*∫⁻ y, (F y*H y)^(1/2:ℝ) ∂Measure.pi (fun _ : Fin n => P) :=
         lintegral_const_mul _ ((hF.mul hH).pow_const _)

@@ -25,18 +25,18 @@ theorem atomic_integrable (z : I → Θ) (w : I → ℝ) (g : Θ → ℝ) :
   integrable_finsetSum_measure.mpr fun _ _ =>
     (integrable_dirac (by finiteness)).smul_measure ENNReal.ofReal_ne_top
 
-theorem atomTilt_probability (z : I → Θ) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
+theorem isProbabilityMeasure_atomTilt (z : I → Θ) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
     {L : Θ → ℝ} (hl : ∀ f, 0 ≤ L f) (he : 0 < ∫ f, L f ∂atomicMass z w) :
     IsProbabilityMeasure (atomTilt z w L) := by
   have hu (i) : 0 ≤ w i * L (z i) / (∫ f, L f ∂atomicMass z w) :=
     div_nonneg (mul_nonneg (hw _) (hl _)) he.le
   constructor
-  rw [atomTilt,atomicMass_total _ hu,← Finset.sum_div,integral_atomicMass_any z hw]
+  rw [atomTilt,measure_atomicMass_univ_eq _ hu,← Finset.sum_div,integral_atomicMass_any z hw]
   rw [integral_atomicMass_any z hw] at he
   simp only [smul_eq_mul] at he ⊢
   rw [div_self he.ne',ENNReal.ofReal_one]
 
-theorem atomTilt_formula (z : I → Θ) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
+theorem integral_atomTilt_eq (z : I → Θ) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
     {L : Θ → ℝ} (hl : ∀ f, 0 ≤ L f) (g : Θ → ℝ) :
     (∫ f, g f ∂atomTilt z w L) =
       (∫ f, g f * L f ∂atomicMass z w)/(∫ f, L f ∂atomicMass z w) := by
@@ -48,11 +48,11 @@ theorem atomTilt_formula (z : I → Θ) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
   simp only [smul_eq_mul]
   exact Finset.sum_congr rfl fun i _ => by ring
 
-theorem atomTilt_event (z : I → Θ) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
+theorem measureReal_atomTilt_eq (z : I → Θ) {w : I → ℝ} (hw : ∀ i, 0 ≤ w i)
     {L : Θ → ℝ} (hl : ∀ f, 0 ≤ L f) {A : Set Θ} (ha : MeasurableSet A) :
     (atomTilt z w L).real A =
       (∫ f in A, L f ∂atomicMass z w)/(∫ f, L f ∂atomicMass z w) := by
-  rw [← integral_indicator_one ha,atomTilt_formula z hw hl,← integral_indicator ha]
+  rw [← integral_indicator_one ha,integral_atomTilt_eq z hw hl,← integral_indicator ha]
   have h (f) : A.indicator (1 : Θ → ℝ) f * L f = A.indicator L f := by
     by_cases hf : f ∈ A <;> simp [hf]
   simp_rw [h]

@@ -27,7 +27,7 @@ def SeriesLocalTests (P : Measure X) (K : Θ → Measure X) (S : Set Θ)
     Testable P K {y | y ∈ S ∧ e x y < ξ*v}
       (layerDecay (κ*n*v^2)) (layerDecay (κ*n*v^2))
 
-theorem SeriesLocalTests.sieve {P : Measure X} {K : Θ → Measure X} {S : Set Θ}
+theorem SeriesLocalTests.sieveTests_two_mul_div {P : Measure X} {K : Θ → Measure X} {S : Set Θ}
     {d : Θ → ℝ} {e : Θ → Θ → ℝ} {r ξ κ C F : ℝ}
     (h : SeriesLocalTests P K S d e n r ξ κ)
     (hr : 0 < r) (hξ : 0 < ξ) (hF : 0 < F)
@@ -44,7 +44,7 @@ theorem SeriesLocalTests.sieve {P : Measure X} {K : Θ → Measure X} {S : Set �
   rw [div_lt_iff₀ (by positivity)]
   linarith [mul_lt_mul_of_pos_right hc hr]
 
-theorem series_kl_bound [MeasurableSpace Θ] {P : Measure X} {K : Kernel Θ X}
+theorem kl_le_ofReal_sq [MeasurableSpace Θ] {P : Measure X} {K : Kernel Θ X}
     {f : V → (Fin q → ℝ) → Θ} {d : V → V → ℝ} {v : V} {z : Fin q → ℝ}
     {ε C D : ℝ} (hc : 0 ≤ C) (hD : 5*C ≤ D) (he : 0 < ε)
     (hn : ∀ w, 0 ≤ d v w)

@@ -19,11 +19,13 @@ section Mass
 variable {E : Type*} [MeasurableSpace E]
 
 /-- A move of one atom that does not cross the boundary of a set does not change the mass of the set. -/
-theorem mixing_move {s : Set E} (hs : MeasurableSet s) (i : ℕ) (z : ℕ → ℝ × E) {y : E} (h : (z i).2 ∈ s ↔ y ∈ s) : (mixing (move i (z,y)) : Measure E) s = (mixing z : Measure E) s := by
+theorem mixing_move_eq {s : Set E} (hs : MeasurableSet s) (i : ℕ) (z : ℕ → ℝ × E) {y : E}
+    (h : (z i).2 ∈ s ↔ y ∈ s) : (mixing (move i (z,y)) : Measure E) s =
+      (mixing z : Measure E) s := by
   have h₁ (j : ℕ) : (move i (z,y) j).2 ∈ s ↔ (z j).2 ∈ s := by
     by_cases hj : j = i
     · subst hj; rw [move_self]; exact h.symm
-    · rw [move_ne hj]
+    · rw [snd_move_eq_snd_fst hj]
   have h₂ : (Prod.fst ∘ move i (z,y) : ℕ → ℝ) = Prod.fst ∘ z := funext fun j => move_fst i j (z,y)
   have h₄ (j : ℕ) : s.indicator (1 : E → ℝ≥0∞) (move i (z,y) j).2 = s.indicator 1 (z j).2 := by
     by_cases hj : (z j).2 ∈ s
@@ -39,23 +41,26 @@ theorem mixing_move {s : Set E} (hs : MeasurableSet s) (i : ℕ) (z : ℕ → �
     exact h₄ 0
 
 omit [MeasurableSpace E] in
-theorem move_move (i : ℕ) (z : ℕ → ℝ × E) (x y : E) : move i (move i (z,x),y) = move i (z,y) := by simp [move]
+theorem move_move_eq (i : ℕ) (z : ℕ → ℝ × E) (x y : E) : move i (move i (z,x),y) =
+    move i (z,y) := by simp [move]
 
 omit [MeasurableSpace E] in
-theorem move_same (i : ℕ) (z : ℕ → ℝ × E) : move i (z,(z i).2) = z := by simp [move]
+theorem move_eq (i : ℕ) (z : ℕ → ℝ × E) : move i (z,(z i).2) = z := by simp [move]
 
 variable {m : ℝ≥0} {G : Measure E} [IsProbabilityMeasure G]
 
 /-- The cost of a constraint on one location. -/
 theorem move_le (hm : 0 < m) (i : ℕ) {F A : Set (ℕ → ℝ × E)} (hF : MeasurableSet F) (hA : MeasurableSet A) {B : Set E} {β : ℝ≥0∞} (hB : G B ≠ 0)
     (h : ∀ z ∈ F, G {y | move i (z,y) ∈ F} ≤ β ∧ ∀ y ∈ B, move i (z,y) ∈ A) : sticks m G F ≤ β/G B*sticks m G A := by
-  refine fiber_le (measurable_move i) (move_law hm G i) hF hA hB (measure_ne_top _ _) le_rfl fun z x hx => ?_
+  refine fiber_le (measurable_move i) (map_move_eq_sticks hm G i) hF hA hB (measure_ne_top _ _)
+      le_rfl fun z x hx => ?_
   have h₁ := h _ hx
-  simp only [move_move] at h₁
+  simp only [move_move_eq] at h₁
   exact h₁
 
 /-- Two different atoms have different locations. -/
-theorem ae_distinct [MeasurableEq E] [NullSingletonClass G] (hm : 0 < m) : ∀ᵐ z ∂sticks m G, ∀ i j, i ≠ j → (z i).2 ≠ (z j).2 := by
+theorem ae_snd_ne_snd [MeasurableEq E] [NullSingletonClass G] (hm : 0 < m) : ∀ᵐ z ∂sticks m G,
+    ∀ i j, i ≠ j → (z i).2 ≠ (z j).2 := by
   refine ae_all_iff.mpr fun i => ae_all_iff.mpr fun j => ?_
   by_cases hij : i = j
   · exact ae_of_all _ fun z h => (h hij).elim
@@ -68,7 +73,7 @@ theorem ae_distinct [MeasurableEq E] [NullSingletonClass G] (hm : 0 < m) : ∀�
   · have h₂ : {y | move i (z,y) ∈ {z : ℕ → ℝ × E | (z i).2 = (z j).2}} = {(z j).2} := by
       ext y
       change (move i (z,y) i).2 = (move i (z,y) j).2 ↔ y = (z j).2
-      rw [move_self,move_ne (Ne.symm hij)]
+      rw [move_self,snd_move_eq_snd_fst (Ne.symm hij)]
     rw [h₂,measure_singleton]
 end Mass
 
@@ -86,20 +91,27 @@ theorem measurable_part (a : E) (δ : ℝ) (N : ℕ) : Measurable (part a δ N) 
 
 omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- A move of an atom outside the ball does not change the first moment. -/
-theorem part_outside {a : E} {δ : ℝ} (N : ℕ) {i : ℕ} {z : ℕ → ℝ × E} {y : E} (h : (z i).2 ∉ Metric.ball a δ) (hy : y ∉ Metric.ball a δ) : part a δ N (move i (z,y)) = part a δ N z := by
+theorem part_outside_eq {a : E} {δ : ℝ} (N : ℕ) {i : ℕ} {z : ℕ → ℝ × E} {y : E}
+    (h : (z i).2 ∉ Metric.ball a δ) (hy : y ∉ Metric.ball a δ) : part a δ N (move i (z,y)) =
+      part a δ N z := by
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [weight_move]
+  rw [weight_move_eq]
   by_cases hj : j = i
   · subst hj; rw [move_self,indicator_of_notMem h,indicator_of_notMem hy]
-  · rw [move_ne hj]
+  · rw [snd_move_eq_snd_fst hj]
 
 omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- A move of an atom inside the ball. -/
-theorem part_inside {a : E} {δ : ℝ} {N i : ℕ} (hi : i < N) {z : ℕ → ℝ × E} {y : E} (h : (z i).2 ∈ Metric.ball a δ) (hy : y ∈ Metric.ball a δ) : part a δ N (move i (z,y)) = part a δ N z+weight z i • (y-(z i).2) := by
+theorem part_inside_eq {a : E} {δ : ℝ} {N i : ℕ} (hi : i < N) {z : ℕ → ℝ × E} {y : E}
+    (h : (z i).2 ∈ Metric.ball a δ) (hy : y ∈ Metric.ball a δ) : part a δ N (move i (z,y)) =
+      part a δ N z+weight z i • (y-(z i).2) := by
   unfold part
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hi),← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hi),move_self,indicator_of_mem h,indicator_of_mem hy,weight_move]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hi),
+      ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hi),move_self,indicator_of_mem
+        h,indicator_of_mem hy,weight_move_eq]
   have h₁ : ∑ j ∈ (Finset.range N).erase i, (Metric.ball a δ).indicator (fun θ => weight (move i (z,y)) j • (θ-a)) (move i (z,y) j).2 = ∑ j ∈ (Finset.range N).erase i, (Metric.ball a δ).indicator (fun θ => weight z j • (θ-a)) (z j).2 :=
-    Finset.sum_congr rfl fun j hj => by rw [weight_move,move_ne (Finset.ne_of_mem_erase hj)]
+    Finset.sum_congr rfl fun j hj
+      => by rw [weight_move_eq,snd_move_eq_snd_fst (Finset.ne_of_mem_erase hj)]
   rw [h₁]
   change weight z i • (y-a)+_ = weight z i • ((z i).2-a)+_+_
   rw [smul_sub,smul_sub,smul_sub]
@@ -122,7 +134,7 @@ theorem pin_le (hm : 0 < m) {a : E} {δ : ℝ} (hG : G (Metric.ball a δ) ≠ 0)
   refine (measure_mono fun y hy => ?_).trans (hβ ((z i).2-(weight z i)⁻¹ • part a δ N z))
   obtain ⟨h₁,_,h₃⟩ := (hy : _ ∧ _).2
   rw [move_self] at h₁
-  rw [part_inside hi hz.2.1 h₁] at h₃
+  rw [part_inside_eq hi hz.2.1 h₁] at h₃
   rw [mem_closedBall_iff_norm]
   have h₄ : y-((z i).2-(weight z i)⁻¹ • part a δ N z) = (weight z i)⁻¹ • (part a δ N z+weight z i • (y-(z i).2)) := by
     rw [smul_add,smul_smul,inv_mul_cancel₀ hw.ne',one_smul]
@@ -157,7 +169,9 @@ theorem pins_le (hm : 0 < m) {J : Type*} [DecidableEq J] {a : J → E} {δ : ℝ
       obtain ⟨h₃,h₄,h₅⟩ := hz.2 j hj
       have h₆ (x : E) (hx : x ∈ Metric.ball (a k) δ) : x ∉ Metric.ball (a j) δ := fun h => Set.disjoint_left.mp (hd j k hjk) h hx
       have h₇ : ι j ≠ ι k := fun h => h₆ _ hzk (h ▸ h₃)
-      exact ⟨by rw [move_ne h₇]; exact h₃,by rw [weight_move]; exact h₄,by rw [part_outside N (h₆ _ hzk) (h₆ _ hy)]; exact h₅⟩
+      exact ⟨by rw [snd_move_eq_snd_fst h₇]; exact h₃,by rw [weight_move_eq]; exact h₄,
+                                                           by rw [part_outside_eq N (h₆ _ hzk)
+                                                             (h₆ _ hy)]; exact h₅⟩
 
 end NonparametricBayes.AtomMoves
 end

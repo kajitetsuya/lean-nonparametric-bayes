@@ -30,7 +30,7 @@ theorem flowEnvelope_summable (hb : b ∈ Ioo (0:ℝ) 1) (hd : d ∈ Ioo (0:ℝ)
   ((summable_geometric_of_lt_one hb.1.le hb.2).mul_left C).add
     ((priorScale_summable hd c H).mul_left 2)
 
-theorem root_geometric_sum (k : ℕ) :
+theorem root_geometric_sum_le (k : ℕ) :
     ∑ i ∈ range k, √(i+1:ℝ)*(√2)^i ≤ 3*√(k+1:ℝ)*(√2)^k := by
   induction k with
   | zero => simp
@@ -43,17 +43,19 @@ theorem root_geometric_sum (k : ℕ) :
       _ = 3*√(k+1:ℝ)*((√2)^k*√2) := by ring
       _ ≤ _ := by gcongr;linarith
 
-theorem splitScale_sum (hc : 0 < c) (hh : 0 < H) (hn : 0 < n) (d : ℝ) (k : ℕ) :
+theorem splitScale_sum_le (hc : 0 < c) (hh : 0 < H) (hn : 0 < n) (d : ℝ) (k : ℕ) :
     √(n:ℝ)*(∑ i ∈ range k, 4*splitScale n d c H i) ≤
       12*(H/√c)*√(k+1:ℝ)*(√2)^k := by
   calc
     _ ≤ ∑ i ∈ range k, 4*(H/√c)*(√(i+1:ℝ)*(√2)^i) := by
       rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun i _ => by linarith [splitScale_scaled hc hh hn d i]
+      exact Finset.sum_le_sum fun i _ => by linarith [splitScale_scaled_le hc hh hn d i]
     _ = 4*(H/√c)*(∑ i ∈ range k, √(i+1:ℝ)*(√2)^i) := (Finset.mul_sum _ _ _).symm
-    _ ≤ _ := by linarith [mul_le_mul_of_nonneg_left (root_geometric_sum k) (by positivity : 0 ≤ 4*(H/√c))]
+    _ ≤ _ := by linarith
+                  [mul_le_mul_of_nonneg_left (root_geometric_sum_le k)
+                    (by positivity : 0 ≤ 4*(H/√c))]
 
-theorem BinaryFlow.scaled_mass {q u : List Bool → ℝ} (h : BinaryFlow q u)
+theorem BinaryFlow.scaled_mass_le {q u : List Bool → ℝ} (h : BinaryFlow q u)
     {d : ℕ → ℝ} (hd : ∀ i, 0 ≤ d i) (hu : ∀ l, |u l-1/2| ≤ d l.length) (l : List Bool) :
     2^l.length*q l ≤ exp (∑ i ∈ range l.length, 2*d i) := by
   induction l with

@@ -17,7 +17,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RidgeRegression
 
 open EmpiricalGram
-attribute [local instance] sample_probability
+attribute [local instance] isProbabilityMeasure_sample
 
 variable {X F : Type*} [MeasurableSpace X] [MeasurableSpace F] {n : ℕ}
     {P : Measure X} [IsProbabilityMeasure P]
@@ -25,17 +25,18 @@ variable {X F : Type*} [MeasurableSpace X] [MeasurableSpace F] {n : ℕ}
 def split (i : Fin (n+1)) (x : Fin (n+1) → X) : X × (Fin n → X) :=
   (x i, x ∘ i.succAbove)
 
-theorem split_preserving (P : Measure X) [IsProbabilityMeasure P] (i : Fin (n+1)) :
+theorem measurePreserving_split (P : Measure X) [IsProbabilityMeasure P] (i : Fin (n+1)) :
     MeasurePreserving (split i) (sample P (n+1)) (P.prod (sample P n)) :=
   measurePreserving_piFinSuccAbove (fun _ => P) i
 
-theorem delete_average {L : X × (Fin n → X) → ℝ≥0∞} (hl : Measurable L) :
+theorem lintegral_sample_eq {L : X × (Fin n → X) → ℝ≥0∞} (hl : Measurable L) :
     (∫⁻ x, ∑ i : Fin (n+1), L (split i x) ∂sample P (n+1)) =
       (n+1:ℝ≥0∞)*(∫⁻ u, ∫⁻ z, L (z,u) ∂P ∂sample P n) := by
-  rw [lintegral_finsetSum (f := fun i x => L (split i x)) _ (fun i _ => hl.comp (split_preserving P i).measurable)]
+  rw [lintegral_finsetSum (f := fun i x => L (split i x)) _
+      (fun i _ => hl.comp (measurePreserving_split P i).measurable)]
   have he (i : Fin (n+1)) : (∫⁻ x, L (split i x) ∂sample P (n+1)) =
       ∫⁻ u, ∫⁻ z, L (z,u) ∂P ∂sample P n := by
-    rw [(split_preserving P i).lintegral_comp hl,lintegral_prod_symm' _ hl]
+    rw [(measurePreserving_split P i).lintegral_comp hl,lintegral_prod_symm' _ hl]
   simp_rw [he]
   rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_add_one]
 
@@ -53,11 +54,11 @@ theorem measurable_testLoss (hl : Measurable (Function.uncurry loss)) :
     hl.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)
   exact hm.lintegral_kernel_prod_right' (κ := K)
 
-theorem population_tail (hl : Measurable (Function.uncurry loss)) (ha : MeasurableSet A)
+theorem add_le_lintegral_sample (hl : Measurable (Function.uncurry loss)) (ha : MeasurableSet A)
     (he : ∀ f ∈ A, t ≤ ∫⁻ z, loss z f ∂P) :
     (n+1:ℝ≥0∞)*(t*(∫⁻ u, Q u A ∂sample P n)) ≤
       ∫⁻ x, ∑ i : Fin (n+1), testLoss Q loss (split i x) ∂sample P (n+1) := by
-  rw [delete_average (measurable_testLoss hl),← lintegral_const_mul _ (Q.measurable_coe ha)]
+  rw [lintegral_sample_eq (measurable_testLoss hl),← lintegral_const_mul _ (Q.measurable_coe ha)]
   refine mul_le_mul' le_rfl (lintegral_mono fun u => ?_)
   rw [← setLIntegral_const]
   change _ ≤ ∫⁻ z, ∫⁻ f, loss z f ∂Q u ∂P

@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Metric Set Filter
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem resolution_information {r : ℕ → ℝ} {L : ℝ} (hL : 0 ≤ L)
+theorem tendsto_resolution_information {r : ℕ → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hr : ∀ᶠ n in atTop, 0 < r n)
     (hl : ∀ᶠ n in atTop, -log (r n) ≤ L*(n*(r n)^2)) :
     Tendsto (fun n : ℕ => (n:ℝ)*(r n)^2) atTop atTop := by
@@ -42,7 +42,7 @@ variable {E : ℕ → Type*} [∀ n, NormedAddCommGroup (E n)] [∀ n, NormedSpa
     {q : ∀ n, E n → Fin n → ℝ} {w : ∀ n, E n}
     {s r : ℕ → ℝ} {a b L p c D : ℝ}
 
-theorem gaussian_regression_limits
+theorem rejects_gaussian_regression
     (hR : ∀ n, IsPosterior ((μ n).prod (ν n)) (K n) (R n))
     (hc : ∀ n, (∫ y, y ∂μ n) = 0) (hw : ∀ n, w n ∈ (μ n).support)
     (ha : 0 < a) (hs : ∀ n, s n ∈ Icc a b) (hν : ∀ n, ν n (Icc a b)ᶜ = 0)
@@ -61,24 +61,24 @@ theorem gaussian_regression_limits
       ∀ m : ℝ, m < 1 →
         Rejects atTop (fun n => fixedRegressionLaw (q n (w n)) (s n)) R
           (fun n => {x | dist (w n) x.1 ≤ m*δ n}) := by
-  have ht := resolution_information hL (hr.mono fun _ h => h.1) hl
+  have ht := tendsto_resolution_information hL (hr.mono fun _ h => h.1) hl
   have hu := ht.const_mul_atTop hD.positive
   have ht' := ht.eventually (eventually_gt_atTop 0)
   have hv := ht.eventually (eventually_ge_atTop (-log c))
   constructor
   · refine rejects_of_mean (fun n => measurableSet_lt measurable_const (by fun_prop))
-      (quadratic_limit hu ?_)
+      (tendsto_quadratic hu ?_)
     filter_upwards [hq,hr,hφ,hl,hm,ht',hv,ht.eventually (eventually_ge_atTop (log (2*b+1)))]
       with n hq' hr' hφ' hl' hm' hn hv' hb
-    exact (hR n).regression_upper_budget (hc n) (hw n) ha (hs n) (hν n) hq' (hk n)
+    exact (hR n).regression_budget_le (hc n) (hw n) ha (hs n) (hν n) hq' (hk n)
       hD hr'.1 hr'.2 hn hφ' hc' hp hl' hv' hb hm'
   intro δ hδ hψ m hₘ
   have hh : Rejects atTop (fun n => fixedRegressionLaw (q n (w n)) (s n)) R
       (fun n => ball (w n) (δ n) ×ˢ univ) := by
     refine rejects_of_mean (fun _ => measurableSet_ball.prod MeasurableSet.univ)
-      (quadratic_limit hu ?_)
+      (tendsto_quadratic hu ?_)
     filter_upwards [hq,hr,hφ,hl,hm,ht',hv,hδ,hψ] with n hq' hr' hφ' hl' hm' hn hv' hd hψ'
-    exact (hR n).regression_lower_budget (hc n) (hw n) ha (hs n) hq' (hk n)
+    exact (hR n).le_regression_budget (hc n) (hw n) ha (hs n) hq' (hk n)
       hD hr'.1 hn hφ' hc' hp hl' hv' hm' hd hψ'
   apply hh.mono
   filter_upwards [hδ] with n hn
@@ -89,12 +89,12 @@ theorem gaussian_regression_limits
 omit [∀ n, IsProbabilityMeasure (ν n)] in
 /-- A lower density bound on the scale interval supplies the
 polynomial witness in the preceding theorem, endpoints included. -/
-theorem regression_scale_input (hs : ∀ n, s n ∈ Icc a b) (hab : a < b)
+theorem eventually_regression_scale_input_le (hs : ∀ n, s n ∈ Icc a b) (hab : a < b)
     (hc : 0 < c) (h : ∀ n, ENNReal.ofReal c • volume.restrict (Icc a b) ≤ ν n)
     (hr : ∀ᶠ n in atTop, 0 < r n) (hz : Tendsto r atTop (𝓝 0)) :
     ∀ᶠ n in atTop, ENNReal.ofReal (c/2*(r n)^(1:ℝ)) ≤ ν n (Icc a b ∩ ball (s n) (r n)) := by
   filter_upwards [hr,hz.eventually (gt_mem_nhds (sub_pos.mpr hab))] with n hn he
   rw [rpow_one]
-  exact scale_thickness (hs n) hc (h n) hn he.le
+  exact scale_thickness_le (hs n) hc (h n) hn he.le
 
 end NonparametricBayes

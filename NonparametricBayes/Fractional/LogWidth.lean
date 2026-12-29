@@ -18,7 +18,7 @@ namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
 
-theorem log_width_sum (J : ℕ) (hj : 0 < J) :
+theorem log_width_sum_le (J : ℕ) (hj : 0 < J) :
     (∑ i ∈ Finset.range J, log ((J:ℝ)/freq i)) ≤ J := by
   let U : ℕ → ℝ := fun i => i*log ((J:ℝ)/i)
   have hp : 0 < (J:ℝ) := by positivity
@@ -40,13 +40,13 @@ theorem log_width_sum (J : ℕ) (hj : 0 < J) :
 
 def width (α J k : ℝ) := (k/J)^(1/2+α)
 
-theorem width_price {α J k : ℝ} (hk : 0 < k) (hj : 0 < J) :
+theorem width_eq_exp {α J k : ℝ} (hk : 0 < k) (hj : 0 < J) :
     width α J k = exp (-((1/2+α)*log (J/k))) := by
   rw [width,rpow_def_of_pos (by positivity),log_div hk.ne' hj.ne',log_div hj.ne' hk.ne']
   congr 1
   ring
 
-theorem width_scaled {α J k : ℝ} (hk : 0 < k) (hj : 0 < J) :
+theorem powerScale_mul_width_eq_powerScale {α J k : ℝ} (hk : 0 < k) (hj : 0 < J) :
     powerScale α k * width α J k = powerScale α J := by
   rw [width,div_rpow hk.le hj.le,powerScale,powerScale,rpow_neg hk.le,rpow_neg hj.le,
     ← mul_div_assoc,inv_mul_cancel₀ (by positivity),one_div]
@@ -54,7 +54,7 @@ theorem width_scaled {α J k : ℝ} (hk : 0 < k) (hj : 0 < J) :
 def LowerDensity (H : Measure ℝ) (C p : ℝ) :=
   ∀ (x w B : ℝ), 0 < w → |x|+w ≤ B → e (-(C*(1+B^p))) * ENNReal.ofReal w ≤ H (Icc x (x+w))
 
-theorem lower_from_density {H : Measure ℝ} {h : ℝ → ℝ} {c d p : ℝ}
+theorem lowerDensity_abs_log_add {H : Measure ℝ} {h : ℝ → ℝ} {c d p : ℝ}
     (hh : H = volume.withDensity fun x => ENNReal.ofReal (h x))
     (hc : 0 < c) (hd : 0 ≤ d) (hp : 0 < p)
     (hl : ∀ x, c*exp (-(d*|x|^p)) ≤ h x) :

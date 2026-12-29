@@ -21,7 +21,7 @@ namespace NonparametricBayes
 variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] {π : Measure Ω}
     [IsFiniteMeasure π]
 
-theorem IsRandomCharge.real_kernel {Z : Set ℝ → Ω → ℝ} {μ : Measure ℝ}
+theorem IsRandomCharge.exists_real_kernel {Z : Set ℝ → Ω → ℝ} {μ : Measure ℝ}
     [IsFiniteMeasure μ] (h : IsRandomCharge π Z μ) :
     ∃ R : Kernel Ω ℝ, IsMarkovKernel R ∧
       ∀ s, MeasurableSet s → ∀ᵐ ω ∂π, Z s ω = (R ω).real s := by
@@ -46,7 +46,9 @@ theorem IsRandomCharge.real_kernel {Z : Set ℝ → Ω → ℝ} {μ : Measure �
   intro s hs
   obtain ⟨a,ha⟩ := mem_iUnion.mp hs
   rw [mem_singleton_iff.mp ha]
-  filter_upwards [h.trace_regular measurable_id,h.nonneg _ (measurableSet_Iic (a := (a:ℝ)))]
+  filter_upwards
+      [h.ae_isRatStieltjesPoint_rationalTrace measurable_id,
+        h.nonneg _ (measurableSet_Iic (a := (a:ℝ)))]
     with ω hw hn
   change Z (Iic (a:ℝ)) ω =
     ((stieltjesOfMeasurableRat f hf ω).measure (Iic (a:ℝ))).toReal
@@ -56,11 +58,11 @@ theorem IsRandomCharge.real_kernel {Z : Set ℝ → Ω → ℝ} {μ : Measure �
 
 variable {μ : Measure X} [IsFiniteMeasure μ] {Z : Set X → Ω → ℝ}
 
-theorem IsRandomCharge.kernel_of_retraction (h : IsRandomCharge π Z μ)
+theorem IsRandomCharge.exists_kernel_of_retraction (h : IsRandomCharge π Z μ)
     {e : X → ℝ} {g : ℝ → X} (he : Measurable e) (hg : Measurable g) (hi : g ∘ e = id) :
     ∃ R : Kernel Ω X, IsMarkovKernel R ∧
       ∀ s, MeasurableSet s → ∀ᵐ ω ∂π, Z s ω = (R ω).real s := by
-  obtain ⟨R,hR,hr⟩ := (h.map he).real_kernel
+  obtain ⟨R,hR,hr⟩ := (h.map he).exists_real_kernel
   let K : Kernel Ω X := R.map g
   have hk : IsMarkovKernel K := ⟨fun ω => by
     change IsProbabilityMeasure (R.map g ω)
@@ -84,7 +86,7 @@ theorem IsRandomCharge.exists_version [StandardBorelSpace X] [Nonempty X]
       ∀ s, MeasurableSet s → ∀ᵐ ω ∂π, Z s ω = (F ω : Measure X).real s := by
   obtain ⟨e,he⟩ := exists_measurableEmbedding_real X
   obtain ⟨g,hg,hi⟩ := he.exists_measurable_extend measurable_id (fun _ => inferInstance)
-  obtain ⟨K,hK,hh⟩ := h.kernel_of_retraction he.measurable hg hi
+  obtain ⟨K,hK,hh⟩ := h.exists_kernel_of_retraction he.measurable hg hi
   exact ⟨_,measurable_randomMeasure_of_kernel K,hh⟩
 
 end NonparametricBayes

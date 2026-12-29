@@ -15,7 +15,7 @@ open scoped ENNReal RealInnerProductSpace
 namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
 
-theorem risk_dual_bounds {g : Lp ℝ 2 μ} (h : ∀ f, ⟪g,f⟫ ≤ positiveRisk f) :
+theorem ae_risk_dual_mem_Icc {g : Lp ℝ 2 μ} (h : ∀ f, ⟪g,f⟫ ≤ positiveRisk f) :
     ∀ᵐ x ∂μ, g x ∈ Icc (0:ℝ) 1 := by
   have he (s : Set X) (hs : MeasurableSet s) (hμ : μ s ≠ ∞) :
       0 ≤ (∫ x in s, g x ∂μ) ∧ (∫ x in s, g x ∂μ) ≤ μ.real s := by
@@ -27,7 +27,7 @@ theorem risk_dual_bounds {g : Lp ℝ 2 μ} (h : ∀ f, ⟪g,f⟫ ≤ positiveRis
     have h2 := h (-u)
     rw [inner_neg_right,hu] at h2
     rw [hu] at h1
-    obtain ⟨h3,h4⟩ := positiveRisk_indicator hs hμ
+    obtain ⟨h3,h4⟩ := positiveRisk_eq_measureReal_and_positiveRisk_eq_zero hs hμ
     exact ⟨neg_nonpos.mp (h2.trans_eq h4), h1.trans_eq h3⟩
   have hl := ae_le_of_forall_setIntegral_le (integrable_const (0:ℝ)) (l2_integrable g)
     (fun s hs hμ => by simpa using (he s hs hμ.ne).1)
@@ -37,15 +37,15 @@ theorem risk_dual_bounds {g : Lp ℝ 2 μ} (h : ∀ f, ⟪g,f⟫ ≤ positiveRis
 
 /-- A test valid at every sample point, with no exceptional set in its
 range constraint. The same test works for all members of S. -/
-theorem risk_witness {S : Set (Lp ℝ 2 μ)} {δ : ℝ}
+theorem exists_risk_witness {S : Set (Lp ℝ 2 μ)} {δ : ℝ}
     (hs : Convex ℝ S) (h : ∀ f ∈ S, δ ≤ positiveRisk f) :
     ∃ g : X → ℝ, Measurable g ∧ (∀ x, g x ∈ Icc (0:ℝ) 1) ∧
       ∀ f ∈ S, δ ≤ ∫ x, g x * f x ∂μ := by
-  obtain ⟨L,hL,hs'⟩ := uniform_separator hs continuous_positiveRisk convex_positiveRisk
+  obtain ⟨L,hL,hs'⟩ := exists_uniform_separator hs continuous_positiveRisk convexOn_positiveRisk
     positiveRisk_nonneg positiveRisk_smul h
   let u := (toDual ℝ (Lp ℝ 2 μ)).symm L
   have he (f : Lp ℝ 2 μ) : ⟪u,f⟫ = L f := toDual_symm_apply
-  have hu := risk_dual_bounds (g := u) (fun f => (he f).trans_le (hL f))
+  have hu := ae_risk_dual_mem_Icc (g := u) (fun f => (he f).trans_le (hL f))
   let g := fun x => max 0 (min 1 (u x))
   have hm : Measurable g := measurable_const.max
     (measurable_const.min (Lp.stronglyMeasurable u).measurable)

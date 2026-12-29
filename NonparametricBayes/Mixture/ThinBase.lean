@@ -25,7 +25,7 @@ theorem thinWeight_measurable : Measurable thinWeight := by
   unfold thinWeight
   fun_prop
 
-theorem thinBase_density :
+theorem exists_thinBase_density :
     ∃ f : ℝ → ℝ, Continuous f ∧ (∀ x, 0 < f x) ∧
       thinBase = volume.withDensity (fun x => ENNReal.ofReal (f x)) := by
   refine ⟨fun x => gaussianPDFReal 0 1 x*exp (-exp (x^2)),?_,
@@ -36,7 +36,7 @@ theorem thinBase_density :
     (measurable_gaussianPDF _ _) thinWeight_measurable]
   simp only [Pi.mul_def,gaussianPDF,thinWeight,ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
 
-theorem thinBase_small {S : Set ℝ} (hs : MeasurableSet S) {r : ℝ}
+theorem measure_thinBase_le {S : Set ℝ} (hs : MeasurableSet S) {r : ℝ}
     (h : ∀ x ∈ S, r^2 ≤ x^2) :
     thinBase S ≤ ENNReal.ofReal (exp (-exp (r^2))) := by
   rw [thinBase,withDensity_apply _ hs]
@@ -48,12 +48,12 @@ theorem thinBase_small {S : Set ℝ} (hs : MeasurableSet S) {r : ℝ}
   rw [setLIntegral_const]
   exact (mul_le_mul' le_rfl prob_le_one).trans_eq (mul_one _)
 
-theorem thinBase_finite : IsFiniteMeasure thinBase :=
-  ⟨lt_of_le_of_lt (thinBase_small MeasurableSet.univ (r := 0)
+theorem isFiniteMeasure_thinBase : IsFiniteMeasure thinBase :=
+  ⟨lt_of_le_of_lt (measure_thinBase_le MeasurableSet.univ (r := 0)
     (fun x _ => by simpa using sq_nonneg x)) ENNReal.ofReal_lt_top⟩
 
 theorem thinBase_pos : 0 < thinBase.real univ := by
-  have hi := thinBase_finite
+  have hi := isFiniteMeasure_thinBase
   have h : gaussianReal 0 1 ≪ thinBase :=
     withDensity_absolutelyContinuous' thinWeight_measurable.aemeasurable
       (ae_of_all _ fun _ => (ENNReal.ofReal_pos.mpr (exp_pos _)).ne')
@@ -61,17 +61,17 @@ theorem thinBase_pos : 0 < thinBase.real univ := by
   have ht := h he
   simp at ht
 
-theorem thinBase_upper {r : ℝ} (hr : 0 ≤ r) :
+theorem thinBase_le {r : ℝ} (hr : 0 ≤ r) :
     thinBase.real (Ici r) ≤ exp (-exp (r^2)) := by
-  have hh := thinBase_small (measurableSet_Ici (a := r)) (r := r)
+  have hh := measure_thinBase_le (measurableSet_Ici (a := r)) (r := r)
     (fun x hx => pow_le_pow_left₀ hr hx 2)
   exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hh).trans_eq
     (ENNReal.toReal_ofReal (exp_pos _).le)
 
-theorem thinBase_condition {r : ℝ} (hr : 0 ≤ r) :
+theorem measureReal_thinBase_le {r : ℝ} (hr : 0 ≤ r) :
     thinBase.real (Icc (-r) r)ᶜ / thinBase.real univ ≤
       (thinBase.real univ)⁻¹*exp (-(1/6:ℝ)*r^6) := by
-  have hh := thinBase_small (measurableSet_Icc (a := -r) (b := r)).compl (r := r) (by
+  have hh := measure_thinBase_le (measurableSet_Icc (a := -r) (b := r)).compl (r := r) (by
     intro x hx
     have he : r ≤ |x| := le_of_not_ge (fun ht => hx (abs_le.mp ht))
     exact (pow_le_pow_left₀ hr he 2).trans_eq (sq_abs _))

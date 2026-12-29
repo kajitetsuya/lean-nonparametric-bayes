@@ -26,7 +26,7 @@ theorem measure_le_affinity [SigmaFinite R] (hp : P ≪ R) (hq : Q ≪ R)
     have e := hellingerSq_add_affinity hp hq
     rw [htop, ENNReal.mul_top (by norm_num : (2:ℝ≥0∞) ≠ 0), add_top] at e
     norm_num at e
-  rw [affinity_reference hp hq, ENNReal.ofReal_toReal hfin, ← Measure.setLIntegral_rnDeriv' hp hs]
+  rw [affinity_eq hp hq, ENNReal.ofReal_toReal hfin, ← Measure.setLIntegral_rnDeriv' hp hs]
   apply le_trans _ (setLIntegral_le_lintegral s _)
   refine lintegral_mono_ae ?_
   filter_upwards [ae_restrict_mem hs, ae_restrict_of_ae (Measure.rnDeriv_ne_top P R)]
@@ -52,7 +52,7 @@ theorem exists_affinity_test (P Q : Measure X) [IsProbabilityMeasure P]
     (Measure.measurable_rnDeriv _ _).ennreal_toReal
   refine ⟨s, hs, measure_le_affinity hp hq hs (fun _ hx => hx), ?_⟩
   have he : affinity P Q = affinity Q P := by
-    rw [affinity_reference hp hq, affinity_reference hq hp]
+    rw [affinity_eq hp hq, affinity_eq hq hp]
     congr 1
     exact lintegral_congr fun x => by simp only [affinityDensity, mul_comm]
   rw [he]

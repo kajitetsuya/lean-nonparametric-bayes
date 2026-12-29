@@ -20,16 +20,16 @@ namespace NonparametricBayes
 def normalMixturePDF (F : Measure ℝ) (v : ℝ≥0) (x : ℝ) :=
   ∫⁻ z, gaussianPDF z v x ∂F
 
-theorem normalMixturePDF_joint (v : ℝ≥0) :
+theorem measurable_gaussianPDF_snd (v : ℝ≥0) :
     Measurable (fun p : ℝ × ℝ => gaussianPDF p.2 v p.1) := by
   unfold gaussianPDF gaussianPDFReal
   fun_prop
 
 theorem measurable_normalMixturePDF (F : Measure ℝ) [SFinite F] (v : ℝ≥0) :
     Measurable (normalMixturePDF F v) :=
-  (normalMixturePDF_joint v).lintegral_prod_right'
+  (measurable_gaussianPDF_snd v).lintegral_prod_right'
 
-theorem normalLocation_density (F : Measure ℝ) [IsProbabilityMeasure F]
+theorem normalLocationLaw_eq_withDensity_volume (F : Measure ℝ) [IsProbabilityMeasure F]
     {v : ℝ≥0} (hv : 0 < v) :
     normalLocationLaw F v = volume.withDensity (normalMixturePDF F v) := by
   ext S hs
@@ -37,7 +37,7 @@ theorem normalLocation_density (F : Measure ℝ) [IsProbabilityMeasure F]
     Measure.prod_apply (hs.preimage (by fun_prop)),withDensity_apply _ hs]
   unfold normalMixturePDF
   rw [lintegral_lintegral_swap (f := fun x z => gaussianPDF z v x)
-    (normalMixturePDF_joint v).aemeasurable]
+    (measurable_gaussianPDF_snd v).aemeasurable]
   refine lintegral_congr_ae (ae_of_all _ fun z => ?_)
   have hh : (gaussianReal 0 v).map (z+·) = gaussianReal z v := by
     simpa using (gaussianReal_map_const_add (μ := 0) (v := v) z)
@@ -46,7 +46,7 @@ theorem normalLocation_density (F : Measure ℝ) [IsProbabilityMeasure F]
       withDensity_apply _ hs]
   exact ht
 
-theorem gaussian_floor {v : ℝ≥0} (hv : (v:ℝ) ∈ Icc (1:ℝ) 2)
+theorem inv_sqrt_pi_le_gaussianPDFReal {v : ℝ≥0} (hv : (v:ℝ) ∈ Icc (1:ℝ) 2)
     {z r : ℝ} (hz : |z| ≤ r) (x : ℝ) :
     (√(4*π))⁻¹*exp (-(x^2+r^2)) ≤ gaussianPDFReal z v x := by
   have hp : 0 < (v:ℝ) := zero_lt_one.trans_le hv.1
@@ -59,7 +59,7 @@ theorem gaussian_floor {v : ℝ≥0} (hv : (v:ℝ) ∈ Icc (1:ℝ) 2)
   nlinarith [mul_le_mul_of_nonneg_left hv.1 (add_nonneg (sq_nonneg x) (sq_nonneg r)),
     sq_nonneg (x+z)]
 
-theorem normalMixture_floor {F : Measure ℝ} [IsProbabilityMeasure F]
+theorem ofReal_le_normalMixturePDF {F : Measure ℝ} [IsProbabilityMeasure F]
     {v : ℝ≥0} (hv : (v:ℝ) ∈ Icc (1:ℝ) 2)
     {r c : ℝ} (hc : c ≤ F.real (Icc (-r) r)) (x : ℝ) :
     ENNReal.ofReal ((c*(√(4*π))⁻¹)*exp (-(x^2+r^2))) ≤ normalMixturePDF F v x := by
@@ -72,7 +72,7 @@ theorem normalMixture_floor {F : Measure ℝ} [IsProbabilityMeasure F]
   rw [ENNReal.ofReal_mul measureReal_nonneg,ofReal_measureReal (measure_ne_top _ _),
     mul_comm,← setLIntegral_const]
   refine (setLIntegral_mono' measurableSet_Icc (fun z hz =>
-    ENNReal.ofReal_le_ofReal (gaussian_floor hv (abs_le.mpr hz) x))).trans
+    ENNReal.ofReal_le_ofReal (inv_sqrt_pi_le_gaussianPDFReal hv (abs_le.mpr hz) x))).trans
     (setLIntegral_le_lintegral _ _)
 
 end NonparametricBayes

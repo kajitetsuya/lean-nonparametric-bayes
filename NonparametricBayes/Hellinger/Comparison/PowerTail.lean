@@ -74,7 +74,7 @@ theorem tailPower_le_interpolationCoeff_mul_self {c : ℝ} (hc : 1 < c) (δ : �
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
 /-- Strict interpolation for power tails, including singular measures. -/
-theorem tailPower_interpolation_strict {c δ δ' : ℝ} (hc : 1 < c)
+theorem tailPower_interpolation_strict_le {c δ δ' : ℝ} (hc : 1 < c)
     (hδ : 0 < δ) (hδδ' : δ < δ') :
     tailPower μ ν c δ ≤ ENNReal.ofReal (interpolationCoeff c) *
       hellingerSq μ ν ^ (1 - δ / δ') * tailPower μ ν c δ' ^ (δ / δ') := by
@@ -119,7 +119,7 @@ theorem tailPower_interpolation_strict {c δ δ' : ℝ} (hc : 1 < c)
       ENNReal.top_rpow_of_pos hr, ENNReal.mul_top hprod]
 
 /-- Every real exponent pair 0<delta<=delta', with no upper restriction on delta'. -/
-theorem tailPower_interpolation {c δ δ' : ℝ} (hc : 1 < c)
+theorem tailPower_interpolation_le {c δ δ' : ℝ} (hc : 1 < c)
     (hδ : 0 < δ) (hδδ' : δ ≤ δ') :
     tailPower μ ν c δ ≤ ENNReal.ofReal (interpolationCoeff c) *
       hellingerSq μ ν ^ (1 - δ / δ') * tailPower μ ν c δ' ^ (δ / δ') := by
@@ -127,13 +127,13 @@ theorem tailPower_interpolation {c δ δ' : ℝ} (hc : 1 < c)
   · subst δ'
     simpa only [div_self hδ.ne', sub_self, ENNReal.rpow_zero, mul_one, ENNReal.rpow_one]
       using (tailPower_le_interpolationCoeff_mul_self (μ := μ) (ν := ν) hc δ)
-  · exact tailPower_interpolation_strict hc hδ hlt
+  · exact tailPower_interpolation_strict_le hc hδ hlt
 
-theorem tailPower_interpolation_four {δ δ' : ℝ} (hδ : 0 < δ) (hδδ' : δ ≤ δ') :
+theorem tailPower_four_le_hellingerSq {δ δ' : ℝ} (hδ : 0 < δ) (hδδ' : δ ≤ δ') :
     tailPower μ ν 4 δ ≤ 4 * hellingerSq μ ν ^ (1 - δ / δ') *
       tailPower μ ν 4 δ' ^ (δ / δ') := by
   simpa only [interpolationCoeff_four, ENNReal.ofReal_ofNat] using
-    (tailPower_interpolation (μ := μ) (ν := ν) (c := 4) (by norm_num) hδ hδδ')
+    (tailPower_interpolation_le (μ := μ) (ν := ν) (c := 4) (by norm_num) hδ hδδ')
 
 /-- Explicit growth of the smaller-exponent multiplier; the hypothesis may involve infinity. -/
 theorem tailPower_le_of_le_mul_hellinger {c δ δ' : ℝ} (hc : 1 < c)
@@ -146,7 +146,7 @@ theorem tailPower_le_of_le_mul_hellinger {c δ δ' : ℝ} (hc : 1 < c)
   have hq : 0 ≤ 1 - δ / δ' := sub_nonneg.mpr ((div_le_one hδp).mpr hδδ')
   calc
     _ ≤ ENNReal.ofReal (interpolationCoeff c) * hellingerSq μ ν ^ (1 - δ / δ') *
-        tailPower μ ν c δ' ^ (δ / δ') := tailPower_interpolation hc hδ hδδ'
+        tailPower μ ν c δ' ^ (δ / δ') := tailPower_interpolation_le hc hδ hδδ'
     _ ≤ ENNReal.ofReal (interpolationCoeff c) * hellingerSq μ ν ^ (1 - δ / δ') *
         (M * hellingerSq μ ν) ^ (δ / δ') :=
       mul_le_mul' le_rfl (ENNReal.rpow_le_rpow hM hr)
@@ -158,7 +158,7 @@ theorem tailPower_le_of_le_mul_hellinger {c δ δ' : ℝ} (hc : 1 < c)
       rw [← ENNReal.rpow_add_of_nonneg _ _ hq hr, sub_add_cancel, ENNReal.rpow_one]
 
 /-- A single finite multiplier for the family transfers with the exact fractional growth. -/
-theorem uniform_tailPower_of_larger_exponent (μ : Measure α) [IsProbabilityMeasure μ]
+theorem uniformHellingerBound_tailPower_of_larger_exponent (μ : Measure α) [IsProbabilityMeasure μ]
     (F : Set (Measure α)) (hF : ∀ ν ∈ F, IsProbabilityMeasure ν)
     {c δ δ' : ℝ} (hc : 1 < c) (hδ : 0 < δ) (hδδ' : δ ≤ δ') :
     UniformHellingerBound μ F (fun ν ↦ tailPower μ ν c δ') →

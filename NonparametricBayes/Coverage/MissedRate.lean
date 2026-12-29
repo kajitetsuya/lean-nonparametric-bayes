@@ -19,11 +19,11 @@ open WhiteNoise (standard)
 open scoped Topology
 variable {I : Type*} {l : Filter I} {ρ L : I → ℝ} {p β B M u : ℝ}
 
-theorem inflation_gap (hp : 0 ≤ p) (hb : 0 < β) (hB : 0 < B) (hM : 0 < M)
+theorem eventually_two_lt_corePrice (hp : 0 ≤ p) (hb : 0 < β) (hB : 0 < B) (hM : 0 < M)
     (hu : u ∈ Ioo (0:ℝ) 1) (hr : Tendsto ρ l atTop)
     {D : ℝ} (_hD : 0 < D) (hL : ∀ᶠ j in l, |L j| ≤ D*√M*(ρ j)^(allowance β p)) :
     ∀ᶠ j in l, 2*((L j)^2*radiusPrice B β u+8*B) < corePrice B β*M*(ρ j)^(span β p) := by
-  obtain ⟨hx,hy⟩ := exponent_margin hb hp
+  obtain ⟨hx,hy⟩ := allowance_pos_and_two_mul_allowance_lt_span hb hp
   have hd := radiusPrice_pos hB hb hu
   have hc := mul_pos (corePrice_pos hB β) hM
   have ht := ((tendsto_rpow_atTop (sub_pos.mpr hy)).comp hr).const_mul_atTop hc
@@ -40,7 +40,7 @@ theorem inflation_gap (hp : 0 ≤ p) (hb : 0 < β) (hB : 0 < B) (hM : 0 < M)
 
 variable {k t : Seq} {n r A U : ℝ} {K : ℕ}
 
-theorem missed_row (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
+theorem measure_experiment_coverage_le (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
     (ht : rectangle β M t) (hm : 0 < M) (hc : M*chargePrice B ≤ tolerance B/4)
     (hg : gap t r (effective β p n)) (hr : 1 ≤ r) (he : r^2 ≤ effective β p n)
     (hd : 4 ≤ effective (β+1/8) p n) (hl : 1 ≤ log (effective (β+1/8) p n))
@@ -55,15 +55,16 @@ theorem missed_row (h : mild k p B) (hn : 1 ≤ n) (hb : 0 < β)
   have hh := hd.trans (dimension_anti hb.le h.1 hn (by linarith : β ≤ β+1/8))
   have hT : 1 < effective β p n := by linarith
   have ha := hb.le.trans (lift_bounds hr hT he β).1
-  rw [← (readings_law k t (zero_lt_one.trans_le hn)).map_eq,
-    Measure.map_apply (readings_law k t (zero_lt_one.trans_le hn)).measurable (coverage_measurable _ _ _ _ hu hf.1)]
+  rw [← (measurePreserving_readings k t (zero_lt_one.trans_le hn)).map_eq,
+    Measure.map_apply (measurePreserving_readings k t (zero_lt_one.trans_le hn)).measurable
+      (coverage_measurable _ _ _ _ hu hf.1)]
   refine le_trans (measure_mono ?_) ((measure_union_le _ _).trans
-    (add_le_add (good_probability h hn ha (rect_summable ht hb))
+    (add_le_add (measure_standard_le h hn ha (rect_summable ht hb))
       (le_refl (standard ℕ (balanced K)ᶜ))))
   intro z hz
   by_cases hy : z ∈ goodScore k t n p B (liftBy β r (effective β p n))
-  · have ht' := forced_lift h hn hb ht hm.le hc hg hr he hd hl hA hy (hf.2 _ hy.1)
-    exact Or.inr fun hw => core_exclusion h hn hb hm hr hh he h₀ hu ht' hw hk hL hz
+  · have ht' := liftBy_le h hn hb ht hm.le hc hg hr he hd hl hA hy (hf.2 _ hy.1)
+    exact Or.inr fun hw => notMem_region h hn hb hm hr hh he h₀ hu ht' hw hk hL hz
   exact Or.inl hy
 
 end NonparametricBayes.AdaptiveCredibleBall

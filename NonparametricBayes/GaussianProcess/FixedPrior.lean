@@ -22,21 +22,21 @@ def half : unitInterval := ⟨1/2,by norm_num,by norm_num⟩
 /-- The geometric prior on the basis index with success probability one half. -/
 def prior := geometricMeasure half
 
-theorem prior_probability : IsProbabilityMeasure prior := by unfold prior;infer_instance
-attribute [local instance] prior_probability
+theorem isProbabilityMeasure_prior : IsProbabilityMeasure prior := by unfold prior;infer_instance
+attribute [local instance] isProbabilityMeasure_prior
 
-theorem prior_point (j : ℕ) : prior {j} = ENNReal.ofReal ((1/2:ℝ)^(j+1)) := by
+theorem measure_prior_singleton_eq (j : ℕ) : prior {j} = ENNReal.ofReal ((1/2:ℝ)^(j+1)) := by
   rw [prior,geometricMeasure_singleton (show half ≠ 0 by
     intro h
     have h' := congrArg (fun r : unitInterval => (r:ℝ)) h
     norm_num [half] at h')]
   norm_num [half,pow_succ]
 
-theorem prior_pos (j : ℕ) : prior {j} ≠ 0 := by
-  rw [prior_point]
+theorem measure_prior_singleton_ne_zero (j : ℕ) : prior {j} ≠ 0 := by
+  rw [measure_prior_singleton_eq]
   exact (ENNReal.ofReal_pos.mpr (by positivity)).ne'
 
-theorem prior_tail (k : ℕ) : prior (Ici k) = ENNReal.ofReal ((1/2:ℝ)^k) := by
+theorem prior_tail_eq (k : ℕ) : prior (Ici k) = ENNReal.ofReal ((1/2:ℝ)^k) := by
   induction k with
   | zero => simp [show Ici (0:ℕ) = univ by ext;simp]
   | succ k ih =>
@@ -48,7 +48,7 @@ theorem prior_tail (k : ℕ) : prior (Ici k) = ENNReal.ofReal ((1/2:ℝ)^k) := b
         rw [mem_singleton_iff] at hi
         rw [mem_Ici] at hj
         omega
-    rw [← h,measure_union hd measurableSet_Ici,prior_point] at ih
+    rw [← h,measure_union hd measurableSet_Ici,measure_prior_singleton_eq] at ih
     have hi := congrArg ENNReal.toReal ih
     rw [ENNReal.toReal_add ENNReal.ofReal_ne_top (measure_ne_top _ _),
       ENNReal.toReal_ofReal (by positivity),ENNReal.toReal_ofReal (by positivity),pow_succ] at hi
@@ -56,16 +56,16 @@ theorem prior_tail (k : ℕ) : prior (Ici k) = ENNReal.ofReal ((1/2:ℝ)^k) := b
     congr 1
     linarith
 
-theorem prefix_price {t : ℕ} (i : Fin t) :
+theorem prefix_price_le {t : ℕ} (i : Fin t) :
     prior (Ici (100*t)) ≤ ENNReal.ofReal ((1/2:ℝ)^t)*prior {slot i} := by
-  rw [prior_tail,prior_point,← ENNReal.ofReal_mul (by positivity),← pow_add]
+  rw [prior_tail_eq,measure_prior_singleton_eq,← ENNReal.ofReal_mul (by positivity),← pow_add]
   apply ENNReal.ofReal_le_ofReal
   exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by unfold slot;omega)
 
-theorem price_vanish :
+theorem tendsto_price_vanish :
     Tendsto (fun n => (level n:ℝ≥0∞)*ENNReal.ofReal ((1/2:ℝ)^level n)) atTop (𝓝 0) := by
   have hh := ((tendsto_pow_const_mul_const_pow_of_lt_one (k := 1)
-    (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num : (1:ℝ)/2 < 1))).comp level_large
+    (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num : (1:ℝ)/2 < 1))).comp tendsto_level
   have h := ENNReal.tendsto_ofReal hh
   rw [ENNReal.ofReal_zero] at h
   refine h.congr ?_

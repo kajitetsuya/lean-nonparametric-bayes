@@ -27,7 +27,7 @@ theorem singleton_coupled :
     have he : massTo p k.val = fraction k := by
       rcases hk with h|h
       · rw [fraction,h,massTo_zero];simp
-      rw [fraction,h,massTo_total,hp.1];simp
+      rw [fraction,h,massTo_eq_sum,hp.1];simp
     have ht : fraction k ∈ Icc (0:ℝ) 1 := (atRank 1 k).property
     change Chord _ _ (massTo p k.val) _ _
     rw [he]
@@ -40,7 +40,7 @@ def HasCoupling (n : ℕ) (b : ℝ) :=
     (p : Ω → Fin n → ℝ) (g : Ω → Rank n → ℝ) (E : Ω → ℝ),
     IsProbabilityMeasure P ∧ Coupled P p g E b
 
-theorem dyadic_coupled (d : ℕ) : HasCoupling (2^d) (5*d) := by
+theorem hasCoupling_two_pow (d : ℕ) : HasCoupling (2^d) (5*d) := by
   induction d with
   | zero =>
     simp only [pow_zero,Nat.cast_zero,mul_zero]
@@ -48,12 +48,12 @@ theorem dyadic_coupled (d : ℕ) : HasCoupling (2^d) (5*d) := by
   | succ d ih =>
     obtain ⟨Ω,m,P,p,g,E,hP,h⟩ := ih
     have hn : 0 < 2^d := by positivity
-    have := split_probability hn
+    have := isProbabilityMeasure_splitLaw hn
     rw [pow_succ,mul_two,Nat.cast_succ,show 5*((d:ℝ)+1) = 5*d+5 by ring]
     exact ⟨(Ω × Ω) × ℝ × ℝ,inferInstance,(P.prod P).prod (splitLaw ↑(2^d:ℕ)),_,_,_,
       inferInstance,h.double hn⟩
 
-theorem path_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem path_tail_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {E : Ω → ℝ} {b : ℝ} (hm : Measurable E)
     (he : (∫⁻ ω, mg (E ω) ∂P) ≤ ENNReal.ofReal (exp b)) (x : ℝ) :
     P {ω | 4*(b+x) ≤ E ω} ≤ ENNReal.ofReal (exp (-x)) := by

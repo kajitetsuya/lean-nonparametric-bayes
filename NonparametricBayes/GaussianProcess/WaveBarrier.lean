@@ -25,18 +25,18 @@ def wave (c s x : ℝ) := -s*clipped c x
 
 variable {c s x y : ℝ}
 
-theorem clipped_bounds (hc : 0 ≤ c) (x : ℝ) : clipped c x ∈ Icc 0 c :=
+theorem clipped_mem_Icc_zero (hc : 0 ≤ c) (x : ℝ) : clipped c x ∈ Icc 0 c :=
   ⟨le_min hc infDist_nonneg,min_le_left _ _⟩
 
-theorem wave_range (hc : 0 ≤ c) (hs : 0 ≤ s) (x : ℝ) : |wave c s x| ≤ s*c := by
-  rw [wave,abs_mul,abs_neg,abs_of_nonneg hs,abs_of_nonneg (clipped_bounds hc x).1]
-  exact mul_le_mul_of_nonneg_left (clipped_bounds hc x).2 hs
+theorem abs_wave_le (hc : 0 ≤ c) (hs : 0 ≤ s) (x : ℝ) : |wave c s x| ≤ s*c := by
+  rw [wave,abs_mul,abs_neg,abs_of_nonneg hs,abs_of_nonneg (clipped_mem_Icc_zero hc x).1]
+  exact mul_le_mul_of_nonneg_left (clipped_mem_Icc_zero hc x).2 hs
 
-theorem wave_holder (hc : 0 ≤ c) (x y : ℝ) :
+theorem wave_holder_le (hc : 0 ≤ c) (x y : ℝ) :
     2*|wave c s x-wave c s y|^2 ≤ 2*s^2*c*|x-y| := by
   have h₁ : |clipped c x-clipped c y| ≤ c := by
-    have hx := clipped_bounds hc x
-    have hy := clipped_bounds hc y
+    have hx := clipped_mem_Icc_zero hc x
+    have hy := clipped_mem_Icc_zero hc y
     exact abs_le.mpr ⟨by linarith [hx.1,hy.2],by linarith [hy.1,hx.2]⟩
   have h₂ : |clipped c x-clipped c y| ≤ |x-y| := by
     refine (abs_min_sub_min_le_max _ _ _ _).trans (max_le (by simp) ?_)
@@ -52,7 +52,7 @@ theorem wave_holder (hc : 0 ≤ c) (x y : ℝ) :
   have hh := mul_le_mul h₁ h₂ (abs_nonneg _) hc
   linarith [mul_le_mul_of_nonneg_left hh (sq_nonneg s)]
 
-theorem clipped_gap (hc : 0 < c) {k : ℕ} (hx : x ∈ gap c k) :
+theorem clipped_eq (hc : 0 < c) {k : ℕ} (hx : x ∈ gap c k) :
     clipped c x = (k+1:ℝ)*c-x := by
   have hh := hx.1
   have hu := hx.2

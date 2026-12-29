@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes
 
-attribute [local instance] shiftLaw_probability
+attribute [local instance] isProbabilityMeasure_shiftLaw
 
 variable {ι I : Type*} [Fintype ι] [Fintype I]
 
@@ -24,7 +24,8 @@ theorem shift_mean_one (m : ι → ℝ) :
     Integrable (fun x => exp (shiftScore m x)) (shiftLaw 0) ∧
     (∫ x, exp (shiftScore m x) ∂shiftLaw 0) = 1 := by
   have he : (∫⁻ x, ENNReal.ofReal (exp (shiftScore m x)) ∂shiftLaw 0) = 1 := by
-    rw [← setLIntegral_univ,← withDensity_apply _ MeasurableSet.univ,shift_reference,measure_univ]
+    rw [← setLIntegral_univ,← withDensity_apply _ MeasurableSet.univ,shift_reference_eq,
+        measure_univ]
   have hp : 0 ≤ᵐ[shiftLaw (0 : ι → ℝ)] (fun x => exp (shiftScore m x)) :=
     ae_of_all _ fun _ => (exp_pos _).le
   have hi := (lintegral_ofReal_ne_top_iff_integrable

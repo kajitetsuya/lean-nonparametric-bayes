@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem IsPosterior.risk_at_threshold {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem IsPosterior.risk_at_threshold_le {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsProbabilityMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
@@ -31,7 +31,7 @@ theorem IsPosterior.risk_at_threshold {Θ X : Type*} [MeasurableSpace Θ] [Measu
   have hg : Measurable g := measurable_const.sub hm
   have hsplit : ∀ x, 1 ≤ a x + g x := fun x => (add_tsub_cancel_of_le (hle x)).ge
   apply (hR.risk_le ha (measurable_ratio _ _).lintegral_prod_right
-    (predictive_lower _ _ _) hm hg hsplit hd hdt).trans
+    (withDensity_lintegral_ratio_le_bind _ _ _) hm hg hsplit hd hdt).trans
   refine add_le_add (add_le_add hsize hf) ?_
   have hi : (∫⁻ θ in A, ∫⁻ x, g x ∂K θ ∂π) ≤ d * u := by
     calc
@@ -51,7 +51,7 @@ theorem IsPosterior.risk_at_threshold {Θ X : Type*} [MeasurableSpace Θ] [Measu
   have hlast := mul_le_mul' (le_refl d⁻¹) hi
   rwa [← mul_assoc, ENNReal.inv_mul_cancel hd hdt,one_mul] at hlast
 
-theorem evidence_budget {L t : ℝ} {m : ℝ≥0∞} (hm : ENNReal.ofReal (Real.exp (-L)) ≤ m) :
+theorem evidence_budget_le {L t : ℝ} {m : ℝ≥0∞} (hm : ENNReal.ofReal (Real.exp (-L)) ≤ m) :
     ENNReal.ofReal (Real.exp (-(L+t+t+t))) + ENNReal.ofReal (Real.exp (-(L+t+t+t))) ≤
       ENNReal.ofReal (Real.exp (-((1+1)*t))) * m * ENNReal.ofReal (2*Real.exp (-t)) := by
   refine le_trans ?_ (mul_le_mul' (mul_le_mul' le_rfl hm) le_rfl)

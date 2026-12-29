@@ -34,7 +34,7 @@ theorem power_tail {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
     ⟨le_max_left _ _, max_le zero_le_one (sub_le_self _ hr.le)⟩
   have hs : ∀ᵐ θ ∂R x, θ ∈ Icc (0:ℝ) 1 := by
     apply (mem_ae_iff_prob_eq_one measurableSet_Icc).mpr
-    rw [hR.power_cdf hk (show (1:ℝ) ∈ Icc 0 1 from ⟨zero_le_one, le_rfl⟩)]
+    rw [hR.power_cdf_eq hk (show (1:ℝ) ∈ Icc 0 1 from ⟨zero_le_one, le_rfl⟩)]
     simp
   apply le_trans (b := R x (Icc 0 a))
   · apply measure_mono_ae
@@ -44,7 +44,7 @@ theorem power_tail {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
     rw [← ENNReal.ofReal_mul hM.le, abs_of_nonneg (sub_nonneg.mpr hθ.2),
       ENNReal.ofReal_le_ofReal_iff (sub_nonneg.mpr hθ.2), mul_one_div] at h
     exact ⟨hθ.1, (le_sub_comm.mp h).trans (le_max_right _ _)⟩
-  rw [hR.power_cdf hk ha]
+  rw [hR.power_cdf_eq hk ha]
   apply ENNReal.ofReal_le_ofReal
   have hle : a ≤ Real.exp (-r) :=
     max_le (Real.exp_pos _).le (by linarith [Real.add_one_le_exp (-r)])
@@ -93,7 +93,7 @@ theorem power_tail_lower {X : Type*} [MeasurableSpace X] [MeasurableSingletonCla
   have ha : 1-r ∈ Icc (0:ℝ) 1 :=
     ⟨sub_nonneg.mpr hr, sub_le_self _ (div_nonneg hM.1 hn.le)⟩
   apply le_trans (b := R x (Icc 0 (1-r)))
-  · rw [hR.power_cdf hk ha]
+  · rw [hR.power_cdf_eq hk ha]
     apply ENNReal.ofReal_le_ofReal
     have he := one_add_mul_le_pow (by linarith : -2 ≤ -r) (n+1)
     have hr' : ((n:ℝ)+1) * r = M := by unfold r; field_simp

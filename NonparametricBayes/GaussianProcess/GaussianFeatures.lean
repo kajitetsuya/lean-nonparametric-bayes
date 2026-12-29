@@ -22,7 +22,7 @@ namespace NonparametricBayes
 def gaussFeature (x : ℝ) (j : ℕ) :=
   exp (-x^2/2)*x^j / √(j.factorial:ℝ)
 
-theorem gaussFeature_sum (x y : ℝ) :
+theorem hasSum_gaussFeature_mul_gaussFeature (x y : ℝ) :
     HasSum (fun j => gaussFeature x j * gaussFeature y j) (squaredExp x y) := by
   have h : HasSum (fun j : ℕ => (x*y)^j / (j.factorial:ℝ)) (exp (x*y)) := by
     rw [Real.exp_eq_exp_ℝ]
@@ -37,7 +37,7 @@ theorem gaussFeature_sum (x y : ℝ) :
   rw [← exp_add,show -x^2/2-y^2/2+x*y = -(x-y)^2/2 by ring] at ht
   exact ht
 
-theorem factorial_root_sum {R : ℝ} (hr : 0 ≤ R) :
+theorem summable_factorial_root_sum {R : ℝ} (hr : 0 ≤ R) :
     Summable (fun j : ℕ => R^j / √(j.factorial:ℝ)) := by
   apply summable_of_ratio_norm_eventually_le (by norm_num : (1:ℝ)/2 < 1)
   filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually
@@ -55,15 +55,15 @@ def featurePaths := {z : ℕ → ℝ | ∀ᶠ j in atTop, |z j| ≤ 2^j}
 def featureDraw (z : ℕ → ℝ) (x : ℝ) :=
   ∑' j, gaussFeature x j * z j
 
-theorem feature_majorant {z : ℕ → ℝ} (hz : z ∈ featurePaths)
+theorem summable_feature_majorant {z : ℕ → ℝ} (hz : z ∈ featurePaths)
     {R : ℝ} (hr : 0 ≤ R) :
     Summable (fun j : ℕ => R^j / √(j.factorial:ℝ) * |z j|) := by
-  apply (factorial_root_sum (show 0 ≤ R*2 by positivity)).of_norm_bounded_eventually_nat
+  apply (summable_factorial_root_sum (show 0 ≤ R*2 by positivity)).of_norm_bounded_eventually_nat
   filter_upwards [show ∀ᶠ j in atTop, |z j| ≤ 2^j from hz] with j hj
   rw [Real.norm_eq_abs,abs_of_nonneg (by positivity),mul_pow,← div_mul_eq_mul_div]
   exact mul_le_mul_of_nonneg_left hj (by positivity)
 
-theorem feature_norm {R x : ℝ} (hx : |x| ≤ R) (j : ℕ) (z : ℕ → ℝ) :
+theorem norm_gaussFeature_mul_le {R x : ℝ} (hx : |x| ≤ R) (j : ℕ) (z : ℕ → ℝ) :
     ‖gaussFeature x j*z j‖ ≤ R^j / √(j.factorial:ℝ) * |z j| := by
   rw [Real.norm_eq_abs,abs_mul,gaussFeature,abs_div,abs_mul,abs_pow,abs_of_pos (exp_pos _),
     abs_of_nonneg (sqrt_nonneg _)]
@@ -72,10 +72,10 @@ theorem feature_norm {R x : ℝ} (hx : |x| ≤ R) (j : ℕ) (z : ℕ → ℝ) :
     (exp_le_one_iff.mpr (by nlinarith [sq_nonneg x]))).trans
       (pow_le_pow_left₀ (abs_nonneg x) hx j)
 
-theorem featureDraw_series {z : ℕ → ℝ} (hz : z ∈ featurePaths) (x : ℝ) :
+theorem hasSum_gaussFeature_mul {z : ℕ → ℝ} (hz : z ∈ featurePaths) (x : ℝ) :
     HasSum (fun j => gaussFeature x j * z j) (featureDraw z x) :=
-  (Summable.of_norm_bounded (feature_majorant hz (abs_nonneg x))
-    (fun j => feature_norm le_rfl j z)).hasSum
+  (Summable.of_norm_bounded (summable_feature_majorant hz (abs_nonneg x))
+    (fun j => norm_gaussFeature_mul_le le_rfl j z)).hasSum
 
 theorem featureDraw_continuous {z : ℕ → ℝ} (hz : z ∈ featurePaths) :
     Continuous (featureDraw z) := by
@@ -85,8 +85,8 @@ theorem featureDraw_continuous {z : ℕ → ℝ} (hz : z ∈ featurePaths) :
   have hr : 0 ≤ R := by unfold R;positivity
   have he : ContinuousOn (featureDraw z) (Icc (-R) R) :=
     continuousOn_tsum (f := fun j y => gaussFeature y j*z j)
-      (fun j => by unfold gaussFeature;fun_prop) (feature_majorant hz hr)
-      (fun j _ hy => feature_norm (abs_le.mpr hy) j z)
+      (fun j => by unfold gaussFeature;fun_prop) (summable_feature_majorant hz hr)
+      (fun j _ hy => norm_gaussFeature_mul_le (abs_le.mpr hy) j z)
   have hx : |x| < R := lt_add_one _
   exact he.continuousAt (Icc_mem_nhds (abs_lt.mp hx).1 (abs_lt.mp hx).2)
 

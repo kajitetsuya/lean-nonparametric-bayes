@@ -31,7 +31,8 @@ def responseMeasure (e c : ℝ) : Measure Response :=
   ENNReal.ofReal (1-e) • Measure.dirac .missing+ENNReal.ofReal (e*c) • Measure.dirac (.recorded true)+
     ENNReal.ofReal (e*(1-c)) • Measure.dirac (.recorded false)
 
-theorem responseMeasure_probability {e c : ℝ} (he : e ∈ Icc (0:ℝ) 1) (hc : c ∈ Icc (0:ℝ) 1) : IsProbabilityMeasure (responseMeasure e c) := by
+theorem isProbabilityMeasure_responseMeasure {e c : ℝ} (he : e ∈ Icc (0:ℝ) 1) (hc : c ∈ Icc (0:ℝ) 1)
+    : IsProbabilityMeasure (responseMeasure e c) := by
   constructor
   simp only [responseMeasure,add_apply,smul_apply,measure_univ,smul_eq_mul,mul_one]
   have h₁ := mul_nonneg he.1 hc.1
@@ -68,23 +69,26 @@ abbrev truthLaw (F : Measure Z) {a b : Z → ℝ} (ha : Measurable a) (hb : Meas
 
 variable {F : Measure Z} [IsProbabilityMeasure F] {e c : Z → ℝ} {he : Measurable e} {hc : Measurable c}
 
-theorem responseKernel_markov (he₁ : ∀ z, e z ∈ Icc (0:ℝ) 1) (hc₁ : ∀ z, c z ∈ Icc (0:ℝ) 1) : IsMarkovKernel (responseKernel he hc) :=
-  ⟨fun z => responseMeasure_probability (he₁ z) (hc₁ z)⟩
+theorem isMarkovKernel_responseKernel (he₁ : ∀ z, e z ∈ Icc (0:ℝ) 1) (hc₁ : ∀ z, c z ∈ Icc (0:ℝ) 1)
+    : IsMarkovKernel (responseKernel he hc) :=
+  ⟨fun z => isProbabilityMeasure_responseMeasure (he₁ z) (hc₁ z)⟩
 
-theorem causalLaw_probability (he₁ : ∀ z, e z ∈ Icc (0:ℝ) 1) (hc₁ : ∀ z, c z ∈ Icc (0:ℝ) 1) : IsProbabilityMeasure (causalLaw F he hc) := by
-  have := responseKernel_markov (he := he) (hc := hc) he₁ hc₁
+theorem isProbabilityMeasure_causalLaw (he₁ : ∀ z, e z ∈ Icc (0:ℝ) 1) (hc₁ : ∀ z, c z ∈ Icc (0:ℝ) 1)
+    : IsProbabilityMeasure (causalLaw F he hc) := by
+  have := isMarkovKernel_responseKernel (he := he) (hc := hc) he₁ hc₁
   unfold causalLaw
   infer_instance
 
-theorem causalLaw_fst (he₁ : ∀ z, e z ∈ Icc (0:ℝ) 1) (hc₁ : ∀ z, c z ∈ Icc (0:ℝ) 1) : MeasurePreserving Prod.fst (causalLaw F he hc) F := by
-  have := responseKernel_markov (he := he) (hc := hc) he₁ hc₁
+theorem measurePreserving_fst_causalLaw (he₁ : ∀ z, e z ∈ Icc (0:ℝ) 1)
+    (hc₁ : ∀ z, c z ∈ Icc (0:ℝ) 1) : MeasurePreserving Prod.fst (causalLaw F he hc) F := by
+  have := isMarkovKernel_responseKernel (he := he) (hc := hc) he₁ hc₁
   exact ⟨measurable_fst,Measure.fst_compProd _ _⟩
 
 theorem integral_causalLaw (he₁ : ∀ z, e z ∈ Icc (0:ℝ) 1) (hc₁ : ∀ z, c z ∈ Icc (0:ℝ) 1) {f : Z × Response → ℝ}
     (hf : Integrable f (causalLaw F he hc)) :
     ∫ x, f x ∂causalLaw F he hc = ∫ z, (responseMass (e z) (c z) .missing*f (z,.missing)+
       responseMass (e z) (c z) (.recorded true)*f (z,.recorded true)+responseMass (e z) (c z) (.recorded false)*f (z,.recorded false)) ∂F := by
-  have := responseKernel_markov (he := he) (hc := hc) he₁ hc₁
+  have := isMarkovKernel_responseKernel (he := he) (hc := hc) he₁ hc₁
   rw [causalLaw,Measure.integral_compProd hf]
   exact integral_congr_ae (ae_of_all _ fun z => integral_responseMeasure (he₁ z) (hc₁ z) _)
 
@@ -102,7 +106,8 @@ theorem measurable_multiplierError (ha : Measurable a) : Measurable (multiplierE
   ((measurable_response observed).mul (ha.comp measurable_fst)).sub_const 1
 
 omit [MeasurableSpace Z] in
-theorem multiplierError_bound (ha₁ : ∀ z, a z ∈ Icc 1 A) (x : Z × Response) : |multiplierError a x| ≤ A := by
+theorem abs_multiplierError_le (ha₁ : ∀ z, a z ∈ Icc 1 A) (x : Z × Response) :
+    |multiplierError a x| ≤ A := by
   obtain ⟨h₁,h₂⟩ := ha₁ x.1
   obtain ⟨h₃,h₄⟩ := observed_mem x.2
   unfold multiplierError
@@ -110,9 +115,10 @@ theorem multiplierError_bound (ha₁ : ∀ z, a z ∈ Icc 1 A) (x : Z × Respons
   constructor <;> nlinarith [mul_nonneg h₃ (zero_le_one.trans h₁),mul_le_mul_of_nonneg_right h₄ (zero_le_one.trans h₁)]
 
 /-- The multiplier has conditional mean zero given the covariate. -/
-theorem multiplierError_orthogonal (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) {f : Z → ℝ} (hf : Measurable f) (hf₁ : ∀ z, |f z| ≤ 1) :
+theorem integral_truthLaw_eq_zero (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
+    {f : Z → ℝ} (hf : Measurable f) (hf₁ : ∀ z, |f z| ≤ 1) :
     ∫ x, multiplierError a x*f x.1 ∂truthLaw F ha hb = 0 := by
-  have := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   rw [integral_causalLaw (inv_mem ha₁) hb₁]
   · refine (integral_congr_ae (ae_of_all _ fun z => ?_)).trans (integral_zero _ _)
     have h₀ : a z ≠ 0 := (zero_lt_one.trans_le (ha₁ z).1).ne'
@@ -121,18 +127,19 @@ theorem multiplierError_orthogonal (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀
     ring
   · refine Integrable.of_bound ((measurable_multiplierError ha).mul (hf.comp measurable_fst)).aestronglyMeasurable A (ae_of_all _ fun x => ?_)
     rw [norm_eq_abs,abs_mul]
-    exact (mul_le_of_le_one_right (abs_nonneg _) (hf₁ x.1)).trans (multiplierError_bound ha₁ x)
+    exact (mul_le_of_le_one_right (abs_nonneg _) (hf₁ x.1)).trans (abs_multiplierError_le ha₁ x)
 
 /-- The mean of a function of the covariate. -/
 theorem integral_covariate (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) {f : Z → ℝ} (hf : Measurable f) :
     ∫ x, f x.1 ∂truthLaw F ha hb = ∫ z, f z ∂F := by
-  have hp := causalLaw_fst (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hp := measurePreserving_fst_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   have h := integral_map (f := f) hp.measurable.aemeasurable (by rw [hp.map_eq]; exact hf.aestronglyMeasurable)
   rw [hp.map_eq] at h
   exact h.symm
 
 omit [MeasurableSpace Z] in
-theorem information_bound (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) (x : Z × Response) :
+theorem abs_observed_le_sq (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1)
+    (x : Z × Response) :
     |observed x.2*a x.1^2*(b x.1*(1-b x.1))| ≤ A^2 := by
   obtain ⟨h₁,h₂⟩ := ha₁ x.1
   obtain ⟨h₃,h₄⟩ := observed_mem x.2
@@ -145,16 +152,16 @@ theorem information_bound (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z �
     _ = _ := by ring
 
 /-- The information in the recorded responses. -/
-theorem information_mean (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) :
+theorem integral_truthLaw_eq (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) :
     ∫ x, observed x.2*a x.1^2*(b x.1*(1-b x.1)) ∂truthLaw F ha hb = ∫ z, a z*(b z*(1-b z)) ∂F := by
-  have := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   rw [integral_causalLaw (inv_mem ha₁) hb₁]
   · refine integral_congr_ae (ae_of_all _ fun z => ?_)
     have h₀ : a z ≠ 0 := (zero_lt_one.trans_le (ha₁ z).1).ne'
     simp only [responseMass,observed]
     field_simp
     ring
-  · refine Integrable.of_bound ?_ (A^2) (ae_of_all _ (information_bound ha₁ hb₁))
+  · refine Integrable.of_bound ?_ (A^2) (ae_of_all _ (abs_observed_le_sq ha₁ hb₁))
     exact (((measurable_response observed).mul ((ha.comp measurable_fst).pow_const 2)).mul
       ((hb.comp measurable_fst).mul ((hb.comp measurable_fst).const_sub 1))).aestronglyMeasurable
 

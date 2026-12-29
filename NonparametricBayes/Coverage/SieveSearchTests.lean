@@ -18,7 +18,7 @@ namespace NonparametricBayes.SieveCoverage
 
 variable {X Y : Type*} [MeasurableSpace Y] {P : Measure Y} {Q : X → Measure Y}
 
-theorem shell_budget {S : Set X} {e : X → ℝ} {d : X → X → ℝ}
+theorem testable_setOf_and_mem {S : Set X} {e : X → ℝ} {d : X → X → ℝ}
     {r : ℝ} (hr : 0 < r) (u : ℕ → ℝ)
     {b : ℝ≥0∞} (hb : b ≤ 1) (F : ℕ → Finset X)
     (hf : ∀ j, (↑(F j) : Set X) ⊆ shell S e r j)
@@ -36,17 +36,17 @@ theorem shell_budget {S : Set X} {e : X → ℝ} {d : X → X → ℝ}
       exact mul_le_mul' (hn j) le_rfl
     rw [sq]
     exact mul_le_mul' (pow_le_one₀ bot_le hb) le_rfl
-  obtain ⟨φ,hm,hp,hu,hv⟩ := shell_test hr hb hh
+  obtain ⟨φ,hm,hp,hu,hv⟩ := exists_shell_test hr hb hh
   rw [one_mul] at hu
   refine ⟨φ,hm,hp,hu,fun x hx => ?_⟩
   simpa using hv 1 le_rfl x hx.1 (by simpa using hx.2)
 
-theorem search_test (S : Finset ℕ) (A : ℕ → Set X) (u v : ℕ → ℝ≥0∞)
+theorem exists_search_test (S : Finset ℕ) (A : ℕ → Set X) (u v : ℕ → ℝ≥0∞)
     (h : ∀ i ∈ S, Testable P Q (A i) (u i) (v i)) :
     ∃ φ : Y → ℝ≥0∞, Measurable φ ∧ (∀ y, φ y ≤ 1) ∧
       (∫⁻ y, φ y ∂P) ≤ ∑ i ∈ S, u i ∧
       ∀ i ∈ S, ∀ x ∈ A i, (∫⁻ y, 1-φ y ∂Q x) ≤ v i := by
-  obtain ⟨φ,hm,hp,hu,hv⟩ := simultaneous_tests
+  obtain ⟨φ,hm,hp,hu,hv⟩ := exists_simultaneous_tests
     (U := fun i : ↥S => A i) (α := fun i => u i) (β := fun i => v i)
     (fun i => h i i.property)
   rw [tsum_fintype,Finset.univ_eq_attach,Finset.sum_attach S u] at hu

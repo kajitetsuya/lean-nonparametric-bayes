@@ -28,16 +28,16 @@ theorem energy_update (w : ℕ → ℝ≥0) (i : ℕ) (z : Seq) (x : ℝ) :
   refine tsum_congr fun j => ?_
   by_cases h : j = i <;> simp [h]
 
-theorem energy_section (w : ℕ → ℝ≥0) (i : ℕ) (z : Seq) :
+theorem continuous_energy (w : ℕ → ℝ≥0) (i : ℕ) (z : Seq) :
     Continuous (fun x => energy w (Function.update z i x)) := by
   simp_rw [energy_update]
   exact (ENNReal.continuous_ofReal.comp (by fun_prop)).add continuous_const
 
-theorem freeze_ae {f : Seq → ℝ≥0∞}
+theorem ae_freeze_mem {f : Seq → ℝ≥0∞}
     (i : ℕ) (hc : ∀ z : Seq, Continuous (fun x => f (Function.update z i x)))
     (hA : IsClosed A) (h : ∀ᵐ z ∂standard ℕ, f z ∈ A) (u : ℝ) :
     ∀ᵐ z ∂standard ℕ, f (Function.update z i u) ∈ A := by
-  have hh := Measure.ae_ae_of_ae_prod ((replace_draw i).quasiMeasurePreserving.ae h)
+  have hh := Measure.ae_ae_of_ae_prod ((measurePreserving_update_fst i).quasiMeasurePreserving.ae h)
   filter_upwards [hh] with z hz
   have he : ∀ᵐ x ∂(volume : Measure ℝ), f (Function.update z i x) ∈ A :=
     (gaussianReal_absolutelyContinuous' 0 one_ne_zero).ae_le hz
@@ -48,7 +48,7 @@ theorem freeze_ae {f : Seq → ℝ≥0∞}
 
 def impose (u : Seq) (N : ℕ) (z : Seq) (j : ℕ) := if j < N then u j else z j
 
-theorem impose_ae (hA : IsClosed A) (h : ∀ᵐ z ∂standard ℕ, energy w z ∈ A) (u : Seq)
+theorem ae_impose_mem (hA : IsClosed A) (h : ∀ᵐ z ∂standard ℕ, energy w z ∈ A) (u : Seq)
     (N : ℕ) : ∀ᵐ z ∂standard ℕ, energy w (impose u N z) ∈ A := by
   induction N with
   | zero =>
@@ -61,8 +61,9 @@ theorem impose_ae (hA : IsClosed A) (h : ∀ᵐ z ∂standard ℕ, energy w z �
       by_cases hj : j = N <;> simp [impose,hj]
     have hc (z : Seq) : Continuous (fun x => energy w (impose u N (Function.update z N x))) := by
       simp_rw [he]
-      exact energy_section _ _ _
-    filter_upwards [freeze_ae (f := fun z => energy w (impose u N z)) N hc hA ih (u N)] with z hz
+      exact continuous_energy _ _ _
+    filter_upwards [ae_freeze_mem (f := fun z => energy w (impose u N z)) N hc hA ih (u N)] with z
+      hz
     have hx : impose u (N+1) z = impose u N (Function.update z N (u N)) := by
       funext j
       by_cases hj : j = N

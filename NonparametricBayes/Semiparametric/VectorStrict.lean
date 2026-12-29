@@ -28,7 +28,7 @@ def plus (θ : E) (b : E →L[ℝ] F) (t : E) (x : F) := x+b (t-θ)
 variable [MeasurableSpace F] [MeasurableAdd₂ F] {M : Measure F} {S : Set F} {θ : E} {s t : ℝ} {b : E →L[ℝ] F} {A : Set E}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem shift_image (hs : MeasurableSet S) (θ z : E) (b : E →L[ℝ] F) :
+theorem measurableSet_image_plus (hs : MeasurableSet S) (θ z : E) (b : E →L[ℝ] F) :
     MeasurableSet (plus θ b z '' S) :=
   (MeasurableEquiv.addRight (b (z-θ))).measurableSet_image.mpr hs
 
@@ -41,10 +41,10 @@ theorem shift_transport (hS : MeasurableSet S) {d : F → ℝ≥0∞} {z : E} {c
   have he : S =ᵐ[M] plus θ b z ⁻¹' (plus θ b z '' S) :=
     .of_forall fun x => by rw [hi.preimage_image S]
   exact Transport.of_full (measurable_id.add measurable_const)
-    (shift_image hS _ _ _) hl he hd
+    (measurableSet_image_plus hS _ _ _) hl he hd
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem strict_transport (hS : MeasurableSet S)
+theorem uniformTransport_const (hS : MeasurableSet S)
     (h : ∀ z ∈ A, ∃ d : F → ℝ≥0∞, M.map (plus θ b z) = M.withDensity d ∧
       ∀ᵐ y ∂M.restrict (plus θ b z '' S), tilt (-(t*weight θ s z)) ≤ d y ∧
         d y ≤ tilt (t*weight θ s z)) :
@@ -113,7 +113,7 @@ theorem strict_bernstein_von_mises
     rw [Kernel.const_apply,hu]
     exact hx z hz
   intro t ht'
-  exact (htransport t ht').mono fun j hj => strict_transport (hS j) hj
+  exact (htransport t ht').mono fun j hj => uniformTransport_const (hS j) hj
 
 end NonparametricBayes.LocalAsymptoticNormality.Vector
 end

@@ -46,18 +46,22 @@ theorem measurableSet_near (a : Fin (K+1) → E) (δ : ℝ) (w : Fin (K+1) → �
   exact (measurableSet_box a δ w e).inter (MeasurableSet.iInter h₁)
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem close_near {P : ProbabilityMeasure E} (h : Close (P : Measure E) a w δ e) : P ∈ Near a δ w e := ⟨⟨h.outside,h.mass⟩,h.mean⟩
+theorem mem_near {P : ProbabilityMeasure E} (h : Close (P : Measure E) a w δ e) :
+    P ∈ Near a δ w e := ⟨⟨h.outside,h.mass⟩,h.mean⟩
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- A move of an atom inside one ball does not change the masses of the cells. -/
-theorem box_move (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) {z : ℕ → ℝ × E} (hz : mixing z ∈ Box a δ w e) {i : ℕ} {k : Fin (K+1)} (h : (z i).2 ∈ Metric.ball (a k) δ) {y : E} (hy : y ∈ Metric.ball (a k) δ) :
+theorem mixing_mem_box (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ))
+    {z : ℕ → ℝ × E} (hz : mixing z ∈ Box a δ w e) {i : ℕ} {k : Fin (K+1)}
+      (h : (z i).2 ∈ Metric.ball (a k) δ) {y : E} (hy : y ∈ Metric.ball (a k) δ) :
     mixing (move i (z,y)) ∈ Box a δ w e := by
   have h₁ : (mixing (move i (z,y)) : Measure E).real (outside a δ) = (mixing z : Measure E).real (outside a δ) := by
-    refine congrArg ENNReal.toReal (mixing_move (measurableSet_outside a δ) i z (iff_of_false ?_ ?_))
-    · rw [mem_outside]; exact fun h₂ => h₂ k h
-    · rw [mem_outside]; exact fun h₂ => h₂ k hy
+    refine congrArg ENNReal.toReal
+        (mixing_move_eq (measurableSet_outside a δ) i z (iff_of_false ?_ ?_))
+    · rw [mem_outside_iff_notMem_ball]; exact fun h₂ => h₂ k h
+    · rw [mem_outside_iff_notMem_ball]; exact fun h₂ => h₂ k hy
   have h₂ (j : Fin (K+1)) : (mixing (move i (z,y)) : Measure E).real (Metric.ball (a j) δ) = (mixing z : Measure E).real (Metric.ball (a j) δ) := by
-    refine congrArg ENNReal.toReal (mixing_move Metric.isOpen_ball.measurableSet i z ?_)
+    refine congrArg ENNReal.toReal (mixing_move_eq Metric.isOpen_ball.measurableSet i z ?_)
     by_cases hj : j = k
     · rw [hj]; exact iff_of_true h hy
     · exact iff_of_false (fun h₃ => Set.disjoint_left.mp (hd j k hj) h₃ h) fun h₃ => Set.disjoint_left.mp (hd j k hj) h₃ hy
@@ -74,7 +78,10 @@ structure Base (G : Measure E) (a : Fin (K+1) → E) (δ q M : ℝ) (D : ℕ) : 
 
 variable {q M : ℝ} {D : ℕ}
 
-theorem pins_bound (hm : 0 < m) (hG : Base G a δ q M D) (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) (hδ : 0 < δ) (he : 0 < e) (hc : 0 < c) {N : ℕ} (hN : 0 < N) (ι : Fin (K+1) → Fin N) {H : Set (ℕ → ℝ × E)} (hH : MeasurableSet H)
+theorem measure_sticks_le_one (hm : 0 < m) (hG : Base G a δ q M D)
+    (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) (hδ : 0 < δ)
+      (he : 0 < e) (hc : 0 < c) {N : ℕ} (hN : 0 < N) (ι : Fin (K+1) → Fin N) {H : Set (ℕ → ℝ × E)}
+        (hH : MeasurableSet H)
     (h : ∀ k, ∀ z ∈ H, (z (ι k)).2 ∈ Metric.ball (a k) δ → ∀ y ∈ Metric.ball (a k) δ, move (ι k) (z,y) ∈ H) :
     sticks m G {z | z ∈ H ∧ ∀ k, z ∈ pin (a k) δ N (c/N) ((1+δ)*e) (ι k)} ≤ ENNReal.ofReal ((M*((1+δ)/c)^D/q*(N*e)^D)^(K+1))*sticks m G H := by
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
@@ -89,10 +96,14 @@ theorem pins_bound (hm : 0 < m) (hG : Base G a δ q M D) (hd : ∀ j k, j ≠ k 
   ring
 
 /-- **The prior probability that the mixing measure is close to the given one.** -/
-theorem near_prior (hm : 0 < m) (hΘ : ∀ᵐ x ∂G, x ∈ Θ) (hG : Base G a δ q M D) (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) (hδ : 0 < δ) (hc : 0 < c) (hw : ∀ k, 4*c ≤ w k) (he : 0 < e) (hec : e ≤ c) {N : ℕ} (hN : 0 < N) :
+theorem near_prior_le (hm : 0 < m) (hΘ : ∀ᵐ x ∂G, x ∈ Θ) (hG : Base G a δ q M D)
+    (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) (hδ : 0 < δ)
+      (hc : 0 < c) (hw : ∀ k, 4*c ≤ w k) (he : 0 < e) (hec : e ≤ c) {N : ℕ} (hN : 0 < N) :
     sticks m G {z | mixing z ∈ Near a δ w e} ≤ sticks m G {z | e < remainder z N}+(N^(K+1) : ℕ)*(ENNReal.ofReal ((M*((1+δ)/c)^D/q*(N*e)^D)^(K+1))*sticks m G {z | mixing z ∈ Box a δ w e}) := by
   have hH : MeasurableSet {z : ℕ → ℝ × E | mixing z ∈ Box a δ w e} := measurable_mixing (measurableSet_box a δ w e)
-  have h₁ (ι : Fin (K+1) → Fin N) := pins_bound (e := e) hm hG hd hδ he hc hN ι hH fun k z hz hk y hy => box_move hd hz hk hy
+  have h₁ (ι : Fin (K+1) → Fin N) :=
+      measure_sticks_le_one (e := e) hm hG hd hδ he hc hN ι hH fun k z hz hk y hy => mixing_mem_box
+        hd hz hk hy
   have h₂ := union_le h₁ (N := N^(K+1)) (by rw [Fintype.card_fun,Fintype.card_fin,Fintype.card_fin])
   refine (measure_mono_ae (t := {z | e < remainder z N} ∪ ⋃ ι : Fin (K+1) → Fin N, {z | z ∈ {z | mixing z ∈ Box a δ w e} ∧ ∀ k, z ∈ pin (a k) δ N (c/N) ((1+δ)*e) (ι k)}) ?_).trans ((measure_union_le _ _).trans (add_le_add le_rfl h₂))
   filter_upwards [ae_good G hm hΘ] with z hz hzN
@@ -113,7 +124,7 @@ theorem pair_le (hm : 0 < m) (hG : Base G a δ q M D) (hd : ∀ j k, j ≠ k →
     sticks m G (pair a δ w e s k i) ≤ ENNReal.ofReal (M/q*s^D)*sticks m G {z | mixing z ∈ Box a δ w e} := by
   have hq := hG.lower_pos
   have h₂ := move_le (G := G) hm i (measurableSet_pair a δ w e s k i) (measurable_mixing (measurableSet_box a δ w e)) (B := Metric.ball (a k) δ) (β := ENNReal.ofReal (M*s^D)) (ne_of_gt ((ENNReal.ofReal_pos.mpr hq).trans_le (hG.lower k)))
-    fun z hz => ⟨?_,fun y hy => box_move hd hz.1 hz.2.1 hy⟩
+    fun z hz => ⟨?_,fun y hy => mixing_mem_box hd hz.1 hz.2.1 hy⟩
   · refine h₂.trans (mul_le_mul' ((ENNReal.div_le_div_left (hG.lower k) _).trans (le_of_eq ?_)) le_rfl)
     rw [← ENNReal.ofReal_div_of_pos hq]
     congr 1
@@ -123,20 +134,25 @@ theorem pair_le (hm : 0 < m) (hG : Base G a δ q M D) (hd : ∀ j k, j ≠ k →
     rwa [move_self] at h₃
 
 /-- **The prior probability of two atoms in one ball.** -/
-theorem two_prior (hm : 0 < m) (hG : Base G a δ q M D) (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) (hδ : 0 < δ) (hc : 0 < c) (he : 0 < e) {s : ℝ} (hs : 0 < s) {N : ℕ} (hN : 0 < N) :
+theorem two_prior_le (hm : 0 < m) (hG : Base G a δ q M D)
+    (hd : ∀ j k, j ≠ k → Disjoint (Metric.ball (a j) δ) (Metric.ball (a k) δ)) (hδ : 0 < δ)
+      (hc : 0 < c) (he : 0 < e) {s : ℝ} (hs : 0 < s) {N : ℕ} (hN : 0 < N) :
     sticks m G {z | ∃ ι : Fin (K+1) → Fin N, ∃ k, ∃ i : Fin N, i ≠ ι k ∧ z ∈ pair a δ w e s k i ∧ ∀ k, z ∈ pin (a k) δ N (c/N) ((1+δ)*e) (ι k)} ≤
       (N^(K+1) : ℕ)*(((K+1)*N : ℕ)*(ENNReal.ofReal ((M*((1+δ)/c)^D/q*(N*e)^D)^(K+1))*(ENNReal.ofReal (M/q*s^D)*sticks m G {z | mixing z ∈ Box a δ w e}))) := by
   have h₂ (ι : Fin (K+1) → Fin N) (p : Fin (K+1) × Fin N) : sticks m G {z | p.2 ≠ ι p.1 ∧ z ∈ pair a δ w e s p.1 p.2 ∧ ∀ k, z ∈ pin (a k) δ N (c/N) ((1+δ)*e) (ι k)} ≤
       ENNReal.ofReal ((M*((1+δ)/c)^D/q*(N*e)^D)^(K+1))*(ENNReal.ofReal (M/q*s^D)*sticks m G {z | mixing z ∈ Box a δ w e}) := by
     by_cases hp : p.2 = ι p.1
     · refine (measure_mono_null (t := ∅) (fun z hz => by exact hz.1 hp) measure_empty).le.trans zero_le
-    · refine (measure_mono fun z hz => by exact hz.2).trans ((pins_bound hm hG hd hδ he hc hN ι (measurableSet_pair a δ w e s p.1 p.2) fun k z hz hk y hy => ⟨box_move hd hz.1 hk hy,?_⟩).trans (mul_le_mul_right (pair_le hm hG hd hs p.1 p.2) _))
+    · refine (measure_mono fun z hz => by exact hz.2).trans
+        ((measure_sticks_le_one hm hG hd hδ he hc hN ι (measurableSet_pair a δ w e s p.1 p.2) fun k
+          z hz hk y hy => ⟨mixing_mem_box hd hz.1 hk hy,?_⟩).trans
+            (mul_le_mul_right (pair_le hm hG hd hs p.1 p.2) _))
       have h₃ : (p.2 : ℕ) ≠ ι k := by
         intro h₄
         by_cases hkp : p.1 = k
         · exact hp (hkp ▸ Fin.ext h₄)
         · exact Set.disjoint_left.mp (hd _ _ hkp) hz.2.1 (by rw [h₄]; exact hk)
-      rw [move_ne h₃]
+      rw [snd_move_eq_snd_fst h₃]
       exact hz.2
   have hc₁ : Fintype.card (Fin (K+1) × Fin N) = (K+1)*N := by rw [Fintype.card_prod,Fintype.card_fin,Fintype.card_fin]
   have hc₂ : Fintype.card (Fin (K+1) → Fin N) = N^(K+1) := by rw [Fintype.card_fun,Fintype.card_fin,Fintype.card_fin]
@@ -155,8 +171,8 @@ theorem extra_prior [NullSingletonClass G] (hm : 0 < m) (hΘ : ∀ᵐ x ∂G, x 
   have hM := hG.upper_pos
   have hρ₀ : 0 < ρ := by linarith
   have hs₀ : 0 < Real.sqrt (4*N*e/ρ) := Real.sqrt_pos.mpr (by positivity)
-  have h₃ := two_prior (w := w) hm hG hd hδ hc he₀ hs₀ hN
-  have h₀ := near_prior hm hΘ hG hd hδ hc hw he₀ (by linarith) hN
+  have h₃ := two_prior_le (w := w) hm hG hd hδ hc he₀ hs₀ hN
+  have h₀ := near_prior_le hm hΘ hG hd hδ hc hw he₀ (by linarith) hN
   let L : Fin (K+1) → Set (ℕ → ℝ × E) := fun j => {z | mixing z ∈ Near a δ w e ∧ light (ENNReal.ofReal c) (mixing z) ≤ ENNReal.ofReal ρ ∧ c ≤ remainder z j ∧ (mixing z : Measure E) {(z j).2} < ENNReal.ofReal c}
   have h₄ (j : Fin (K+1)) : sticks m G (L j) ≤ ENNReal.ofReal (ρ/c)*sticks m G {z | mixing z ∈ Near a δ w e} := by
     rw [ENNReal.ofReal_div_of_pos hc]
@@ -172,14 +188,16 @@ theorem extra_prior [NullSingletonClass G] (hm : 0 < m) (hΘ : ∀ᵐ x ∂G, x 
   have h₈ : sticks m G {z | Close (mixing z : Measure E) a w δ e ∧ ρ ≤ remainder z (K+1)} ≤ sticks m G {z | e < remainder z N}+
       sticks m G {z | ∃ ι : Fin (K+1) → Fin N, ∃ k, ∃ i : Fin N, i ≠ ι k ∧ z ∈ pair a δ w e (Real.sqrt (4*N*e/ρ)) k i ∧ ∀ k, z ∈ pin (a k) δ N (c/N) ((1+δ)*e) (ι k)}+sticks m G (⋃ j, L j) := by
     refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl))
-    filter_upwards [ae_good G hm hΘ,ae_distinct hm] with z hz hdis hzN
+    filter_upwards [ae_good G hm hΘ,ae_snd_ne_snd hm] with z hz hdis hzN
     obtain ⟨hcl,hρ₁⟩ := (hzN : _ ∧ _)
     by_cases hR : e < remainder z N
     · exact Or.inl (Or.inl hR)
     obtain ⟨ι,hι⟩ := exists_pins hz hcl.mass hcl.mean hδ hN (not_lt.mp hR) hc hw (by linarith)
     rcases two_ways hz hdis hcl hd hN (not_lt.mp hR) hc hw he₀ he hρ hρ₁ fun k => (hι k).1 with ⟨k,i,h₆,h₇,h₈⟩ | ⟨h₆,j,hj,h₇,h₈⟩
-    · exact Or.inl (Or.inr ⟨ι,k,i,h₆,⟨(close_near hcl).1,h₇,mem_closedBall_iff_norm.mpr (Real.le_sqrt_of_sq_le h₈)⟩,hι⟩)
-    · exact Or.inr (mem_iUnion.mpr ⟨⟨j,hj⟩,close_near hcl,h₆,h₇,h₈⟩)
+    · exact Or.inl
+        (Or.inr ⟨ι,k,i,h₆,
+          ⟨(mem_near hcl).1,h₇,mem_closedBall_iff_norm.mpr (Real.le_sqrt_of_sq_le h₈)⟩,hι⟩)
+    · exact Or.inr (mem_iUnion.mpr ⟨⟨j,hj⟩,mem_near hcl,h₆,h₇,h₈⟩)
   rw [h₇]
   generalize sticks m G {z | e < remainder z N} = T at *
   generalize sticks m G {z | mixing z ∈ Box a δ w e} = X at *

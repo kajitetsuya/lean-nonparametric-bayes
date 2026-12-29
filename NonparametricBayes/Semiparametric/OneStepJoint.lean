@@ -21,13 +21,15 @@ variable {Z : Type*} [MeasurableSpace Z] {P : Measure Z} [IsProbabilityMeasure P
   {χ : J → ∀ n, Θ n → ℝ} {χ₀ : J → ℝ} {ψ : J → ∀ n, Θ n → Z → ℝ} {ψ₀ : J → Z → ℝ} {H : ∀ n, Set (Θ n)}
 
 /-- A common constant for the weights of a linear combination. -/
-theorem weight_budget (t : J → ℝ) {ε : ℝ} (hε : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ (∑ j, |t j|)*δ ≤ ε := by
+theorem exists_weight_budget (t : J → ℝ) {ε : ℝ} (hε : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ (∑ j, |t j|)*δ ≤
+    ε := by
   have h : 0 ≤ ∑ j, |t j| := Finset.sum_nonneg fun _ _ => abs_nonneg _
   refine ⟨ε/(∑ j, |t j|+1),by positivity,?_⟩
   rw [mul_div_assoc',div_le_iff₀ (by positivity)]
   nlinarith
 
-theorem weighted_bound (t : J → ℝ) {f : J → ℝ} {δ : ℝ} (h : ∀ j, |f j| ≤ δ) : |∑ j, t j*f j| ≤ (∑ j, |t j|)*δ := by
+theorem weighted_le (t : J → ℝ) {f : J → ℝ} {δ : ℝ} (h : ∀ j, |f j| ≤ δ) : |∑ j, t j*f j| ≤
+    (∑ j, |t j|)*δ := by
   rw [Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
   rw [abs_mul]
@@ -36,9 +38,9 @@ theorem weighted_bound (t : J → ℝ) {f : J → ℝ} {δ : ℝ} (h : ∀ j, |f
 theorem NoBias.sum (hψ : ∀ j n, ∀ θ ∈ H n, MemLp (ψ j n θ) 2 P) (h : ∀ j, NoBias P (χ j) (χ₀ j) (ψ j) H) (t : J → ℝ) :
     NoBias P (fun n θ => ∑ j, t j*χ j n θ) (∑ j, t j*χ₀ j) (fun n θ z => ∑ j, t j*ψ j n θ z) H := by
   intro ε hε
-  obtain ⟨δ,hδ,hb⟩ := weight_budget t hε
+  obtain ⟨δ,hδ,hb⟩ := exists_weight_budget t hε
   filter_upwards [eventually_all.mpr fun j => h j δ hδ] with n hn θ hθ
-  refine le_trans (le_of_eq ?_) ((weighted_bound t fun j => hn j θ hθ).trans hb)
+  refine le_trans (le_of_eq ?_) ((weighted_le t fun j => hn j θ hθ).trans hb)
   rw [integral_finsetSum _ fun j _ => ((hψ j n θ hθ).integrable one_le_two).const_mul _]
   simp_rw [integral_const_mul]
   rw [← Finset.sum_sub_distrib,← Finset.sum_sub_distrib,Finset.mul_sum]
@@ -48,9 +50,9 @@ theorem NoBias.sum (hψ : ∀ j n, ∀ θ ∈ H n, MemLp (ψ j n θ) 2 P) (h : �
 theorem InfluenceProcess.sum (hψ : ∀ j n, ∀ θ ∈ H n, MemLp (ψ j n θ) 2 P) (hψ₀ : ∀ j, MemLp (ψ₀ j) 2 P) (h : ∀ j, InfluenceProcess P (ψ j) (ψ₀ j) H) (t : J → ℝ) :
     InfluenceProcess P (fun n θ z => ∑ j, t j*ψ j n θ z) (fun z => ∑ j, t j*ψ₀ j z) H := by
   intro ε hε
-  obtain ⟨δ,hδ,hb⟩ := weight_budget t hε
+  obtain ⟨δ,hδ,hb⟩ := exists_weight_budget t hε
   filter_upwards [eventually_all.mpr fun j => h j δ hδ] with p hp θ hθ
-  refine le_trans (le_of_eq ?_) ((weighted_bound t fun j => hp j θ hθ).trans ?_)
+  refine le_trans (le_of_eq ?_) ((weighted_le t fun j => hp j θ hθ).trans ?_)
   · have e (z : Z) : ∑ j, t j*ψ j p.1 θ z-∑ j, t j*ψ₀ j z = ∑ j, t j*(ψ j p.1 θ z-ψ₀ j z) := by
       rw [← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun j _ => by ring
@@ -91,7 +93,8 @@ theorem InfluenceDistance.sum (hψ : ∀ j n, ∀ θ ∈ H n, MemLp (ψ j n θ) 
 variable [∀ n, MeasurableSpace (Θ n)] [DecidableEq J]
 
 /-- An extension of Theorem 1 of Yiu, Fong, Holmes, and Rousseau to finitely many functionals. The measure `G p` is the initial posterior, and `Q p` is the Bayesian bootstrap. The joint law of the corrected draws converges weakly in outer probability. -/
-theorem one_step_joint {G : ∀ p : Σ n : ℕ, Fin n → Z, Measure (Θ p.1)} [∀ p, IsProbabilityMeasure (G p)]
+theorem tendsto_familyLaw {G : ∀ p : Σ n : ℕ, Fin n → Z, Measure (Θ p.1)}
+    [∀ p, IsProbabilityMeasure (G p)]
     {Q : (Σ n : ℕ, Fin n → Z) → Measure (ProbabilityMeasure Z)} [∀ p, IsProbabilityMeasure (Q p)]
     (hQ : ∀ᶠ p in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => P), IsDirichletProcess (∑ i, Measure.dirac (p.2 i)) (Q p))
     (hχ : ∀ j n, Measurable (χ j n)) (hψ : ∀ j n, Measurable (Function.uncurry (ψ j n))) (hψ₁ : ∀ j n, ∀ θ ∈ H n, MemLp (ψ j n θ) 2 P)
@@ -101,8 +104,8 @@ theorem one_step_joint {G : ∀ p : Σ n : ℕ, Fin n → Z, Measure (Θ p.1)} [
     Tendsto (fun p : Σ n : ℕ, Fin n → Z => familyLaw ((G p).prod (Q p)) fun j =>
       (((measurable_corrected (hχ j p.1) (hψ j p.1)).sub_const (χ₀ j+empirical (ψ₀ j) p.2)).const_mul √p.1))
       (outerLimit atTop fun n => Measure.pi fun _ : Fin n => P) (𝓝 (gaussianLaw (moments P ψ₀))) := by
-  refine joint_normal (moments_posSemidef hψ₂) fun t => ?_
-  rw [moments_quadratic hψ₂]
+  refine tendsto_joint_normal (moments_posSemidef hψ₂) fun t => ?_
+  rw [dotProduct_mulVec_moments_eq hψ₂]
   have hm (n) : Measurable (Function.uncurry fun θ z => ∑ j, t j*ψ j n θ z) := Finset.measurable_sum _ fun j _ => (hψ j n).const_mul (t j)
   have hs := one_step_bernstein_von_mises (P := P) (G := G) (Q := Q) (H := H) (χ := fun n θ => ∑ j, t j*χ j n θ) (χ₀ := ∑ j, t j*χ₀ j)
     (ψ := fun n θ z => ∑ j, t j*ψ j n θ z) (ψ₀ := fun z => ∑ j, t j*ψ₀ j z) hQ (fun n => Finset.measurable_sum _ fun j _ => (hχ j n).const_mul (t j)) hm
@@ -112,7 +115,7 @@ theorem one_step_joint {G : ∀ p : Σ n : ℕ, Fin n → Z, Measure (Θ p.1)} [
       simp_rw [integral_const_mul,h₀,mul_zero,Finset.sum_const_zero]) hH hmass (NoBias.sum hψ₁ ha t) (InfluenceDistance.sum hψ₁ hψ₂ hb t) (InfluenceProcess.sum hψ₁ hψ₂ hc t)
   refine hs.congr' ?_
   filter_upwards [hQ] with p hp
-  refine (family_projected _ _ t _ ?_).symm
+  refine (projected_eq_law _ _ t _ ?_).symm
   have hm₁ (j) := ((measurable_corrected (hχ j p.1) (hψ j p.1)).sub_const (χ₀ j+empirical (ψ₀ j) p.2)).const_mul √p.1
   have hm₂ := ((measurable_corrected (Finset.measurable_fun_sum Finset.univ fun j _ => (hχ j p.1).const_mul (t j)) (hm p.1)).sub_const
     (∑ j, t j*χ₀ j+empirical (fun z => ∑ j, t j*ψ₀ j z) p.2)).const_mul √p.1

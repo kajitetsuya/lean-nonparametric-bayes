@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-theorem norm_separation {S : Set E} (hs : Convex ℝ S) {w : E} {r : ℝ}
+theorem exists_norm_separation {S : Set E} (hs : Convex ℝ S) {w : E} {r : ℝ}
     (_hr : 0 < r) (h : ∀ y ∈ S, r ≤ dist w y) :
     ∃ L : StrongDual ℝ E, ‖L‖ ≤ 1 ∧ ∀ y ∈ S, r + L y ≤ L w := by
   let T := (fun y => w-y) '' S
@@ -30,7 +30,7 @@ theorem norm_separation {S : Set E} (hs : Convex ℝ S) {w : E} {r : ℝ}
   have hd : ∀ z ∈ T, r ≤ ‖z‖ := by
     rintro _ ⟨y,hy,rfl⟩
     simpa only [dist_eq_norm] using h y hy
-  obtain ⟨L,hL,hT⟩ := uniform_separator ht continuous_norm (convexOn_norm (convex_univ))
+  obtain ⟨L,hL,hT⟩ := exists_uniform_separator ht continuous_norm (convexOn_norm (convex_univ))
     norm_nonneg (fun a ha y => by rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg ha]) hd
   refine ⟨L,L.opNorm_le_bound zero_le_one ?_,?_⟩
   · intro y
@@ -55,14 +55,15 @@ def PrimalShiftCost (μ : Measure E) (w : E) (r A : ℝ) :=
 variable [SecondCountableTopology E] [CompleteSpace E] [IsGaussian μ]
     {w : E} {r A b : ℝ}
 
-theorem shiftBody_separation (hc : (∫ x, x ∂μ) = 0) (hb : 0 ≤ b) (hr : 0 < r)
+theorem exists_shiftBody_separation (hc : (∫ x, x ∂μ) = 0) (hb : 0 ≤ b) (hr : 0 < r)
     (h : ∀ y ∈ shiftBody μ b, r ≤ dist w y) :
     ∃ L : StrongDual ℝ E, ‖L‖ ≤ 1 ∧ r+b*dualSize μ L ≤ L w := by
-  obtain ⟨L,hl,he⟩ := norm_separation (convex_shiftBody μ b) hr h
-  obtain ⟨z,hz,hz'⟩ := shiftBody_attains hc hb L
+  obtain ⟨L,hl,he⟩ := exists_norm_separation (convex_shiftBody μ b) hr h
+  obtain ⟨z,hz,hz'⟩ := exists_mem_shiftBody_and_eq_dualSize hc hb L
   exact ⟨L,hl,by rw [← hz']; exact he z hz⟩
 
-theorem DualShiftCost.direction (h : DualShiftCost μ w r A) (hc : (∫ x, x ∂μ) = 0)
+theorem DualShiftCost.exists_dualSize_le_and_dist_covDirection_lt (h : DualShiftCost μ w r A)
+    (hc : (∫ x, x ∂μ) = 0)
     (hw : w ∈ closure (range (covDirection μ))) (hr : 0 < r)
     (hb : 0 ≤ b) (ha : A < b^2/2) :
     ∃ L : StrongDual ℝ E, dualSize μ L ≤ b ∧ dist w (covDirection μ L) < r := by
@@ -70,7 +71,7 @@ theorem DualShiftCost.direction (h : DualShiftCost μ w r A) (hc : (∫ x, x ∂
   have he : ∀ y ∈ shiftBody μ b, r ≤ dist w y := by
     rintro _ ⟨M,hM,rfl⟩
     exact hn M hM
-  obtain ⟨L,hl,hs⟩ := shiftBody_separation hc hb hr he
+  obtain ⟨L,hl,hs⟩ := exists_shiftBody_separation hc hb hr he
   by_cases hz : dualSize μ L = 0
   · rw [covariance_zero_annihilates hc hz hw,hz,mul_zero,add_zero] at hs
     exact hr.not_ge hs
@@ -96,7 +97,8 @@ theorem dualShiftCost_iff (hc : (∫ x, x ∂μ) = 0)
   · intro h a ha
     have hp := h.nonneg.trans_lt ha
     have he : (√(2*a))^2/2 = a := by rw [sq_sqrt (by positivity)];ring
-    obtain ⟨L,hL,hl⟩ := h.direction hc hw hr (sqrt_nonneg _) (ha.trans_eq he.symm)
+    obtain ⟨L,hL,hl⟩ :=
+        h.exists_dualSize_le_and_dist_covDirection_lt hc hw hr (sqrt_nonneg _) (ha.trans_eq he.symm)
     exact ⟨_,sqrt_nonneg _,he.le,_,subset_closure ⟨L,hL,rfl⟩,hl.le⟩
   intro h L
   by_contra! hh

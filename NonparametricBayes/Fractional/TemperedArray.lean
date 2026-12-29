@@ -17,17 +17,19 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
-attribute [local instance] scalar_markov observe_markov data_markov product_markov
+attribute [local instance] isMarkovKernel_scalar isMarkovKernel_observe isMarkovKernel_dataLaw
+    isMarkovKernel_productUpdate
 
 variable {I : Type*}
 
 def array (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] (ρ : ℝ) (t : I → ℝ) :=
   coordinateKernel (X := fun _ : I => ℝ) (Y := fun _ => ℝ) (fun i => scalar (M i) ρ (t i))
 
-theorem array_markov (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] (ρ : ℝ) (t : I → ℝ) :
+theorem isMarkovKernel_array (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] (ρ : ℝ)
+    (t : I → ℝ) :
     IsMarkovKernel (array M ρ t) := by unfold array;infer_instance
 
-attribute [local instance] array_markov
+attribute [local instance] isMarkovKernel_array
 
 variable (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] {ρ : ℝ}
 
@@ -35,16 +37,16 @@ theorem array_one (t : I → ℝ) : array M 1 t = productUpdate M t := by
   unfold array productUpdate
   simp_rw [scalar_one]
 
-theorem array_integral (t g : I → ℝ) (G : I → ℝ → ℝ≥0∞)
+theorem lintegral_dataLaw_eq (t g : I → ℝ) (G : I → ℝ → ℝ≥0∞)
     (hm : ∀ i, Measurable (G i)) (B : Finset I) :
     (∫⁻ y, ∫⁻ f, ∏ i ∈ B, G i (f i) ∂array M ρ t y ∂dataLaw t g) =
       ∏ i ∈ B, ∫⁻ z, ∫⁻ x, G i x ∂scalar (M i) ρ (t i) z ∂observe (t i) (g i) := by
   have he (y : I → ℝ) :
       (∫⁻ f, ∏ i ∈ B, G i (f i) ∂array M ρ t y) =
       ∏ i ∈ B, ∫⁻ x, G i x ∂scalar (M i) ρ (t i) (y i) :=
-    product_observable (fun i => scalar (M i) ρ (t i) (y i)) G hm B
+    lintegral_infinitePi_eq_prod_lintegral (fun i => scalar (M i) ρ (t i) (y i)) G hm B
   simp_rw [he]
-  exact product_observable (fun i => observe (t i) (g i))
+  exact lintegral_infinitePi_eq_prod_lintegral (fun i => observe (t i) (g i))
     (fun i z => ∫⁻ x, G i x ∂scalar (M i) ρ (t i) z)
     (fun i => (hm i).lintegral_kernel) B
 
@@ -53,7 +55,7 @@ def comparisonMass (M : Measure ℝ) (ρ t g : ℝ) :=
 
 def weighted (B : Finset I) (t g f : I → ℝ) := ∑ i ∈ B, (t i*(f i-g i))^2
 
-theorem array_bound (hr : 0 < ρ) (hu : ρ < 1) (t g : I → ℝ) (B : Finset I) :
+theorem sq_prod_comparisonMass_le_one (hr : 0 < ρ) (hu : ρ < 1) (t g : I → ℝ) (B : Finset I) :
     (∏ i ∈ B, comparisonMass (M i) ρ (t i) (g i))^2 *
     (∫⁻ y, ∫⁻ f, e (benefit ρ * weighted B t g f) ∂array M ρ t y ∂dataLaw t g) ≤ 1 := by
   let G (i : I) (z : ℝ) := e (benefit ρ*(t i*(z-g i))^2)
@@ -62,11 +64,11 @@ theorem array_bound (hr : 0 < ρ) (hu : ρ < 1) (t g : I → ℝ) (B : Finset I)
     unfold G e weighted
     rw [Finset.mul_sum,exp_sum,ENNReal.ofReal_prod_of_nonneg (fun _ _ => (exp_pos _).le)]
   simp_rw [he]
-  rw [array_integral M t g G hm B,← Finset.prod_pow,← Finset.prod_mul_distrib]
-  exact (Finset.prod_le_prod (s := B) (fun i _ => scalar_bound (M i) hr hu (t i) (g i))).trans_eq
+  rw [lintegral_dataLaw_eq M t g G hm B,← Finset.prod_pow,← Finset.prod_mul_distrib]
+  exact (Finset.prod_le_prod (s := B) (fun i _ => scalar_le (M i) hr hu (t i) (g i))).trans_eq
     (Finset.prod_const_one)
 
-theorem array_tail (hr : 0 < ρ) (hu : ρ < 1) (t g : I → ℝ) (B : Finset I)
+theorem lintegral_dataLaw_le_e (hr : 0 < ρ) (hu : ρ < 1) (t g : I → ℝ) (B : Finset I)
     {b z : ℝ} (h : e (-b) ≤ ∏ i ∈ B, comparisonMass (M i) ρ (t i) (g i)) :
     (∫⁻ y, array M ρ t y {f | z < weighted B t g f} ∂dataLaw t g) ≤
       e (2*b-benefit ρ*z) := by
@@ -83,7 +85,7 @@ theorem array_tail (hr : 0 < ρ) (hu : ρ < 1) (t g : I → ℝ) (B : Finset I)
   rw [← e_add,show c+(2*b-benefit ρ*z) = 0 by unfold c;ring,e_zero]
   unfold c
   rw [e_add,e_add (-b),← sq,mul_assoc,← lintegral_const_mul' _ _ (show e (benefit ρ*z) ≠ ∞ from ENNReal.ofReal_ne_top)]
-  refine (mul_le_mul' ?_ (lintegral_mono he)).trans (array_bound M hr hu t g B)
+  refine (mul_le_mul' ?_ (lintegral_mono he)).trans (sq_prod_comparisonMass_le_one M hr hu t g B)
   rw [sq,sq]
   exact mul_le_mul' h h
 

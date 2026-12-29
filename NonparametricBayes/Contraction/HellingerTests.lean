@@ -60,7 +60,7 @@ theorem hasTestCover_of_hellinger {ι Θ : Type*} [Fintype ι]
 Both the local tests and the joint likelihood moments are derived here.
 No product law is needed off the witness and the tested portion of the sieve.
 Compare GV (2017), pp. 197 and 209 and Kaji (2026), Theorem 2. -/
-theorem IsPosterior.risk_of_hellinger_cover {ι Θ : Type*} [Fintype ι]
+theorem IsPosterior.risk_le_of_hellinger_cover {ι Θ : Type*} [Fintype ι]
     {X : ι → Type*} [∀ i, MeasurableSpace (X i)] [MeasurableSpace Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ (∀ i, X i)]
     {P M : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)] [∀ i, SigmaFinite (M i)]
@@ -89,7 +89,7 @@ theorem IsPosterior.risk_of_hellinger_cover {ι Θ : Type*} [Fintype ι]
       ENNReal.ofReal (2/t) + ENNReal.ofReal (4 * Real.exp (-b)) := by
   have hcover := hasTestCover_of_hellinger (K := K) (A := A ∩ S) q
     (fun θ hθ => hK θ (.inr hθ)) hp hq center hcenter hn hsep hcov
-  exact hR.risk_of_product_tails q hA hW (fun θ hθ => hK θ (.inl hθ))
+  exact hR.risk_le_of_product_tails q hA hW (fun θ hθ => hK θ (.inl hθ))
     ht hm hc hh htail hu hv hsu hsv hs (hcover.testable hsize hmiss)
 
 end NonparametricBayes

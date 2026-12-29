@@ -28,8 +28,8 @@ def ShapeCeiling (a : ℕ → ℝ≥0) (d A : ℝ) :=
 variable {P : Measure (ℕ → Bool)} {a : ℕ → ℝ≥0} {s : ℕ → ℝ}
     {b d e c C A H : ℝ} {n : ℕ}
 
-theorem ShapeProfile.ceiling (hs : ShapeProfile a e A s) (hd : 0 < d) (he : d ≤ e) :
-    ShapeCeiling a d A := hs.scale hd he
+theorem ShapeProfile.shapeCeiling_ceiling (hs : ShapeProfile a e A s) (hd : 0 < d) (he : d ≤ e) :
+    ShapeCeiling a d A := hs.scale_le hd he
 
 theorem correctionGrowth_ge (hd : d ∈ Ioo (0:ℝ) 1) (b : ℝ) :
     1 ≤ correctionGrowth b d :=
@@ -46,7 +46,7 @@ theorem correctionRate_mem (hd : d ∈ Ioo (0:ℝ) 1) (hbd : b < √2*d) :
   field_simp
   rwa [mul_comm]
 
-theorem ShapeCeiling.correction_bound (ha : ShapeCeiling a d A)
+theorem ShapeCeiling.correction_le (ha : ShapeCeiling a d A)
     (hd : 0 < d) (hA : 0 ≤ A) (hb : 0 < b) (hC : 0 ≤ C) (hh : 0 < H) (j : ℕ) :
     4*H*√(a j:ℝ)*√(j+1:ℝ) + 2*C*(a j:ℝ)*b^j ≤
       (4*H*A+2*C*A^2)*(j+1:ℝ)*(correctionGrowth b d)^j := by
@@ -68,7 +68,7 @@ theorem ShapeCeiling.correction_bound (ha : ShapeCeiling a d A)
   linarith [mul_le_mul_of_nonneg_left h₃ (by positivity : 0 ≤ 4*H),
     mul_le_mul_of_nonneg_left h₄ (by positivity : 0 ≤ 2*C)]
 
-theorem CenteredSplits.cdf_correction [IsProbabilityMeasure P] {y : TreeData n}
+theorem CenteredSplits.abs_countCorrection_le [IsProbabilityMeasure P] {y : TreeData n}
     (hu : CenteredSplits P a n H (posteriorSplit a y))
     (h : ProcessRegular P a b e c C) (ha : ShapeCeiling a d A)
     (hd : 0 < d) (hA : 0 ≤ A) (hb : 0 < b) (hc : 0 < c) (hC : 0 ≤ C) (hh : 0 < H)
@@ -79,13 +79,13 @@ theorem CenteredSplits.cdf_correction [IsProbabilityMeasure P] {y : TreeData n}
     rw [show 1-2*posteriorSplit a y l = -2*(posteriorSplit a y l-1/2) by ring,
       abs_mul,abs_neg,abs_of_pos zero_lt_two]
     linarith [abs_sub_le (posteriorSplit a y l) (shrinkSplit a n P l) (1/2),hu l,
-      shrinkSplit_half P n hp l,(h l).2.1]
-  have ht := mul_le_mul_of_nonneg_left (branchRadius_shape hp hh P n l)
+      abs_shrinkSplit_le P n hp l,(h l).2.1]
+  have ht := mul_le_mul_of_nonneg_left (sqrt_mul_branchRadius_le_sqrt_length hp hh P n l)
     (sqrt_nonneg (a l.length:ℝ))
   rw [← mul_assoc,mul_self_sqrt (NNReal.coe_nonneg _)] at ht
   rw [countCorrection,abs_mul,abs_of_nonneg (NNReal.coe_nonneg _)]
   refine (mul_le_mul_of_nonneg_left he (NNReal.coe_nonneg _)).trans
-    (le_trans ?_ (ha.correction_bound hd hA hb hC hh _))
+    (le_trans ?_ (ha.correction_le hd hA hb hC hh _))
   linarith
 
 end NonparametricBayes

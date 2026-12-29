@@ -24,7 +24,7 @@ def steep (w : ℕ → Y → X → ℝ≥0∞) (S : ℕ → Set X) (I : Finset �
     (d : X → X → ℝ) (x : X) (t : ℝ) (B : ℕ → ℝ) :=
   {y | ∃ i ∈ I, ∃ z ∈ S i, d x z ≤ t ∧ ENNReal.ofReal (exp (B i)) < w i y z}
 
-theorem local_budget (I : Finset ℕ) {κ v D m : ℝ} {B V r : ℕ → ℝ}
+theorem local_budget_le (I : Finset ℕ) {κ v D m : ℝ} {B V r : ℕ → ℝ}
     (hm : 0 < m) (hv : 0 ≤ v) (hD : 0 < D) (hl : ∀ i ∈ I, m ≤ (i:ℝ))
     (hw : ∀ i ∈ I, Measurable (Function.uncurry (w i)))
     (hW : ∀ i ∈ I, MeasurableSet (W i)) (hz : ∀ i ∈ I, ρ i (W i) ≠ 0)
@@ -42,7 +42,7 @@ theorem local_budget (I : Finset ℕ) {κ v D m : ℝ} {B V r : ℕ → ℝ}
         (ENNReal.ofReal (I.card*(v/(D^2*m))) + P (steep w S I d x (R+s) B)) := by
   refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans (add_le_add le_rfl
     ((measure_union_le _ _).trans (add_le_add
-      (band_evidence I hm hv hD hl hw hW hz hb) le_rfl))))
+      (measure_iUnion_weakLabel_le I hm hv hD hl hw hW hz hb) le_rfl))))
   filter_upwards [hf] with y hy h
   by_cases hc : R < d x (c y)
   · exact Or.inl hc
@@ -55,7 +55,8 @@ theorem local_budget (I : Finset ℕ) {κ v D m : ℝ} {B V r : ℕ → ℝ}
   have hu : ENNReal.ofReal (exp (-((κ+D)*i)))*ρ i (W i) < ∫⁻ z, w i y z ∂ρ i := by
     rw [← neg_mul]
     exact lt_of_not_ge ha
-  refine (near_center_mass (W := W i) (b := B i) (u := (κ+D)*i) (v := V i) (hS i) (hd _) ht
+  refine (measure_weightedUpdate_inside_le (W := W i) (b := B i) (u := (κ+D)*i) (v := V i) (hS i)
+      (hd _) ht
     (hs _) (le_of_not_gt hc) (hr i hi) ⟨bot_le.trans_lt hu,hy i hi⟩ hu.le ?_ (hp i hi)).trans
     (ENNReal.ofReal_le_ofReal (he i hi))
   exact fun z hz ha => le_of_not_gt fun h => hn ⟨i,hi,z,hz,ha,h⟩
@@ -66,7 +67,8 @@ def labelBudget (ρ : ℕ → Measure X) (S : ℕ → Set X) (G : Set ℕ) (d : 
   ρ i (S i)ᶜ + ((if i ∈ G then 0 else ρ i {z | z ∈ S i ∧ d z x ≤ t i}) + β i)
 
 omit [IsProbabilityMeasure P] in
-theorem label_budget {φ : Y → ℝ≥0∞} {G : Set ℕ} {t : ℕ → ℝ} {β : ℕ → ℝ≥0∞} {i : ℕ}
+theorem lintegral_restrict_le_labelBudget {φ : Y → ℝ≥0∞} {G : Set ℕ} {t : ℕ → ℝ} {β : ℕ → ℝ≥0∞}
+    {i : ℕ}
     (hS : MeasurableSet (S i)) (hd : Measurable (fun z => d z x))
     (hu : ∀ z, (∫⁻ y, w i y z ∂P) ≤ 1)
     {A : Set X} (hv : (A ∩ S i).Nonempty → ∀ z ∈ S i, t i < d z x →

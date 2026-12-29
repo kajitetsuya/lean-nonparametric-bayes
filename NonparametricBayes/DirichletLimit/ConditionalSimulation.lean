@@ -19,7 +19,7 @@ open scoped unitInterval
 variable {A B Ω : Type*} [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace Ω]
     [StandardBorelSpace B] [Nonempty B]
 
-theorem pair_simulator (μ : Measure (A × B)) [IsProbabilityMeasure μ] :
+theorem exists_pair_simulator (μ : Measure (A × B)) [IsProbabilityMeasure μ] :
     ∃ f : A × I → B, Measurable f ∧
       (μ.fst.prod (volume : Measure I)).map (fun z => (z.1,f z)) = μ := by
   obtain ⟨f,hf,hk⟩ := Kernel.exists_measurable_map_eq_unitInterval μ.condKernel
@@ -34,19 +34,19 @@ theorem pair_simulator (μ : Measure (A × B)) [IsProbabilityMeasure μ] :
   rw [← hk a,Measure.map_apply hm (hs.preimage measurable_prodMk_left)]
   rfl
 
-theorem simulate_on_product {μ : Measure (A × B)} [IsProbabilityMeasure μ]
+theorem exists_simulate_on_product {μ : Measure (A × B)} [IsProbabilityMeasure μ]
     {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → A}
     (hx : Measurable X) (hl : P.map X = μ.fst) :
     ∃ f : Ω × I → B, Measurable f ∧
       (P.prod (volume : Measure I)).map (fun z => (X z.1,f z)) = μ := by
-  obtain ⟨g,hg,he⟩ := pair_simulator μ
+  obtain ⟨g,hg,he⟩ := exists_pair_simulator μ
   have h : MeasurePreserving X P μ.fst := ⟨hx,hl⟩
   have hp := h.prod (MeasurePreserving.id (volume : Measure I))
   refine ⟨g ∘ Prod.map X id,hg.comp hp.measurable,?_⟩
   rw [← hp.map_eq,Measure.map_map (measurable_fst.prodMk hg) hp.measurable] at he
   exact he
 
-theorem simulate_pair {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
+theorem exists_simulate_pair {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {X : Ω → A} {Y : Ω' → A} {Z : Ω' → B}
     (hx : Measurable X) (hy : Measurable Y) (hz : Measurable Z) (hl : P.map X = Q.map Y) :
     ∃ f : Ω × I → B, Measurable f ∧
@@ -58,6 +58,6 @@ theorem simulate_pair {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω} {Q : 
     unfold μ
     rw [Measure.fst,Measure.map_map measurable_fst (hy.prodMk hz)]
     rfl
-  exact simulate_on_product hx (hl.trans he.symm)
+  exact exists_simulate_on_product hx (hl.trans he.symm)
 
 end NonparametricBayes.KieferCoupling

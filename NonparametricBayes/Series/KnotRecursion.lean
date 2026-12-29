@@ -31,7 +31,7 @@ def splineValue (K : ℕ) : ℕ → ℝ → (ℕ → ℝ) → ℝ
 
 variable {K r i : ℕ} {x : ℝ}
 
-theorem active_knots (hx : x ∈ Ico (0:ℝ) K) (hi : ⌊x⌋₊ ≤ i) (hj : i ≤ ⌊x⌋₊+r) :
+theorem gridKnot_le_and_lt_gridKnot (hx : x ∈ Ico (0:ℝ) K) (hi : ⌊x⌋₊ ≤ i) (hj : i ≤ ⌊x⌋₊+r) :
     gridKnot K (i-r) ≤ x ∧ x < gridKnot K (i+1) := by
   refine ⟨(min_le_left _ _).trans ((Nat.cast_le.mpr (Nat.sub_le_iff_le_add.mpr hj)).trans
     (Nat.floor_le hx.1)),lt_min ?_ hx.2⟩
@@ -58,7 +58,7 @@ theorem splineValue_mono (r : ℕ) (hx : x ∈ Ico (0:ℝ) K) {u v : ℕ → ℝ
     rw [splineValue,splineValue]
     apply ih
     intro i hi hj
-    obtain ⟨hl,hr⟩ := active_knots hx hi hj
+    obtain ⟨hl,hr⟩ := gridKnot_le_and_lt_gridKnot hx hi hj
     exact div_le_div_of_nonneg_right
       (add_le_add (mul_le_mul_of_nonneg_left (h i hi (by omega)) (sub_nonneg.mpr hr.le))
         (mul_le_mul_of_nonneg_left (h (i+1) (by omega) (by omega)) (sub_nonneg.mpr hl)))
@@ -72,7 +72,7 @@ theorem splineValue_const (r : ℕ) (hx : x ∈ Ico (0:ℝ) K) (c : ℝ) :
     rw [splineValue]
     refine (splineValue_congr K r x (v := fun _ => c) ?_).trans ih
     intro i hi hj
-    obtain ⟨hl,hr⟩ := active_knots hx hi hj
+    obtain ⟨hl,hr⟩ := gridKnot_le_and_lt_gridKnot hx hi hj
     rw [knotBlend,div_eq_iff (sub_pos.mpr (hl.trans_lt hr)).ne']
     ring
 

@@ -31,20 +31,20 @@ def penalty (t : Seq) (n : ℝ) (J : ℕ) (a : ℝ) :=
 theorem penalty_nonneg (t : Seq) {n : ℝ} (hn : 0 < n) (J : ℕ) (a : ℝ) :
     0 ≤ penalty t n J a :=
   Finset.sum_nonneg fun i _ => mul_nonneg
-    (sub_nonneg.mpr (direct_mild.multiplier_bounds hn a i).2) (sq_nonneg _)
+    (sub_nonneg.mpr (direct_mild.multiplier_mem_Ioc_zero hn a i).2) (sq_nonneg _)
 
-theorem penalty_deriv (t : Seq) {n : ℝ} (hn : 0 < n) (J : ℕ) (a : ℝ) :
+theorem hasDerivAt_penalty (t : Seq) {n : ℝ} (hn : 0 < n) (J : ℕ) (a : ℝ) :
     HasDerivAt (penalty t n J) (2/n * infoSum direct t n a J) a := by
   rw [infoSum,Finset.mul_sum]
   refine HasDerivAt.fun_sum (A := fun i b => (1-multiplier direct n b i)*t i^2)
     (fun i _ => ?_)
-  simp_rw [← shrink_eq direct_mild.nonzero hn]
-  convert! (((shrink_deriv direct_mild.nonzero hn a i).const_sub 1).mul_const (t i^2)) using 1
+  simp_rw [← shrink_eq direct_mild.ne_zero hn]
+  convert! (((hasDerivAt_shrink direct_mild.ne_zero hn a i).const_sub 1).mul_const (t i^2)) using 1
   rw [info,logWidth,signal,mul_pow,mul_pow,sq_sqrt hn.le]
   simp only [direct,one_pow,mul_one]
   field_simp
 
-theorem information_prefix (t : Seq) {J : ℕ} (ht : ∀ i ≥ J, t i = 0)
+theorem information_prefix_le (t : Seq) {J : ℕ} (ht : ∀ i ≥ J, t i = 0)
     (n a : ℝ) (hn : 0 < n) (m : ℕ) :
     infoSum direct t n a m ≤ infoSum direct t n a J := by
   rcases le_total m J with h|h

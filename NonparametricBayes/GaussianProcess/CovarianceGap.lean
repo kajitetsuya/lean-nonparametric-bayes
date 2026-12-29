@@ -21,7 +21,7 @@ variable {J : Type*} [Fintype J]
 def gridVariance (K : J → J → ℝ) (t : J → ℝ) :=
   ∑ i, ∑ j, t i*t j*K i j
 
-theorem gridVariance_lower (K : J → J → ℝ) (hd : ∀ i, K i i = 1)
+theorem rowEnergy_div_two_le_gridVariance (K : J → J → ℝ) (hd : ∀ i, K i i = 1)
     (hs : ∀ i j, K i j = K j i)
     (hr : ∀ i, ∑ j, |K i j| ≤ 3/2) (t : J → ℝ) :
     rowEnergy t/2 ≤ gridVariance K t := by
@@ -53,7 +53,7 @@ theorem gridVariance_lower (K : J → J → ℝ) (hd : ∀ i, K i i = 1)
   linarith
 
 omit [Fintype J] in
-theorem geometric_gap_sum {k : ℕ} (S : Finset J) (f : J → ℕ)
+theorem geometric_gap_sum_le {k : ℕ} (S : Finset J) (f : J → ℕ)
     (hf : ∀ i ∈ S, f i < k) (hi : InjOn f (S : Set J)) :
     (∑ i ∈ S, (1/8:ℝ)^(f i+1)) ≤ 1/4 := by
   have hsub : S.image f ⊆ Finset.range k := by
@@ -75,7 +75,7 @@ theorem squaredExp_symm (x y : ℝ) : squaredExp x y = squaredExp y x := by
   unfold squaredExp
   rw [sub_sq_comm]
 
-theorem squaredExp_gap {s : ℝ} (hs : 4 ≤ s) {i j : ℕ} (h : i < j) :
+theorem abs_squaredExp_le {s : ℝ} (hs : 4 ≤ s) {i j : ℕ} (h : i < j) :
     |squaredExp (s*i) (s*j)| ≤ (1/8:ℝ)^((j-i-1)+1) := by
   have hk : 1 ≤ j-i := by omega
   have hh : 1 ≤ ((j-i:ℕ):ℝ) := by exact_mod_cast hk
@@ -91,25 +91,25 @@ theorem squaredExp_gap {s : ℝ} (hs : 4 ≤ s) {i j : ℕ} (h : i < j) :
   have ht : 16 ≤ s^2 := by nlinarith
   nlinarith [mul_le_mul_of_nonneg_right ht (sq_nonneg ((j-i:ℕ):ℝ))]
 
-theorem squaredExp_row {s : ℝ} (hs : 4 ≤ s) {k : ℕ} (i : Fin k) :
+theorem squaredExp_row_le {s : ℝ} (hs : 4 ≤ s) {k : ℕ} (i : Fin k) :
     (∑ j : Fin k, |squaredExp (s*i.val) (s*j.val)|) ≤ 3/2 := by
   let L := Finset.univ.filter (fun j : Fin k => j.val < i.val)
   let U := Finset.univ.filter (fun j : Fin k => i.val < j.val)
   let f := fun j : Fin k => |squaredExp (s*i.val) (s*j.val)|
   have hL : (∑ j ∈ L, f j) ≤ 1/4 := by
-    refine le_trans ?_ (geometric_gap_sum (k := k) L (fun j => i.val-j.val-1)
+    refine le_trans ?_ (geometric_gap_sum_le (k := k) L (fun j => i.val-j.val-1)
       (fun j _ => by omega) ?_)
     · refine Finset.sum_le_sum fun j hj => ?_
       rw [show f j = |squaredExp (s*j.val) (s*i.val)| by unfold f;rw [squaredExp_symm]]
-      exact squaredExp_gap hs (Finset.mem_filter.mp hj).2
+      exact abs_squaredExp_le hs (Finset.mem_filter.mp hj).2
     intro x hx y hy he
     have h := (Finset.mem_filter.mp hx).2
     have h' := (Finset.mem_filter.mp hy).2
     exact Fin.ext (by dsimp at he; omega)
   have hU : (∑ j ∈ U, f j) ≤ 1/4 := by
-    refine le_trans ?_ (geometric_gap_sum (k := k) U (fun j => j.val-i.val-1)
+    refine le_trans ?_ (geometric_gap_sum_le (k := k) U (fun j => j.val-i.val-1)
       (fun j _ => by omega) ?_)
-    · exact Finset.sum_le_sum fun j hj => squaredExp_gap hs (Finset.mem_filter.mp hj).2
+    · exact Finset.sum_le_sum fun j hj => abs_squaredExp_le hs (Finset.mem_filter.mp hj).2
     intro x hx y hy he
     have h := (Finset.mem_filter.mp hx).2
     have h' := (Finset.mem_filter.mp hy).2

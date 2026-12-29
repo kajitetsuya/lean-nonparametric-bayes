@@ -35,7 +35,7 @@ theorem reflectedPair_closed {S : Set E} (hs : IsClosed S) (w : E) :
   (hs.preimage (show Continuous (fun p : E × E => (√2/2) • (p.1-p.2)-w) by fun_prop)).inter
     (hs.preimage (show Continuous (fun p : E × E => (√2/2) • (p.1+p.2)-w) by fun_prop))
 
-theorem reflectedPair_section (S : Set E) (w v : E) :
+theorem preimage_reflectedPair_eq_shiftPreimage (S : Set E) (w v : E) :
     (fun x => (x,v)) ⁻¹' reflectedPair S w = shiftPreimage (halfSection S v) (√2 • w) := by
   have hh : (√2/2)*√2 = 1 := by rw [div_mul_eq_mul_div,← sq,sq_sqrt zero_le_two];norm_num
   ext x
@@ -49,7 +49,7 @@ theorem halfSection_closed {S : Set E} (hs : IsClosed S) (v : E) :
   (hs.preimage (show Continuous (fun x => (√2/2) • (x-v)) by fun_prop)).inter
     (hs.preimage (show Continuous (fun x => (√2/2) • (x+v)) by fun_prop))
 
-theorem halfSection_neg {S : Set E} (hs : NegStable S) (v : E) :
+theorem negStable_halfSection {S : Set E} (hs : NegStable S) (v : E) :
     NegStable (halfSection S v) := by
   rintro x ⟨hx,hy⟩
   change (√2/2) • (-x-v) ∈ S ∧ (√2/2) • (-x+v) ∈ S
@@ -70,7 +70,7 @@ theorem halfSection_convex {S : Set E} (hs : Convex ℝ S) (v : E) :
   rw [h₂,smul_add,smul_comm _ a,smul_comm _ b]
   exact hs hx' hy' ha hb hab
 
-theorem reflectedPair_rotate (S : Set E) (w : E) :
+theorem preimage_rotation_pi_eq_shiftPreimage (S : Set E) (w : E) :
     ContinuousLinearMap.rotation (Real.pi/4) ⁻¹' reflectedPair S w =
       shiftPreimage S w ×ˢ shiftPreimage S w := by
   have hh (x : E) : (√2/2) • ((√2/2) • x + (√2/2) • x) = x := by

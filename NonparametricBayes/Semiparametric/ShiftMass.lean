@@ -34,7 +34,7 @@ theorem moment_eq (hw : Measurable w) (hf : Measurable f) (hS : MeasurableSet S)
     ratioMass,ENNReal.div_eq_inv_mul]
   rfl
 
-theorem ratio_scale (ρ : Measure X) (S : Set X) (g w : X → ℝ≥0∞) (a : ℝ) :
+theorem ratioMass_eq (ρ : Measure X) (S : Set X) (g w : X → ℝ≥0∞) (a : ℝ) :
     ratioMass ρ S (fun x => ENNReal.ofReal (exp a)*g x) w =
     ENNReal.ofReal (exp a)*ratioMass ρ S g w := by
   rw [ratioMass,ratioMass,lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
@@ -54,7 +54,7 @@ theorem moment_bounds (hw : Measurable w) (hf : Measurable f) (hS : MeasurableSe
     (hn : (∫⁻ x, w x ∂ρ) ∈ Ioo (0:ℝ≥0∞) ∞) (he : matched ρ S w g f t c d) :
     ENNReal.ofReal (exp (c-d))*ratioMass ρ S g w ≤ moment (weightedUpdate ρ w F) S t f ∧
     moment (weightedUpdate ρ w F) S t f ≤ ENNReal.ofReal (exp (c+d))*ratioMass ρ S g w := by
-  rw [moment_eq hw hf hS hn,← ratio_scale,← ratio_scale]
+  rw [moment_eq hw hf hS hn,← ratioMass_eq,← ratioMass_eq]
   constructor
   · refine ratio_le ?_ _
     filter_upwards [he] with x hx

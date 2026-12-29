@@ -25,7 +25,7 @@ variable {X Z : Type*} [MeasurableSpace X] [MeasurableSpace Z]
 def shiftAverage (ν : Measure Z) (a : Z → X) (p : X → ℝ) (x : X) :=
   ∫ z, p (x+a z) ∂ν
 
-theorem IsUnitDensity.shift_joint (hp : IsUnitDensity μ p) (ha : Measurable a) :
+theorem IsUnitDensity.integrable_shift_prod (hp : IsUnitDensity μ p) (ha : Measurable a) :
     Integrable (fun w : X × Z => p (w.1+a w.2)) (μ.prod ν) := by
   have hm : Measurable (fun w : X × Z => p (w.1+a w.2)) := by
     exact hp.1.comp (measurable_fst.add (ha.comp measurable_snd))
@@ -37,7 +37,7 @@ theorem IsUnitDensity.shift_joint (hp : IsUnitDensity μ p) (ha : Measurable a) 
 
 theorem IsUnitDensity.shift (hp : IsUnitDensity μ p) (ha : Measurable a)
     (hn : ∀ x, 0 ≤ p x) : IsUnitDensity μ (shiftAverage ν a p) := by
-  have hi := hp.shift_joint (ν := ν) ha
+  have hi := hp.integrable_shift_prod (ν := ν) ha
   have hm : Measurable (fun w : X × Z => p (w.1+a w.2)) :=
     hp.1.comp (measurable_fst.add (ha.comp measurable_snd))
   refine ⟨hm.stronglyMeasurable.integral_prod_right'.measurable,
@@ -47,14 +47,14 @@ theorem IsUnitDensity.shift (hp : IsUnitDensity μ p) (ha : Measurable a)
   simp_rw [integral_add_right_eq_self p,hp.2.2.2]
   simp
 
-theorem IsUnitDensity.shift_event [MeasurableNeg X] (hp : IsUnitDensity μ p) (ha : Measurable a)
+theorem IsUnitDensity.shift_event_eq [MeasurableNeg X] (hp : IsUnitDensity μ p) (ha : Measurable a)
     {E : Set X} (hE : MeasurableSet E) :
     (∫ x in E, shiftAverage ν a p x ∂μ) =
       ∫ w : X × Z, E.indicator (fun _ => p w.1) (w.1-a w.2) ∂μ.prod ν := by
   let b := fun w : X × Z => E.indicator (fun _ => p (w.1+a w.2)) w.1
   let c := fun w : X × Z => E.indicator (fun _ => p w.1) (w.1-a w.2)
   have hb : Integrable b (μ.prod ν) :=
-    (hp.shift_joint ha).indicator (hE.preimage measurable_fst)
+    (hp.integrable_shift_prod ha).indicator (hE.preimage measurable_fst)
   have hc : Integrable c (μ.prod ν) :=
     (hp.2.2.1.comp_fst ν).indicator (hE.preimage (measurable_fst.sub (ha.comp measurable_snd)))
   have he (x : X) : E.indicator (shiftAverage ν a p) x = ∫ z, b (x,z) ∂ν := by

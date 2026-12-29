@@ -29,7 +29,7 @@ theorem massCylinder_piSystem (C : Set (Set X)) : IsPiSystem (range (massCylinde
   exact ⟨s ∪ t, by ext P; simp [massCylinder]; grind⟩
 
 /-- Evaluation cylinders on a generating π-system generate the entire measurable structure. -/
-theorem massCylinder_generates {C : Set (Set X)}
+theorem generateFrom_range_massCylinder {C : Set (Set X)}
     (hc : ‹MeasurableSpace X› = MeasurableSpace.generateFrom C) (hpi : IsPiSystem C) :
     (inferInstance : MeasurableSpace (ProbabilityMeasure X)) =
       MeasurableSpace.generateFrom (range (massCylinder (C := C))) := by
@@ -59,7 +59,7 @@ theorem randomMeasureLaw_ext {C : Set (Set X)}
     {μ ν : Measure (ProbabilityMeasure X)} [IsFiniteMeasure μ]
     (h : ∀ F : Finset (MassTest C), μ (massCylinder F) = ν (massCylinder F)) :
     μ = ν := by
-  apply ext_of_generate_finite _ (massCylinder_generates hc hpi) (massCylinder_piSystem C)
+  apply ext_of_generate_finite _ (generateFrom_range_massCylinder hc hpi) (massCylinder_piSystem C)
   · rintro _ ⟨F,rfl⟩
     exact h F
   · simpa [massCylinder] using h ∅

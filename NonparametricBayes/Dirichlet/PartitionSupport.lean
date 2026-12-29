@@ -10,7 +10,7 @@ public import NonparametricBayes.Dirichlet.ProcessReinforce
 
 /-! # Dirichlet process neighborhoods of finite continuity vectors
 GV (2017), proof of Theorem 4.15, pp. 73–74. The support condition on
-open sets suffices even if the target is singular relative to the base.
+open sets suffices even if the target is singular relative to base.
 -/
 @[expose] public section
 open MeasureTheory Set Filter
@@ -62,7 +62,7 @@ theorem IsDirichletProcess.continuity_positive (h : IsDirichletProcess α D)
       cases hi : j i <;> simp [A,hi,frontier_compl,hb i]
     have hh : (P : Measure X) (frontier (f ⁻¹' {j})) = 0 := by
       rw [he]
-      exact null_frontier_finset_inter _ _ hA _
+      exact measure_frontier_iInter_eq_zero _ _ hA _
     have hi := hP _ isOpen_interior (measure_mono_null interior_subset hj)
     apply measure_mono_null _ (measure_union_null hi hh)
     exact fun x hx => or_iff_not_imp_left.mpr fun hn => ⟨subset_closure hx, hn⟩
@@ -73,7 +73,8 @@ theorem IsDirichletProcess.continuity_positive (h : IsDirichletProcess α D)
   have he (i) (Q : ProbabilityMeasure X) : g i (partitionVector f Q) = Q (S i) := by
     have ht : f ⁻¹' (T i : Set (Fin n → Bool)) = S i := by ext x; simp [T,f]
     apply ENNReal.coe_injective
-    rw [ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure, ← ht, ← partition_recovers hf]
+    rw [ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure, ← ht,
+        ← sum_ofReal_partitionVector_eq hf]
     unfold g
     rw [ENNReal.ofNNReal_finsetSum]
     rfl

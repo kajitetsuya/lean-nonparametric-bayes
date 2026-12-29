@@ -64,13 +64,13 @@ theorem extraLogLoss_tendsto {r : ℝ≥0∞} (hr : r ∈ Ioo (0:ℝ≥0∞) ∞
 
 variable {μ : Measure X} [SigmaFinite μ] {r q : X → ℝ≥0∞}
 
-theorem kl_density_excess (hr : FiniteKL P R)
+theorem exists_toReal_kl_le (hr : FiniteKL P R)
     (hm : Measurable r) (hn : Measurable q) (hR : R = μ.withDensity r)
     (hQ : Q = μ.withDensity q) (hp : ∀ᵐ x ∂P, 0 < q x)
     (hi : Integrable (fun x => extraLogLoss (r x) (q x)) P) :
     ∃ _ : FiniteKL P Q, (kl P Q).toReal ≤ (kl P R).toReal +
       ∫ x, extraLogLoss (r x) (q x) ∂P := by
-  have ha := finiteKL_ac hr
+  have ha := absolutelyContinuous_finiteKL hr
   have hb : R ≪ μ := by rw [hR];exact withDensity_absolutelyContinuous _ _
   have hc : Q ≪ μ := by rw [hQ];exact withDensity_absolutelyContinuous _ _
   have hd := ha.trans hb

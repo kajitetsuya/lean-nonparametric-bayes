@@ -29,12 +29,12 @@ theorem witness_le_odds {f : Θ → ℝ≥0∞} {G : Measure Θ} (hA : Measurabl
   rw [← lintegral_union hA ha,← add_one_mul, ← ENNReal.ofReal_one,
     ← ENNReal.ofReal_add (sub_nonneg.mpr (Real.one_le_exp hy)) zero_le_one,sub_add_cancel]
   refine (setLIntegral_le_lintegral _ f).trans ?_
-  rw [← evidence_mul_update (F := G) hA hf, mul_left_comm]
+  rw [← evidence_mul_update_eq (F := G) hA hf, mul_left_comm]
   refine (mul_one _).symm.le.trans (mul_le_mul' le_rfl (le_trans ?_ (mul_le_mul' le_rfl h)))
   rw [← ENNReal.ofReal_mul (Real.exp_pos _).le,← Real.exp_add,add_neg_cancel,
     Real.exp_zero,ENNReal.ofReal_one]
 
-theorem weightedUpdate_tail_of_log_budget [IsFiniteMeasure P]
+theorem weightedUpdate_tail_le_of_log_budget [IsFiniteMeasure P]
     (hw : Measurable (Function.uncurry w)) (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂π) < ∞)
     (hA : MeasurableSet A) (hW : MeasurableSet W) (hp : π W ≠ 0) (ha : Disjoint W A)
@@ -49,7 +49,7 @@ theorem weightedUpdate_tail_of_log_budget [IsFiniteMeasure P]
   have hm : MeasurableSet E :=
     measurableSet_le hw.lintegral_prod_right (measurable_const.mul hw.lintegral_prod_right)
   refine le_trans (measure_mono_ae ?_)
-    (witness_event_bound hw hW hp hd hv (mul_nonneg hc hb) h E ?_ ht)
+    (witness_event_le hw hW hp hd hv (mul_nonneg hc hb) h E ?_ ht)
   · filter_upwards [hf] with x hx using fun h' => witness_le_odds hA ha hx hy h'
   calc
     _ ≤ ∫⁻ x in E, c * ∫⁻ θ in A, w x θ ∂π ∂P := setLIntegral_mono' hm fun _ hx => hx

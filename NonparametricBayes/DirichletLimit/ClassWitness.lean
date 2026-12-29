@@ -37,13 +37,13 @@ theorem clipped_integrable (hf : Measurable G) (hi : Integrable G P) (k : ℕ) :
     Integrable (clipped k ∘ G) P := by
   have hc : LipschitzWith 1 (clipped k) := by
     rw [lipschitzWith_iff_dist_le_mul]
-    simpa only [Real.dist_eq,NNReal.coe_one,one_mul] using clipped_lipschitz k
+    simpa only [Real.dist_eq,NNReal.coe_one,one_mul] using abs_clipped_le_abs_sub k
   refine hi.abs.mono' (hc.continuous.measurable.comp hf).aestronglyMeasurable ?_
   filter_upwards with z
   simpa only [Function.comp_apply,Real.norm_eq_abs,clipped_zero,sub_zero] using
-    clipped_lipschitz k (G z) 0
+    abs_clipped_le_abs_sub k (G z) 0
 
-theorem infimum_limit {u : ℕ → ℕ → ℝ≥0∞} {v : ℕ → ℝ≥0∞}
+theorem tendsto_infimum {u : ℕ → ℕ → ℝ≥0∞} {v : ℕ → ℝ≥0∞}
     (hu : ∀ k, Tendsto (u k) atTop (𝓝 (v k))) (hv : Tendsto v atTop (𝓝 0)) :
     Tendsto (fun n => ⨅ k, u k n) atTop (𝓝 0) := by
   refine tendsto_order.2 ⟨fun b hb => .of_forall fun _ => (not_lt_of_ge bot_le hb).elim,?_⟩
@@ -52,7 +52,7 @@ theorem infimum_limit {u : ℕ → ℕ → ℝ≥0∞} {v : ℕ → ℝ≥0∞}
   filter_upwards [(hu k).eventually (gt_mem_nhds hk)] with n hn
   exact lt_of_le_of_lt (iInf_le _ k) hn
 
-theorem uniform_squares (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iIndepFun Z μ)
+theorem uniformLaw_squares (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iIndepFun Z μ)
     (hm : Measurable G) (hi : Integrable (fun z => G z ^ 2) P)
     (hf : ∀ f ∈ F, Measurable f) (hi' : ∀ f ∈ F, Integrable f P)
     (hg : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
@@ -69,21 +69,21 @@ theorem uniform_squares (hme : ∀ i, MeasurePreserving (Z i) μ P) (hind : iInd
     (measurable_const.mul (hd k n)).add ((hem k n).add measurable_const).ennreal_ofReal,?_,?_⟩
   · rintro n ω _ ⟨f,hf',rfl⟩
     refine le_iInf fun k => ?_
-    have h := square_error hm hi (hf f hf') (hg f hf') (row Z n ω) k
+    have h := square_error_le hm hi (hf f hf') (hg f hf') (row Z n ω) k
       (clipped_integrable (hf f hf') (hi' f hf') k)
     rw [add_assoc] at h
     refine (ENNReal.ofReal_le_ofReal h).trans (ENNReal.ofReal_add_le.trans ?_)
     rw [ENNReal.ofReal_mul (by have := width_pos k;positivity : 0 ≤ 2*width k)]
     exact add_le_add (mul_le_mul_right (hu k n ω (clipped k ∘ f) ⟨f,hf',rfl⟩) _) le_rfl
-  filter_upwards [ae_all_iff.mpr hv,ae_all_iff.mpr fun k => empirical_slln hme hind
+  filter_upwards [ae_all_iff.mpr hv,ae_all_iff.mpr fun k => ae_tendsto_empirical hme hind
     (excess_measurable hm k) (excess_integrable hm hi k)] with ω h₁ h₂
-  refine infimum_limit (u := fun k n => cost k n ω)
+  refine tendsto_infimum (u := fun k n => cost k n ω)
     (v := fun k => ENNReal.ofReal (b k+b k)) (fun k => ?_) ?_
   · have ht := (ENNReal.Tendsto.const_mul (h₁ k) (Or.inr ENNReal.ofReal_ne_top)
       (a := ENNReal.ofReal (2*width k))).add (ENNReal.tendsto_ofReal ((h₂ k).add_const (b k)))
     rw [mul_zero,zero_add] at ht
     exact ht
-  have h := excess_limit hm hi
+  have h := tendsto_integral_excess hm hi
   simpa only [b,zero_add,ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal (h.add h)
 
 end NonparametricBayes.LaplaceTransform

@@ -34,14 +34,14 @@ variances `v i`. -/
 def experiment (k : Seq) (v : ℕ → ℝ≥0) : Kernel Seq Seq :=
   (sequenceExperiment v).comap (forward k) (by unfold forward;fun_prop)
 
-theorem experiment_markov (k : Seq) (v : ℕ → ℝ≥0) : IsMarkovKernel (experiment k v) := by
+theorem isMarkovKernel_experiment (k : Seq) (v : ℕ → ℝ≥0) : IsMarkovKernel (experiment k v) := by
   unfold experiment;infer_instance
-attribute [instance] experiment_markov
+attribute [instance] isMarkovKernel_experiment
 
 theorem experiment_apply (k : Seq) (v : ℕ → ℝ≥0) (t : Seq) :
     experiment k v t = sequenceLaw (forward k t) v := rfl
 
-theorem experiment_scale (k : Seq) (hk : ∀ i, k i ≠ 0) (v : ℕ → ℝ≥0) (t : Seq) :
+theorem experiment_eq_map_rescale (k : Seq) (hk : ∀ i, k i ≠ 0) (v : ℕ → ℝ≥0) (t : Seq) :
     experiment k v t = (sequenceExperiment (transformed k v) t).map (rescale k hk) := by
   have he (i : ℕ) : (gaussianReal (t i) (transformed k v i)).map (k i*·) =
       gaussianReal (forward k t i) (v i) := by
@@ -60,15 +60,16 @@ def posterior (k m : Seq) (w v : ℕ → ℝ≥0) :=
   (sequencePosterior m w (transformed k v)).comap
     (fun x : Seq => fun i => x i/k i) (by fun_prop)
 
-theorem posterior_markov (k m : Seq) (w v : ℕ → ℝ≥0) :
+theorem isMarkovKernel_posterior (k m : Seq) (w v : ℕ → ℝ≥0) :
     IsMarkovKernel (posterior k m w v) := by unfold posterior;infer_instance
-attribute [instance] posterior_markov
+attribute [instance] isMarkovKernel_posterior
 
 theorem diagonal_posterior {k : Seq} (hk : ∀ i, k i ≠ 0) (m : Seq) (w : ℕ → ℝ≥0)
     {v : ℕ → ℝ≥0} (hv : ∀ i, v i ≠ 0) :
     IsPosterior (sequenceLaw m w) (experiment k v) (posterior k m w v) := by
   have ht (i : ℕ) : transformed k v i ≠ 0 :=
     div_ne_zero (hv i) (show 0 < squared (k i) from sq_pos_of_ne_zero (hk i)).ne'
-  exact (sequencePosterior_isPosterior m w _ ht).reindex (rescale k hk) (experiment_scale k hk v)
+  exact (sequencePosterior_isPosterior m w _ ht).reindex (rescale k hk)
+      (experiment_eq_map_rescale k hk v)
 
 end NonparametricBayes.AdaptiveCredibleBall

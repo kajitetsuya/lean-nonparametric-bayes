@@ -20,15 +20,16 @@ namespace NonparametricBayes
 
 theorem laplace_bounded_second : BoundedSecond laplaceTruth := by
   refine ⟨?_,fun x => ENNReal.ofReal (laplaceProfile x),1,
-    laplaceProfile_unit.1.ennreal_ofReal,rfl,?_⟩
-  · have hi := laplaceProfile_unit.exponential_moment (a := 0) zero_lt_one zero_le_one
+    isUnitDensity_laplaceProfile.1.ennreal_ofReal,rfl,?_⟩
+  · have hi :=
+      isUnitDensity_laplaceProfile.integrable_exp_two_mul_norm (a := 0) zero_lt_one zero_le_one
       zero_lt_one (ae_of_all _ fun x _ => by
-        simpa only [one_mul,rpow_one,pow_one] using laplaceProfile_upper x)
+        simpa only [one_mul,rpow_one,pow_one] using laplaceProfile_le_exp x)
     rw [laplaceTruth,profileLaw,integrable_withDensity_iff_integrable_smul'
-      laplaceProfile_unit.1.ennreal_ofReal (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+      isUnitDensity_laplaceProfile.1.ennreal_ofReal (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
     refine (hi.const_mul 8).mono' (by
       apply Measurable.aestronglyMeasurable
-      have := laplaceProfile_unit.1
+      have := isUnitDensity_laplaceProfile.1
       fun_prop) ?_
     refine ae_of_all _ fun x => ?_
     have he := pow_div_factorial_le_exp (|x|/2) (by positivity) 2
@@ -43,7 +44,7 @@ theorem laplace_bounded_second : BoundedSecond laplaceTruth := by
   rw [ENNReal.toReal_ofReal (laplaceProfile_pos x).le,laplaceProfile]
   linarith [exp_le_one_iff.mpr (neg_nonpos.mpr (abs_nonneg x))]
 
-theorem normal_profile_bound (v : ℝ≥0) (x : ℝ) :
+theorem toReal_gaussianPDF_zero_le (v : ℝ≥0) (x : ℝ) :
     (gaussianPDF 0 v x).toReal ≤ (√(2*π*v))⁻¹ := by
   rw [gaussianPDF,ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
   simp only [gaussianPDFReal]
@@ -68,7 +69,7 @@ theorem broadGaussian_bounded_second : BoundedSecond broadGaussian := by
   rw [Pi.smul_apply,smul_eq_mul,Pi.add_apply,ENNReal.toReal_mul,
     ENNReal.toReal_add (show f x ≠ ∞ from gaussianPDF_lt_top.ne)
       (show g x ≠ ∞ from gaussianPDF_lt_top.ne)]
-  exact mul_le_mul_of_nonneg_left (add_le_add (normal_profile_bound _ x)
-    (normal_profile_bound _ x)) ENNReal.toReal_nonneg
+  exact mul_le_mul_of_nonneg_left (add_le_add (toReal_gaussianPDF_zero_le _ x)
+    (toReal_gaussianPDF_zero_le _ x)) ENNReal.toReal_nonneg
 
 end NonparametricBayes

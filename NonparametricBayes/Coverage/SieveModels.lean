@@ -59,7 +59,7 @@ structure Cutoffs (c J₀ J₁ D M₀ T M : ℝ) : Prop where
   band_nonneg : 0 ≤ M
   band : M₀+T^2 < M^2
 
-theorem cutoffs_exist (hc : 0 < c) (hJ : 0 < J₁) (B : ℝ) :
+theorem exists_cutoffs (hc : 0 < c) (hJ : 0 < J₁) (B : ℝ) :
     ∃ M₀ T M, B ≤ M₀ ∧ 1 ≤ M₀ ∧ Cutoffs c J₀ J₁ D M₀ T M := by
   let M₀ := max (max B 1) (max (2*J₀^2/J₁^2) (4*D/(c*J₁^2)))
   have h₁ : 1 ≤ M₀ := (le_max_right _ _).trans (le_max_left _ _)
@@ -133,7 +133,8 @@ theorem ModelRow.radius (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v
   linarith [mul_le_mul_of_nonneg_right hk.large_test (sq_nonneg e),mul_le_mul_of_nonneg_left hB hc.le]
 
 /-- One test for one model, beyond its radius. -/
-theorem ModelRow.label_test (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v e K P ρ w S I b d x)
+theorem ModelRow.testable_withDensity
+    (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v e K P ρ w S I b d x)
     (hB : BaseRow P w S d) (hc : 0 < c) (hc₆ : 0 < c₆) {i : ℕ} (hi : i ∈ I) {t : ℝ} (ht : 0 < t)
     (h₀ : J₀*e ≤ t) (h₁ : J₁*√(i*v) ≤ t) :
     Testable P (fun z => P.withDensity fun o => w i o z) {z | z ∈ S i ∧ t < d z x}
@@ -157,13 +158,13 @@ theorem ModelRow.label_test (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D
       StrictNet (shell (S i) (fun z => d z x) t k) d (c₆*(((k:ℝ)+1)*t)) F ∧
       (F.card:ℝ) ≤ exp (c*n*(((k:ℝ)+1)*t)^2/2) := by
     obtain ⟨C,hC,hm⟩ := h.entropy i hi _ (h₀.trans (hh k)) (h₁.trans (hh k))
-    obtain ⟨F,hF,hN,hl⟩ := hC.recenter (hs k) fun y _ z _ z' _ => by
+    obtain ⟨F,hF,hN,hl⟩ := hC.exists_recenter (hs k) fun y _ z _ z' _ => by
       rw [hB.symm y z]
       exact hB.triangle _ _ _
     rw [add_halves] at hN
     exact ⟨F,hF,hN,(Nat.cast_le.mpr hl).trans hm⟩
   choose F hF hN hm using hF
-  refine shell_budget ht (fun k => c₆*(((k:ℝ)+1)*t))
+  refine testable_setOf_and_mem ht (fun k => c₆*(((k:ℝ)+1)*t))
     (ENNReal.ofReal_le_one.mpr (exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity)))) F hF hN
     (fun k => ?_) fun k y hy => ?_
   · rw [hp,← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
@@ -182,7 +183,7 @@ theorem ModelRow.label_test (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D
     (mul_le_mul_of_nonneg_left hy.2.1.le hc₆.le)⟩).trans hq⟩
 
 /-- The within-model conditions give the global row, with one test for all labels. -/
-theorem ModelRow.global (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v e K P ρ w S I b d x)
+theorem ModelRow.exists_global (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v e K P ρ w S I b d x)
     (hB : BaseRow P w S d) (hk : Cutoffs c J₀ J₁ D M₀ T M) (hc : 0 < c) (hc₆ : 0 < c₆)
     (hJ : 0 < J₁) (hD : log 2 ≤ D*(n*e^2)) :
     ∃ φ : Y → ℝ≥0∞,
@@ -205,7 +206,7 @@ theorem ModelRow.global (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v
   have hh (i : ℕ) (hi : i ∈ I) : Testable P (fun z => P.withDensity fun o => w i o z)
       {z | z ∈ S i ∧ modelRadius J₁ M₀ T v e K i < d z x} (2*g) g := by
     obtain ⟨ht,h₀,h₁,h₂⟩ := h.radius hk hc hJ hi
-    obtain ⟨φ,hφ,ho,hu,hm⟩ := h.label_test hB hc hc₆ hi ht h₀ h₁
+    obtain ⟨φ,hφ,ho,hu,hm⟩ := h.testable_withDensity hB hc hc₆ hi ht h₀ h₁
     have hq : ENNReal.ofReal (exp (-(c*n*(modelRadius J₁ M₀ T v e K i)^2/2))) ≤ g := by
       refine ENNReal.ofReal_le_ofReal (exp_le_exp.mpr ?_)
       linarith [mul_le_mul_of_nonneg_left h₂ hn.le]
@@ -222,7 +223,7 @@ theorem ModelRow.global (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v
     refine ⟨φ,hφ,ho,hu,?_⟩
     rintro ⟨_,z⟩ ⟨rfl,hz⟩
     exact hm z hz
-  obtain ⟨φ,hφ,_,hs,hm⟩ := search_test I
+  obtain ⟨φ,hφ,_,hs,hm⟩ := exists_search_test I
     (fun i => {z : ℕ × X | z.1 = i ∧ z.2 ∈ S i ∧ modelRadius J₁ M₀ T v e K i < d z.2 x})
     (fun _ => 2*g) (fun _ => g) hh'
   have hw (i : ℕ) (hi : i ∈ I) (z : X) (hz : z ∈ S i) (hd : modelRadius J₁ M₀ T v e K i < d z x) :
@@ -270,7 +271,7 @@ theorem ModelRow.global (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v
   linarith
 
 /-- Under the polished tail condition the good labels form a band around the oracle. -/
-theorem ModelRow.label_band (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v e K P ρ w S I b d x)
+theorem ModelRow.label_band_le (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D n v e K P ρ w S I b d x)
     {R k₀ J m : ℕ} {τ : ℝ} (hg : geometric b R k₀ K τ) (hR : 1 < R) (ht : τ ∈ Ioo (0:ℝ) 1)
     (hk : 0 < k₀) (hJ : k₀ ≤ J) (h₀ : ∀ j, 0 < j → j < k₀ → ∃ i ∈ Icc k₀ J, b i ≤ b j)
     (hm : 2*R*M^2*τ^m < 1) :
@@ -278,7 +279,7 @@ theorem ModelRow.label_band (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D
       ((goodLabels I b v M K).card:ℝ) ≤ 2*M^2*K := by
   have hq (i : ℕ) (hi : i ∈ goodLabels I b v M K) := (Finset.mem_filter.mp hi).2
   refine ⟨fun i hi => ?_,?_⟩
-  · have hl := near_lower h.cross hg h.penalty_pos hR ht hk hJ h₀ hm (hq i hi)
+  · have hl := le_near h.cross hg h.penalty_pos hR ht hk hJ h₀ hm (hq i hi)
     have hp : 0 < R^m*J := by
       have := hk.trans_le hJ
       positivity
@@ -286,7 +287,7 @@ theorem ModelRow.label_band (h : ModelRow c c₃ c₄ c₅ c₆ J₀ J₁ M₀ D
     exact_mod_cast hl
   have hs : goodLabels I b v M K ⊆ Finset.Icc 1 ⌊2*M^2*K⌋₊ := fun i hi =>
     Finset.mem_Icc.mpr ⟨(hq i hi).1,Nat.le_floor
-      (near_upper h.cross h.penalty_pos (h.bias_nonneg i) (hq i hi))⟩
+      (near_le h.cross h.penalty_pos (h.bias_nonneg i) (hq i hi))⟩
   have hc := Finset.card_le_card hs
   rw [Nat.card_Icc,Nat.add_sub_cancel] at hc
   exact (Nat.cast_le.mpr hc).trans (Nat.floor_le (by positivity))

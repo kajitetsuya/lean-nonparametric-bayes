@@ -21,7 +21,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 omit [IsProbabilityMeasure P] in
 /-- Independent, possibly non-identically distributed, residual factors. -/
-theorem stick_expected_remainder (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P) (n : ℕ) :
+theorem integral_stickRemainder_eq_prod_range (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
+    (n : ℕ) :
     (∫ ω, stickRemainder (fun i => V i ω) n ∂P) =
       ∏ i ∈ Finset.range n, ∫ ω, 1 - V i ω ∂P := by
   let U := fun i ω => 1 - V i ω
@@ -67,27 +68,27 @@ theorem independent_stick_exhaustion_iff (hm : ∀ i, Measurable (V i)) (hi : iI
     (∃ i, (∫ ω, 1 - V i ω ∂P) = 0) ∨
       Tendsto (fun n => ∑ i ∈ Finset.range n, Real.log (∫ ω, 1 - V i ω ∂P)) atTop atBot := by
   rw [stick_exhaustion_iff hm hv]
-  simp only [stick_expected_remainder hm hi]
+  simp only [integral_stickRemainder_eq_prod_range hm hi]
   exact prod_tendsto_zero_iff_logs fun i =>
     integral_nonneg_of_ae ((hv i).mono fun _ hw => sub_nonneg.mpr hw.2)
 
 /-- Identical laws are unnecessary. A strict common upper bound on
 the mean remaining fraction suffices. -/
-theorem stick_exhaustion_of_mean_bound (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
+theorem ae_hasSum_stickWeight_of_mean_bound (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
     (hv : ∀ i, ∀ᵐ ω ∂P, V i ω ∈ Icc 0 1) {r : ℝ} (hr : r < 1)
     (hb : ∀ i, (∫ ω, 1 - V i ω ∂P) ≤ r) :
     ∀ᵐ ω ∂P, HasSum (stickWeight (fun i => V i ω)) 1 := by
   have hn (i) : 0 ≤ (∫ ω, 1 - V i ω ∂P) :=
     integral_nonneg_of_ae ((hv i).mono fun _ hw => sub_nonneg.mpr hw.2)
   rw [stick_exhaustion_iff hm hv]
-  simp only [stick_expected_remainder hm hi]
+  simp only [integral_stickRemainder_eq_prod_range hm hi]
   apply squeeze_zero (fun n => Finset.prod_nonneg fun i _ => hn i) _
     (tendsto_pow_atTop_nhds_zero_of_lt_one ((hn 0).trans (hb 0)) hr)
   intro n
   simpa using Finset.prod_le_prod₀ (s := Finset.range n) (fun i _ => hn i) (fun i _ => hb i)
 
 /-- IID breaks need only have a positive probability of a nonzero break. -/
-theorem iid_stick_exhaustion (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
+theorem ae_hasSum_iid_stick_exhaustion (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
     (hv : ∀ i, ∀ᵐ ω ∂P, V i ω ∈ Icc 0 1) (he : ∀ i, P.map (V i) = P.map (V 0))
     (hp : 0 < P {ω | 0 < V 0 ω}) :
     ∀ᵐ ω ∂P, HasSum (stickWeight (fun i => V i ω)) 1 := by
@@ -108,7 +109,7 @@ theorem iid_stick_exhaustion (hm : ∀ i, Measurable (V i)) (hi : iIndepFun V P)
   have hr : (∫ ω, 1 - V 0 ω ∂P) < 1 := by
     rw [integral_sub (integrable_const _) h0]
     simpa using hpos
-  apply stick_exhaustion_of_mean_bound hm hi hv hr
+  apply ae_hasSum_stickWeight_of_mean_bound hm hi hv hr
   intro i
   have hf : Measurable (fun x : ℝ => 1 - x) := measurable_const.sub measurable_id
   rw [← integral_map (hm i).aemeasurable hf.aestronglyMeasurable, he,

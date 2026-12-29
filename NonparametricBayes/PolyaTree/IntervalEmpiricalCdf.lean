@@ -25,7 +25,7 @@ def CdfEmpiricalLimit (P : Measure I) (R : ∀ n : ℕ, Kernel (Fin n → I) Int
   ∀ ε : ℝ, 0 < ε → Tendsto (fun n => sampleLaw P n
     {x | empiricalCdfSeparated P x (R n x) ε}) atTop (𝓝 0)
 
-theorem CdfMeanLimit.recenter {P : Measure I}
+theorem CdfMeanLimit.cdfEmpiricalLimit_recenter {P : Measure I}
     {R : ∀ n : ℕ, Kernel (Fin n → I) IntervalLaw} [∀ n, IsMarkovKernel (R n)]
     (h : CdfMeanLimit P R)
     (hs : ∀ n, 0 < n → ∀ᵐ x ∂sampleLaw P n, CdfSupported n (R n x))
@@ -41,10 +41,10 @@ theorem CdfMeanLimit.recenter {P : Measure I}
   refine (measure_mono_ae ?_).trans (measure_union_le _ _)
   filter_upwards [hs n hn] with x hx hsep
   by_cases hclose : CdfCenterClose x (R n x) (ε/2)
-  · exact Or.inr (hx.shift_separation he hclose hsep)
+  · exact Or.inr (hx.cdfSeparated_shift_separation he hclose hsep)
   exact Or.inl hclose
 
-theorem cdf_two_power_limit {P : Measure I} [IsProbabilityMeasure P]
+theorem cdfEmpiricalLimit_two_power {P : Measure I} [IsProbabilityMeasure P]
     {α δ c C : ℝ} (ha : 0 < α) (hδ : 0 < δ) (hsmall : δ < α+1/2)
     (hc : 0 < c) (hC : 0 ≤ C)
     (h : RegularPathTruth (P.map dyadicCode) α c C)
@@ -58,25 +58,26 @@ theorem cdf_two_power_limit {P : Measure I} [IsProbabilityMeasure P]
   let η := min δ (1/4)
   have hη : 0 < η := lt_min hδ (by norm_num)
   have hη' : η < (0:ℝ)+1/2 := (min_le_right _ _).trans_lt (by norm_num)
-  have hf : 1 < √2*(2:ℝ)^(-η) := by simpa using cdf_exponent hη'
-  have he := dyadic_decay hη
-  have hd := dyadic_decay hδ
-  have hb := dyadic_decay ha
+  have hf : 1 < √2*(2:ℝ)^(-η) := by simpa using cdf_exponent_lt hη'
+  have he := dyadic_decay_mem_Ioo hη
+  have hd := dyadic_decay_mem_Ioo hδ
+  have hb := dyadic_decay_mem_Ioo ha
   have hde : (2:ℝ)^(-δ) ≤ (2:ℝ)^(-η) :=
     rpow_le_rpow_of_exponent_le one_le_two (neg_le_neg (min_le_left _ _))
-  have h₁ := h.process hl
-  have h₂ := h.process (geometricShape_scaled hη)
+  have h₁ := h.processRegular_two_rpow hl
+  have h₂ := h.processRegular_two_rpow (shapeFloor_geometricShape hη)
   have h₃ := geometricShape_profile hη
   have hc' := lt_min hc zero_lt_one
-  refine (cdf_mean_limit h₁ hb hd hc' hC hp hR).recenter
+  refine (cdf_mean_limit h₁ hb hd hc' hC hp hR).cdfEmpiricalLimit_recenter
     (fun n hn => cdfSupported_ae h₁ hb hd hc' hC hp (hR n) hn) ?_
   intro ε hε
-  exact two_grid_sampling h₁ h₂ hu (h₃.ceiling hd.1 hde) (h₃.ceiling he.1 le_rfl)
-    hb hd he (cdf_exponent hsmall) hf hc' hC hA h₃.2.1.le
-    (pureDepth_diverges hδ) (pureDepth_diverges hη) (pureDepth_bracket hδ)
-    (pureDepth_bracket hη) hp hR hε
+  exact tendsto_two_grid_sampling h₁ h₂ hu (h₃.shapeCeiling_ceiling hd.1 hde)
+      (h₃.shapeCeiling_ceiling he.1 le_rfl)
+    hb hd he (cdf_exponent_lt hsmall) hf hc' hC hA h₃.2.1.le
+    (tendsto_pureDepth hδ) (tendsto_pureDepth hη) (eventually_scaleBracket_two_rpow hδ)
+    (eventually_scaleBracket_two_rpow hη) hp hR hε
 
-theorem castillo_interval_cdf_empirical {α δ c H : ℝ} (ha : 0 < α)
+theorem cdfEmpiricalLimit_profileLaw {α δ c H : ℝ} (ha : 0 < α)
     (hδ : 0 < δ) (hsmall : δ < α+1/2)
     {f : I → ℝ} (hf : IsUnitDensity volume f) (hc : 0 < c) (hl : ∀ x, c ≤ f x)
     (hh : 0 ≤ H) (ho : ∀ x y, |f y-f x| ≤ H*dist x y^α)
@@ -87,9 +88,9 @@ theorem castillo_interval_cdf_empirical {α δ c H : ℝ} (ha : 0 < α)
     {R : ∀ n : ℕ, Kernel (Fin n → I) IntervalLaw} [∀ n, IsMarkovKernel (R n)]
     (hR : ∀ n, IsPosterior prior (sampleIID I n) (R n)) :
     CdfEmpiricalLimit (profileLaw volume f) R := by
-  have := hf.probability
-  exact cdf_two_power_limit ha hδ hsmall hc ((div_nonneg hh hc.le).trans (le_max_right _ _))
-    (hf.interval_regular ha hc hl hh ho) hs.2.1.le hs.floor
-    (hs.ceiling (dyadic_decay hδ).1 le_rfl) hp hR
+  have := hf.isProbabilityMeasure_profileLaw
+  exact cdfEmpiricalLimit_two_power ha hδ hsmall hc ((div_nonneg hh hc.le).trans (le_max_right _ _))
+    (hf.regularPathTruth_map_dyadicCode ha hc hl hh ho) hs.2.1.le hs.shapeFloor_floor
+    (hs.shapeCeiling_ceiling (dyadic_decay_mem_Ioo hδ).1 le_rfl) hp hR
 
 end NonparametricBayes

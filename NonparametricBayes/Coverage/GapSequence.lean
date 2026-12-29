@@ -47,7 +47,7 @@ theorem separated.mono (h : separated ρ T) : Monotone T := by
   refine monotone_nat_of_le_succ fun j => ?_
   exact (le_mul_of_one_le_left (zero_le_one.trans (h.2.2.1 j)) (h.1 j)).trans (h.next j).2
 
-theorem separated.survives (h : separated ρ T) (hi : T j ≤ freq i) (hu : freq i < 2*T j) :
+theorem separated.not_hole_survives (h : separated ρ T) (hi : T j ≤ freq i) (hu : freq i < 2*T j) :
     ¬hole ρ T i := by
   rintro ⟨l,hl⟩
   rcases lt_trichotomy l j with h₁|rfl|h₂
@@ -92,6 +92,6 @@ theorem truth_core (h : separated ρ T) (hm : 0 < M) (β : ℝ) (hj : 1 < T j) :
     intro he
     simp [he,freq] at hi
     exact hj.not_ge hi
-  rw [signalTruth,ite_eq_right (not_or.mpr ⟨hn,h.survives hi hu⟩),sq_sqrt (by positivity)]
+  rw [signalTruth,ite_eq_right (not_or.mpr ⟨hn,h.not_hole_survives hi hu⟩),sq_sqrt (by positivity)]
 
 end NonparametricBayes.AdaptiveCredibleBall

@@ -21,7 +21,8 @@ theorem mul_excess_le {R a h : ℝ} (hR : 0 ≤ R) (ha : 0 ≤ a) (hh : abs h �
   · rw [indicator_of_notMem (s := {x : ℝ | R < x}) h₁,mul_zero,add_zero]
     exact mul_le_mul_of_nonneg_right (not_lt.mp h₁) (abs_nonneg h)
 
-theorem product_gap {R a x y x' y' : ℝ} (hR : 0 ≤ R) (hx : abs x ≤ a) (hy : abs y ≤ a) (hx' : abs x' ≤ a) (hy' : abs y' ≤ a) :
+theorem product_gap_le {R a x y x' y' : ℝ} (hR : 0 ≤ R) (hx : abs x ≤ a) (hy : abs y ≤ a)
+    (hx' : abs x' ≤ a) (hy' : abs y' ≤ a) :
     abs (x*y-x'*y') ≤ R*(abs (x-x')+abs (y-y'))+4*excess R a := by
   have ha : 0 ≤ a := (abs_nonneg x).trans hx
   have h₁ := mul_excess_le hR ha ((abs_sub x x').trans (by linarith : _ ≤ 2*a))
@@ -49,12 +50,12 @@ theorem GoodPath.extend [MeasurableSingletonClass S] {ξ : ℝ} {D : Set T} (hf 
   have hi (t : T) := (hl t).integrable one_le_two
   have hg {t d : T} {η : ℝ} (hη : pointGap P₀ f t d < η) : ∫ x, abs (f t x-f d x) ∂P₀ ≤ η := (mean_le_gap (hl t) (hl d)).trans hη.le
   refine ⟨h.square,h.count,fun t => ?_,fun t u => ?_,h.tail⟩
-  · refine approximate_limit (hi t) fun ε hε => ?_
+  · refine tendsto_pointAverage (hi t) fun ε hε => ?_
     obtain ⟨d,hd,h₁⟩ := hD t (ε/2) (half_pos hε)
     refine ⟨f d,hi d,h.mean ⟨d,hd⟩,?_,(hg h₁).trans (half_le_self hε.le)⟩
     filter_upwards [hu.average (ε/2) (half_pos hε)] with n hn
     exact (hn t d).trans ((add_le_add (hg h₁) le_rfl).trans_eq (add_halves ε))
-  · refine approximate_limit ((hl t).integrable_mul (hl u)) fun ε hε => ?_
+  · refine tendsto_pointAverage ((hl t).integrable_mul (hl u)) fun ε hε => ?_
     have hσ : 0 < 1-s.discount := sub_pos.mpr s.range.2
     let κ := ε*(1-s.discount)/16
     have hκ : 0 < κ := by positivity
@@ -62,7 +63,7 @@ theorem GoodPath.extend [MeasurableSingletonClass S] {ξ : ℝ} {D : Set T} (hf 
       unfold κ
       have := mul_le_of_le_one_right hε.le (show 1-s.discount ≤ 1 by linarith [s.range.1])
       linarith
-    obtain ⟨R,hR⟩ := ((excess_limit h.square).eventually (gt_mem_nhds hκ)).exists
+    obtain ⟨R,hR⟩ := ((tendsto_integral_excess h.square).eventually (gt_mem_nhds hκ)).exists
     let η := ε/(8*((R : ℝ)+1))
     have hη : 0 < η := by positivity
     have hRη : (R : ℝ)*(4*η) ≤ ε/2 := by
@@ -71,7 +72,9 @@ theorem GoodPath.extend [MeasurableSingletonClass S] {ξ : ℝ} {D : Set T} (hf 
       exact mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).mpr (by linarith))
     obtain ⟨d,hd,h₁⟩ := hD t η hη
     obtain ⟨e,he,h₂⟩ := hD u η hη
-    have h₃ (x : S) := product_gap (R := R) (Nat.cast_nonneg R) (hf.bound t x) (hf.bound u x) (hf.bound d x) (hf.bound e x)
+    have h₃ (x : S) :=
+        product_gap_le (R := R) (Nat.cast_nonneg R) (hf.bound t x) (hf.bound u x) (hf.bound d x)
+          (hf.bound e x)
     have hx := GammaMoments.integrable_tail h.square (R : ℝ)
     have hx₀ (x : S) : 0 ≤ excess (R : ℝ) (F x) := excess_nonneg _ _
     refine ⟨fun x => f d x*f e x,(hl d).integrable_mul (hl e),h.second ⟨d,hd⟩ ⟨e,he⟩,?_,?_⟩
@@ -166,14 +169,15 @@ theorem GoodPath.donsker_limit [StandardBorelSpace S] [Nonempty T] {ξ : ℝ} (h
     have h₁ : IsUniformInducing (place hf h.square s) := ⟨rfl⟩
     rw [← totallyBounded_image_iff h₁,image_univ]
     exact place_totallyBounded hf h.square hd hQ
-  obtain ⟨W,h₁,h₂,h₃,h₄⟩ := hc.process_limit hT fun ε η hε hη => by
-    obtain ⟨δ,hδ,h₅⟩ := hu.oscillation hf h.square hQ hε (half_pos hη)
+  obtain ⟨W,h₁,h₂,h₃,h₄⟩ := hc.exists_process hT fun ε η hε hη => by
+    obtain ⟨δ,hδ,h₅⟩ := hu.exists_eventually_measure_rowLaw_le hf h.square hQ hε (half_pos hη)
     refine ⟨δ,hδ,?_⟩
     refine lt_of_le_of_lt (limsup_le_of_le (by isBoundedDefault) (h₅.mono fun n hn => (measure_mono ?_).trans hn)) ((ENNReal.ofReal_lt_ofReal_iff hη).mpr (half_lt_self hη))
     rintro x ⟨t,u,h₆,h₇⟩
-    rw [toLInf_apply (hc.bounded_sum n x),toLInf_apply (hc.bounded_sum n x)] at h₇
+    rw [toLInf_apply (hc.bddAbove_range_norm_scaledSum n x),
+        toLInf_apply (hc.bddAbove_range_norm_scaledSum n x)] at h₇
     exact ⟨t,u,place_close hf h.square h₆,h₇⟩
-  exact ⟨W,h₁,h₂,h₃,posterior_transfer hf h₄⟩
+  exact ⟨W,h₁,h₂,h₃,weakConv_speciesPosterior_prefixSample hf h₄⟩
 
 omit hG in
 /-- Almost every data sequence is good for a Donsker class. -/
@@ -208,7 +212,9 @@ theorem bernstein_vonMises [StandardBorelSpace S] [Nonempty T] (P₀ : Measure S
   have hd' : IsDonskerL2 P₀ (range f) := hd.isDonskerL2 (M := ∫ x, F x ∂P₀) (by rintro _ ⟨t,rfl⟩; exact hf.measurable t) (by rintro _ ⟨t,rfl⟩; exact hf.true_memLp hF t)
     (by rintro _ ⟨t,rfl⟩; exact norm_integral_le_of_norm_le (f := f t) (hF.integrable one_le_two) (ae_of_all _ (hf.bound t)))
   have hQ' : ProcessDonsker s G F f := fun h₀ => (hQ h₀).isDonskerL2 (M := ∫ P, cutMean F F P ∂baseLaw s G) (by rintro _ ⟨t,rfl⟩; exact measurable_cutMean hf.envelope_measurable (hf.measurable t)) (by rintro _ ⟨t,rfl⟩; exact hf.process_memLp _ t)
-    (by rintro _ ⟨t,rfl⟩; exact norm_integral_le_of_norm_le (f := cutMean F (f t)) ((hf.process_envelope _).integrable one_le_two) (ae_of_all _ fun P => abs_cutMean_le (hf.bound t) P))
+    (by rintro _ ⟨t,rfl⟩; exact norm_integral_le_of_norm_le (f := cutMean F (f t))
+          ((hf.memLp_cutMean _).integrable one_le_two)
+            (ae_of_all _ fun P => abs_cutMean_le (hf.bound t) P))
   have h₁ := donskerPath_ae s hf hF hd'
   obtain ⟨ω₀,h₀,hu₀⟩ := h₁.exists
   obtain ⟨W,hW,hK,hm,-⟩ := h₀.donsker_limit hf hu₀ hd' hQ'
@@ -216,7 +222,7 @@ theorem bernstein_vonMises [StandardBorelSpace S] [Nonempty T] (P₀ : Measure S
   obtain ⟨W',hW',hK',hm',hc⟩ := h.1.donsker_limit hf h.2 hd' hQ'
   have h₂ : W' = W := measure_eq_of_map_coordVec_eq_of_isTight hK' hK fun k c => (hm' k c).trans (hm k c).symm
   rw [h₂] at hc
-  exact h.1.recenter hf hc
+  exact h.1.weakConv_recenter hf hc
 
 end NonparametricBayes.PosteriorArray
 end

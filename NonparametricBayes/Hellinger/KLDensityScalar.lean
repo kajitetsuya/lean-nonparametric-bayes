@@ -37,7 +37,7 @@ theorem klFun_eq_mul_reverseKL {x : ℝ} (hx : 0 < x) :
   field_simp [hx.ne']
   ring
 
-theorem mul_inverse_hellinger_kernel {x : ℝ} (hx : 0 < x) :
+theorem mul_inverse_hellinger_kernel_eq {x : ℝ} (hx : 0 < x) :
     x * (Real.sqrt x⁻¹ - 1) ^ 2 = (Real.sqrt x - 1) ^ 2 := by
   have h := sqrt_sub_sqrt_sq_homogeneous (inv_nonneg.mpr hx.le)
     (by norm_num : (0 : ℝ) ≤ 1) hx.le
@@ -57,7 +57,7 @@ theorem klFun_le_klUpperCoeff_mul_hellinger {c x : ℝ}
     _ ≤ x * (klUpperCoeff c * (Real.sqrt x⁻¹ - 1) ^ 2) :=
       mul_le_mul_of_nonneg_left h hx.le
     _ = klUpperCoeff c * (x * (Real.sqrt x⁻¹ - 1) ^ 2) := by ring
-    _ = klUpperCoeff c * (Real.sqrt x - 1) ^ 2 := by rw [mul_inverse_hellinger_kernel hx]
+    _ = klUpperCoeff c * (Real.sqrt x - 1) ^ 2 := by rw [mul_inverse_hellinger_kernel_eq hx]
 
 theorem klFun_le_hellinger_add_logTail {c x : ℝ} (hc : 1 < c) (hx : 0 ≤ x) :
     InformationTheory.klFun x ≤

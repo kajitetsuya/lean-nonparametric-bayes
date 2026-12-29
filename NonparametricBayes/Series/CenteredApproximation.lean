@@ -47,21 +47,21 @@ theorem BoundedTilt.shift (h : BoundedTilt μ P f L) {c : ℝ} (hc : |c| ≤ M) 
     a-c,(abs_sub _ _).trans (add_le_add ha hc),?_⟩
   simpa only [sub_sub_sub_cancel_right] using hp
 
-theorem squareEnergy_of_uniform [IsProbabilityMeasure μ] (h : ∀ᵐ x ∂μ, |f x| ≤ ε) :
+theorem squareEnergy_le_ofReal_sq_of_uniform [IsProbabilityMeasure μ] (h : ∀ᵐ x ∂μ, |f x| ≤ ε) :
     squareEnergy μ f ≤ ENNReal.ofReal (ε^2) := by
   have he : (fun x => ENNReal.ofReal (f x ^ 2)) ≤ᵐ[μ] fun _ => ENNReal.ofReal (ε^2) :=
     h.mono fun x hx => ENNReal.ofReal_le_ofReal (by
       simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hx 2)
   exact (lintegral_mono_ae he).trans_eq (by simp)
 
-theorem UnityBasis.center_approximation [Nonempty I] [IsProbabilityMeasure μ]
+theorem UnityBasis.exists_mem_seriesBox [Nonempty I] [IsProbabilityMeasure μ]
     (h : UnityBasis μ B) (hp : BoundedTilt μ P f L)
     {u : I → ℝ} (hu : ∀ i, |u i| ≤ M/2)
     (ha : ∀ᵐ x ∂μ, |f x-basisSeries B u x| ≤ ε) :
     ∃ (z : centeredSpace I) (g : X → ℝ), z ∈ seriesBox I M ∧ BoundedTilt μ P g (L+M/2) ∧
       squareEnergy μ (fun x => g x-centeredSeries B z x) ≤ ENNReal.ofReal (ε^2) := by
   refine ⟨centerCoefficients u,_,centerCoefficients_mem hu,hp.shift (coefficientMean_abs_le hu),
-    squareEnergy_of_uniform ?_⟩
+    squareEnergy_le_ofReal_sq_of_uniform ?_⟩
   filter_upwards [ha,h.2] with x hx hB
   change |f x-coefficientMean u-∑ i, (u i-coefficientMean u)*B i x| ≤ ε
   simp only [sub_mul,Finset.sum_sub_distrib,← Finset.mul_sum,hB.2,mul_one,

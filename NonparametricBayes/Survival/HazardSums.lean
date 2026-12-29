@@ -38,7 +38,8 @@ theorem chance_le_one (z : ℝ × Y) : chance a z ≤ 1 := tsub_le_self
 theorem measurableSet_upto (t : ℝ) : MeasurableSet {z : ℝ × Y | z.1 ≤ t} := measurableSet_le measurable_fst measurable_const
 
 /-- The telescoping sum for finitely many jumps at different times. -/
-theorem telescope {I : Type*} [DecidableEq I] (x : I → ℝ) (hx : Function.Injective x) (b : I → ℝ≥0∞) (s : Finset I) :
+theorem sum_expNeg_eq_one {I : Type*} [DecidableEq I] (x : I → ℝ) (hx : Function.Injective x)
+    (b : I → ℝ≥0∞) (s : Finset I) :
     ∑ i ∈ s, expNeg (∑ j ∈ s with x j < x i, b j)*(1-expNeg (b i))+expNeg (∑ i ∈ s, b i) = 1 := by
   induction s using Finset.induction_on_max_value x with
   | empty => simp [expNeg_zero]
@@ -57,7 +58,9 @@ theorem telescope {I : Type*} [DecidableEq I] (x : I → ℝ) (hx : Function.Inj
     exact ih
 
 /-- The identity for a measure with finitely many points at different times. -/
-theorem finite_identity (ha : Measurable a) {k : ℕ} (y : Fin k → ℝ × Y) (hy : Function.Injective fun i => (y i).1) (t : ℝ) : failures a (points y) t+expNeg (through a (points y) t) = 1 := by
+theorem finite_identity_eq_one (ha : Measurable a) {k : ℕ} (y : Fin k → ℝ × Y)
+    (hy : Function.Injective fun i => (y i).1) (t : ℝ) :
+      failures a (points y) t+expNeg (through a (points y) t) = 1 := by
   classical
   have h₁ (x : ℝ) : before a (points y) x = ∑ j with (y j).1 < x, a (y j) := by
     rw [before,lintegral_points y (ha.indicator (measurableSet_lt measurable_fst measurable_const)),Finset.sum_filter]
@@ -78,10 +81,10 @@ theorem finite_identity (ha : Measurable a) {k : ℕ} (y : Fin k → ℝ × Y) (
       exact Finset.filter_congr fun j _ => (⟨fun h => ⟨h.le.trans hi,h⟩,fun h => h.2⟩ : (y j).1 < (y i).1 ↔ (y j).1 ≤ t ∧ (y j).1 < (y i).1)
     · rw [indicator_of_notMem (s := {z : ℝ × Y | z.1 ≤ t}) hi,ite_eq_right hi]
   rw [h₂,h₃]
-  exact telescope (fun i => (y i).1) hy (fun i => a (y i)) _
+  exact sum_expNeg_eq_one (fun i => (y i).1) hy (fun i => a (y i)) _
 
 /-- The identity passes to a sum of finite measures if the expected number of failures is finite. -/
-theorem sum_identity (ha : Measurable a) {ω : ℕ → Measure (ℝ × Y)} (hω : ∀ n, ω n univ < ⊤) (t : ℝ)
+theorem sum_eq_one (ha : Measurable a) {ω : ℕ → Measure (ℝ × Y)} (hω : ∀ n, ω n univ < ⊤) (t : ℝ)
     (h : ∀ m, failures a (∑ n ∈ Finset.range m, ω n) t+expNeg (through a (∑ n ∈ Finset.range m, ω n) t) = 1)
     (hf : ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance a) z ∂Measure.sum ω ≠ ⊤) :
     failures a (Measure.sum ω) t+expNeg (through a (Measure.sum ω) t) = 1 := by

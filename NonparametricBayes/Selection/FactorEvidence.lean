@@ -21,7 +21,7 @@ theorem measurable_bayesFactor {X : Type*} [MeasurableSpace X] (P Q : Measure X)
     Measurable (bayesFactor P Q) :=
   (Measure.measurable_rnDeriv _ _).div (Measure.measurable_rnDeriv _ _)
 
-theorem bayesFactor_charge {X : Type*} [MeasurableSpace X] (A B : Measure X)
+theorem withDensity_bayesFactor_le {X : Type*} [MeasurableSpace X] (A B : Measure X)
     [IsFiniteMeasure A] [IsFiniteMeasure B] :
     B.withDensity (bayesFactor A B) ≤ A := by
   let M := A+B
@@ -38,7 +38,7 @@ theorem bayesFactor_charge {X : Type*} [MeasurableSpace X] (A B : Measure X)
   rwa [withDensity_mul M (Measure.measurable_rnDeriv _ _) (measurable_bayesFactor A B),
     Measure.withDensity_rnDeriv_eq _ _ hb,Measure.withDensity_rnDeriv_eq _ _ ha] at ht
 
-theorem bayesFactor_weighted {X : Type*} [MeasurableSpace X] {A B P : Measure X}
+theorem bayesFactor_weighted_le {X : Type*} [MeasurableSpace X] {A B P : Measure X}
     [IsFiniteMeasure A] [IsFiniteMeasure B] {Z : X → ℝ≥0∞}
     (hm : Measurable Z) (hb : P.withDensity Z ≤ B)
     {s : Set X} (hs : MeasurableSet s) :
@@ -47,11 +47,11 @@ theorem bayesFactor_weighted {X : Type*} [MeasurableSpace X] {A B P : Measure X}
   rw [← withDensity_apply _ hs]
   change P.withDensity (Z * bayesFactor A B) s ≤ A s
   rw [withDensity_mul _ hm h]
-  refine le_trans ?_ (bayesFactor_charge A B s)
+  refine le_trans ?_ (withDensity_bayesFactor_le A B s)
   rw [withDensity_apply _ hs,withDensity_apply _ hs]
   exact lintegral_mono' (Measure.restrict_mono le_rfl hb) le_rfl
 
-theorem bayesFactor_ae_zero {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem ae_tendsto_bayesFactor {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X : ℕ → Type*} [∀ n, MeasurableSpace (X n)]
     {A B P : ∀ n, Measure (X n)} [∀ n, IsFiniteMeasure (A n)] [∀ n, IsFiniteMeasure (B n)]
     {Y : ∀ n, Ω → X n} (hy : ∀ n, MeasurePreserving (Y n) μ (P n))
@@ -72,8 +72,8 @@ theorem bayesFactor_ae_zero {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     rw [(hy n).lintegral_comp (hf n)]
     unfold f
     rw [lintegral_indicator (hs n),lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hz n).1.ne')]
-    exact mul_le_mul' le_rfl (bayesFactor_weighted (hm n) (hb n) (hs n))
-  have hh := ae_rejects_of_summable (f := fun n ω => f n (Y n ω))
+    exact mul_le_mul' le_rfl (bayesFactor_weighted_le (hm n) (hb n) (hs n))
+  have hh := ae_tendsto_rejects_of_summable (f := fun n ω => f n (Y n ω))
     (fun n => ((hf n).comp (hy n).measurable).aemeasurable) hi
   filter_upwards [hh,he,ht] with ω hw he' ht'
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hw

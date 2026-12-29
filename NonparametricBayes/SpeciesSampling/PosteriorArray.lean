@@ -49,7 +49,8 @@ theorem sum_points (g : S → ℝ) (n : ℕ) : (∑ i : Fin n, (observationShape
   exact congrArg (·/(n : ℝ)) h
 
 /-- The sum of a term for the first process and a term for every other process. -/
-theorem block_limit {K : ℕ → ℕ} {ξ : ℝ} (hK : ∀ n, 0 < n → 0 < K n) (h : Tendsto (fun n => (K n : ℝ)/n) atTop (𝓝 ξ)) (c₀ c₁ : ℝ) :
+theorem tendsto_block {K : ℕ → ℕ} {ξ : ℝ} (hK : ∀ n, 0 < n → 0 < K n)
+    (h : Tendsto (fun n => (K n : ℝ)/n) atTop (𝓝 ξ)) (c₀ c₁ : ℝ) :
     Tendsto (fun n : ℕ => (∑ k : Fin (K n), if (k : ℕ) = 0 then c₀ else c₁)/(n : ℝ)) atTop (𝓝 (ξ*c₁)) := by
   have h₁ : Tendsto (fun n : ℕ => (c₀-c₁)/(n : ℝ)) atTop (𝓝 0) := tendsto_const_div_atTop_nhds_zero_nat _
   have h₂ := (h.mul_const c₁).add h₁
@@ -65,25 +66,32 @@ theorem block_limit {K : ℕ → ℕ} {ξ : ℝ} (hK : ∀ n, 0 < n → 0 < K n)
   ring
 
 /-- The parameter of the first process and the parameter of the other processes. -/
-theorem process_term (q : ℝ≥0 → Measure (ProbabilityMeasure S) → ℝ) {K : ℕ} (k : Fin K) : q (processShape s k) (processLaw s G k) =
+theorem process_term_eq (q : ℝ≥0 → Measure (ProbabilityMeasure S) → ℝ) {K : ℕ} (k : Fin K) :
+    q (processShape s k) (processLaw s G k) =
     if (k : ℕ) = 0 then q (s.concentration+s.discount).toNNReal ((withConcentration s (s.concentration+s.discount)).law G) else q s.discount.toNNReal ((withConcentration s s.discount).law G) := by
   unfold processShape processLaw
   split_ifs <;> rfl
 
 /-- The limit of the average of a term over the array. -/
-theorem array_limit (q : ℝ≥0 → Measure (ProbabilityMeasure S) → ℝ) {g : S → ℝ} {c ξ : ℝ} (hq : ∀ (b : ℝ≥0) (y : S), q b (Measure.dirac (pointMass y)) = b*g y)
+theorem tendsto_array (q : ℝ≥0 → Measure (ProbabilityMeasure S) → ℝ) {g : S → ℝ} {c ξ : ℝ}
+    (hq : ∀ (b : ℝ≥0) (y : S), q b (Measure.dirac (pointMass y)) = b*g y)
     (hp : Tendsto (pointAverage s ω g) atTop (𝓝 c)) (hK : Tendsto (fun n => distinctSum (fun _ => (1 : ℝ)) ω n/n) atTop (𝓝 ξ)) :
     Tendsto (fun n : ℕ => (∑ i, q (shapes s ω n i) (laws s G ω n i))/(n : ℝ)) atTop (𝓝 (c+ξ*q s.discount.toNNReal ((withConcentration s s.discount).law G))) := by
   have h₁ (n : ℕ) : distinctSum (fun _ => (1 : ℝ)) ω n = distinctCount (prefixSample n ω) := by
     rw [← sum_distinct]
     simp
   simp only [h₁] at hK
-  have h₂ := hp.add (block_limit (fun n hn => distinctCount_pos hn _) hK (q (s.concentration+s.discount).toNNReal ((withConcentration s (s.concentration+s.discount)).law G)) (q s.discount.toNNReal ((withConcentration s s.discount).law G)))
+  have h₂ :=
+      hp.add (tendsto_block (fun n hn => distinctCount_pos hn _) hK
+        (q (s.concentration+s.discount).toNNReal
+          ((withConcentration s (s.concentration+s.discount)).law G))
+            (q s.discount.toNNReal ((withConcentration s s.discount).law G)))
   refine h₂.congr fun n => ?_
   rw [sum_cells,add_div]
-  simp only [hq,sum_points,process_term]
+  simp only [hq,sum_points,process_term_eq]
 
-theorem excess_limit {X : Type*} [MeasurableSpace X] {μ : Measure X} {h : X → ℝ} (h₂ : MemLp h 2 μ) : Tendsto (fun R : ℕ => ∫ x, excess R (h x) ∂μ) atTop (𝓝 0) := by
+theorem tendsto_integral_excess {X : Type*} [MeasurableSpace X] {μ : Measure X} {h : X → ℝ}
+    (h₂ : MemLp h 2 μ) : Tendsto (fun R : ℕ => ∫ x, excess R (h x) ∂μ) atTop (𝓝 0) := by
   have h₃ := tendsto_integral_of_dominated_convergence (μ := μ) (F := fun R : ℕ => fun x => excess R (h x)) (f := fun _ => 0) (fun x => h x^2) (fun R => (GammaMoments.integrable_tail h₂ R).aestronglyMeasurable) h₂.integrable_sq
     (fun R => ae_of_all _ fun x => ?_) (ae_of_all _ fun x => ?_)
   · simpa using h₃
@@ -126,19 +134,26 @@ theorem Envelope.memLp (h : Envelope F f G) (t : T) : MemLp (f t) 2 G := h.squar
   rw [Real.norm_eq_abs,Real.norm_eq_abs]
   exact (h.bound t x).trans (le_abs_self _))
 
-theorem dirac_mean (hF : Measurable F) {g : S → ℝ} (hg : Measurable g) {u : ℝ → ℝ} (hu : Measurable u) (y : S) : ∫ P, u (cutMean F g P) ∂Measure.dirac (pointMass y) = u (g y) := by
+theorem integral_dirac_pointMass_eq (hF : Measurable F) {g : S → ℝ} (hg : Measurable g) {u : ℝ → ℝ}
+    (hu : Measurable u) (y : S) : ∫ P, u (cutMean F g P) ∂Measure.dirac (pointMass y) =
+      u (g y) := by
   refine (integral_dirac' (fun P => u (cutMean F g P)) _ (hu.comp (measurable_cutMean hF hg)).stronglyMeasurable).trans ?_
-  rw [cutMean_pointMass hF hg]
+  rw [cutMean_eq hF hg]
 
-theorem Envelope.process_mean (h : Envelope F f G) (r : StickParameters) (t : T) : ∫ P, cutMean F (f t) P ∂r.law G = ∫ x, f t x ∂G :=
-  (integral_congr_ae (cutMean_ae (process_integrable r G (h.square.integrable one_le_two)) _)).trans (SpeciesSampling.process_mean r G ((h.memLp t).integrable one_le_two))
+theorem Envelope.process_mean_eq (h : Envelope F f G) (r : StickParameters) (t : T) : ∫ P,
+    cutMean F (f t) P ∂r.law G = ∫ x, f t x ∂G :=
+  (integral_congr_ae (cutMean_ae (process_integrable r G (h.square.integrable one_le_two)) _)).trans
+      (SpeciesSampling.process_mean_eq r G ((h.memLp t).integrable one_le_two))
 
-theorem Envelope.process_second (h : Envelope F f G) (r : StickParameters) (t u : T) : ∫ P, cutMean F (f t) P*cutMean F (f u) P ∂r.law G =
+theorem Envelope.process_second_eq (h : Envelope F f G) (r : StickParameters) (t u : T) : ∫ P,
+    cutMean F (f t) P*cutMean F (f u) P ∂r.law G =
     (1-r.discount)/(r.concentration+1)*∫ x, f t x*f u x ∂G+(r.concentration+r.discount)/(r.concentration+1)*((∫ x, f t x ∂G)*∫ x, f u x ∂G) := by
   have h₁ := process_integrable r G (h.square.integrable one_le_two)
-  exact (integral_congr_ae ((cutMean_ae h₁ _).mul (cutMean_ae h₁ _))).trans (process_cross r G (h.measurable t) (h.memLp t) (h.measurable u) (h.memLp u))
+  exact (integral_congr_ae ((cutMean_ae h₁ _).mul (cutMean_ae h₁ _))).trans
+      (process_cross_eq r G (h.measurable t) (h.memLp t) (h.measurable u) (h.memLp u))
 
-theorem Envelope.process_envelope (h : Envelope F f G) (r : StickParameters) : MemLp (cutMean F F) 2 (r.law G) :=
+theorem Envelope.memLp_cutMean (h : Envelope F f G) (r : StickParameters) :
+    MemLp (cutMean F F) 2 (r.law G) :=
   (memLp_congr_ae (cutMean_ae (process_integrable r G (h.square.integrable one_le_two)) _)).mpr (process_memLp r G h.envelope_measurable h.square)
 
 theorem law_cases {p : Measure (ProbabilityMeasure S) → Prop} (h₁ : ∀ y, p (Measure.dirac (pointMass y))) (h₂ : ∀ r : StickParameters, p (r.law G)) (n : ℕ) (i : Fin (size ω n)) : p (laws s G ω n i) := by
@@ -164,11 +179,12 @@ theorem shapes_le (n : ℕ) (i : Fin (size ω n)) : (shapes s ω n i : ℝ) ≤ 
     by_cases hk : (k : ℕ) = 0
     · rw [processShape_zero s hk]
       linarith
-    · rw [processShape_ne s hk]
+    · rw [processShape_eq_discount s hk]
       linarith [h₁.2]
 
 omit [IsProbabilityMeasure G] in
-theorem point_envelope (h : Envelope F f G) (y : S) : MemLp (cutMean F F) 2 (Measure.dirac (pointMass y)) := by
+theorem memLp_cutMean (h : Envelope F f G) (y : S) :
+    MemLp (cutMean F F) 2 (Measure.dirac (pointMass y)) := by
   have h₁ := measurable_cutMean h.envelope_measurable h.envelope_measurable
   exact (memLp_two_iff_integrable_sq h₁.aestronglyMeasurable).mpr (integrable_dirac' (h₁.pow_const 2).stronglyMeasurable (by finiteness))
 
@@ -179,7 +195,9 @@ theorem GoodPath.conditions {P₀ : Measure S} {ξ : ℝ} (hf : Envelope F f G) 
   envelope_measurable := measurable_cutMean hf.envelope_measurable hf.envelope_measurable
   envelope_nonneg := cutMean_nonneg hf.nonneg
   envelope P t := abs_cutMean_le (hf.bound t) P
-  square n i := law_cases (p := fun ρ => MemLp (cutMean F F) 2 ρ) (point_envelope hf) (fun r => hf.process_envelope r) n i
+  square n i :=
+      law_cases (p := fun ρ => MemLp (cutMean F F) 2 ρ) (memLp_cutMean hf)
+        (fun r => hf.memLp_cutMean r) n i
   bounded := shapes_le
   total := by
     have h₁ : Tendsto (fun n : ℕ => s.concentration/(n : ℝ)+1) atTop (𝓝 (0+1)) := (tendsto_const_div_atTop_nhds_zero_nat _).add_const 1
@@ -194,31 +212,43 @@ theorem GoodPath.conditions {P₀ : Measure S} {ξ : ℝ} (hf : Envelope F f G) 
   tail ε hε := by
     let Q := (withConcentration s s.discount).law G
     let b : ℝ := s.discount.toNNReal
-    have h₁ := (excess_limit h.square).add ((excess_limit (hf.process_envelope (withConcentration s s.discount))).const_mul (ξ*b))
+    have h₁ :=
+        (tendsto_integral_excess h.square).add
+          ((tendsto_integral_excess (hf.memLp_cutMean (withConcentration s s.discount))).const_mul
+            (ξ*b))
     rw [mul_zero,add_zero] at h₁
     obtain ⟨R,h₂,hR⟩ := ((h₁.eventually (gt_mem_nhds hε)).and (eventually_gt_atTop 0)).exists
     refine ⟨R,by exact_mod_cast hR,?_⟩
     have hu : Measurable (excess R) := (measurable_id.pow_const 2).indicator measurableSet_Ioi
-    have h₃ := array_limit s G ω (fun b ρ => (b : ℝ)*∫ P, excess R (cutMean F F P) ∂ρ) (g := fun x => excess R (F x)) (fun b y => by rw [dirac_mean hf.envelope_measurable hf.envelope_measurable hu]) (h.tail R) h.count
+    have h₃ :=
+        tendsto_array s G ω (fun b ρ => (b : ℝ)*∫ P, excess R (cutMean F F P) ∂ρ)
+          (g := fun x => excess R (F x))
+            (fun b y => by rw [integral_dirac_pointMass_eq hf.envelope_measurable
+              hf.envelope_measurable hu]) (h.tail R) h.count
     refine (h₃.eventually (gt_mem_nhds ?_)).mono fun n hn => hn.le
     refine lt_of_le_of_lt ?_ h₂
     have h₄ : pointMean s P₀ (fun x => excess R (F x)) ≤ ∫ x, excess R (F x) ∂P₀ := sub_le_self _ (mul_nonneg s.range.1 (integral_nonneg fun x => excess_nonneg _ _))
     rw [← mul_assoc]
     exact add_le_add_left h₄ _
   mean t := by
-    have h₁ := array_limit s G ω (fun b ρ => (b : ℝ)*∫ P, cutMean F (f t) P ∂ρ) (g := f t) (fun b y => by rw [dirac_mean hf.envelope_measurable (hf.measurable t) (u := fun x => x) measurable_id]) (h.mean t) h.count
-    rwa [hf.process_mean,Real.coe_toNNReal _ s.range.1] at h₁
+    have h₁ :=
+        tendsto_array s G ω (fun b ρ => (b : ℝ)*∫ P, cutMean F (f t) P ∂ρ) (g := f t)
+          (fun b y => by rw [integral_dirac_pointMass_eq hf.envelope_measurable (hf.measurable t)
+            (u := fun x => x) measurable_id]) (h.mean t) h.count
+    rwa [hf.process_mean_eq,Real.coe_toNNReal _ s.range.1] at h₁
   second t u := by
     let q (b : ℝ≥0) (ρ : Measure (ProbabilityMeasure S)) : ℝ := (b : ℝ)*(1+(b : ℝ))*(∫ P, cutMean F (f t) P*cutMean F (f u) P ∂ρ)-(b : ℝ)^2*((∫ P, cutMean F (f t) P ∂ρ)*(∫ P, cutMean F (f u) P ∂ρ))
     have hm (t : T) := measurable_cutMean hf.envelope_measurable (hf.measurable t)
-    have h₁ := array_limit s G ω q (g := fun x => f t x*f u x) (fun b y => ?_) (h.second t u) h.count
+    have h₁ :=
+        tendsto_array s G ω q (g := fun x => f t x*f u x) (fun b y => ?_) (h.second t u) h.count
     · have h₂ : q s.discount.toNNReal ((withConcentration s s.discount).law G) = s.discount*(1-s.discount)*(∫ x, f t x*f u x ∂G)+s.discount^2*((∫ x, f t x ∂G)*∫ x, f u x ∂G) := by
         unfold q
-        rw [hf.process_second,hf.process_mean,hf.process_mean,Real.coe_toNNReal _ s.range.1]
+        rw [hf.process_second_eq,hf.process_mean_eq,hf.process_mean_eq,
+            Real.coe_toNNReal _ s.range.1]
         rcases s.range.1.eq_or_lt with h₀ | h₀
         · rw [← h₀]
           ring
-        · rw [withConcentration_of_pos s h₀]
+        · rw [concentration_eq_of_pos s h₀]
           change s.discount*(1+s.discount)*((1-s.discount)/(s.discount+1)*_+(s.discount+s.discount)/(s.discount+1)*_)-_ = _
           field_simp
           ring
@@ -227,7 +257,9 @@ theorem GoodPath.conditions {P₀ : Measure S} {ξ : ℝ} (hf : Envelope F f G) 
     · unfold q
       have h₂ : ∫ P, cutMean F (f t) P*cutMean F (f u) P ∂Measure.dirac (pointMass y) = cutMean F (f t) (pointMass y)*cutMean F (f u) (pointMass y) :=
         integral_dirac' (fun P => cutMean F (f t) P*cutMean F (f u) P) _ ((hm t).mul (hm u)).stronglyMeasurable
-      rw [h₂,integral_dirac' _ _ (hm t).stronglyMeasurable,integral_dirac' _ _ (hm u).stronglyMeasurable,cutMean_pointMass hf.envelope_measurable (hf.measurable t),cutMean_pointMass hf.envelope_measurable (hf.measurable u)]
+      rw [h₂,integral_dirac' _ _ (hm t).stronglyMeasurable,
+          integral_dirac' _ _ (hm u).stronglyMeasurable,cutMean_eq hf.envelope_measurable
+            (hf.measurable t),cutMean_eq hf.envelope_measurable (hf.measurable u)]
       ring
 
 end NonparametricBayes.PosteriorArray

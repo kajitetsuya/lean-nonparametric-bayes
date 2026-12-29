@@ -29,7 +29,8 @@ theorem Conditions.term_le (h : Conditions a ρ φ H B V μ) (n : ℕ) (z : ℝ 
   gcongr
   exact (abs_sub _ _).trans (add_le_add (h.envelope _ _) (h.center_le n t))
 
-theorem Conditions.bounded_sum (h : Conditions a ρ φ H B V μ) (n : ℕ) (x : Fin (m n) → ℝ × Θ) : BddAbove (range fun t => ‖scaledSum a ρ φ n x t‖) := by
+theorem Conditions.bddAbove_range_norm_scaledSum (h : Conditions a ρ φ H B V μ) (n : ℕ)
+    (x : Fin (m n) → ℝ × Θ) : BddAbove (range fun t => ‖scaledSum a ρ φ n x t‖) := by
   refine ⟨∑ i, termEnvelope a ρ H n (x i),?_⟩
   rintro _ ⟨t,rfl⟩
   change ‖(√(n : ℝ))⁻¹*∑ i, (x i).1*(φ (x i).2 t-center a ρ φ n t)‖ ≤ _
@@ -47,10 +48,12 @@ theorem Conditions.envelope_memLp (h : Conditions a ρ φ H B V μ) (n : ℕ) (i
   · unfold termEnvelope
     simp only [norm_mul,Real.norm_eq_abs,abs_abs]
 
-theorem Conditions.term_mean (h : Conditions a ρ φ H B V μ) (n : ℕ) (i : Fin (m n)) (t : T) :
+theorem Conditions.term_mean_eq (h : Conditions a ρ φ H B V μ) (n : ℕ) (i : Fin (m n)) (t : T) :
     ∫ z, term a ρ φ n z t ∂(gammaCell (a n i)).prod (ρ n i) = (√(n : ℝ))⁻¹*((a n i : ℝ)*((∫ θ, φ θ t ∂ρ n i)-center a ρ φ n t)) := by
   unfold term
-  rw [integral_const_mul,cell_mean (a n i) fun θ => φ θ t-center a ρ φ n t,integral_sub ((h.memLp n i t).integrable one_le_two) (integrable_const _)]
+  rw [integral_const_mul,
+      integral_prod_gammaCell_eq_integral (a n i) fun θ => φ θ t-center a ρ φ n t,integral_sub
+        ((h.memLp n i t).integrable one_le_two) (integrable_const _)]
   simp
 
 omit [∀ n i, IsProbabilityMeasure (ρ n i)] in
@@ -63,14 +66,16 @@ theorem center_sum (a : ∀ n, Fin (m n) → ℝ≥0) (ρ : ∀ n, Fin (m n) →
     simp [h₁]
   · rw [mul_div_cancel₀ _ h₀,sub_self]
 
-theorem Conditions.sum_centered (h : Conditions a ρ φ H B V μ) (n : ℕ) (x : Fin (m n) → ℝ × Θ) (t : T) :
+theorem Conditions.toLInf_scaledSum_eq_sum (h : Conditions a ρ φ H B V μ) (n : ℕ)
+    (x : Fin (m n) → ℝ × Θ) (t : T) :
     toLInf (scaledSum a ρ φ n x) t = ∑ i, (term a ρ φ n (x i) t-∫ z, term a ρ φ n z t ∂(gammaCell (a n i)).prod (ρ n i)) := by
-  rw [toLInf_apply (h.bounded_sum n x),Finset.sum_sub_distrib]
-  simp only [h.term_mean]
+  rw [toLInf_apply (h.bddAbove_range_norm_scaledSum n x),Finset.sum_sub_distrib]
+  simp only [h.term_mean_eq]
   rw [← Finset.mul_sum,center_sum,mul_zero,sub_zero]
   exact Finset.mul_sum _ _ _
 
-theorem Conditions.term_covariance (h : Conditions a ρ φ H B V μ) {n : ℕ} (i : Fin (m n)) (s t : T) :
+theorem Conditions.term_covariance_eq (h : Conditions a ρ φ H B V μ) {n : ℕ} (i : Fin (m n))
+    (s t : T) :
     ∫ z, (term a ρ φ n z s-∫ z', term a ρ φ n z' s ∂(gammaCell (a n i)).prod (ρ n i))*(term a ρ φ n z t-∫ z', term a ρ φ n z' t ∂(gammaCell (a n i)).prod (ρ n i)) ∂(gammaCell (a n i)).prod (ρ n i) =
       (n : ℝ)⁻¹*(((a n i : ℝ)*(1+(a n i : ℝ))*(∫ θ, φ θ s*φ θ t ∂ρ n i)-(a n i : ℝ)^2*((∫ θ, φ θ s ∂ρ n i)*(∫ θ, φ θ t ∂ρ n i)))
         -center a ρ φ n s*((a n i : ℝ)*∫ θ, φ θ t ∂ρ n i)-center a ρ φ n t*((a n i : ℝ)*∫ θ, φ θ s ∂ρ n i)+(a n i : ℝ)*(center a ρ φ n s*center a ρ φ n t)) := by
@@ -82,7 +87,7 @@ theorem Conditions.term_covariance (h : Conditions a ρ φ H B V μ) {n : ℕ} (
   refine Eq.trans (show _ = cov[fun z => term a ρ φ n z s,fun z => term a ρ φ n z t;P] from rfl) (h₂.trans ?_)
   have hi (t : T) : Integrable (fun θ => φ θ t) (ρ n i) := (h.memLp n i t).integrable one_le_two
   have h₃ : ∫ z, term a ρ φ n z s*term a ρ φ n z t ∂P = (n : ℝ)⁻¹*((a n i : ℝ)*(1+(a n i : ℝ))*∫ θ, (φ θ s-center a ρ φ n s)*(φ θ t-center a ρ φ n t) ∂ρ n i) := by
-    rw [← cell_square,← integral_const_mul]
+    rw [← integral_prod_gammaCell_eq,← integral_const_mul]
     refine integral_congr_ae (Eventually.of_forall fun z => ?_)
     have h₄ : (√(n : ℝ))⁻¹*(√(n : ℝ))⁻¹ = (n : ℝ)⁻¹ := by rw [← mul_inv,Real.mul_self_sqrt (Nat.cast_nonneg n)]
     dsimp only [term]
@@ -97,7 +102,7 @@ theorem Conditions.term_covariance (h : Conditions a ρ φ H B V μ) {n : ℕ} (
     rw [integral_add h₉ (integrable_const _),integral_sub h₈ ((hi s).const_mul _),integral_sub h₆ ((hi t).const_mul _),integral_const_mul,integral_const_mul]
     simp
   change (∫ z, term a ρ φ n z s*term a ρ φ n z t ∂P)-(∫ z, term a ρ φ n z s ∂P)*(∫ z, term a ρ φ n z t ∂P) = _
-  rw [h₃,h₅,h.term_mean,h.term_mean]
+  rw [h₃,h₅,h.term_mean_eq,h.term_mean_eq]
   have h₄ : (√(n : ℝ))⁻¹*(√(n : ℝ))⁻¹ = (n : ℝ)⁻¹ := by rw [← mul_inv,Real.mul_self_sqrt (Nat.cast_nonneg n)]
   rw [mul_mul_mul_comm,h₄]
   ring
@@ -105,20 +110,23 @@ theorem Conditions.term_covariance (h : Conditions a ρ φ H B V μ) {n : ℕ} (
 theorem sum_split {k : ℕ} (q x y p : Fin k → ℝ) (c d e : ℝ) : ∑ i, (q i-c*x i-d*y i+p i*e) = ∑ i, q i-c*∑ i, x i-d*∑ i, y i+(∑ i, p i)*e := by
   rw [Finset.sum_add_distrib,Finset.sum_sub_distrib,Finset.sum_sub_distrib,← Finset.mul_sum,← Finset.mul_sum,← Finset.sum_mul]
 
-theorem Conditions.covariance_limit (h : Conditions a ρ φ H B V μ) (s t : T) :
+theorem Conditions.tendsto_covariance (h : Conditions a ρ φ H B V μ) (s t : T) :
     Tendsto (fun n => ∑ i, ∫ z, (term a ρ φ n z s-∫ z', term a ρ φ n z' s ∂(gammaCell (a n i)).prod (ρ n i))*(term a ρ φ n z t-∫ z', term a ρ φ n z' t ∂(gammaCell (a n i)).prod (ρ n i)) ∂(gammaCell (a n i)).prod (ρ n i)) atTop (𝓝 (V s t-μ s*μ t)) := by
-  have h₁ := ((((h.second s t).sub ((h.center_limit s).mul (h.mean t))).sub ((h.center_limit t).mul (h.mean s))).add (h.total.mul ((h.center_limit s).mul (h.center_limit t))))
+  have h₁ :=
+      ((((h.second s t).sub ((h.tendsto_center s).mul (h.mean t))).sub
+        ((h.tendsto_center t).mul (h.mean s))).add
+          (h.total.mul ((h.tendsto_center s).mul (h.tendsto_center t))))
   rw [show V s t-μ s*μ t-μ t*μ s+1*(μ s*μ t) = V s t-μ s*μ t by ring] at h₁
   refine h₁.congr fun n => ?_
-  simp only [h.term_covariance]
+  simp only [h.term_covariance_eq]
   rw [← Finset.mul_sum]
   refine Eq.trans ?_ (congrArg ((n : ℝ)⁻¹*·) (sum_split (fun i => (a n i : ℝ)*(1+(a n i : ℝ))*(∫ θ, φ θ s*φ θ t ∂ρ n i)-(a n i : ℝ)^2*((∫ θ, φ θ s ∂ρ n i)*(∫ θ, φ θ t ∂ρ n i))) (fun i => (a n i : ℝ)*∫ θ, φ θ t ∂ρ n i) (fun i => (a n i : ℝ)*∫ θ, φ θ s ∂ρ n i) (fun i => (a n i : ℝ)) _ _ _)).symm
   ring
 
 /-- The Lindeberg condition for the terms. -/
-theorem Conditions.lindeberg (h : Conditions a ρ φ H B V μ) {η : ℝ} (hη : 0 < η) :
+theorem Conditions.tendsto_lindeberg (h : Conditions a ρ φ H B V μ) {η : ℝ} (hη : 0 < η) :
     Tendsto (fun n => ∑ i, ∫ z, {x : ℝ | η < x}.indicator (fun x => x^2) (termEnvelope a ρ H n z) ∂(gammaCell (a n i)).prod (ρ n i)) atTop (𝓝 0) := by
-  obtain ⟨C,hC⟩ := h.centerBound_bounded
+  obtain ⟨C,hC⟩ := h.exists_eventually_centerBound_le
   let D := max B 0
   have hB : 0 ≤ D := le_max_right _ _
   have hD : 1+D ≠ 0 := by positivity
@@ -147,15 +155,18 @@ theorem Conditions.lindeberg (h : Conditions a ρ φ H B V μ) {η : ℝ} (hη :
         refine integral_congr_ae ?_
         filter_upwards [Measure.quasiMeasurePreserving_fst.ae ((gammaCell_support (a n i)).mono fun _ h => h.1)] with z hz
         change excess η ((√(n : ℝ))⁻¹*(abs z.1*g z.2)) = (n : ℝ)⁻¹*excess (η*√(n : ℝ)) (z.1*g z.2)
-        rw [excess_scale (inv_pos.mpr hs),hs',div_inv_eq_mul,abs_of_nonneg hz]
+        rw [excess_eq (inv_pos.mpr hs),hs',div_inv_eq_mul,abs_of_nonneg hz]
       rw [h₇]
-      refine mul_le_mul_of_nonneg_left ((cell_tail (a n i) hg hg₀ hr (by positivity : 0 < 2*R)).trans ?_) (inv_nonneg.mpr hn'.le)
+      refine mul_le_mul_of_nonneg_left
+          ((integral_prod_gammaCell_le (a n i) hg hg₀ hr (by positivity : 0 < 2*R)).trans ?_)
+            (inv_nonneg.mpr hn'.le)
       have h₈ : (a n i : ℝ) ≤ D := (h.bounded n i).trans (le_max_left _ _)
       have h₉ : 0 ≤ (a n i : ℝ) := (a n i).coe_nonneg
       have h₁₀ : ∫ θ, {x : ℝ | 2*R < x}.indicator (fun x => x^2) (g θ) ∂ρ n i ≤ 4*∫ θ, excess R₀ (H θ) ∂ρ n i := by
         rw [← integral_const_mul]
         refine integral_mono (integrable_tail hg _) ((integrable_tail (h.square n i) R₀).const_mul 4) fun θ => ?_
-        exact (excess_add hR.le (h₃.trans (le_max_right _ _))).trans (mul_le_mul_of_nonneg_left (excess_anti (le_max_left _ _) _) (by norm_num))
+        exact (excess_add_le hR.le (h₃.trans (le_max_right _ _))).trans
+            (mul_le_mul_of_nonneg_left (excess_anti (le_max_left _ _) _) (by norm_num))
       have h₁₁ : 0 ≤ ∫ θ, excess R₀ (H θ) ∂ρ n i := integral_nonneg fun θ => excess_nonneg _ _
       refine add_le_add ?_ ?_
       · calc (a n i : ℝ)*(1+a n i)*∫ θ, {x : ℝ | 2*R < x}.indicator (fun x => x^2) (g θ) ∂ρ n i ≤ (a n i : ℝ)*(1+D)*(4*∫ θ, excess R₀ (H θ) ∂ρ n i) :=
@@ -182,9 +193,15 @@ theorem Conditions.lindeberg (h : Conditions a ρ φ H B V μ) {η : ℝ} (hη :
   filter_upwards [key (b/2) (half_pos hb)] with n hn using hn.trans_lt (half_lt_self hb)
 
 /-- The finite-dimensional limits of the scaled sums. -/
-theorem Conditions.marginals [Nonempty T] (h : Conditions a ρ φ H B V μ) (k : ℕ) (c : Fin k → T) :
+theorem Conditions.weakConv_rowLaw [Nonempty T] (h : Conditions a ρ φ H B V μ) (k : ℕ)
+    (c : Fin k → T) :
     WeakConv (fun n => rowLaw a ρ n) (fun n x => coordVec c (toLInf (scaledSum a ρ φ n x))) atTop (multivariateGaussian 0 (Matrix.of fun j l => V (c j) (c l)-μ (c j)*μ (c l))) := by
-  refine weakConv_coordVec_multivariateGaussian_of_lindeberg_envelope (P := fun n i => (gammaCell (a n i)).prod (ρ n i)) (Z := fun n _ z t => term a ρ φ n z t) (fun n i t => ?_) (fun n x t => h.sum_centered n x t) (fun n _ => termEnvelope a ρ H n) (fun n i => h.envelope_memLp n i) (fun n i z t => h.term_le n z t) (fun η hη => h.lindeberg hη) (fun s t => h.covariance_limit s t) k c
+  refine weakConv_coordVec_multivariateGaussian_of_lindeberg_envelope
+      (P := fun n i => (gammaCell (a n i)).prod (ρ n i)) (Z := fun n _ z t => term a ρ φ n z t)
+        (fun n i t => ?_) (fun n x t => h.toLInf_scaledSum_eq_sum n x t)
+          (fun n _ => termEnvelope a ρ H n) (fun n i => h.envelope_memLp n i)
+            (fun n i z t => h.term_le n z t) (fun η hη => h.tendsto_lindeberg hη)
+              (fun s t => h.tendsto_covariance s t) k c
   exact (measurable_fst.mul (((h.measurable t).comp measurable_snd).sub_const _)).const_mul _
 
 end NonparametricBayes.DirichletAverages

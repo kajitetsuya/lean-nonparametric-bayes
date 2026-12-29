@@ -37,7 +37,7 @@ private theorem offSieve_exp {m L E b t : ℝ} (hm : Real.exp (-L) ≤ m)
 /-- The witness and sieve are independent choices. E pays for entropy and for
 the denominator. t is a *joint* negative log-likelihood threshold, and both
 r and a are one-coordinate allowances. -/
-theorem IsPosterior.risk_iid_exp {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem IsPosterior.risk_iid_exp_le {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {n : ℕ} [MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {P : Measure X} [IsProbabilityMeasure P]
     {π : Measure Θ} [IsProbabilityMeasure π] {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K]
@@ -63,10 +63,11 @@ theorem IsPosterior.risk_iid_exp {Θ X : Type*} [MeasurableSpace Θ] [Measurable
   have hm0 := (Real.exp_pos _).trans_le hmass
   have hhalf : ENNReal.ofReal (m/2) + ENNReal.ofReal (m/2) = π W := by
     rw [← ENNReal.ofReal_add (half_pos hm0).le (half_pos hm0).le, add_halves, hw]
-  refine hR.risk_exp_product (P := fun _ : Fin n => P) (fun θ _ => q θ) hA hW
+  refine hR.risk_exp_product_le (P := fun _ : Fin n => P) (fun θ _ => q θ) hA hW
     (fun θ _ => hK θ) (ENNReal.ofReal_pos.mpr (half_pos hm0)).ne'
     ENNReal.ofReal_ne_top hhalf hδ (z := fun _ => logMGFBudget c δ r a)
-    (fun θ hθ _ => mgf_of_power_tail hc hδ hd hr ha (hh θ hθ) (hpower θ hθ))
+    (fun θ hθ _ => absolutelyContinuous_and_lintegral_le_of_power_tail hc hδ hd hr ha (hh θ hθ)
+      (hpower θ hθ))
     ?_ ((add_le_add le_rfl hs).trans (offSieve_exp hmass he)) (hcell.testable hsz le_rfl)
   simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using hmargin
 

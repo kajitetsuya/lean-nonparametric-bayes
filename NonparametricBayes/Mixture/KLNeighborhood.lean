@@ -20,7 +20,7 @@ variable {X : Type*} [MeasurableSpace X] {P μ : Measure X} [IsProbabilityMeasur
     [SigmaFinite μ]
 
 omit [IsProbabilityMeasure P] [SigmaFinite μ] in
-theorem density_finite_under {Q : Measure X} [IsFiniteMeasure Q]
+theorem ae_density_under_lt {Q : Measure X} [IsFiniteMeasure Q]
     {q : X → ℝ≥0∞} (hq : Measurable q) (he : Q = μ.withDensity q)
     (ha : P ≪ μ) : ∀ᵐ x ∂P, q x < ∞ := by
   have hu := measure_ne_top Q univ
@@ -40,13 +40,13 @@ theorem kl_lt_near {T : Type*} {l : Filter T} [l.IsCountablyGenerated]
       ∀ᵐ x ∂P, r x ≤ atTop.liminf (fun n => q (y n) x)) :
     ∀ᶠ y in l, kl P (Q y) < ENNReal.ofReal ε := by
   have hf : FiniteKL P R := hr.trans ENNReal.ofReal_lt_top
-  have ha := finiteKL_ac hf
+  have ha := absolutelyContinuous_finiteKL hf
   have hd : P ≪ μ := ha.trans (by rw [hR];exact withDensity_absolutelyContinuous _ _)
   have hp : ∀ᵐ x ∂P, r x ∈ Ioo (0:ℝ≥0∞) ∞ := by
     have hp' : ∀ᵐ x ∂R, r x ≠ 0 := by
       rw [hR,ae_withDensity_iff hm]
       exact .of_forall fun _ hx => hx
-    filter_upwards [ha.ae_le hp',density_finite_under hm hR hd] with x hx hy
+    filter_upwards [ha.ae_le hp',ae_density_under_lt hm hR hd] with x hx hy
       using ⟨pos_iff_ne_zero.mpr hx,hy⟩
   refine eventually_iff_seq_eventually.mpr ?_
   intro y hy
@@ -58,7 +58,7 @@ theorem kl_lt_near {T : Type*} {l : Filter T} [l.IsCountablyGenerated]
     rw [Real.norm_of_nonneg (show 0 ≤ F n x from le_max_right _ _)]
     exact hx.2
   have hv : ∀ᵐ x ∂P, ∀ n, q (y n) x < ∞ :=
-    ae_all_iff.mpr fun n => density_finite_under (hn _) (hQ _) hd
+    ae_all_iff.mpr fun n => ae_density_under_lt (hn _) (hQ _) hd
   have ht : ∀ᵐ x ∂P, Tendsto (fun n => F n x) atTop (𝓝 0) := by
     filter_upwards [hp,hv,hl y hy] with x hx hx' hh
     exact extraLogLoss_tendsto hx (.of_forall hx') hh
@@ -70,7 +70,7 @@ theorem kl_lt_near {T : Type*} {l : Filter T} [l.IsCountablyGenerated]
     exact hr.not_ge ((ENNReal.ofReal_le_ofReal h).trans_eq (ENNReal.ofReal_toReal hf.ne))
   filter_upwards [hy.eventually hb,hu,hi.eventually (gt_mem_nhds (sub_pos.mpr he))] with n hn' hnorm hsmall
   have hI := Integrable.mono' hB (hF n).aestronglyMeasurable hnorm
-  obtain ⟨hf',hg⟩ := kl_density_excess hf hm (hn _) hR (hQ _) (hn'.mono fun _ hx => hx.1) hI
+  obtain ⟨hf',hg⟩ := exists_toReal_kl_le hf hm (hn _) hR (hQ _) (hn'.mono fun _ hx => hx.1) hI
   have hh : (kl P (Q (y n))).toReal < ε :=
     hg.trans_lt (by change (kl P R).toReal + (∫ x, F n x ∂P) < ε;linarith)
   exact (ENNReal.ofReal_toReal hf'.ne).symm.trans_lt

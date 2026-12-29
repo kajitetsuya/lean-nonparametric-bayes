@@ -68,9 +68,9 @@ theorem polyaTree_consistency (ha : ∀ j, 0 < a j)
       have hv : (sampleLaw P n).map (E n) = sampleLaw T n :=
         Measure.pi_map_pi (μ := fun _ : Fin n => P) (f := fun _ => code) (fun _ => hc.aemeasurable)
       rw [hv]
-      exact treeLaw_predictive_domination ha hs hd n
-    exact (prefix_preserving P n).quasiMeasurePreserving.ae
-      (posterior_generating_map hf (he n) (generating_map_product hc hg _) hq (hR n) hw hu)
+      exact absolutelyContinuous_treeLaw_predictive_domination ha hs hd n
+    exact (measurePreserving_prefix P n).quasiMeasurePreserving.ae
+      (posterior_generating_map hf (he n) (generating_map_product_eq hc hg _) hq (hR n) hw hu)
   let c := fun (x : ℕ → X) (i : ℕ) => code (x i)
   have hcm : Measurable c := Measurable.of_eval fun _ => hc.comp (measurable_pi_apply _)
   have hct : (Measure.infinitePi (fun _ : ℕ => P)).map c = Measure.infinitePi (fun _ : ℕ => T) :=

@@ -110,15 +110,15 @@ theorem ModelRow.mono {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 variable {ι : Type u₀} {l : Filter ι} {r : ι → SieveRow.{u₁,u₂}}
     {c c₃ c₄ c₅ c₆ J₀ J₁ B D H τ : ℝ} {R k₀ J : ℕ}
 
-theorem exp_vanish {s : ι → ℝ} (hs : Tendsto s l atTop) {a : ℝ} (ha : 0 < a) (C : ℝ) :
+theorem tendsto_exp {s : ι → ℝ} (hs : Tendsto s l atTop) {a : ℝ} (ha : 0 < a) (C : ℝ) :
     Tendsto (fun i => ENNReal.ofReal (C*exp (-(a*s i)))) l (𝓝 0) := by
   have h : Tendsto (fun i => C*exp (-(a*s i))) l (𝓝 (C*0)) :=
     (tendsto_exp_neg_atTop_nhds_zero.comp (hs.const_mul_atTop ha)).const_mul C
   simpa using ENNReal.tendsto_ofReal h
 
-theorem test_vanish (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D) :
+theorem tendsto_card_test (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D) :
     Tendsto (fun i => ((r i).I.card*ENNReal.ofReal (2*exp (-(D*(r i).scale))))/(1/2)) l (𝓝 0) := by
-  have ht := exp_vanish h.scale (sub_pos.mpr hH) 4
+  have ht := tendsto_exp h.scale (sub_pos.mpr hH) 4
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ht
     (Eventually.of_forall fun _ => bot_le) (h.labels.mono fun i hi => ?_)
   rw [← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
@@ -134,29 +134,29 @@ theorem test_vanish (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH :
 def SieveRow.good (r : SieveRow.{u₁,u₂}) (M : ℝ) := goodLabels r.I r.b (log r.n/r.n) M r.K
 
 /-- Eventually the family has a global row, with constants that do not depend on the row. -/
-theorem Family.rows (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) :
+theorem Family.exists_rows (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) :
     ∃ T' M : ℝ, 0 ≤ T' ∧ ∀ᶠ i in l, ∃ φ t,
       GlobalRow c₃ c₄ c₅ D (r i).scale (r i).P (r i).ρ (r i).w (r i).S (r i).I ((r i).good M)
         (r i).K (r i).d (r i).x φ
         ((r i).I.card*ENNReal.ofReal (2*exp (-(D*(r i).scale)))) t ∧
       GoodRow D (r i).scale T' (r i).e (r i).P (r i).w (r i).S ((r i).good M) (r i).d (r i).x φ t := by
-  obtain ⟨M₀,T,M,hB,_,hk⟩ := cutoffs_exist (J₀ := J₀) (D := D) h.test_pos h.penalty_pos B
+  obtain ⟨M₀,T,M,hB,_,hk⟩ := exists_cutoffs (J₀ := J₀) (D := D) h.test_pos h.penalty_pos B
   refine ⟨max T (2*J₁*M),M,hk.radius_pos.le.trans (le_max_left _ _),?_⟩
   filter_upwards [h.base,h.model,
     h.scale.eventually (eventually_ge_atTop (log 2/D))] with i h₁ h₂ h₅
-  obtain ⟨φ,hg,hG⟩ := (h₂.mono hB).global h₁ hk h.test_pos h.neighbor_pos h.penalty_pos
+  obtain ⟨φ,hg,hG⟩ := (h₂.mono hB).exists_global h₁ hk h.test_pos h.neighbor_pos h.penalty_pos
     ((div_le_iff₀' h.exponent_pos).mp h₅)
   exact ⟨φ,_,hg,hG⟩
 
-theorem Family.band (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (h' : Polished l r τ R k₀ J)
+theorem Family.exists_band (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (h' : Polished l r τ R k₀ J)
     (M : ℝ) : ∃ a : ℝ, 0 < a ∧ ∀ᶠ i in l,
       (∀ k ∈ (r i).good M, a*(r i).K ≤ k) ∧ (((r i).good M).card:ℝ) ≤ 2*M^2*(r i).K := by
-  obtain ⟨m,hm⟩ := band_size R M h'.decay
+  obtain ⟨m,hm⟩ := exists_band_size_lt R M h'.decay
   have hR := zero_lt_one.trans h'.dilation
   have hJ := h'.first_pos.trans_le h'.first_le
   refine ⟨((R^m*J : ℕ):ℝ)⁻¹,inv_pos.mpr (Nat.cast_pos.mpr (by positivity)),?_⟩
   filter_upwards [h.model,h'.tail,h'.initial] with i h₂ h₃ h₄
-  exact h₂.label_band h₃ h'.dilation h'.decay h'.first_pos h'.first_le h₄ hm
+  exact h₂.label_band_le h₃ h'.dilation h'.decay h'.first_pos h'.first_le h₄ hm
 
 theorem Family.local_row (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
     {κ v α q δ₀ a C M : ℝ} : ∀ᶠ i in l, ∀ g W, (r i).Near κ v α q δ₀ C M g W →
@@ -172,7 +172,7 @@ theorem Family.local_row (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
   have := h₁.size_pos.ne'
   field_simp
 
-theorem quarter {η : ℝ} (hη : 0 < η) {a b t : ℝ≥0∞} (ha : a ≤ ENNReal.ofReal (η/4))
+theorem quarter_le {η : ℝ} (hη : 0 < η) {a b t : ℝ≥0∞} (ha : a ≤ ENNReal.ofReal (η/4))
     (hb : b ≤ ENNReal.ofReal (η/4)) (ht : t ≤ ENNReal.ofReal (η/4)) :
     a+(ENNReal.ofReal (η/4)+b)+t ≤ ENNReal.ofReal η := by
   have hp : 0 ≤ η/4 := by positivity
@@ -182,13 +182,13 @@ theorem quarter {η : ℝ} (hη : 0 < η) {a b t : ℝ≥0∞} (ha : a ≤ ENNRe
   congr 1
   ring
 
-theorem tail_vanish (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D) {a : ℝ} (ha : 0 < a)
+theorem tendsto_tail (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D) {a : ℝ} (ha : 0 < a)
     (C : ℝ) : Tendsto (fun i => ENNReal.ofReal (c₅/(r i).scale) +
       (((r i).I.card*ENNReal.ofReal (2*exp (-(D*(r i).scale))))/(1/2) +
         ENNReal.ofReal (C*exp (-(a*(r i).scale))))) l (𝓝 0) := by
   have h₁ : Tendsto (fun i => ENNReal.ofReal (c₅/(r i).scale)) l (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal (h.scale.const_div_atTop c₅)
-  simpa using h₁.add ((test_vanish h hH).add (exp_vanish h.scale ha C))
+  simpa using h₁.add ((tendsto_card_test h hH).add (tendsto_exp h.scale ha C))
 
 /-- The first claim of Theorem 2, when the leakage exponent pays for the search: empirical
 Bayes balls, inflated by a constant multiple of `√(log n)`, cover with probability near one, for
@@ -201,17 +201,18 @@ theorem empirical_coverage (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H
         (L*√(log (r i).n))} ≤ ENNReal.ofReal η := by
   have hε : 0 < η/4 := by positivity
   obtain ⟨C,hC,hc⟩ := h.center _ hε
-  obtain ⟨T',M,_,hR⟩ := h.rows
-  obtain ⟨a,ha,hb⟩ := h.band h' M
+  obtain ⟨T',M,_,hR⟩ := h.exists_rows
+  obtain ⟨a,ha,hb⟩ := h.exists_band h' M
   obtain ⟨κ,v,α,q,δ₀,β,hv,hα,hq,hδ,hN⟩ := hr C M _ hC hε
-  obtain ⟨δ,hd,hh⟩ := empirical_honesty.{u₁,u₂} (κ := κ) (c₃ := c₃) (c₄ := c₄) (c₅ := c₅) (D := D)
+  obtain ⟨δ,hd,hh⟩ :=
+      exists_empirical_honesty.{u₁,u₂} (κ := κ) (c₃ := c₃) (c₄ := c₄) (c₅ := c₅) (D := D)
     (H := H) (β := β) hv hα hq hδ ha (by positivity : 0 ≤ 2*M^2) hC hp hε
   refine ⟨C/δ,div_nonneg hC hd.1.le,?_⟩
   filter_upwards [hc,hR,hb,hN,h.base,h.labels,h.local_row (κ := κ) (v := v) (α := α) (q := q)
     (δ₀ := δ₀) (a := a) (C := C) (M := M),
-    (tail_vanish h hH (show 0 < D-H-(c₃+c₄+1) by linarith) (6/(p/2))).eventually_le_const
+    (tendsto_tail h hH (show 0 < D-H-(c₃+c₄+1) by linarith) (6/(p/2))).eventually_le_const
       (ENNReal.ofReal_pos.mpr hε)] with i h₁ ⟨φ,t,hg,_⟩ ⟨hl,hA⟩ ⟨g,W,h₂,h₃⟩ h₄ h₅ h₆ h₇
-  exact (hh (r i).c h₄ (h₆ g W h₂ hl hA) hg h₅).trans (quarter hη h₁ h₃ h₇)
+  exact (hh (r i).c h₄ (h₆ g W h₂ hl hA) hg h₅).trans (quarter_le hη h₁ h₃ h₇)
 
 /-- Theorem 1 with a corrected hyperprior tail, for hierarchical Bayes balls. -/
 theorem hierarchical_coverage_limit (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
@@ -229,28 +230,28 @@ theorem hierarchical_coverage_limit (h : Family l r c c₃ c₄ c₅ c₆ J₀ J
   have hw (i) : (r i).w = fun _ => f i := funext (hf i)
   have hε : 0 < η/4 := by positivity
   obtain ⟨C,hC,hc⟩ := h.center _ hε
-  obtain ⟨T',M,_,hR⟩ := h.rows
-  obtain ⟨a,ha,hb⟩ := h.band h' M
+  obtain ⟨T',M,_,hR⟩ := h.exists_rows
+  obtain ⟨a,ha,hb⟩ := h.exists_band h' M
   obtain ⟨κ,v,α,q,δ₀,β,hv,hα,hq,hδ,hN⟩ := hr C M _ hC hε
-  obtain ⟨δ,hd,hh⟩ := hierarchical_honesty.{u₁,u₂} (κ := κ) (c₂ := c₂) (c₃ := c₃) (c₄ := c₄)
+  obtain ⟨δ,hd,hh⟩ := exists_hierarchical_honesty.{u₁,u₂} (κ := κ) (c₂ := c₂) (c₃ := c₃) (c₄ := c₄)
     (c₅ := c₅) (D := D) (β := β) hv hα hq hδ ha (by positivity : 0 ≤ 2*M^2) hC hp hε
   refine ⟨C/δ,div_nonneg hC hd.1.le,?_⟩
   filter_upwards [hc,hR,hb,hN,h.base,h.local_row (κ := κ) (v := v) (α := α) (q := q)
     (δ₀ := δ₀) (a := a) (C := C) (M := M),hω,hK,hI,
-    (tail_vanish h hH (show 0 < D-(c₂+(c₃+c₄+1)) by linarith) (8/(p/2))).eventually_le_const
+    (tendsto_tail h hH (show 0 < D-(c₂+(c₃+c₄+1)) by linarith) (8/(p/2))).eventually_le_const
       (ENNReal.ofReal_pos.mpr hε)] with i h₁ ⟨φ,t,hg,_⟩ ⟨hl,hA⟩ ⟨g,W,h₂,h₃⟩ h₄ h₆ hω hK hI h₇
   have h₅ := h₆ g W h₂ hl hA
   rw [hw i] at h₄ h₅ hg
-  exact (hh (r i).c (F i) h₄ h₅ hg hω hK hI).trans (quarter hη h₁ h₃ h₇)
+  exact (hh (r i).c (F i) h₄ h₅ hg hω hK hI).trans (quarter_le hη h₁ h₃ h₇)
 
-theorem half_budget {η : ℝ} (hη : 0 < η) {a t : ℝ≥0∞} (ha : a ≤ ENNReal.ofReal (η/2))
+theorem half_budget_le {η : ℝ} (hη : 0 < η) {a t : ℝ≥0∞} (ha : a ≤ ENNReal.ofReal (η/2))
     (ht : t ≤ ENNReal.ofReal (η/2)) : a+t ≤ ENNReal.ofReal η := by
   refine (add_le_add ha ht).trans_eq ?_
   rw [← ENNReal.ofReal_add (by positivity) (by positivity),add_halves]
 
 /-- The second claim of Theorem 2, when the leakage exponent pays for the search: the uninflated
 balls have diameter of the oracle order. Neither A4 nor the polished tail is used. -/
-theorem empirical_size (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D)
+theorem exists_empirical_size (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D)
     (hD : H+(c₃+c₄+1) < D) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) {η : ℝ} (hη : 0 < η) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ᶠ i in l, (r i).P {y | ∃ k, best (r i).ρ (r i).w (r i).I y k ∧
       ∃ z₁ ∈ region (weightedUpdate ((r i).ρ k) ((r i).w k y) ((r i).ρ k)) (r i).d ((r i).c y) p 1,
@@ -258,17 +259,17 @@ theorem empirical_size (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (h
         L*(r i).e < (r i).d z₁ z₂} ≤ ENNReal.ofReal η := by
   have hε : 0 < η/2 := by positivity
   obtain ⟨C,hC,hc⟩ := h.center _ hε
-  obtain ⟨T',M,hT,hR⟩ := h.rows
+  obtain ⟨T',M,hT,hR⟩ := h.exists_rows
   refine ⟨2*(T'+C),by positivity,?_⟩
   filter_upwards [hc,hR,h.base,h.labels,
-    (tail_vanish h hH (show 0 < D-H-(c₃+c₄+1) by linarith) (6/(1-p))).eventually_le_const
+    (tendsto_tail h hH (show 0 < D-H-(c₃+c₄+1) by linarith) (6/(1-p))).eventually_le_const
       (ENNReal.ofReal_pos.mpr hε)] with i h₁ ⟨φ,t,hg,hG⟩ h₂ h₃ h₄
-  have hh := empirical_diameter (c := (r i).c) (C := C) hp h₂ hG hg h₃
+  have hh := empirical_diameter_le (c := (r i).c) (C := C) hp h₂ hG hg h₃
   rw [show 2*(T'*(r i).e+C*(r i).e) = 2*(T'+C)*(r i).e by ring] at hh
-  exact hh.trans (half_budget hη h₁ h₄)
+  exact hh.trans (half_budget_le hη h₁ h₄)
 
 /-- Corollary 1 with a corrected hyperprior tail. Neither A4 nor the polished tail is used. -/
-theorem hierarchical_size (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D)
+theorem exists_hierarchical_size (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D)
     {f : ∀ i, (r i).Data → (r i).Param → ℝ≥0∞} (hf : ∀ i k, (r i).w k = f i)
     {ω : ι → ℕ → ℝ≥0∞} {c₂ : ℝ} (hω : ∀ᶠ i in l, ∑' k, ω i k = 1)
     (hK : ∀ᶠ i in l, ENNReal.ofReal (exp (-(c₂*(r i).scale))) ≤ ω i (r i).K)
@@ -283,14 +284,14 @@ theorem hierarchical_size (h : Family l r c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
   have hw (i) : (r i).w = fun _ => f i := funext (hf i)
   have hε : 0 < η/2 := by positivity
   obtain ⟨C,hC,hc⟩ := h.center _ hε
-  obtain ⟨T',M,hT,hR⟩ := h.rows
+  obtain ⟨T',M,hT,hR⟩ := h.exists_rows
   refine ⟨2*(T'+C),by positivity,?_⟩
   filter_upwards [hc,hR,h.base,hω,hK,hI,
-    (tail_vanish h hH (show 0 < D-(c₂+(c₃+c₄+1)) by linarith) (8/(1-p))).eventually_le_const
+    (tendsto_tail h hH (show 0 < D-(c₂+(c₃+c₄+1)) by linarith) (8/(1-p))).eventually_le_const
       (ENNReal.ofReal_pos.mpr hε)] with i h₁ ⟨φ,t,hg,hG⟩ h₂ hω hK hI h₄
   rw [hw i] at h₂ hG hg
-  have hh := hierarchical_diameter (c := (r i).c) (C := C) (F i) hp h₂ hG hg hω hK hI
+  have hh := hierarchical_diameter_le (c := (r i).c) (C := C) (F i) hp h₂ hG hg hω hK hI
   rw [show 2*(T'*(r i).e+C*(r i).e) = 2*(T'+C)*(r i).e by ring] at hh
-  exact hh.trans (half_budget hη h₁ h₄)
+  exact hh.trans (half_budget_le hη h₁ h₄)
 
 end NonparametricBayes.SieveCoverage

@@ -15,16 +15,16 @@ open MeasureTheory Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem stickWeight_tail (v : ℕ → ℝ) (n : ℕ) :
+theorem stickWeight_eq (v : ℕ → ℝ) (n : ℕ) :
     stickWeight v (n+1) = (1 - v 0) * stickWeight (fun k => v (k+1)) n := by
   unfold stickWeight stickRemainder
   rw [Finset.prod_range_succ']
   ring
 
-theorem stickMass_tail {v : ℕ → ℝ} (h : v 0 ≤ 1) (n : ℕ) :
+theorem stickMass_eq_one {v : ℕ → ℝ} (h : v 0 ≤ 1) (n : ℕ) :
     stickMass v (n+1) = ENNReal.ofReal (1 - v 0) * stickMass (fun k => v (k+1)) n := by
   unfold stickMass
-  rw [stickWeight_tail, ENNReal.ofReal_mul (sub_nonneg.mpr h)]
+  rw [stickWeight_eq, ENNReal.ofReal_mul (sub_nonneg.mpr h)]
 
 private theorem sum_split_factor (g t : ℕ → ℝ≥0∞) (a b : ℝ≥0∞)
     (hg : g 0 = a) (ht : ∀ i, g (i+1) = b * t i) :
@@ -36,19 +36,19 @@ theorem stickMass_zero (v : ℕ → ℝ) : stickMass v 0 = ENNReal.ofReal (v 0) 
   unfold stickMass stickWeight stickRemainder
   rw [Finset.range_zero, Finset.prod_empty, one_mul]
 
-theorem stickMass_head_tail (f : ℕ → ℝ≥0∞) {v : ℕ → ℝ} (h : v 0 ≤ 1) :
+theorem tsum_stickMass_mul_eq (f : ℕ → ℝ≥0∞) {v : ℕ → ℝ} (h : v 0 ≤ 1) :
     (∑' i, stickMass v i * f i) = ENNReal.ofReal (v 0) * f 0 +
       ENNReal.ofReal (1 - v 0) * ∑' i, stickMass (fun k => v (k+1)) i * f (i+1) := by
   refine sum_split_factor (fun i => stickMass v i * f i)
     (fun i => stickMass (fun k => v (k+1)) i * f (i+1)) _ _ ?_ ?_
   · exact congrArg (· * f 0) (stickMass_zero v)
   intro i
-  exact (congrArg (· * f (i+1)) (stickMass_tail h i)).trans (mul_assoc _ _ _)
+  exact (congrArg (· * f (i+1)) (stickMass_eq_one h i)).trans (mul_assoc _ _ _)
 
 variable {X : Type*} [MeasurableSpace X]
 
 /-- A decomposition at the first atom, including subprobability tails. -/
-theorem stick_measure_tail (x : ℕ → X) {v : ℕ → ℝ} (h : v 0 ≤ 1) :
+theorem atomicSeries_eq (x : ℕ → X) {v : ℕ → ℝ} (h : v 0 ≤ 1) :
     atomicSeries x (stickMass v) =
       ENNReal.ofReal (v 0) • Measure.dirac (x 0) +
       ENNReal.ofReal (1 - v 0) •
@@ -56,7 +56,7 @@ theorem stick_measure_tail (x : ℕ → X) {v : ℕ → ℝ} (h : v 0 ≤ 1) :
   ext s hs
   rw [atomicSeries_apply x _ hs, add_apply, smul_apply, smul_apply,
     smul_eq_mul, smul_eq_mul, Measure.dirac_apply' _ hs, atomicSeries_apply _ _ hs]
-  exact stickMass_head_tail (fun i => s.indicator 1 (x i)) h
+  exact tsum_stickMass_mul_eq (fun i => s.indicator 1 (x i)) h
 
 /-- A law carried by countably many sampled points. This says nothing
 about the mass of a singleton unless it is measurable. -/

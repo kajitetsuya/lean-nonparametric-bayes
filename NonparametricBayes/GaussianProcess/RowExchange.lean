@@ -16,7 +16,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.EmpiricalGram
 
 open Matrix
-attribute [local instance] sample_probability
+attribute [local instance] isProbabilityMeasure_sample
 
 variable {X ι : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
     [Fintype ι] [DecidableEq ι] {V : X → Matrix ι ι ℝ} {n : ℕ} {R : ℝ}
@@ -34,7 +34,7 @@ theorem centered_hermitian (h : ∀ᵐ x ∂P, (V x).IsHermitian) :
   rw [conjTranspose_sum]
   exact Finset.sum_congr rfl fun i _ => ((hx i).sub (average_hermitian h)).eq
 
-theorem row_exchange (hV : ∀ᵐ x ∂P, GoodRow R (V x))
+theorem integral_sample_le_factor (hV : ∀ᵐ x ∂P, GoodRow R (V x))
     (hi : ∀ i j, Integrable (fun x => V x i j) P)
     (i : Fin n) (k : ℕ)
     (hw : Integrable (fun z => work (V (z.1 i)) (V z.2)
@@ -58,13 +58,13 @@ theorem row_exchange (hV : ∀ᵐ x ∂P, GoodRow R (V x))
   have hd (z) : Y z-Y (replacement X i z) = u z-v z := by
     unfold Y centered u v
     simpa using replacement_sum (fun x => V x-S) i z
-  have he := exchange_trace (U := u) (V := v) (Y := Y) (replacement_preserving P i)
+  have he := integral_work_le_factor (U := u) (V := v) (Y := Y) (measurePreserving_replacement P i)
     hu hy (fun z => congrArg V (replacement_apply i z).1)
     (fun z => congrArg V (replacement_apply i z).2.1) hd hw hc
   unfold u v Y S at he
   unfold sample at hw hc
   rw [integral_prod _ hw,integral_prod _ hc] at he
-  simp only [work_mean hi,charge_mean hi] at he
+  simp only [integral_work_eq_work hi,integral_charge_eq_charge hi] at he
   exact he
 
 end NonparametricBayes.EmpiricalGram

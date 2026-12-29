@@ -43,7 +43,7 @@ theorem dirichlet_label_integral {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i)
     (∫⁻ p in U, categoricalWeight y p ∂dirichletLaw a) =
       dirichletLaw (fun i => a i + y.count i) U *
         ∫⁻ p, categoricalWeight y p ∂dirichletLaw a := by
-  obtain ⟨c,_,h⟩ := dirichlet_weighted_list a y (fun i _ => ha i)
+  obtain ⟨c,_,h⟩ := exists_dirichlet_weighted_list a y (fun i _ => ha i)
   have he : (∫⁻ p, categoricalWeight y p ∂dirichletLaw a) = c := by
     simpa using h (fun _ => 1) measurable_const
   rw [he,← lintegral_indicator hu]
@@ -55,7 +55,7 @@ theorem dirichlet_label_integral {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i)
 
 variable {a : List Bool → Bool → ℝ≥0} {n k : ℕ}
 
-theorem integrated_tree_window (ha : ∀ l i, 0 < a l i) (x : TreeData n)
+theorem lintegral_restrict_treePrior_eq (ha : ∀ l i, 0 < a l i) (x : TreeData n)
     {U : List Bool → Set (Bool → ℝ)} (hu : ∀ l, MeasurableSet (U l)) (k : ℕ) :
     (∫⁻ u in Set.pi (shallowNodes Bool k : Set (List Bool)) U,
       binaryTreeExperiment n u (windowCell x k) ∂treePrior a) =
@@ -65,7 +65,7 @@ theorem integrated_tree_window (ha : ∀ l i, 0 < a l i) (x : TreeData n)
   let μ := fun l : List Bool => dirichletLaw (a l)
   let f := fun l => categoricalWeight (routedLabels x l)
   have hf (l) : Measurable (f l) := measurable_categoricalWeight _
-  have hh := tree_window_likelihood ha x k
+  have hh := ae_tree_window_likelihood_eq ha x k
   rw [Measure.bind_apply (measurableSet_windowCell x k) (binaryTreeExperiment n).aemeasurable,
     lintegral_congr_ae (ae_restrict_of_ae hh),lintegral_congr_ae hh,updatedTree_apply]
   unfold treePrior
@@ -86,7 +86,7 @@ theorem updatedTree_window_eq (a : List Bool → Bool → ℝ≥0) {x y : TreeDa
   have hl : i.length < k := by simpa [shallowNodes] using hi
   have he : updatedNodeShape a y i = updatedNodeShape a x i := by
     funext j
-    rw [updatedNodeShape,updatedNodeShape,routedLabels_window hy hl]
+    rw [updatedNodeShape,updatedNodeShape,routedLabels_window_eq hy hl]
   rw [he]
 
 end NonparametricBayes

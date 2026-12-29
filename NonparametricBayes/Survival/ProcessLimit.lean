@@ -33,7 +33,10 @@ instance (n : ℕ) (i : Fin (Fintype.card (K n))) : IsProbabilityMeasure (laws B
 /-- The fixed times with a numbering. -/
 def times (n : ℕ) (i : Fin (Fintype.card (K n))) : ℝ := σ n ((Fintype.equivFin (K n)).symm i)
 
-theorem renumber (n : ℕ) : MeasurePreserving (fun (s : K n → ℝ) (i : Fin (Fintype.card (K n))) => s ((Fintype.equivFin (K n)).symm i)) (Measure.infinitePi (B n)) (Measure.pi (laws B n)) := by
+theorem measurePreserving_infinitePi (n : ℕ) :
+    MeasurePreserving
+      (fun (s : K n → ℝ) (i : Fin (Fintype.card (K n))) => s ((Fintype.equivFin (K n)).symm i))
+        (Measure.infinitePi (B n)) (Measure.pi (laws B n)) := by
   have hm : Measurable fun (s : K n → ℝ) (i : Fin (Fintype.card (K n))) => s ((Fintype.equivFin (K n)).symm i) := Measurable.of_eval fun _ => measurable_pi_apply _
   refine ⟨hm,(Measure.pi_eq fun t ht => ?_).symm⟩
   rw [Measure.map_apply hm (MeasurableSet.univ_pi ht)]
@@ -59,10 +62,13 @@ theorem path_eq (n : ℕ) (s : K n → ℝ) (t : ℝ) : path (laws B) (times σ)
   · rw [integral_zero,sub_zero,mul_zero]
 
 /-- The Poisson part does not change the weak limit. -/
-theorem process_limit (hc : ∀ n, 0 ≤ c n) (hB : ∀ n k, ∀ᵐ s ∂B n k, s ∈ Icc (0 : ℝ) 1) (hν : ∀ n, cumulative (ν n) b ≠ ⊤) (h₀ : Tendsto (fun n => c n*(cumulative (ν n) b).toReal) atTop (𝓝 0))
+theorem weakConv_processLaw (hc : ∀ n, 0 ≤ c n) (hB : ∀ n k, ∀ᵐ s ∂B n k, s ∈ Icc (0 : ℝ) 1)
+    (hν : ∀ n, cumulative (ν n) b ≠ ⊤)
+      (h₀ : Tendsto (fun n => c n*(cumulative (ν n) b).toReal) atTop (𝓝 0))
     {L : Measure (LInf (Icc a b))} [IsProbabilityMeasure L] (h : WeakConv (fun n => Measure.pi (laws B n)) (process (laws B) (times σ) c a b) atTop L) :
     WeakConv (fun n => processLaw (σ n) (B n) (ν n)) (hazardProcess σ B ν c a b) atTop L := by
-  have (n : ℕ) : IsProbabilityMeasure (processLaw (σ n) (B n) (ν n)) := processLaw_probability _ _ _
+  have (n : ℕ) : IsProbabilityMeasure (processLaw (σ n) (B n) (ν n)) :=
+      isProbabilityMeasure_processLaw _ _ _
   have hs := measurable_skeleton b
   have (n : ℕ) : IsProbabilityMeasure ((PoissonProcess.law (ν n)).map (skeleton b)) := (Measure.isProbabilityMeasure_map_iff hs.aemeasurable).mpr inferInstance
   let μ (n : ℕ) : Measure ((K n → ℝ) × (ℚ → ℝ≥0∞)) := (Measure.infinitePi (B n)).prod ((PoissonProcess.law (ν n)).map (skeleton b))
@@ -77,7 +83,9 @@ theorem process_limit (hc : ∀ n, 0 ≤ c n) (hB : ∀ n k, ∀ᵐ s ∂B n k, 
     funext p
     exact (skeleton_add b _ _).symm
   have w₁ : WeakConv μ (fun n p => process (laws B) (times σ) c a b n fun i => p.1 ((Fintype.equivFin (K n)).symm i)) atTop L :=
-    weakConv_comp (T := fun n (p : (K n → ℝ) × (ℚ → ℝ≥0∞)) i => p.1 ((Fintype.equivFin (K n)).symm i)) (fun n => (renumber B n).comp measurePreserving_fst) h
+    weakConv_comp
+      (T := fun n (p : (K n → ℝ) × (ℚ → ℝ≥0∞)) i => p.1 ((Fintype.equivFin (K n)).symm i))
+        (fun n => (measurePreserving_infinitePi B n).comp measurePreserving_fst) h
   have w₂ : WeakConv μ (fun n p => fromSkeleton σ B ν c a b n (T n p)) atTop L := by
     refine w₁.of_distTendstoOuterProb fun ε hε => ?_
     obtain ⟨q,hq⟩ := exists_rat_gt b
@@ -91,7 +99,8 @@ theorem process_limit (hc : ∀ n, 0 ≤ c n) (hB : ∀ n k, ∀ᵐ s ∂B n k, 
     have h₄ (n : ℕ) : ∫⁻ p, p.2 q ∂μ n = cumulative (ν n) b := by
       rw [(measurePreserving_snd (μ := Measure.infinitePi (B n)) (ν := (PoissonProcess.law (ν n)).map (skeleton b))).lintegral_comp m₁,lintegral_map m₁ hs]
       simp only [skeleton,min_eq_right hq.le]
-      exact SurvivalPosterior.mean_integral (ν n) (measurable_size.indicator (measurableSet_upto b))
+      exact SurvivalPosterior.mean_integral_eq (ν n)
+          (measurable_size.indicator (measurableSet_upto b))
     have h₅ : Tendsto (fun n => ENNReal.ofReal (c n*(cumulative (ν n) b).toReal/(ε/2))) atTop (𝓝 0) := by
       simpa only [zero_div,ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal (h₀.div_const (ε/2))
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₅ (Eventually.of_forall fun _ => zero_le) ?_
@@ -106,20 +115,24 @@ theorem process_limit (hc : ∀ n, 0 ≤ c n) (hB : ∀ n k, ∀ᵐ s ∂B n k, 
     rw [not_le,← ENNReal.ofReal_toReal hp'.ne,← ENNReal.ofReal_mul (hc n),ENNReal.ofReal_lt_ofReal_iff (half_pos hε)] at hlt
     refine absurd hd (not_lt.mpr ?_)
     rw [dist_comm]
-    refine NonparametricBayes.PosteriorArray.toLInf_dist_le hε.le (bounded_path _ _ _ hc n _) fun t => ?_
+    refine NonparametricBayes.PosteriorArray.toLInf_dist_le hε.le
+        (bddAbove_range_norm_path _ _ _ hc n _) fun t => ?_
     have hJ : cumulative (jumps (σ n) p.1) t ≠ ⊤ := by
-      rw [cumulative_jumps]
+      rw [cumulative_eq_sum]
       refine ENNReal.sum_ne_top.mpr fun k _ => ?_
       split_ifs
       · exact ENNReal.ofReal_ne_top
       · exact ENNReal.zero_ne_top
     have hJ' : (cumulative (jumps (σ n) p.1) t).toReal = ∑ k, if σ n k ≤ t then clip (p.1 k) else 0 := by
-      rw [cumulative_jumps,ENNReal.toReal_sum fun k _ => by split_ifs <;> simp only [ne_eq,ENNReal.ofReal_ne_top,ENNReal.zero_ne_top,not_false_eq_true]]
+      rw [cumulative_eq_sum,
+          ENNReal.toReal_sum fun k _ => by split_ifs <;> simp only
+                                             [ne_eq,ENNReal.ofReal_ne_top,ENNReal.zero_ne_top,
+                                               not_false_eq_true]]
       refine Finset.sum_congr rfl fun k _ => ?_
       split_ifs
-      · rw [ENNReal.toReal_ofReal (hp.1 k).1,clip_of (hp.1 k)]
+      · rw [ENNReal.toReal_ofReal (hp.1 k).1,clip_eq (hp.1 k)]
       · exact ENNReal.toReal_zero
-    obtain ⟨r₁,r₂⟩ := recover_add t.2.2 (σ n) p.1 hp.2
+    obtain ⟨r₁,r₂⟩ := recover_add_bounds t.2.2 (σ n) p.1 hp.2
     have r₃ : recover b (T n p) t ≠ ⊤ := (r₂.trans_lt (ENNReal.add_lt_top.mpr ⟨hJ.lt_top,hp'⟩)).ne
     have r₄ := ENNReal.toReal_mono r₃ r₁
     have r₅ := ENNReal.toReal_mono (ENNReal.add_lt_top.mpr ⟨hJ.lt_top,hp'⟩).ne r₂
@@ -127,10 +140,10 @@ theorem process_limit (hc : ∀ n, 0 ≤ c n) (hB : ∀ n k, ∀ᵐ s ∂B n k, 
     have hν' : cumulative (ν n) t ≤ cumulative (ν n) b := cumulative_mono _ t.2.2
     have r₆ := ENNReal.toReal_mono (hν n) hν'
     have r₇ : ∫ N, (cumulative N t).toReal ∂processLaw (σ n) (B n) (ν n) = (∑ k, if σ n k ≤ t then ∫ z, clip z ∂B n k else 0)+(cumulative (ν n) t).toReal := by
-      rw [mean_cumulative (σ n) (B n) (hB n) (ν n) (hν'.trans_lt (hν n).lt_top).ne]
+      rw [integral_processLaw_eq (σ n) (B n) (hB n) (ν n) (hν'.trans_lt (hν n).lt_top).ne]
       congr 1
       refine Finset.sum_congr rfl fun k _ => ?_
-      rw [integral_congr_ae ((hB n k).mono fun s hs => (clip_of hs).symm)]
+      rw [integral_congr_ae ((hB n k).mono fun s hs => (clip_eq hs).symm)]
     rw [path_eq,r₇,← hJ']
     have r₈ : 0 ≤ (cumulative (ν n) t).toReal := ENNReal.toReal_nonneg
     change abs (c n*((recover b (T n p) t).toReal-_)-_) ≤ ε
@@ -166,7 +179,7 @@ theorem process_limit (hc : ∀ n, 0 ≤ c n) (hB : ∀ n k, ∀ᵐ s ∂B n k, 
       unfold fromSkeleton hazardProcess
       congr 1
       funext t
-      rw [recover_skeleton t.2.2 hf.ne]
+      rw [recover_eq_cumulative t.2.2 hf.ne]
     have h₁₀ : ε < dist (fromSkeleton σ B ν c a b n (skeleton b N)) (hazardProcess σ B ν c a b n N) := hN
     rw [h₉,dist_self] at h₁₀
     exact h₁₀.not_gt hε

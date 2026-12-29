@@ -18,12 +18,12 @@ open scoped Topology
 variable {c : ℕ → ℝ} {q r D U : ℝ} {S : ℝ → ℝ}
 
 theorem zero_admissible (c : ℕ → ℝ) (v : ℕ → ℝ≥0) (σ : ℝ) : admissible c v σ 0 := by
-  have ht : definedAt c 0 := defined_of_summable (by simp)
+  have ht : definedAt c 0 := definedAt_defined_of_summable (by simp)
   refine ⟨ht,?_⟩
   rw [bias_eq]
   have h : Summable fun i => c i*drift (v i) ((0 : ℕ → ℝ) i) σ := by simp [drift]
-  rw [(absolute_ordered h).value]
-  exact absolute_ordered h
+  rw [(sumsTo_tsum h).ordered_eq]
+  exact sumsTo_tsum h
 
 theorem profile_criterion (hr : 0 < r) (hc : compatible c (powerPrior r))
     (hm : Measurable S) (hs : slowReal S) (hp : ∀ x, 0 < x → 0 < S x)
@@ -38,7 +38,7 @@ theorem profile_criterion (hr : 0 < r) (hc : compatible c (powerPrior r))
     have hh := (mul_pos hd (profile_positive hp q i)).trans_le hi.1
     simp [hz] at hh
   have hz (hq : 0 ≤ q) :=
-    calibration_at_zero hr (show 0 < 32*U^2/D^2 by positivity)
+    tendsto_calibration_at_zero hr (show 0 < 32*U^2/D^2 by positivity)
       (compressed_of_profile hm hs hp hq hd hu h) hc hn
   refine ⟨⟨fun hq => ⟨0,fun _ _ => zero_admissible _ _ _,hz hq⟩,?_⟩,
     fun hq => stable_variance (power_pos r) hc hn (hz hq)⟩

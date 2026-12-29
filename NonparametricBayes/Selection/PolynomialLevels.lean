@@ -23,7 +23,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 
 def powerLevel (u γ : ℝ) (k : ℕ) := u*((k:ℝ)+1)^γ
 
-theorem polynomial_levels (hu : 0 < u) (hg : 1 ≤ γ) (hd : Measurable D)
+theorem polynomial_levels_le (hu : 0 < u) (hg : 1 ≤ γ) (hd : Measurable D)
     {c : ℝ≥0∞} (hv : ∀ k, (∫⁻ x, R x {θ | powerLevel u γ k < D θ} ∂P) ≤
       c*layerDecay ((k:ℝ)+1)) :
     (∫⁻ x, ∫⁻ θ, ENNReal.ofReal (D θ) ∂R x ∂P) ≤
@@ -35,7 +35,7 @@ theorem polynomial_levels (hu : 0 < u) (hg : 1 ≤ γ) (hd : Measurable D)
     apply mul_le_mul_of_nonneg_left _ hu.le
     exact (le_add_of_nonneg_right zero_le_one).trans (by
       simpa only [rpow_one] using rpow_le_rpow_of_exponent_le (by simp : 1 ≤ (k:ℝ)+1) hg)
-  refine (posterior_levels ha hd hv).trans_eq ?_
+  refine (posterior_levels_le ha hd hv).trans_eq ?_
   rw [mul_add,mul_one,profileCost,← ENNReal.tsum_mul_left,← ENNReal.tsum_mul_left]
   apply congrArg₂ (· + ·)
   · simp [powerLevel]
@@ -45,7 +45,7 @@ theorem polynomial_levels (hu : 0 < u) (hg : 1 ≤ γ) (hd : Measurable D)
     ENNReal.ofReal_mul hu.le]
   ring
 
-theorem IsPosterior.polynomial_loss {K : Kernel Θ X} [IsMarkovKernel K]
+theorem IsPosterior.polynomial_loss_le {K : Kernel Θ X} [IsMarkovKernel K]
     {prior : Measure Θ} [IsProbabilityMeasure prior] (hR : IsPosterior prior K R)
     (hu : 0 < u) (hg : 1 ≤ γ) (hd : Measurable D)
     {B T : ℝ} (ht : 1 ≤ T) {W : Set Θ} (hw : MeasurableSet W)
@@ -57,9 +57,10 @@ theorem IsPosterior.polynomial_loss {K : Kernel Θ X} [IsMarkovKernel K]
       (layerDecay (stepCost T k)) (2*layerDecay (stepCost B k+2*stepCost T k))) :
     (∫⁻ x, ∫⁻ θ, ENNReal.ofReal (D θ) ∂R x ∂P) ≤
       ENNReal.ofReal u * (1 + 5*profileCost γ) := by
-  refine polynomial_levels hu hg hd fun k => ?_
+  refine polynomial_levels_le hu hg hd fun k => ?_
   have h : MeasurableSet {θ | powerLevel u γ k < D θ} := measurableSet_lt measurable_const hd
-  refine (hR.tilt_oracle h (tilt_step hw hm (by linarith) ha k) (hs k) (hc k)).trans ?_
+  refine (hR.lintegral_measure_le_add_layerDecay h (tiltWitness_stepCost hw hm (by linarith) ha k)
+      (hs k) (hc k)).trans ?_
   rw [show layerDecay (stepCost T k)+4*layerDecay (stepCost T k) =
       5*layerDecay (stepCost T k) by ring]
   exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (neg_le_neg

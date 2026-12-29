@@ -43,7 +43,7 @@ theorem measurable_witness {Ω : Type*} [MeasurableSpace Ω]
     fun_prop
   · unfold coarse;fun_prop
 
-theorem ofReal_control {x : ℝ} {d : ℝ≥0∞} (hx : ENNReal.ofReal |x| ≤ d) (hd : d ≠ ⊤) :
+theorem ofReal_le {x : ℝ} {d : ℝ≥0∞} (hx : ENNReal.ofReal |x| ≤ d) (hd : d ≠ ⊤) :
     |x| ≤ d.toReal := by
   simpa only [ENNReal.toReal_ofReal (abs_nonneg _)] using ENNReal.toReal_mono hd hx
 
@@ -52,7 +52,8 @@ variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P
     [IsProbabilityMeasure Q] {G f : X → ℝ} {n : ℕ} {x : Fin n → X}
     {T M C c u δ t : ℝ} {d e : ℝ≥0∞}
 
-theorem witness_bound (hn : 0 < n) (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q)
+theorem abs_transform_le_witness (hn : 0 < n)
+    (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q)
     (he : EnvelopeTail α G C c) (hm : Measurable G) (hp : ∀ z, 0 ≤ G z)
     (hi : Integrable G P) (hi' : Integrable (fun z => G z^2) P)
     (hf : Measurable f) (hg : ∀ z, |f z| ≤ G z) (hM : ∀ j, G (x j) ≤ M)
@@ -66,8 +67,8 @@ theorem witness_bound (hn : 0 < n) (hq : IsDirichletProcess (α + ∑ j, Measure
   split
   · rename_i hr
     obtain ⟨hd,he',he₁,hm₁,hm₂⟩ := hr
-    exact total_bound hn hq he hm hp hi hi' hf hg hM ht hC hc hu hδ hv
-      hm₁ hm₂ (ofReal_control h₁ hd) (ofReal_control h₂ he') he₁
+    exact abs_transform_le_totalError hn hq he hm hp hi hi' hf hg hM ht hC hc hu hδ hv
+      hm₁ hm₂ (ofReal_le h₁ hd) (ofReal_le h₂ he') he₁
   obtain ⟨hl,_,hb⟩ := moment_bounds hi hi' hf hg
   have hv' : variance f P ≤ 1+(∫ z, G z^2 ∂P) := by
     rw [variance_eq_sub hl]
@@ -81,7 +82,7 @@ theorem witness_bound (hn : 0 < n) (hq : IsDirichletProcess (α + ∑ j, Measure
   have hh : 0 ≤ transform Q x f t := integral_nonneg fun _ => (exp_pos _).le
   refine (abs_sub _ _).trans ?_
   rw [abs_of_nonneg hh,abs_of_pos (exp_pos _)]
-  exact add_le_add (early_bound hn hq he hm hp hf hg hM hT ht).2
+  exact add_le_add (integrable_tilt_and_transform_le_coarse hn hq he hm hp hf hg hM hT ht).2
     (exp_le_exp.mpr (div_le_div_of_nonneg_right hv₂ (by norm_num)))
 
 end NonparametricBayes.LaplaceTransform

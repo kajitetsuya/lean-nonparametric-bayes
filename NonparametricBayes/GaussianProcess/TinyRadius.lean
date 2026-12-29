@@ -49,7 +49,7 @@ theorem prefactor_le {β : ℝ} (hb : β ∈ Icc (5/4:ℝ) (7/4)) :
     (by positivity) (by norm_num)) ?_
   norm_num [tiny]
 
-theorem constant_floor {β n : ℝ} (hb : β ∈ Icc (5/4:ℝ) (7/4)) (hn : 1 ≤ n) :
+theorem prefactor_le_one_div {β n : ℝ} (hb : β ∈ Icc (5/4:ℝ) (7/4)) (hn : 1 ≤ n) :
     (prefactor β)^(β/(2*β+1)) * n^(-β/(2*β+1)) ≤ 1/8 := by
   have hh := tiny_positive
   have hp : 0 < β := by linarith [hb.1]

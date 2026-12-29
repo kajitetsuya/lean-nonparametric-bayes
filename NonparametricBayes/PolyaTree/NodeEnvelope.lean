@@ -43,10 +43,11 @@ theorem ae_level_summable {μ : Measure Ω}
         refine Finset.sum_le_sum fun l hl => ?_
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
         have h := he l
-        rw [mem_binaryLevel.mp hl] at h
+        rw [mem_binaryLevel_iff_length_eq.mp hl] at h
         exact mul_le_mul' le_rfl h
       _ = _ := by
-        rw [← Finset.sum_mul,← ENNReal.ofReal_sum_of_nonneg (fun l _ => (hp.2 l).1),hp.total,
+        rw [← Finset.sum_mul,← ENNReal.ofReal_sum_of_nonneg (fun l _ => (hp.2 l).1),
+            hp.sum_binaryLevel_eq_one,
           ENNReal.ofReal_one,one_mul]
   have ht : (∫⁻ x, ∑' n, f n x ∂μ) ≠ ∞ := by
     rw [lintegral_tsum fun n => (hmf n).aemeasurable]
@@ -69,12 +70,12 @@ def nodeEnvelope (P : Measure (ℕ → Bool)) (a : ℕ → ℝ)
 theorem nodeEnvelope_nonneg {a : ℕ → ℝ} (ha : ∀ k, 0 < a k) (x : ℕ → ℕ → Bool) (l) :
     0 ≤ nodeEnvelope P a x l :=
   ratioEnvelope_nonneg (visitError_le (by rw [binaryCell_cons];exact inter_subset_left)
-    ((binaryMass_flow P).2 l).2.1) (ha _) x
+    ((binaryFlow_binaryMass P).2 l).2.1) (ha _) x
 
 theorem nodeEnvelope_summable {a : ℕ → ℝ} (ha : ∀ k, 0 < a k)
     (hs : Summable (fun k => (a k)⁻¹)) :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), Summable (levelCharge univ (binaryMass P) (nodeEnvelope P a x)) := by
-  refine ae_level_summable (binaryMass_flow P) (e := nodeEnvelope P a) ?_
+  refine ae_level_summable (binaryFlow_binaryMass P) (e := nodeEnvelope P a) ?_
     (nodeEnvelope_nonneg P ha) (b := fun k => 2/a k) (by simpa [div_eq_mul_inv] using hs.mul_left 2) ?_
   · intro l
     exact ratioEnvelope_measurable
@@ -82,8 +83,8 @@ theorem nodeEnvelope_summable {a : ℕ → ℝ} (ha : ∀ k, 0 < a k)
         (measurable_const.mul (measurable_const.indicator (measurableSet_binaryCell l))))
       (measurable_const.indicator (measurableSet_binaryCell l)) _
   intro l
-  obtain ⟨_,ht,h0,_⟩ := (binaryMass_flow P).2 l
-  exact visitError_maximal (measurableSet_binaryCell _) (measurableSet_binaryCell (false::l))
+  obtain ⟨_,ht,h0,_⟩ := (binaryFlow_binaryMass P).2 l
+  exact visitError_maximal_le (measurableSet_binaryCell _) (measurableSet_binaryCell (false::l))
     (by rw [binaryCell_cons];exact inter_subset_left) ht h0 (ha _)
 
 end NonparametricBayes

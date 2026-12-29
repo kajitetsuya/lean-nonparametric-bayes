@@ -28,7 +28,8 @@ theorem measurable_attach : Measurable (attach (S := S)) :=
 /-- The law of independent locations with the common law `G`. -/
 abbrev locations (G : Measure S) : Measure (ℕ → S) := Measure.infinitePi fun _ : ℕ => G
 
-theorem locations_exchange (G : Measure S) [IsProbabilityMeasure G] (m : ℕ) : (locations G).map (exchange m) = locations G := by
+theorem map_exchange_eq_locations (G : Measure S) [IsProbabilityMeasure G] (m : ℕ) :
+    (locations G).map (exchange m) = locations G := by
   have h := Measure.infinitePi_map_piCongrLeft (X := fun _ : ℕ => S) (fun _ : ℕ => G) (Equiv.swap m (m+1))
   have e : (⇑(MeasurableEquiv.piCongrLeft (fun _ : ℕ => S) (Equiv.swap m (m+1))) : (ℕ → S) → ℕ → S) = exchange m := by
     funext y i
@@ -37,7 +38,8 @@ theorem locations_exchange (G : Measure S) [IsProbabilityMeasure G] (m : ℕ) : 
   rwa [e] at h
 
 /-- Independent locations keep the symmetry of the weights. -/
-theorem marked_swap {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ] (h : SwapInvariant ρ id) (G : Measure S) [IsProbabilityMeasure G] :
+theorem swapInvariant_map_attach {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ]
+    (h : SwapInvariant ρ id) (G : Measure S) [IsProbabilityMeasure G] :
     SwapInvariant ((ρ.prod (locations G)).map attach) Prod.fst := by
   intro m F hF
   have hT : Measurable fun w : ℕ → ℝ≥0∞ => tailMass id w (m+1) := measurable_tailMass measurable_id _
@@ -60,7 +62,7 @@ theorem marked_swap {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ
     have hw : Measurable fun θ : ℕ → S => F (attach (exchange m w,θ)) := hFa.comp measurable_prodMk_left
     have hw' : Measurable fun θ : ℕ → S => F (attach (exchange m w,exchange m θ)) := hw.comp (measurable_exchange m)
     refine (lintegral_const_mul (tailMass id w (m+1)) hw').trans (congrArg _ ?_)
-    exact (lintegral_map hw (measurable_exchange m)).symm.trans (by rw [locations_exchange])
+    exact (lintegral_map hw (measurable_exchange m)).symm.trans (by rw [map_exchange_eq_locations])
   rw [h₁,h₂]
   exact h m H hH
 
@@ -69,7 +71,8 @@ def draw (z : (ℕ → ℝ≥0∞) × (ℕ → S)) : ProbabilityMeasure S := ser
 
 theorem measurable_draw : Measurable (draw (S := S)) := measurable_seriesDraw measurable_snd measurable_fst 0
 
-theorem draw_permute (e : Equiv.Perm ℕ) {w : ℕ → ℝ≥0∞} (hw : ∑' i, w i = 1) (θ : ℕ → S) : draw (w ∘ e,θ ∘ e) = draw (w,θ) := by
+theorem draw_permute_eq (e : Equiv.Perm ℕ) {w : ℕ → ℝ≥0∞} (hw : ∑' i, w i = 1) (θ : ℕ → S) :
+    draw (w ∘ e,θ ∘ e) = draw (w,θ) := by
   refine Subtype.ext ?_
   have h : ∑' i, (w ∘ e) i = 1 := (e.tsum_eq w).trans hw
   refine (seriesDraw_coe (θ ∘ e) 0 h).trans (Eq.trans ?_ (seriesDraw_coe θ 0 hw).symm)
@@ -118,20 +121,23 @@ theorem measurable_drawnValue {n : ℕ} {F : ProbabilityMeasure S × (Fin n → 
   have h₂ : Measurable fun p : (ℕ → ℝ≥0∞ × S) × (Fin n → ℝ≥0∞ × S) => F (draw (detach p.1),fun i => (p.2 i).2) := hF.comp (h₀.prodMk h₁)
   exact ((measurable_one.indicator hA).comp measurable_fst).mul h₂
 
-theorem drawn_exchange {n : ℕ} (F : ProbabilityMeasure S × (Fin n → S) → ℝ≥0∞) (m : ℕ) (y : ℕ → ℝ≥0∞ × S) (x : Fin n → ℝ≥0∞ × S) :
+theorem drawn_exchange_eq {n : ℕ} (F : ProbabilityMeasure S × (Fin n → S) → ℝ≥0∞) (m : ℕ)
+    (y : ℕ → ℝ≥0∞ × S) (x : Fin n → ℝ≥0∞ × S) :
     drawn F (exchange m y) x = drawn F y x := by
   have h₂ : exchange m y ∈ {y : ℕ → ℝ≥0∞ × S | tailMass Prod.fst y 0 = 1} ↔ y ∈ {y : ℕ → ℝ≥0∞ × S | tailMass Prod.fst y 0 = 1} := by
     change tailMass Prod.fst (exchange m y) 0 = 1 ↔ tailMass Prod.fst y 0 = 1
-    rw [tailMass_exchange _ _ (Nat.zero_le m)]
+    rw [tailMass_exchange_eq _ _ (Nat.zero_le m)]
   unfold drawn
   by_cases hy : y ∈ {y : ℕ → ℝ≥0∞ × S | tailMass Prod.fst y 0 = 1}
   · rw [indicator_of_mem (h₂.mpr hy),indicator_of_mem hy]
-    have h : draw (detach (exchange m y)) = draw (detach y) := draw_permute (w := (detach y).1) (Equiv.swap m (m+1)) hy (detach y).2
+    have h : draw (detach (exchange m y)) = draw (detach y) :=
+        draw_permute_eq (w := (detach y).1) (Equiv.swap m (m+1)) hy (detach y).2
     rw [h]
     rfl
   · rw [indicator_of_notMem (fun h => hy (h₂.mp h)),indicator_of_notMem hy,zero_mul,zero_mul]
 
-theorem drawn_attach {n : ℕ} (F : ProbabilityMeasure S × (Fin n → S) → ℝ≥0∞) (c : Fin n → ℕ) {z : (ℕ → ℝ≥0∞) × (ℕ → S)} (hz : ∑' i, z.1 i = 1) :
+theorem drawn_eq {n : ℕ} (F : ProbabilityMeasure S × (Fin n → S) → ℝ≥0∞) (c : Fin n → ℕ)
+    {z : (ℕ → ℝ≥0∞) × (ℕ → S)} (hz : ∑' i, z.1 i = 1) :
     drawn F (attach z) (fun i => attach z (c i)) = F (draw z,fun i => z.2 (c i)) := by
   have h : attach z ∈ {y : ℕ → ℝ≥0∞ × S | tailMass Prod.fst y 0 = 1} := hz
   unfold drawn
@@ -139,7 +145,8 @@ theorem drawn_attach {n : ℕ} (F : ProbabilityMeasure S × (Fin n → S) → �
   exact one_mul _
 
 omit [MeasurableSpace S] in
-theorem pathWeight_attach (z : (ℕ → ℝ≥0∞) × (ℕ → S)) {k : ℕ} (c : Fin k → ℕ) : pathWeight Prod.fst (attach z) c = pathWeight id z.1 c := by
+theorem pathWeight_attach_eq (z : (ℕ → ℝ≥0∞) × (ℕ → S)) {k : ℕ} (c : Fin k → ℕ) :
+    pathWeight Prod.fst (attach z) c = pathWeight id z.1 c := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -156,9 +163,10 @@ theorem lintegral_marked {ρ : Measure (ℕ → ℝ≥0∞)} (h₁ : ∀ᵐ w �
   have hm : Measurable fun y : ℕ → ℝ≥0∞ × S => W y*drawn F y fun i => y (c i) := hW.mul h₂
   rw [lintegral_map hm measurable_attach]
   have h₁' : ∀ᵐ z ∂ρ.prod (locations G), ∑' i, z.1 i = 1 := Measure.quasiMeasurePreserving_fst.ae h₁
-  exact lintegral_congr_ae (h₁'.mono fun z hz => congrArg _ (drawn_attach F c hz))
+  exact lintegral_congr_ae (h₁'.mono fun z hz => congrArg _ (drawn_eq F c hz))
 
-theorem marked_mass {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ] (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) (G : Measure S) [IsProbabilityMeasure G] :
+theorem lintegral_map_attach_ne_top {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ]
+    (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) (G : Measure S) [IsProbabilityMeasure G] :
     ∫⁻ y, tailMass Prod.fst y 0 ∂(ρ.prod (locations G)).map attach ≠ ∞ := by
   have h₁' : ∀ᵐ z ∂ρ.prod (locations G), ∑' i, z.1 i = 1 := Measure.quasiMeasurePreserving_fst.ae h₁
   rw [lintegral_map (measurable_tailMass measurable_fst 0) measurable_attach]
@@ -167,15 +175,18 @@ theorem marked_mass {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ
   simp
 
 /-- The joint law of a species sampling process and a sample, for weights in size-biased order. The sample is generated by the sequential scheme on p. 450. The right side is the scheme behind (14.10). The conditional law in (14.10) itself is not stated here. The partition probabilities in Corollary 14.14 follow in `PathWeights`. -/
-theorem species_joint {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ] (hs : SwapInvariant ρ id) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1)
+theorem species_joint_eq {ρ : Measure (ℕ → ℝ≥0∞)} [IsProbabilityMeasure ρ] (hs : SwapInvariant ρ id)
+    (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1)
     (G : Measure S) [IsProbabilityMeasure G] {n : ℕ} {F : ProbabilityMeasure S × (Fin n → S) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ z, ∫⁻ x, F (draw z,x) ∂(Measure.pi fun _ : Fin n => (draw z : Measure S)) ∂ρ.prod (locations G) =
       ∑' c : Fin n → ℕ, ∫⁻ z, pathWeight id z.1 c*F (draw z,fun i => z.2 (c i)) ∂ρ.prod (locations G) := by
-  have h := sequential_picks (marked_swap hs G) measurable_fst (marked_mass h₁ G) (measurable_drawnValue hF) (drawn_exchange F)
+  have h :=
+      sequential_picks_eq (swapInvariant_map_attach hs G) measurable_fst
+        (lintegral_map_attach_ne_top h₁ G) (measurable_drawnValue hF) (drawn_exchange_eq F)
   have hp (J : Fin n → ℕ) : Measurable fun y : ℕ → ℝ≥0∞ × S => ∏ i, (y (J i)).1 := Finset.measurable_fun_prod _ fun i _ => (measurable_pi_apply (J i)).fst
   have h₂ (J : Fin n → ℕ) := lintegral_marked h₁ G hF (hp J) J
   have h₃ (c : Fin n → ℕ) := lintegral_marked h₁ G hF (measurable_pathWeight measurable_fst c) c
-  simp only [h₂,h₃,pathWeight_attach] at h
+  simp only [h₂,h₃,pathWeight_attach_eq] at h
   rw [← h]
   have hm (J : Fin n → ℕ) : Measurable fun z : (ℕ → ℝ≥0∞) × (ℕ → S) => (∏ i, (attach z (J i)).1)*F (draw z,fun i => z.2 (J i)) :=
     ((hp J).comp measurable_attach).mul (measurable_drawn hF J)

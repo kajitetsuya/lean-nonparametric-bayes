@@ -58,7 +58,7 @@ theorem ForwardMap.square_measurable (hG : ForwardMap G T C) (θ₀ s θ : E) : 
     (((hG.section_measurable _).sub (hG.section_measurable θ₀)).norm.pow_const 2)
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace X] [MeasurableSpace V] [BorelSpace V] [MeasurableSpace E] in
-theorem shift_remainder (θ₀ s θ : E) (x : X) :
+theorem shiftError_eq_remainder (θ₀ s θ : E) (x : X) :
     shiftError G T s θ x = remainder G T θ₀ θ x-remainder G T θ₀ (θ-s) x := by
   have h : T (θ-θ₀) x-T (θ-s-θ₀) x = T s x := by
     rw [← Pi.sub_apply,← map_sub,show θ-θ₀-(θ-s-θ₀) = s by abel]
@@ -66,7 +66,7 @@ theorem shift_remainder (θ₀ s θ : E) (x : X) :
   abel
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] in
-theorem ForwardMap.shift_bound (hG : ForwardMap G T C) (s θ : E) (x : X) :
+theorem ForwardMap.shift_le (hG : ForwardMap G T C) (s θ : E) (x : X) :
     ‖shiftError G T s θ x‖ ≤ 2*C*‖s‖ := by
   have h₁ := hG.lipschitz θ (θ-s) x
   rw [sub_sub_cancel] at h₁
@@ -76,7 +76,7 @@ theorem ForwardMap.shift_bound (hG : ForwardMap G T C) (s θ : E) (x : X) :
   linarith
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] in
-theorem ForwardMap.shift_increment (hG : ForwardMap G T C) (s θ η : E) (x : X) :
+theorem ForwardMap.shift_increment_le (hG : ForwardMap G T C) (s θ η : E) (x : X) :
     ‖shiftError G T s θ x-shiftError G T s η x‖ ≤ 2*C*‖θ-η‖ := by
   have h₁ := hG.lipschitz θ η x
   have h₂ := hG.lipschitz (θ-s) (η-s) x
@@ -89,12 +89,12 @@ theorem ForwardMap.shift_increment (hG : ForwardMap G T C) (s θ η : E) (x : X)
   linarith
 
 omit [FiniteDimensional ℝ V] [InnerProductSpace ℝ V] [MeasurableSpace V] [BorelSpace V] in
-theorem norm_square_gap (a b : V) : |‖a‖^2-‖b‖^2| ≤ ‖a-b‖*(‖a‖+‖b‖) := by
+theorem norm_square_gap_le (a b : V) : |‖a‖^2-‖b‖^2| ≤ ‖a-b‖*(‖a‖+‖b‖) := by
   rw [sq_sub_sq,abs_mul,abs_of_nonneg (add_nonneg (norm_nonneg a) (norm_nonneg b)),mul_comm]
   exact mul_le_mul_of_nonneg_right (abs_norm_sub_norm_le a b) (by positivity)
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] in
-theorem ForwardMap.square_bound (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ-θ₀‖ ≤ b) (x : X) :
+theorem ForwardMap.square_le (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ-θ₀‖ ≤ b) (x : X) :
     |squareGap G θ₀ s θ x| ≤ 2*C^2*‖s‖*(b+‖s‖) := by
   have hC := hG.nonneg
   have h₁ := hG.lipschitz θ (θ-s) x
@@ -104,7 +104,7 @@ theorem ForwardMap.square_bound (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ-θ�
     refine (hG.lipschitz _ _ x).trans (mul_le_mul_of_nonneg_left ?_ hC)
     rw [sub_right_comm]
     exact (norm_sub_le _ _).trans (by linarith)
-  refine (norm_square_gap _ _).trans ?_
+  refine (norm_square_gap_le _ _).trans ?_
   rw [sub_sub_sub_cancel_right]
   have hs := norm_nonneg s
   calc ‖G θ x-G (θ-s) x‖*(‖G θ x-G θ₀ x‖+‖G (θ-s) x-G θ₀ x‖)
@@ -112,7 +112,8 @@ theorem ForwardMap.square_bound (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ-θ�
     _ ≤ _ := by nlinarith [mul_nonneg (mul_nonneg hC hC) (mul_nonneg hs hs)]
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] in
-theorem ForwardMap.square_increment (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ-θ₀‖ ≤ b) (h' : ‖η-θ₀‖ ≤ b)
+theorem ForwardMap.square_increment_le (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ-θ₀‖ ≤ b)
+    (h' : ‖η-θ₀‖ ≤ b)
     (x : X) : |squareGap G θ₀ s θ x-squareGap G θ₀ s η x| ≤ 4*C^2*(b+‖s‖)*‖θ-η‖ := by
   have hC := hG.nonneg
   have hs := norm_nonneg s
@@ -123,8 +124,8 @@ theorem ForwardMap.square_increment (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ
     refine (hG.lipschitz _ _ x).trans (mul_le_mul_of_nonneg_left ?_ hC)
     rw [sub_right_comm]
     exact (norm_sub_le _ _).trans (by linarith)
-  have h₄ := norm_square_gap (G θ x-G θ₀ x) (G η x-G θ₀ x)
-  have h₅ := norm_square_gap (G (θ-s) x-G θ₀ x) (G (η-s) x-G θ₀ x)
+  have h₄ := norm_square_gap_le (G θ x-G θ₀ x) (G η x-G θ₀ x)
+  have h₅ := norm_square_gap_le (G (θ-s) x-G θ₀ x) (G (η-s) x-G θ₀ x)
   rw [sub_sub_sub_cancel_right] at h₄ h₅
   have h₆ := hG.lipschitz θ η x
   have h₇ := hG.lipschitz (θ-s) (η-s) x
@@ -147,7 +148,8 @@ theorem ForwardMap.square_increment (hG : ForwardMap G T C) {b : ℝ} (h : ‖θ
 variable {Λ : Measure X} [IsProbabilityMeasure Λ]
 
 /-- The means of the squares give the information term, up to the approximation error. -/
-theorem ForwardMap.mean_expansion (hG : ForwardMap G T C) {b σ : ℝ} (hσ : 0 < σ) (h : ‖θ-θ₀‖ ≤ b)
+theorem ForwardMap.abs_integral_squareGap_le_add_norm (hG : ForwardMap G T C) {b σ : ℝ} (hσ : 0 < σ)
+    (h : ‖θ-θ₀‖ ≤ b)
     (h₁ : ∫ x, ‖remainder G T θ₀ θ x‖^2 ∂Λ ≤ σ^2) (h₂ : ∫ x, ‖remainder G T θ₀ (θ-s) x‖^2 ∂Λ ≤ σ^2) :
     |(∫ x, squareGap G θ₀ s θ x ∂Λ)-(2*(∫ x, inner ℝ (T s x) (T (θ-θ₀) x) ∂Λ)-∫ x, ‖T s x‖^2 ∂Λ)| ≤
       4*C*(b+‖s‖)*σ+2*σ^2 := by
@@ -176,7 +178,8 @@ theorem ForwardMap.mean_expansion (hG : ForwardMap G T C) {b σ : ℝ} (hσ : 0 
         rw [norm_of_nonneg (sq_nonneg _)]
         exact pow_le_pow_left₀ (norm_nonneg _) (hrb ξ x) 2)
   have hiq : Integrable (squareGap G θ₀ s θ) Λ :=
-    Integrable.of_bound (hG.square_measurable _ _ _).aestronglyMeasurable _ (ae_of_all _ fun x => hG.square_bound h x)
+    Integrable.of_bound (hG.square_measurable _ _ _).aestronglyMeasurable _
+      (ae_of_all _ fun x => hG.square_le h x)
   have hii : Integrable (fun x => inner ℝ (k x) (p x)) Λ :=
     Integrable.of_bound (by fun_prop) (C*‖s‖*(C*b)) (ae_of_all _ fun x => (norm_inner_le_norm _ _).trans
       (mul_le_mul (hkb x) (hpb x) (norm_nonneg _) (by positivity)))
@@ -253,11 +256,11 @@ theorem ForwardMap.mean_expansion (hG : ForwardMap G T C) {b σ : ℝ} (hσ : 0 
 theorem ForwardMap.square_integrable (hG : ForwardMap G T C) (θ₀ s θ : E) :
     Integrable (squareGap G θ₀ s θ) Λ :=
   Integrable.of_bound (hG.square_measurable _ _ _).aestronglyMeasurable _
-    (ae_of_all _ fun x => hG.square_bound le_rfl x)
+    (ae_of_all _ fun x => hG.square_le le_rfl x)
 
 omit [MeasurableSpace E] [IsProbabilityMeasure Λ] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The exact decomposition of the difference of two log ratios. -/
-theorem ratio_difference (θ₀ s θ : E) (ω : Fin n → X × V) :
+theorem logRatio_sub_logRatio_eq_noiseSum (θ₀ s θ : E) (ω : Fin n → X × V) :
     logRatio G θ₀ θ ω-logRatio G θ₀ (θ-s) ω = noiseSum (T s) ω+noiseSum (shiftError G T s θ) ω-
       centeredSum Λ (squareGap G θ₀ s θ) ω/2-n*(∫ x, squareGap G θ₀ s θ x ∂Λ)/2 := by
   have h₁ : centeredSum Λ (squareGap G θ₀ s θ) ω =
@@ -282,7 +285,8 @@ theorem ratio_difference (θ₀ s θ : E) (ω : Fin n → X × V) :
   ring
 
 /-- The noise sums of the shift errors are uniformly small. -/
-theorem ForwardMap.noise_row (hG : ForwardMap G T C) {S : Set E} (hS : S.Nonempty) {σ a : ℝ} (hσ : 0 < σ)
+theorem ForwardMap.exists_noise_row (hG : ForwardMap G T C) {S : Set E} (hS : S.Nonempty) {σ a : ℝ}
+    (hσ : 0 < σ)
     (ha : 0 < a) (hB : a^2*(2*C*‖s‖)^2 ≤ 2) (hJ : entropyIntegral S σ ≠ ∞)
     (h₁ : ∀ θ ∈ S, ∫ x, ‖remainder G T θ₀ θ x‖^2 ∂Λ ≤ σ^2)
     (h₂ : ∀ θ ∈ S, ∫ x, ‖remainder G T θ₀ (θ-s) x‖^2 ∂Λ ≤ σ^2) :
@@ -306,21 +310,23 @@ theorem ForwardMap.noise_row (hG : ForwardMap G T C) {S : Set E} (hS : S.Nonempt
     refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _)
       (((hi θ).const_mul 2).add ((hi (θ-s)).const_mul 2)) (ae_of_all _ fun x => ?_)).trans ?_
     · change ‖shiftError G T s θ x‖^2 ≤ 2*‖remainder G T θ₀ θ x‖^2+2*‖remainder G T θ₀ (θ-s) x‖^2
-      rw [shift_remainder θ₀]
+      rw [shiftError_eq_remainder θ₀]
       have h₃ := pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le (remainder G T θ₀ θ x) (remainder G T θ₀ (θ-s) x)) 2
       nlinarith [sq_nonneg (‖remainder G T θ₀ θ x‖-‖remainder G T θ₀ (θ-s) x‖)]
     · simp only [Pi.add_apply]
       rw [integral_add ((hi θ).const_mul 2) ((hi (θ-s)).const_mul 2),integral_const_mul,integral_const_mul]
       linarith [h₁ θ hθ,h₂ θ hθ]
-  refine chain_bound (P := noiseLaw V Λ n) hS (Z := fun θ => noiseSum (shiftError G T s θ))
+  refine exists_chain (P := noiseLaw V Λ n) hS (Z := fun θ => noiseSum (shiftError G T s θ))
     (fun θ _ => noiseSum_measurable (hG.shift_measurable s θ)) hσ ha (by positivity) (by positivity) hJ
     (fun θ hθ => ⟨?_,?_⟩) (fun θ _ η _ => ?_) (ae_of_all _ fun ω => ?_)
-  · exact noise_small (hG.shift_measurable s θ) (hG.shift_bound s θ) hB (hm θ hθ)
-  · have := noise_small (n := n) (hG.shift_measurable s θ) (hG.shift_bound s θ) (t := -a) (by rwa [neg_sq]) (hm θ hθ)
+  · exact noise_le (hG.shift_measurable s θ) (hG.shift_le s θ) hB (hm θ hθ)
+  · have :=
+      noise_le (n := n) (hG.shift_measurable s θ) (hG.shift_le s θ) (t := -a) (by rwa [neg_sq])
+        (hm θ hθ)
     rwa [neg_sq] at this
   · simp_rw [noiseSum_sub]
     have := noise_gaussian (Λ := Λ) (n := n) ((hG.shift_measurable s θ).sub (hG.shift_measurable s η))
-      (hG.shift_increment s θ η)
+      (hG.shift_increment_le s θ η)
     rw [dist_eq_norm,mul_assoc]
     exact this
   · refine Continuous.continuousOn ?_
@@ -328,10 +334,11 @@ theorem ForwardMap.noise_row (hG : ForwardMap G T C) {S : Set E} (hS : S.Nonempt
     refine continuous_finsetSum _ fun i _ => continuous_const.inner ?_
     refine (LipschitzWith.of_dist_le_mul (K := (2*C).toNNReal) fun θ η => ?_).continuous
     rw [dist_eq_norm,dist_eq_norm,coe_toNNReal _ (by positivity)]
-    exact hG.shift_increment s θ η _
+    exact hG.shift_increment_le s θ η _
 
 /-- The centered sums of the squares are uniformly small. -/
-theorem ForwardMap.centered_row (hG : ForwardMap G T C) {S : Set E} (hS : S.Nonempty) {b a : ℝ} (hb : 0 < b)
+theorem ForwardMap.exists_centered_row (hG : ForwardMap G T C) {S : Set E} (hS : S.Nonempty)
+    {b a : ℝ} (hb : 0 < b)
     (ha : 0 < a) (hJ : entropyIntegral S b ≠ ∞) (h : ∀ θ ∈ S, ‖θ-θ₀‖ ≤ b) :
     ∃ F : (Fin n → X × V) → ℝ≥0∞, Measurable F ∧
       (∀ᵐ ω ∂noiseLaw V Λ n, ∀ θ ∈ S, ‖centeredSum Λ (squareGap G θ₀ s θ) ω‖ₑ ≤ F ω) ∧
@@ -340,21 +347,24 @@ theorem ForwardMap.centered_row (hG : ForwardMap G T C) {S : Set E} (hS : S.None
           a^2*(√n*(2*C^2*‖s‖*(b+‖s‖)))^2/2+1)/a)+
         12*ENNReal.ofReal (√n*(4*C^2*(b+‖s‖)))*entropyIntegral S b := by
   have hC := hG.nonneg
-  refine chain_bound (P := noiseLaw V Λ n) hS (Z := fun θ => centeredSum Λ (squareGap G θ₀ s θ))
+  refine exists_chain (P := noiseLaw V Λ n) hS (Z := fun θ => centeredSum Λ (squareGap G θ₀ s θ))
     (fun θ _ => centeredSum_measurable Λ (hG.square_measurable _ s θ)) hb ha (by positivity) (by positivity) hJ
     (fun θ hθ => ⟨?_,?_⟩) (fun θ hθ η hη => ?_) (ae_of_all _ fun ω => ?_)
-  · exact centered_gaussian (hG.square_measurable _ s θ) (hG.square_bound (h θ hθ)) a
-  · have := centered_gaussian (V := V) (Λ := Λ) (n := n) (hG.square_measurable θ₀ s θ) (hG.square_bound (h θ hθ)) (-a)
+  · exact centered_gaussian (hG.square_measurable _ s θ) (hG.square_le (h θ hθ)) a
+  · have :=
+      centered_gaussian (V := V) (Λ := Λ) (n := n) (hG.square_measurable θ₀ s θ)
+        (hG.square_le (h θ hθ)) (-a)
     rwa [neg_sq] at this
   · simp_rw [centeredSum_sub (hG.square_integrable (Λ := Λ) θ₀ s θ) (hG.square_integrable (Λ := Λ) θ₀ s η)]
     have := centered_gaussian (V := V) (Λ := Λ) (n := n)
-      ((hG.square_measurable θ₀ s θ).sub (hG.square_measurable θ₀ s η)) (hG.square_increment (h θ hθ) (h η hη))
+      ((hG.square_measurable θ₀ s θ).sub (hG.square_measurable θ₀ s η))
+        (hG.square_increment_le (h θ hθ) (h η hη))
     rw [dist_eq_norm,mul_assoc]
     exact this
   · have hl (x : X) : ∀ θ ∈ S, ∀ η ∈ S, dist (squareGap G θ₀ s θ x) (squareGap G θ₀ s η x) ≤
         (4*C^2*(b+‖s‖)).toNNReal*dist θ η := fun θ hθ η hη => by
       rw [Real.dist_eq,dist_eq_norm,coe_toNNReal _ (by positivity)]
-      exact hG.square_increment (h θ hθ) (h η hη) x
+      exact hG.square_increment_le (h θ hθ) (h η hη) x
     unfold centeredSum
     refine continuousOn_finsetSum _ fun i _ => ContinuousOn.sub ?_ ?_
     · exact (LipschitzOnWith.of_dist_le_mul (hl (ω i).1)).continuousOn

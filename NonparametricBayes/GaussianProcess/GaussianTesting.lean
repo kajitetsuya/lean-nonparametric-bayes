@@ -20,7 +20,7 @@ variable {ι Θ : Type*} [Fintype ι]
 /-- The sum of squared differences of two regression vectors. -/
 def designSum (m q : ι → ℝ) := ∑ i, (q i-m i)^2
 
-theorem projection_gap (m a q : ι → ℝ) :
+theorem two_mul_projection_eq_designSum (m a q : ι → ℝ) :
     2*(projection (a-m) q - projection (a-m) m) =
       designSum m a + designSum m q - designSum a q := by
   unfold projection designSum
@@ -36,7 +36,7 @@ theorem projectionVariance_const (m a : ι → ℝ) (v : ℝ≥0) :
 
 /-- A threshold with deviation B from the null mean and at least B
 from every alternative. Exponents may depend on the center. -/
-theorem normal_gap_test (m a : ι → ℝ) {v : ℝ≥0} (q : Θ → ι → ℝ)
+theorem testable_normal_gap_test (m a : ι → ℝ) {v : ℝ≥0} (q : Θ → ι → ℝ)
     {A : Set Θ} {K : Θ → Measure (ι → ℝ)}
     (hK : ∀ θ ∈ A, K θ = normalProduct (q θ) (fun _ => v))
     {B t u : ℝ} (ht : 0 < t)
@@ -44,17 +44,17 @@ theorem normal_gap_test (m a : ι → ℝ) {v : ℝ≥0} (q : Θ → ι → ℝ)
     (he : u ≤ t*B - t^2/2*(v*designSum m a)) :
     Testable (normalProduct m (fun _ => v)) K A
       (ENNReal.ofReal (exp (-u))) (ENNReal.ofReal (exp (-u))) := by
-  refine projection_test m (a-m) _ q (fun _ _ => v) hK ht (projection (a-m) m + B) ?_ ?_
+  refine testable_projection_test m (a-m) _ q (fun _ _ => v) hK ht (projection (a-m) m + B) ?_ ?_
   · rw [projectionVariance_const]
     linarith
   intro θ hθ
   rw [projectionVariance_const]
   have hh := h θ hθ
-  rw [← projection_gap] at hh
+  rw [← two_mul_projection_eq_designSum] at hh
   linarith [mul_le_mul_of_nonneg_left hh ht.le]
 
 /-- Lemma 8.27(i) in squared Euclidean units. -/
-theorem normal_half_ball_test (m a : ι → ℝ) {v : ℝ≥0} (hv : v ≠ 0)
+theorem testable_normal_half_ball_test (m a : ι → ℝ) {v : ℝ≥0} (hv : v ≠ 0)
     (q : Θ → ι → ℝ) {A : Set Θ} {K : Θ → Measure (ι → ℝ)}
     (hK : ∀ θ ∈ A, K θ = normalProduct (q θ) (fun _ => v))
     (h : ∀ θ ∈ A, designSum a (q θ) ≤ designSum m a / 4) :
@@ -62,7 +62,7 @@ theorem normal_half_ball_test (m a : ι → ℝ) {v : ℝ≥0} (hv : v ≠ 0)
       (ENNReal.ofReal (exp (-(designSum m a / (32*v)))))
       (ENNReal.ofReal (exp (-(designSum m a / (32*v))))) := by
   have hp : 0 < (v:ℝ) := by positivity
-  refine normal_gap_test m a q hK (B := designSum m a/4)
+  refine testable_normal_gap_test m a q hK (B := designSum m a/4)
     (by positivity : 0 < 1/(4*(v:ℝ))) ?_ ?_
   · intro θ hθ
     have hd : designSum m a ≤ 2 * (designSum m (q θ) + designSum a (q θ)) := by
@@ -76,14 +76,14 @@ theorem normal_half_ball_test (m a : ι → ℝ) {v : ℝ≥0} (hv : v ≠ 0)
 
 /-- A cover center need not be a member of the separated band.
 The error exponent is D/(12v) in unscaled squared distance. -/
-theorem normal_band_test (m a : ι → ℝ) {v : ℝ≥0} (hv : v ≠ 0)
+theorem testable_normal_band_test (m a : ι → ℝ) {v : ℝ≥0} (hv : v ≠ 0)
     (q : Θ → ι → ℝ) {A : Set Θ} {K : Θ → Measure (ι → ℝ)}
     (hK : ∀ θ ∈ A, K θ = normalProduct (q θ) (fun _ => v)) {D : ℝ}
     (h : ∀ θ ∈ A, D ≤ designSum m (q θ) ∧ designSum a (q θ) ≤ D/3) :
     Testable (normalProduct m (fun _ => v)) K A
       (ENNReal.ofReal (exp (-(D/(12*v))))) (ENNReal.ofReal (exp (-(D/(12*v))))) := by
   have hp : 0 < (v:ℝ) := by positivity
-  refine normal_gap_test m a q hK (B := designSum m a/4 + D/6)
+  refine testable_normal_gap_test m a q hK (B := designSum m a/4 + D/6)
     (by positivity : 0 < 1/(2*(v:ℝ))) ?_ ?_
   · intro θ hθ
     linarith [(h θ hθ).1,(h θ hθ).2]

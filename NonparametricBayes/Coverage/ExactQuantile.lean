@@ -15,18 +15,18 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.CredibleInterval
 
-theorem exact_quantile {P : Measure ℝ} [IsProbabilityMeasure P] {p : ℝ}
+theorem cdf_inverseCDF_eq {P : Measure ℝ} [IsProbabilityMeasure P] {p : ℝ}
     (hp : p ∈ Ioo (0:ℝ) 1) (hz : P {inverseCDF P p} = 0) : cdf P (inverseCDF P p) = p := by
   let z := inverseCDF P p
-  refine le_antisymm (le_of_not_gt fun ht => ?_) ((inverseCDF_le P hp _).mp le_rfl)
+  refine le_antisymm (le_of_not_gt fun ht => ?_) ((inverseCDF_le_iff_le_cdf P hp _).mp le_rfl)
   have hs : Ioo p (cdf P z) ⊆ inverseCDF P ⁻¹' {z} ∩ Ioo (0:ℝ) 1 := by
     intro u hu
     have hu' : u ∈ Ioo (0:ℝ) 1 := ⟨hp.1.trans hu.1,hu.2.trans_le (cdf_le_one _ _)⟩
-    refine ⟨le_antisymm ((inverseCDF_le P hu' z).mpr hu.2.le) ?_,hu'⟩
-    exact (inverseCDF_le P hp _).mpr
-      (hu.1.le.trans ((inverseCDF_le P hu' _).mp le_rfl))
+    refine ⟨le_antisymm ((inverseCDF_le_iff_le_cdf P hu' z).mpr hu.2.le) ?_,hu'⟩
+    exact (inverseCDF_le_iff_le_cdf P hp _).mpr
+      (hu.1.le.trans ((inverseCDF_le_iff_le_cdf P hu' _).mp le_rfl))
   change P {z} = 0 at hz
-  have he := congrArg (fun Q : Measure ℝ => Q {z}) (inverseCDF_law P)
+  have he := congrArg (fun Q : Measure ℝ => Q {z}) (map_inverseCDF_eq P)
   simp only [Measure.map_apply (measurable_inverseCDF _) (measurableSet_singleton z),
     openUniform,Measure.restrict_apply ((measurable_inverseCDF _) (measurableSet_singleton z)),
     hz] at he
@@ -36,7 +36,7 @@ theorem exact_quantile {P : Measure ℝ} [IsProbabilityMeasure P] {p : ℝ}
 
 def nominal (z : ℝ) := gaussianReal 0 1 (Icc (-z) z)
 
-theorem exact_nominal {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
+theorem exists_nominal_eq {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
     ∃ z : ℝ, 0 < z ∧ nominal z = ENNReal.ofReal p := by
   let P := gaussianReal 0 1
   let Q := P.map (fun x => |x|)
@@ -55,7 +55,7 @@ theorem exact_nominal {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
   let z := inverseCDF Q p
   have he : nominal z = ENNReal.ofReal p := by
     have hh := ofReal_cdf Q z
-    rw [exact_quantile hp (hz _)] at hh
+    rw [cdf_inverseCDF_eq hp (hz _)] at hh
     unfold Q at hh
     rw [Measure.map_apply (by fun_prop) measurableSet_Iic,
       show (fun x : ℝ => |x|) ⁻¹' Iic z = Icc (-z) z by ext x;exact abs_le] at hh

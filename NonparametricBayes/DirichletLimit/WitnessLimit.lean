@@ -18,7 +18,7 @@ open scoped Topology
 
 variable {M : ℕ → ℝ} {d e : ℕ → ℝ≥0∞} {T c u : ℝ}
 
-theorem cap_shift (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0)) (y : ℝ) :
+theorem tendsto_cap_shift (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0)) (y : ℝ) :
     Tendsto (fun n => (y+M n)/√n) atTop (𝓝 0) := by
   simpa only [add_div,zero_add,Function.comp_apply] using
     ((tendsto_const_nhds (x := y)).div_atTop
@@ -27,7 +27,7 @@ theorem cap_shift (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0)) (y : ℝ) 
 theorem ready_eventually (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0))
     (hd : Tendsto d atTop (𝓝 0)) (he : Tendsto e atTop (𝓝 0)) (hu : c*T^2 < u) :
     ∀ᶠ n in atTop, ready n T (M n) c u (d n) (e n) := by
-  have h₁ := ((cap_shift hM (2*c)).const_mul T).const_add (c*T^2)
+  have h₁ := ((tendsto_cap_shift hM (2*c)).const_mul T).const_add (c*T^2)
   rw [mul_zero,add_zero] at h₁
   have h₂ := hM.const_mul (2*T)
   rw [mul_zero] at h₂
@@ -39,7 +39,7 @@ theorem ready_eventually (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0))
     h₂.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1/6))] with n h₁ h₂ h₃ h₄ h₅
   exact ⟨h₁.ne,h₂.ne,h₃.le,h₄.le,h₅.le⟩
 
-theorem witness_limit (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0))
+theorem tendsto_witness (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0))
     (hd : Tendsto d atTop (𝓝 0)) (he : Tendsto e atTop (𝓝 0)) (hu : c*T^2 < u)
     (m q a C δ : ℝ) :
     Tendsto (fun n => witness n T (M n) m q a C c u δ (d n) (e n)) atTop (𝓝 0) := by
@@ -47,7 +47,7 @@ theorem witness_limit (hM : Tendsto (fun n => M n / √n) atTop (𝓝 0))
   have hr : Tendsto (fun n : ℕ => error n (2*T*(M n/√n)) b) atTop (𝓝 0) :=
     error_tendsto tendsto_natCast_atTop_atTop (by simpa using hM.const_mul (2*T)) b
   have hp : Tendsto (fun n => priorCost a C c (M n) T u δ n) atTop (𝓝 0) := by
-    simpa [price,priorCost] using (((((cap_shift hM 1).const_mul T).mul_const
+    simpa [price,priorCost] using (((((tendsto_cap_shift hM 1).const_mul T).mul_const
       (C/a)).mul_const (exp c)).div_const δ).mul_const (exp (a*cumulant (u+δ)))
   have hd' := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hd
   have he' := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp he

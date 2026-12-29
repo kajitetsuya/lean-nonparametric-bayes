@@ -22,13 +22,13 @@ variable {ι N : Type*} [Fintype ι] [DecidableEq ι] [Fintype N]
 
 def high (Y : Matrix ι ι ℝ) (k : ℕ) := trace (Y^(2*k+2))
 
-theorem trace_envelope (hy : Y.IsHermitian) (ht : 0 < t)
+theorem trace_envelope_le (hy : Y.IsHermitian) (ht : 0 < t)
     (he : Y = ∑ i, (U i-S)) (hs : 0 ≤ s)
     (hS : (s • (1 : Matrix ι ι ℝ)-S).PosSemidef) (k : ℕ) :
     t^2 * (∑ i, charge (U i) S Y k) ≤
       (t+2*(Fintype.card N:ℝ)*s)*((Fintype.card ι:ℝ)*t^(2*k+2) + high Y k) := by
   rw [charge_sum U S he]
-  have hd := trace_dominated hS hy k
+  have hd := trace_dominated_le hS hy k
   rw [Matrix.one_mul] at hd
   obtain ⟨h₁,h₂⟩ := moment_bounds hy ht k
   have h₃ := (mul_le_mul_of_nonneg_left hd (sq_nonneg t)).trans
@@ -38,7 +38,7 @@ theorem trace_envelope (hy : Y.IsHermitian) (ht : 0 < t)
   linarith [mul_le_mul_of_nonneg_left h₁ ht.le,
     mul_le_mul_of_nonneg_left h₃ (Nat.cast_nonneg (α := ℝ) (Fintype.card N))]
 
-theorem close_moment {M F c T : ℝ} (hm : 0 ≤ M) (hf : 0 ≤ F) (ht : 0 < T)
+theorem close_moment_le {M F c T : ℝ} (hm : 0 ≤ M) (hf : 0 ≤ F) (ht : 0 < T)
     (h : T*M ≤ c*(F+M)) (hc : 2*c ≤ T) : M ≤ F := by
   apply le_of_mul_le_mul_left _ ht
   linarith [mul_le_mul_of_nonneg_right hc (add_nonneg hf hm)]

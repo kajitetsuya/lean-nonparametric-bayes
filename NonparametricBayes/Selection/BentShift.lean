@@ -48,9 +48,9 @@ theorem shift_continuous (N : ℕ) (n : ℝ) : Continuous (shift N n) := by
   intro i
   cases i <;> simp only [shift,Option.elim] <;> fun_prop
 
-theorem sample_density (N : ℕ) (n : ℝ) (f : Signal) :
+theorem withDensity_shiftLaw_eq_sample (N : ℕ) (n : ℝ) (f : Signal) :
     (shiftLaw 0).withDensity (fun x => ENNReal.ofReal (exp (shiftScore (shift N n f) x))) =
-      sample N n f := shift_reference _
+      sample N n f := shift_reference_eq _
 
 theorem score_measurable (N : ℕ) (n : ℝ) :
     Measurable (fun p : Row N × Signal => shiftScore (shift N n p.2) p.1) := by
@@ -77,7 +77,7 @@ theorem loss_triangle (N : ℕ) (f g k : Signal) :
   linarith [abs_sub_le f.1 g.1 k.1,show ‖block N f - block N k‖ ≤ ‖block N f - block N g‖ + ‖block N g - block N k‖ by
     simpa only [dist_eq_norm] using dist_triangle (block N f) (block N g) (block N k)]
 
-theorem loss_convex (N : ℕ) (f g k : Signal) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+theorem loss_convex_le (N : ℕ) (f g k : Signal) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (he : a+b = 1) :
     loss N (a • f + b • g) k ≤ a*loss N f k + b*loss N g k := by
   have aux {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] (x y z : E) :
@@ -92,7 +92,7 @@ theorem loss_convex (N : ℕ) (f g k : Signal) {a b : ℝ} (ha : 0 ≤ a) (hb : 
   simp only [loss,Prod.fst_add,Prod.smul_fst,map_add,map_smul]
   linarith [aux (block N f) (block N g) (block N k)]
 
-theorem shift_energy (hn : 0 ≤ n) (N : ℕ) (f g : Signal) :
+theorem designSum_eq (hn : 0 ≤ n) (N : ℕ) (f g : Signal) :
     designSum (shift N n g) (shift N n f) =
       n * (((f.1-g.1)-(‖block N f‖-‖block N g‖))^2 + ‖block N f-block N g‖^2) := by
   unfold designSum
@@ -103,10 +103,10 @@ theorem shift_energy (hn : 0 ≤ n) (N : ℕ) (f g : Signal) :
   exact Finset.sum_congr rfl fun i _ => by
     simp [shift,← mul_sub,mul_pow,sq_sqrt hn]
 
-theorem distortion (hn : 0 ≤ n) (N : ℕ) (f g : Signal) :
+theorem distortion_bounds (hn : 0 ≤ n) (N : ℕ) (f g : Signal) :
     n*(loss N f g)^2 ≤ 5*designSum (shift N n g) (shift N n f) ∧
     designSum (shift N n g) (shift N n f) ≤ 2*n*(loss N f g)^2 := by
-  rw [shift_energy hn]
+  rw [designSum_eq hn]
   let u := f.1-g.1
   let v := ‖block N f‖-‖block N g‖
   let d := ‖block N f-block N g‖

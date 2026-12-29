@@ -103,7 +103,7 @@ theorem edgeTarget_separation {D : Measure (ProbabilityMeasure (ℝ × ℝ))}
       exact ⟨⟨r, by exact_mod_cast h₂⟩, h₁.le, hz.2⟩
     · rintro ⟨i,hi⟩
       exact ⟨lt_of_le_of_lt hi.1 (by exact_mod_cast (show i.val < 0 from i.property)), hi.2⟩
-  filter_upwards [h.eval_one hA hz] with Q hQ
+  filter_upwards [h.ae_eval_one_eq_one hA hz] with Q hQ
   intro ε hε
   rw [he,hm.measure_iUnion] at hQ
   have hp : ENNReal.ofReal ε < ⨆ i, (↑(Q : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)) (S i) := by

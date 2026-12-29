@@ -35,7 +35,7 @@ theorem avg_level_nonneg (hp : BinaryFlow p t)
   · rw [indicator_of_mem hl];exact (hp.2 l).1
   simp [hl]
 
-theorem mean_splitCost (hp : BinaryFlow p t) (hm : ∀ l, Measurable (fun x => u x l))
+theorem lintegral_splitCost_eq (hp : BinaryFlow p t) (hm : ∀ l, Measurable (fun x => u x l))
     (hu : ∀ᵐ x ∂ν, ∀ l, u x l ∈ Icc (0:ℝ) 1) (G : Set (List Bool)) :
     (∫⁻ x, splitCost G p t (u x) ∂ν) =
       ∑' n, ENNReal.ofReal (levelCharge G p (fun l => meanGap ν (t l) (fun x => u x l)) n) := by
@@ -106,6 +106,6 @@ theorem expected_splitCost_tendsto (hp : BinaryFlow p t)
     (by rw [lintegral_count];exact hB.tsum_ofReal_lt_top.ne)
     (.of_forall fun k => by simpa using ENNReal.tendsto_ofReal (ht k))
   simp only [lintegral_count,tsum_zero] at hin
-  simpa only [mean_splitCost hp hm (hu _),a] using hin
+  simpa only [lintegral_splitCost_eq hp hm (hu _),a] using hin
 
 end NonparametricBayes

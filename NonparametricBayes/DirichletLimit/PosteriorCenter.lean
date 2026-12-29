@@ -33,14 +33,14 @@ theorem predictive_integral (D : Measure (ProbabilityMeasure X)) [IsProbabilityM
   exact hh.symm
 
 /-- The bootstrap is unbiased for the empirical average. -/
-theorem bootstrap_mean {I : Type*} [Fintype I] (x : I → X) (i : I)
+theorem integral_bayesianBootstrap_eq {I : Type*} [Fintype I] (x : I → X) (i : I)
     {f : X → ℝ} (hf : Measurable f) :
     (∫ p : ProbabilityMeasure X, ∫ t, f t ∂(p : Measure X) ∂bayesianBootstrap x i) =
       (Fintype.card I : ℝ)⁻¹ * ∑ j, f (x j) := by
   have he : (sampleOnce X ∘ₘ bayesianBootstrap x i) =
       (Fintype.card I : ℝ≥0∞)⁻¹ • (∑ j, Measure.dirac (x j)) := by
     ext s hs
-    rw [bootstrap_predictive x i hs, smul_apply, smul_eq_mul, sum_apply,
+    rw [measure_bind_bayesianBootstrap_eq x i hs, smul_apply, smul_eq_mul, sum_apply,
       ENNReal.div_eq_inv_mul]
   have hi (j) : Integrable f (Measure.dirac (x j)) := integrable_dirac' hf.stronglyMeasurable (by finiteness)
   have : Nonempty I := ⟨i⟩
@@ -54,7 +54,7 @@ theorem bootstrap_mean {I : Type*} [Fintype I] (x : I → X) (i : I)
 
 /-- The exact posterior mean differs from the empirical centering by at
 most twice the bound times the prior fraction, for each data set. -/
-theorem IsDirichletProcess.center_bound {α : Measure X} [IsFiniteMeasure α]
+theorem IsDirichletProcess.center_le {α : Measure X} [IsFiniteMeasure α]
     {D Q : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] [IsProbabilityMeasure Q]
     (h : IsDirichletProcess α D) {I : Type*} [Fintype I] (x : I → X) (i : I)
     (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q)
@@ -73,9 +73,9 @@ theorem IsDirichletProcess.center_bound {α : Measure X} [IsFiniteMeasure α]
   have : Nonempty I := ⟨i⟩
   have ha := ENNReal.toNNReal_pos h.1 (measure_ne_top _ _)
   have hn : 0 < (Fintype.card I : ℝ≥0) := by exact_mod_cast Fintype.card_pos
-  have ht := betaMixture_test_bound D (bayesianBootstrap x i) ha hn hm hb
-    (C := 2*B) (fun p q _ hv => convexDraw_integral_bound p q hf hB hv)
-  rw [h.weightedUpdate_eq_bootstrap_mixture x i hq, ← bootstrap_mean x i hf]
+  have ht := abs_integral_betaProcessMixture_le_add D (bayesianBootstrap x i) ha hn hm hb
+    (C := 2*B) (fun p q _ hv => abs_integral_convexDraw_le_two_mul p q hf hB hv)
+  rw [h.weightedUpdate_eq_bootstrap_mixture x i hq, ← integral_bayesianBootstrap_eq x i hf]
   simp only [NNReal.coe_natCast] at ht
   exact ht
 

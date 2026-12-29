@@ -16,11 +16,11 @@ open MeasureTheory ProbabilityTheory Set Filter Real
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem separated_inner_empty {Θ : Type*} {S : Set Θ} {d : Θ → ℝ} {w : ℝ}
+theorem innerModel_eq_empty {Θ : Type*} {S : Set Θ} {d : Θ → ℝ} {w : ℝ}
     (h : ∀ θ ∈ S, w < d θ) : innerModel S d w = ∅ :=
   eq_empty_iff_forall_notMem.mpr fun θ ht => (h θ ht.1).not_ge ht.2
 
-theorem separated_model_cost {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)]
+theorem tendsto_separated_model_cost {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)]
     {S : ∀ n, Set (Θ n)} {d : ∀ n, Θ n → ℝ}
     (prior : ∀ n, Measure (Θ n)) (a : ℕ → ℝ≥0∞) (ε x U : ℕ → ℝ)
     (hx : ∀ᶠ n in atTop, 0 < x n) (hu : Tendsto U atTop atTop)
@@ -29,10 +29,10 @@ theorem separated_model_cost {Θ : ℕ → Type*} [∀ n, MeasurableSpace (Θ n)
       (prior n (innerModel (S n) (d n) (M*x n))/a n)) atTop (𝓝 0) := by
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [hx,hu.eventually (eventually_gt_atTop M),hsep] with n hn hi hs
-  rw [separated_inner_empty (fun θ hθ => (mul_lt_mul_of_pos_right hi hn).trans_le (hs θ hθ))]
+  rw [innerModel_eq_empty (fun θ hθ => (mul_lt_mul_of_pos_right hi hn).trans_le (hs θ hθ))]
   simp
 
-theorem weighted_inner_cost {u a t : ℕ → ℝ≥0∞} {v : ℕ → ℝ}
+theorem tendsto_weighted_inner_cost {u a t : ℕ → ℝ≥0∞} {v : ℕ → ℝ}
     (hw : ∀ᶠ n in atTop, 0 < a n ∧ a n ≠ ∞ ∧ u n ≤ a n*t n)
     (ht : Tendsto (fun n => ENNReal.ofReal (exp (3*v n))*t n) atTop (𝓝 0)) :
     Tendsto (fun n => ENNReal.ofReal (exp (3*v n))*(u n/a n)) atTop (𝓝 0) := by
@@ -42,7 +42,7 @@ theorem weighted_inner_cost {u a t : ℕ → ℝ≥0∞} {v : ℕ → ℝ}
   exact mul_le_mul' le_rfl ((ENNReal.div_le_iff hn.1.ne' hn.2.1).mpr
     (hn.2.2.trans_eq (mul_comm _ _)))
 
-theorem fixed_weight_ratio {v : ℕ → ℝ} (hv : Tendsto v atTop atTop)
+theorem eventually_fixed_weight_ratio_le {v : ℕ → ℝ} (hv : Tendsto v atTop atTop)
     {a b : ℝ≥0∞} (ha : 0 < a) (hb : b ≠ ∞) :
     ∀ᶠ n in atTop, b ≤ a*ENNReal.ofReal (exp (v n)) := by
   have ht := ENNReal.tendsto_ofReal_atTop.comp (tendsto_exp_atTop.comp hv)
@@ -53,7 +53,7 @@ theorem fixed_weight_ratio {v : ℕ → ℝ} (hv : Tendsto v atTop atTop)
     exact le_top
   exact ((ENNReal.div_le_iff ha.ne' h).mp (le_of_lt hn)).trans_eq (mul_comm _ _)
 
-theorem degree_tail_cost {D c : ℝ} (hc : 0 < c) {k : ℕ → ℕ}
+theorem tendsto_degree_tail_cost {D c : ℝ} (hc : 0 < c) {k : ℕ → ℕ}
     (hk : Tendsto (fun n : ℕ => (k n:ℝ)/log n) atTop atTop)
     {u : ℕ → ℝ≥0∞} (hu : ∀ᶠ n in atTop, u n ≤ ENNReal.ofReal (exp (-c*k n))) :
     Tendsto (fun n : ℕ => ENNReal.ofReal ((n:ℝ)^(3*D))*u n) atTop (𝓝 0) := by

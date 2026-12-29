@@ -22,7 +22,7 @@ variable {n : ℕ} {x : Fin n → ℝ}
 def rangeSum (x w : Fin n → ℝ) (t : ℝ) := ∑ i, if x i ≤ t then w i else 0
 def partialSum (w : Fin n → ℝ) (k : ℕ) := ∑ i : Fin n, if i.val < k then w i else 0
 
-theorem threshold_prefix (hx : Monotone x) (t : ℝ) :
+theorem exists_threshold_prefix (hx : Monotone x) (t : ℝ) :
     ∃ k ≤ n, ∀ i, x i ≤ t ↔ i.val < k := by
   let T := Finset.univ.filter (fun i => x i ≤ t)
   by_cases ht : T.Nonempty
@@ -38,7 +38,7 @@ theorem threshold_prefix (hx : Monotone x) (t : ℝ) :
     ⟨fun h => (ht ⟨i,Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩⟩).elim,
       fun h => (Nat.not_lt_zero _ h).elim⟩⟩
 
-theorem prefix_threshold (hx : StrictMono x) (k : ℕ) (hk : k ≤ n) :
+theorem exists_prefix_threshold_iff (hx : StrictMono x) (k : ℕ) (hk : k ≤ n) :
     ∃ t : ℝ, ∀ i, x i ≤ t ↔ i.val < k := by
   cases k with
   | zero =>
@@ -53,9 +53,9 @@ theorem prefix_threshold (hx : StrictMono x) (k : ℕ) (hk : k ≤ n) :
     exact ⟨x j,fun i => hx.le_iff_le.trans (show i.val ≤ k ↔ i.val < k+1 from
       Nat.lt_succ_iff.symm)⟩
 
-theorem rank_sum (x w : Fin n → ℝ) (t : ℝ) :
+theorem exists_rangeSum_eq_partialSum (x w : Fin n → ℝ) (t : ℝ) :
     ∃ k ≤ n, rangeSum x w t = partialSum (w ∘ Tuple.sort x) k := by
-  obtain ⟨k,hk,he⟩ := threshold_prefix (Tuple.monotone_sort x) t
+  obtain ⟨k,hk,he⟩ := exists_threshold_prefix (Tuple.monotone_sort x) t
   refine ⟨k,hk,?_⟩
   rw [rangeSum,← Equiv.sum_comp (Tuple.sort x)]
   exact Finset.sum_congr rfl fun i _ => if_congr (he i) rfl rfl
@@ -65,11 +65,11 @@ theorem rank_range (hx : Function.Injective x) (w : Fin n → ℝ) :
       partialSum (w ∘ Tuple.sort x) '' Set.Iic n := by
   apply Subset.antisymm
   · rintro _ ⟨t,rfl⟩
-    obtain ⟨k,hk,he⟩ := rank_sum x w t
+    obtain ⟨k,hk,he⟩ := exists_rangeSum_eq_partialSum x w t
     exact ⟨k,hk,he.symm⟩
   rintro _ ⟨k,hk,rfl⟩
   have hs := (Tuple.monotone_sort x).strictMono_of_injective (hx.comp (Tuple.sort x).injective)
-  obtain ⟨t,he⟩ := prefix_threshold hs k hk
+  obtain ⟨t,he⟩ := exists_prefix_threshold_iff hs k hk
   refine ⟨t,?_⟩
   rw [rangeSum,← Equiv.sum_comp (Tuple.sort x)]
   exact Finset.sum_congr rfl fun i _ => if_congr (he i) rfl rfl

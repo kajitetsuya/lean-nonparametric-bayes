@@ -22,13 +22,15 @@ theorem integral_abs_haar (w : List Bool) : ∫ x, |haar w x| ∂unit = ((√2)^
   have hp : (0 : ℝ) < (√2)^w.length := by positivity
   have h₂ : (√2 : ℝ)^w.length*(√2)^w.length = 2^w.length := by rw [← mul_pow,Real.mul_self_sqrt zero_le_two]
   have e (x : ℝ) : |haar w x| = ((√2)^w.length)⁻¹*haar w x^2 := by
-    rw [haar_abs,haar_square,← h₂]
+    rw [abs_haar_eq_sqrt,sq_haar_eq,← h₂]
     field_simp
   simp only [e]
   rw [integral_const_mul,integral_haar_square,mul_one]
 
 /-- The mean of the weighted sum of the levels, when the exponents have three linear terms. -/
-theorem weighted_general {Θ : Type*} [MeasurableSpace Θ] {μ : Measure Θ} (hμ : μ univ ≤ 1) {X : List Bool → Θ → ℝ} (hX : ∀ w, Measurable (X w)) {K : ℕ} {Q r₁ r₂ r₃ : ℝ} (hQ : 0 ≤ Q) (h₁ : 0 ≤ r₁) (h₂ : 0 ≤ r₂) (h₃ : 0 ≤ r₃)
+theorem lintegral_ofReal_weighted_le {Θ : Type*} [MeasurableSpace Θ] {μ : Measure Θ}
+    (hμ : μ univ ≤ 1) {X : List Bool → Θ → ℝ} (hX : ∀ w, Measurable (X w)) {K : ℕ} {Q r₁ r₂ r₃ : ℝ}
+      (hQ : 0 ≤ Q) (h₁ : 0 ≤ r₁) (h₂ : 0 ≤ r₂) (h₃ : 0 ≤ r₃)
     (h : ∀ w : List Bool, w.length < K → ∀ t : ℝ, |t| = √(w.length+1 : ℝ) → ∫⁻ θ, ENNReal.ofReal (Real.exp (t*X w θ)) ∂μ ≤ ENNReal.ofReal (Real.exp (Q*(w.length+1)+√(w.length+1 : ℝ)*(r₁*(√2)^w.length+r₂+r₃*((√2)^w.length)⁻¹)))) :
     ∫⁻ θ, ENNReal.ofReal (weighted (fun w => X w θ) K) ∂μ ≤ ENNReal.ofReal (3*(Q+2)*√((K : ℝ)*2^K)+r₁*2^K+3*r₂*(√2)^K+r₃*K) := by
   have mX (k : ℕ) : Measurable fun θ => levelMax (fun w => X w θ) k := measurable_levelMax (X := X) hX k
@@ -41,7 +43,9 @@ theorem weighted_general {Θ : Type*} [MeasurableSpace Θ] {μ : Measure Θ} (h�
   have b₁ : ∀ k ∈ Finset.range K, ∫⁻ θ, ENNReal.ofReal ((√2)^k)*ENNReal.ofReal (levelMax (fun w => X w θ) k) ∂μ ≤ ENNReal.ofReal ((Q+2)*√(K : ℝ)*(√2)^k+r₁*2^k+r₂*(√2)^k+r₃) := fun k hk => by
     have hk' := Finset.mem_range.mp hk
     have hp : (0 : ℝ) < (√2)^k := by positivity
-    have g := levelMax_mean hμ hX (k := k) hQ (b := r₁*(√2)^k+r₂+r₃*((√2)^k)⁻¹) (by positivity)
+    have g :=
+        lintegral_ofReal_levelMax_le hμ hX (k := k) hQ (b := r₁*(√2)^k+r₂+r₃*((√2)^k)⁻¹)
+          (by positivity)
       (fun l hl => by
         subst hl
         exact h l hk' _ (abs_of_nonneg (Real.sqrt_nonneg _)))
@@ -94,7 +98,9 @@ def flatRate (θ₀ : V) (C m F H c δ : ℝ) (n : ℕ) (ε : ℝ) : ℝ := ε*(
 def fallRate (θ₀ : V) (m c δ : ℝ) (n : ℕ) (ε ζ : ℝ) : ℝ := ζ*(δ*m⁻¹+√(n : ℝ)*ε*(linkBound θ₀ c*c*m⁻¹))
 
 /-- The size of a direction against a function that is small in the mean and uniformly. -/
-theorem mass_haar (h : Smooth M C m L) {a : V} {w : List Bool} (hw : w.length < J) (hH : ‖a‖ ≤ H) (hc : 0 ≤ c) {k : ℝ → ℝ} (hk : Integrable k unit) (hp : ∀ x, 0 ≤ k x) (h₁ : ∫ x, k x ∂unit ≤ ε) (h₂ : ∀ x ∈ Ioc (0 : ℝ) 1, k x ≤ ζ) :
+theorem mass_le_directionConstant (h : Smooth M C m L) {a : V} {w : List Bool} (hw : w.length < J)
+    (hH : ‖a‖ ≤ H) (hc : 0 ≤ c) {k : ℝ → ℝ} (hk : Integrable k unit) (hp : ∀ x, 0 ≤ k x)
+      (h₁ : ∫ x, k x ∂unit ≤ ε) (h₂ : ∀ x ∈ Ioc (0 : ℝ) 1, k x ≤ ζ) :
     mass unit (‖a‖*(1+c)) (projection J M a (haar w)) k ≤ directionConstant C m H c*ε+m⁻¹*ζ*((√2)^w.length)⁻¹ := by
   have hC := h.bound_nonneg
   have hm := h.lower_pos
@@ -102,13 +108,14 @@ theorem mass_haar (h : Smooth M C m L) {a : V} {w : List Bool} (hw : w.length < 
   have hζ : 0 ≤ ζ := (hp 1).trans (h₂ 1 ⟨one_pos,le_rfl⟩)
   have i₁ : Integrable (fun x => |haar w x|) unit := by
     refine (Integrable.of_bound (haar_isStep w).measurable.aestronglyMeasurable ((√2)^w.length) (ae_of_all _ fun x => ?_)).abs
-    exact haar_bound w x
+    exact abs_haar_le_sqrt w x
   have i₂ : Integrable (fun x => (H*(1+c)+C*H*m⁻¹)*k x+m⁻¹*ζ*|haar w x|) unit := (hk.const_mul _).add (i₁.const_mul _)
   have h₃ : mass unit (‖a‖*(1+c)) (projection J M a (haar w)) k ≤ ∫ x, ((H*(1+c)+C*H*m⁻¹)*k x+m⁻¹*ζ*|haar w x|) ∂unit := by
     refine integral_mono_ae (integrable_size hk measurable_projection (haar_projection_le h hw hH) _) i₂ (ae_unit fun x hx => ?_)
     change k x*(‖a‖*(1+c)+|projection J M a (haar w) x|) ≤ (H*(1+c)+C*H*m⁻¹)*k x+m⁻¹*ζ*|haar w x|
     have q₁ := mul_le_mul_of_nonneg_right hH (by linarith : 0 ≤ 1+c)
-    have q₂ := mul_le_mul_of_nonneg_left (add_le_add q₁ (haar_projection h hw hH x)) (hp x)
+    have q₂ :=
+        mul_le_mul_of_nonneg_left (add_le_add q₁ (abs_projection_le_abs_haar h hw hH x)) (hp x)
     have q₃ := mul_le_mul_of_nonneg_right (h₂ x hx) (mul_nonneg (abs_nonneg (haar w x)) (inv_pos.mpr hm).le)
     linarith
   refine h₃.trans ?_
@@ -124,7 +131,8 @@ theorem mass_haar (h : Smooth M C m L) {a : V} {w : List Bool} (hw : w.length < 
 variable [MeasurableSpace V] [BorelSpace V] {Θ : Type*} [MeasurableSpace Θ] {Pi : Measure Θ} {A : Set Θ} {d : Fin n → ℝ × Bool × V} {th : Θ → V} {lam : Θ → ℝ → ℝ} {a : List Bool → V}
 
 /-- The mean of the weighted sum of the centered coefficients under the posterior law on A. -/
-theorem projected_mean (h : Near J Pi A d th lam θ₀ l₀ M a C m L F H c δ ε S R) (hζ : ∀ θ ∈ A, ∀ x ∈ Ioc (0 : ℝ) 1, |lam θ x-l₀ x| ≤ ζ) (hζ₀ : 0 ≤ ζ) :
+theorem lintegral_restricted_le (h : Near J Pi A d th lam θ₀ l₀ M a C m L F H c δ ε S R)
+    (hζ : ∀ θ ∈ A, ∀ x ∈ Ioc (0 : ℝ) 1, |lam θ x-l₀ x| ≤ ζ) (hζ₀ : 0 ≤ ζ) :
     ∫⁻ θ, ENNReal.ofReal (weighted (cut J fun w => projectedValue θ₀ l₀ M J d (haar w) (a w) (th θ) (lam θ)) J) ∂TiltPosterior.restricted Pi (logLikelihood d th lam) A ≤
       ENNReal.ofReal (3*(quadraticConstant θ₀ C m F H c S+2*R+2)*√((J : ℝ)*2^J)+growRate C m L F H n J ε*2^J+3*flatRate θ₀ C m F H c δ n ε*(√2)^J+fallRate θ₀ m c δ n ε ζ*J) := by
   have hC := h.smooth.bound_nonneg
@@ -143,7 +151,11 @@ theorem projected_mean (h : Near J Pi A d th lam θ₀ l₀ M a C m L F H c δ �
   have hI : ∫ x, l₀ x ∂unit ≤ F := by
     refine (integral_mono_ae h.integrable_true (integrable_const F) (ae_unit h.bound)).trans (le_of_eq ?_)
     simp [unit]
-  refine weighted_general (X := fun w θ => cut J (fun w => projectedValue θ₀ l₀ M J d (haar w) (a w) (th θ) (lam θ)) w) TiltPosterior.restricted_le (measurable_cut hmo) hmo.constant_nonneg (by unfold growRate; positivity) (by unfold flatRate; positivity) (by unfold fallRate; positivity) fun w hw t ht => ?_
+  refine lintegral_ofReal_weighted_le
+      (X := fun w θ => cut J (fun w => projectedValue θ₀ l₀ M J d (haar w) (a w) (th θ) (lam θ)) w)
+        TiltPosterior.restricted_le (measurable_cut hmo) hmo.constant_nonneg
+          (by unfold growRate; positivity) (by unfold flatRate; positivity)
+            (by unfold fallRate; positivity) fun w hw t ht => ?_
   have c₁ (θ : Θ) : cut J (fun w => projectedValue θ₀ l₀ M J d (haar w) (a w) (th θ) (lam θ)) w = projectedValue θ₀ l₀ M J d (haar w) (a w) (th θ) (lam θ) := ite_eq_left hw
   simp only [c₁]
   have t₁ : t^2 = w.length+1 := by rw [← sq_abs,ht,Real.sq_sqrt (by positivity)]
@@ -152,14 +164,18 @@ theorem projected_mean (h : Near J Pi A d th lam θ₀ l₀ M a C m L F H c δ �
   have hp₁ : p⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_root _)
   have k := TiltPosterior.exponential_le (Pi := Pi) h.measurableSet (measurable_logLikelihood h.measurable_vector h.measurable d) (hmo.measurable w) (t := t) (L' := movedLikelihood d th lam (a w) (projection J M (a w) (haar w)) t) fun θ hθ => by
     have hk : Integrable (fun x => lam θ x-l₀ x) unit := (h.integrable θ).sub h.integrable_true
-    have D₁ := mass_haar (c := c) h.smooth hw (h.vector w) hc hk.abs (fun x => abs_nonneg _) (h.close θ hθ) (hζ θ hθ)
-    have iw : Integrable (fun x => |haar w x|) unit := (Integrable.of_bound (haar_isStep w).measurable.aestronglyMeasurable ((√2)^w.length) (ae_of_all _ fun x => haar_bound w x)).abs
+    have D₁ :=
+        mass_le_directionConstant (c := c) h.smooth hw (h.vector w) hc hk.abs
+          (fun x => abs_nonneg _) (h.close θ hθ) (hζ θ hθ)
+    have iw : Integrable (fun x => |haar w x|) unit :=
+        (Integrable.of_bound (haar_isStep w).measurable.aestronglyMeasurable ((√2)^w.length)
+          (ae_of_all _ fun x => abs_haar_le_sqrt w x)).abs
     have iq : Integrable (fun _ : ℝ => F*(H*(1+c)+C*H*m⁻¹)) unit := integrable_const _
     have D₀ : mass unit (‖a w‖*(1+c)) (projection J M (a w) (haar w)) l₀ ≤ directionConstant C m H c*F := by
       refine (integral_mono_ae (integrable_size h.integrable_true measurable_projection (haar_projection_le h.smooth hw (h.vector w)) _) (g := fun x => F*(H*(1+c)+C*H*m⁻¹)+F*m⁻¹*|haar w x|) (iq.add (iw.const_mul _)) (ae_unit fun x hx => ?_)).trans ?_
       · change l₀ x*(‖a w‖*(1+c)+|projection J M (a w) (haar w) x|) ≤ F*(H*(1+c)+C*H*m⁻¹)+F*m⁻¹*|haar w x|
         have q₁ := mul_le_mul_of_nonneg_right (h.vector w) (by linarith : 0 ≤ 1+c)
-        have q₂ := add_le_add q₁ (haar_projection h.smooth hw (h.vector w) x)
+        have q₂ := add_le_add q₁ (abs_projection_le_abs_haar h.smooth hw (h.vector w) x)
         have q₃ := mul_le_mul (h.bound x hx) q₂ (by positivity) hF
         linarith
       · rw [integral_add iq (iw.const_mul _),integral_const_mul (F*m⁻¹),integral_abs_haar]
@@ -167,7 +183,10 @@ theorem projected_mean (h : Near J Pi A d th lam θ₀ l₀ M a C m L F H c δ �
         rw [e₁,directionConstant,slopeConstant]
         have := mul_le_mul_of_nonneg_left hp₁ (by positivity : 0 ≤ F*m⁻¹)
         linarith
-    exact haar_core h.size_pos h.smooth hc h.covariate h.risk hδ (h.integrable θ) (h.pos θ) h.integrable_true h.nonneg_true h.bound (h.close_vector θ hθ) h.rate_le (h.close θ hθ) (h.upper θ hθ) h.scale_nonneg h.scale hw (h.vector w) (h.equation w) D₁ D₀ ht
+    exact projectedValue_add_coxLik_le_coxLik h.size_pos h.smooth hc h.covariate h.risk hδ
+        (h.integrable θ) (h.pos θ) h.integrable_true h.nonneg_true h.bound (h.close_vector θ hθ)
+          h.rate_le (h.close θ hθ) (h.upper θ hθ) h.scale_nonneg h.scale hw (h.vector w)
+            (h.equation w) D₁ D₀ ht
   refine k.trans ((mul_le_mul' le_rfl (h.shift w hw t ht)).trans ?_)
   rw [← ENNReal.ofReal_mul (Real.exp_nonneg _),← Real.exp_add]
   refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
@@ -189,7 +208,10 @@ def scoreConstant (θ₀ : V) (C m F H c S : ℝ) : ℝ := Real.exp (S*(H*c+slop
 variable {P : Measure (ℝ × Bool × V)} [IsProbabilityMeasure P]
 
 /-- The mean of the weighted sum of the scores. -/
-theorem scores_mean (h : Smooth M C m L) (hn : 0 < n) (hP : Compensated P unit θ₀ l₀) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c) (ha : ∀ w, ‖a w‖ ≤ H) (hS₀ : 0 ≤ S) (hS : (J : ℝ)*2^J ≤ S^2*n) :
+theorem measurable_scores_and_lintegral_pi_le (h : Smooth M C m L) (hn : 0 < n)
+    (hP : Compensated P unit θ₀ l₀) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x)
+      (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hc : 0 ≤ c) (hz : ∀ᵐ z ∂P, ‖z.2.2‖ ≤ c)
+        (ha : ∀ w, ‖a w‖ ≤ H) (hS₀ : 0 ≤ S) (hS : (J : ℝ)*2^J ≤ S^2*n) :
     (∀ w, Measurable fun d : Fin n → ℝ × Bool × V => scores θ₀ l₀ M a J d w) ∧ ∫⁻ d, ENNReal.ofReal (weighted (scores θ₀ l₀ M a J d) J) ∂Measure.pi (fun _ : Fin n => P) ≤ ENNReal.ofReal (3*(scoreConstant θ₀ C m F H c S+2)*√((J : ℝ)*2^J)) := by
   have hC := h.bound_nonneg
   have hm := h.lower_pos
@@ -208,7 +230,11 @@ theorem scores_mean (h : Smooth M C m L) (hn : 0 < n) (hP : Compensated P unit �
     split_ifs with hw
     · exact measurable_normalized (ct w hw).measurable
     · exact measurable_const
-  refine ⟨ms,(weighted_general (X := fun w d => scores θ₀ l₀ M a J d w) prob_le_one ms (Q := scoreConstant θ₀ C m F H c S) (r₁ := 0) (r₂ := 0) (r₃ := 0) (by unfold scoreConstant; positivity) le_rfl le_rfl le_rfl fun w hw s hs => ?_).trans_eq (by congr 1; ring)⟩
+  refine ⟨ms,
+      (lintegral_ofReal_weighted_le (X := fun w d => scores θ₀ l₀ M a J d w) prob_le_one ms
+        (Q := scoreConstant θ₀ C m F H c S) (r₁ := 0) (r₂ := 0) (r₃ := 0)
+          (by unfold scoreConstant; positivity) le_rfl le_rfl le_rfl fun w hw s hs => ?_).trans_eq
+            (by congr 1; ring)⟩
   have e (d : Fin n → ℝ × Bool × V) : scores θ₀ l₀ M a J d w = normalized (term unit θ₀ l₀ (a w) (projection J M (a w) (haar w))) d := ite_eq_left hw
   simp only [e]
   set p : ℝ := (√2)^w.length
@@ -229,9 +255,10 @@ theorem scores_mean (h : Smooth M C m L) (hn : 0 < n) (hP : Compensated P unit �
       _ = abs s*p*((H*c+slopeConstant C m H)*(1+Real.exp (‖θ₀‖*c)*F)) := by ring
       _ ≤ S*√(n : ℝ)*((H*c+slopeConstant C m H)*(1+Real.exp (‖θ₀‖*c)*F)) := mul_le_mul_of_nonneg_right s₁ (by positivity)
       _ = _ := by ring
-  refine ((ct w hw).sum_laplace hn s₂).trans (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_))
+  refine ((ct w hw).sum_laplace_le hn s₂).trans (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_))
   -- the second moment
-  have en : ∫ x, l₀ x*g x^2 ∂unit ≤ (F+1)*(2*(m⁻¹)^2*(1+(C*H)^2)) := haar_energy h hw (ha w) hF₀ hp₀ fun x hx => (hF x hx).trans (by linarith)
+  have en : ∫ x, l₀ x*g x^2 ∂unit ≤ (F+1)*(2*(m⁻¹)^2*(1+(C*H)^2)) :=
+      haar_energy_le h hw (ha w) hF₀ hp₀ fun x hx => (hF x hx).trans (by linarith)
   have i₂ : Integrable (fun x => l₀ x*g x^2) unit := integrable_mul (B := (p*slopeConstant C m H)^2) hl₀ (mg.pow_const 2) fun x => by
     rw [abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) (bg x) 2
@@ -269,7 +296,7 @@ omit [MeasurableSpace V] [BorelSpace V] in
 theorem supremum_le (hn : 0 < n) (hs : IsStep J l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) {b : ℝ} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hb : ∀ y ∈ cell J x, |l₀ y-l₀ x| ≤ b) (hε : ∫ x, |l x-l₀ x| ∂unit ≤ ε) :
     |l x-l₀ x| ≤ b+ε+(weighted (cut J fun w => projectedValue θ₀ l₀ M J d (haar w) (a w) θ l) J+weighted (scores θ₀ l₀ M a J d) J)/√(n : ℝ) := by
   have hr : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)
-  have hc := cell_unit (J := J) hx
+  have hc := cell_unit_le (J := J) hx
   have hg : IntegrableOn (fun y => l y-l₀ y) (Ioc 0 1) := hl.sub hl₀
   have e₁ : cellMean J (fun y => l y-l₀ y) x = l x-cellMean J l₀ x := by
     have i₁ : IntegrableOn l (cell J x) := IntegrableOn.mono_set hl hc

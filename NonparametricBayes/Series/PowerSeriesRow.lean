@@ -56,7 +56,7 @@ def PolynomialSeries {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
         C*(n:ℝ)^c*((d (g j u) (g j v))^a + (euclideanGap y y')^a)) ∧
     (∀ u v, 0 ≤ d u v) ∧ SeriesLocalTests P K S loss e n r ξ κ
 
-theorem PolynomialSeries.budget {Θ X V : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem PolynomialSeries.seriesRow_budget {Θ X V : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {q n : ℕ} {P : Measure X} {K : Kernel Θ X} {prior : Measure Θ}
     {S : Set Θ} {loss : Θ → ℝ} {ε r b k a c A L C B ξ κ D F : ℝ}
     (h : PolynomialSeries V q n P K prior S loss ε r b k a c A L C B ξ κ)
@@ -80,27 +80,27 @@ theorem PolynomialSeries.budget {Θ X V : Type*} [MeasurableSpace Θ] [Measurabl
   have hl' : 0 < l := by omega
   have hv' : 1 ≤ (n:ℝ)*r^2 := hv.trans
     (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ he.le her 2) (Nat.cast_nonneg _))
-  have ht := (leakFactor_cost (L := L) hD hb hv).2
+  have ht := (leakFactor_cost_le (L := L) hD hb hv).2
   refine ⟨p,Q,G,g,f,T,{y | euclideanGap y z < ε},v,d,l,x,ε,(l:ℝ)^k,
     J,M,coefficientWidth a c k U,√(J:ℝ)*coefficientWidth a c k U,
     functionWidth a c U,nuisanceCost q (n*r^2) ((c+2)/a) U,2*C*r/n,
     euclideanGap,e,hp,hQ,hG,hf,hprior,hS,he.le,by positivity,hx,?_,
-    series_kl_bound hC hKL he (hd' v) hkl,
-    series_witness_cost hl hA hC hk he (her.trans hr) hp₀ hq hg₀ ham
+    kl_le_ofReal_sq hC hKL he (hd' v) hkl,
+    series_witness_cost_le hl hA hC hk he (her.trans hr) hp₀ hq hg₀ ham
       (mul_le_mul_of_nonneg_right hw (by positivity)),
-    series_dimension_tail hL hD hb hv htr hpt,?_,hgt.trans (layerDecay_antitone ht),
-    coefficientWidth_pos hu₀ _ _ _,le_rfl,?_,?_,?_,htest.sieve hr' hξ hF hn hN⟩
+    dimensionTail_le_layerDecay hL hD hb hv htr hpt,?_,hgt.trans (layerDecay_antitone ht),
+    coefficientWidth_pos hu₀ _ _ _,le_rfl,?_,?_,?_,htest.sieveTests_two_mul_div hr' hξ hF hn hN⟩
   · intro y
     have heq : squareError x y = squareError y x :=
       Finset.sum_congr rfl fun i _ => by ring
     exact (htri v (g l x) (g l y)).trans (add_le_add le_rfl (by rw [← heq];exact hg l x y))
   · intro j hj'
-    exact (hqt j hj').trans ((series_coefficient_tail hj' hj hR).trans (layerDecay_antitone ht))
-  · exact nuisance_cells (zero_le_one.trans hv') (by positivity : 0 ≤ (c+2)/a)
+    exact (hqt j hj').trans ((series_coefficient_tail_le hj' hj hR).trans (layerDecay_antitone ht))
+  · exact hasCells_nuisance (zero_le_one.trans hv') (by positivity : 0 ≤ (c+2)/a)
       (by linarith : 1 ≤ U) hT
-  · exact series_entropy_budget hu hj h₁ (zero_le_one.trans hM) h₂ ha hc hk hv' hent hE
+  · exact series_entropy_budget_le hu hj h₁ (zero_le_one.trans hM) h₂ ha hc hk hv' hent hE
   intro j hj' u w y hy y' hy' hu' hw' hgap hη
-  exact series_statistical_diameter ha hc hk hC hn hj' h₁ h₄ h₃ hr' (hd' _ _) (sqrt_nonneg _)
+  exact series_statistical_diameter_le ha hc hk hC hn hj' h₁ h₄ h₃ hr' (hd' _ _) (sqrt_nonneg _)
     (hstat j hj' u w y hy y' hy' hu' hw')
     ((hg j u w).trans (mul_le_mul_of_nonneg_left hgap (by positivity))) hη
 

@@ -17,12 +17,12 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
-attribute [local instance] observe_markov reverse_markov
+attribute [local instance] isMarkovKernel_observe isMarkovKernel_reverseLaw
 
 /-- The observations within `a` of `u`. -/
 def good (u a : ℝ) := {y : ℝ | |y-u| ≤ a}
 
-theorem good_measurable (u a : ℝ) : MeasurableSet (good u a) :=
+theorem measurableSet_good (u a : ℝ) : MeasurableSet (good u a) :=
   measurableSet_le (by fun_prop) measurable_const
 
 variable {t f g y a : ℝ}
@@ -53,18 +53,19 @@ theorem spill_dichotomy (ha : 1 ≤ a) (hf : 4*a^2*|t*g| ≤ |t*f|) :
     le_mul_of_one_le_left (abs_nonneg _) (by nlinarith)
   linarith
 
-theorem likelihood_spill (ha : 1 ≤ a) (hf : 4*a^2*|t*g| ≤ |t*f|) :
+theorem lintegral_restrict_observe_le_ofReal_exp (ha : 1 ≤ a) (hf : 4*a^2*|t*g| ≤ |t*f|) :
     (∫⁻ y in good (t*g) a, likelihood t y f ∂observe t g) ≤ ENNReal.ofReal (exp 4) := by
   rcases spill_dichotomy ha hf with h|h
   · exact (setLIntegral_le_lintegral _ _).trans
-      ((likelihood_mean t f g).trans_le (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr h)))
+      ((lintegral_observe_eq_ofReal_exp t f g).trans_le
+        (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr h)))
   refine le_trans (b := ∫⁻ _y in good (t*g) a, (1:ℝ≥0∞) ∂observe t g) ?_ ?_
-  · refine setLIntegral_mono' (good_measurable _ _) fun y hy => ?_
+  · refine setLIntegral_mono' (measurableSet_good _ _) fun y hy => ?_
     exact ENNReal.ofReal_le_one.mpr (exp_le_one_iff.mpr (score_nonpos (h y hy)))
   rw [setLIntegral_const,one_mul]
   exact prob_le_one.trans (ENNReal.one_le_ofReal.mpr (one_le_exp_iff.mpr (by norm_num)))
 
-theorem posterior_spill {M : Measure ℝ} [IsProbabilityMeasure M] (ha : 1 ≤ a)
+theorem posterior_spill_le {M : Measure ℝ} [IsProbabilityMeasure M] (ha : 1 ≤ a)
     {G : ℝ → ℝ≥0∞} (hg : Measurable G) (hf : ∀ f, G f ≠ 0 → 4*a^2*|t*g| ≤ |t*f|)
     {d : ℝ≥0∞} (hd : ∀ y ∈ good (t*g) a, d ≤ ∫⁻ f, likelihood t y f ∂M) :
     (∫⁻ y in good (t*g) a, ∫⁻ f, G f ∂reverseLaw M t y ∂observe t g) ≤
@@ -73,8 +74,8 @@ theorem posterior_spill {M : Measure ℝ} [IsProbabilityMeasure M] (ha : 1 ≤ a
   have hm : Measurable (Function.uncurry F) :=
     (likelihood_measurable t).mul (hg.comp measurable_snd)
   refine le_trans (b := ∫⁻ y in good (t*g) a, d⁻¹ * (∫⁻ f, F y f ∂M) ∂observe t g) ?_ ?_
-  · refine setLIntegral_mono' (good_measurable _ _) fun y hy => ?_
-    rw [reverse_integral _ _ _ hg,ENNReal.div_eq_inv_mul]
+  · refine setLIntegral_mono' (measurableSet_good _ _) fun y hy => ?_
+    rw [lintegral_reverseLaw_eq_lintegral_likelihood _ _ _ hg,ENNReal.div_eq_inv_mul]
     exact mul_le_mul' (ENNReal.inv_le_inv.mpr (hd y hy)) le_rfl
   rw [lintegral_const_mul _ hm.lintegral_prod_right,lintegral_lintegral_swap hm.aemeasurable,
     ← lintegral_const_mul _ hg]
@@ -84,6 +85,6 @@ theorem posterior_spill {M : Measure ℝ} [IsProbabilityMeasure M] (ha : 1 ≤ a
     unfold likelihood score;fun_prop)]
   by_cases h : G f = 0
   · simp [h]
-  exact mul_le_mul' (likelihood_spill ha (hf f h)) le_rfl
+  exact mul_le_mul' (lintegral_restrict_observe_le_ofReal_exp ha (hf f h)) le_rfl
 
 end NonparametricBayes.HeavyTailedSeries

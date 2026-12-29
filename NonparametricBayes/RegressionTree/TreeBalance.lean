@@ -22,7 +22,7 @@ def balancedRate (D z a : ℝ) := D^((2*a+1)⁻¹) * z^(a/(2*a+1))
 
 variable {D z a : ℝ}
 
-theorem ideal_bias (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) :
+theorem idealSize_rpow_eq_balancedRate (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) :
     D * idealSize D z a ^ (-a) = balancedRate D z a := by
   unfold balancedRate idealSize
   apply Real.log_injOn_pos (by exact Set.mem_Ioi.mpr (by positivity))
@@ -34,7 +34,7 @@ theorem ideal_bias (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) :
   field_simp
   ring
 
-theorem ideal_price (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) :
+theorem idealSize_eq_sq_balancedRate (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) :
     z * idealSize D z a = balancedRate D z a ^ 2 := by
   unfold balancedRate idealSize
   apply Real.log_injOn_pos (by exact Set.mem_Ioi.mpr (by positivity))
@@ -45,16 +45,16 @@ theorem ideal_price (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) :
   field_simp
   ring
 
-theorem rounded_depth (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) {L : ℕ}
+theorem two_rpow_le_balancedRate_and_two_pow_le (hD : 0 < D) (hz : 0 < z) (ha : 0 < a) {L : ℕ}
     (hl : idealSize D z a ≤ (2:ℝ)^L) (hu : (2:ℝ)^L ≤ 2*idealSize D z a) :
     D * (2:ℝ)^(-(L*a)) ≤ balancedRate D z a ∧
     z * (2:ℝ)^L ≤ 2 * balancedRate D z a ^ 2 := by
   constructor
-  · rw [← ideal_bias hD hz ha,← mul_neg,Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2),
+  · rw [← idealSize_rpow_eq_balancedRate hD hz ha,← mul_neg,Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2),
       Real.rpow_natCast]
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos
       (by unfold idealSize;positivity) hl (neg_nonpos.mpr ha.le)) hD.le
-  rw [← ideal_price hD hz ha]
+  rw [← idealSize_eq_sq_balancedRate hD hz ha]
   linarith [mul_le_mul_of_nonneg_left hu hz.le]
 
 end NonparametricBayes.RegressionTree

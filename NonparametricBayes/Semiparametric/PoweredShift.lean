@@ -27,7 +27,7 @@ def offset (t u : ℝ) (b x : H) := x-(t/u) • b
 
 def combined (t u a e R R' : ℝ) := t*u*e+a*(R-R')
 
-theorem contrast {s u a : ℝ} (hs : 0 < s) (hu : 0 < u) (ha : u^2 = a*s^2)
+theorem add_logModel_eq {s u a : ℝ} (hs : 0 < s) (hu : 0 < u) (ha : u^2 = a*s^2)
     (Z : H →ₗ[ℝ] ℝ) (x b : H) (t e R R' l₀ : ℝ) :
     a*(l₀+logModel s Z x+R) + t*(u*(⟪x,b⟫+e-Z b/s)) =
       (‖b‖^2*t^2/2+combined t u a e R R') +
@@ -38,22 +38,23 @@ theorem contrast {s u a : ℝ} (hs : 0 < s) (hu : 0 < u) (ha : u^2 = a*s^2)
   field_simp
   ring
 
-theorem exp_power (l a : ℝ) :
+theorem powerWeight_eq_ofReal_exp (l a : ℝ) :
     powerWeight (ENNReal.ofReal (exp l)) a = ENNReal.ofReal (exp (a*l)) := by
   rw [powerWeight,ENNReal.toReal_ofReal (exp_pos _).le,← exp_mul,mul_comm l]
 
-theorem shift_point {s u a : ℝ} (hs : 0 < s) (hu : 0 < u) (ha : u^2 = a*s^2)
+theorem powerWeight_mul_expo_eq {s u a : ℝ} (hs : 0 < s) (hu : 0 < u) (ha : u^2 = a*s^2)
     (Z : H →ₗ[ℝ] ℝ) (x b : H) (t e R R' l₀ : ℝ)
     {w g : ℝ≥0∞} {ψ θ : ℝ} (hf : ψ-θ = ⟪b,x⟫+e)
     (hw : w = ENNReal.ofReal (exp (l₀+logModel s Z x+R)))
     (hg : g = ENNReal.ofReal (exp (l₀+logModel s Z (offset t u b x)+R'))) :
     powerWeight w a * expo t (u*(ψ-(θ+Z b/s))) =
       ENNReal.ofReal (exp (‖b‖^2*t^2/2+combined t u a e R R'))*powerWeight g a := by
-  rw [hw,hg,exp_power,exp_power,expo,← ENNReal.ofReal_mul (exp_pos _).le,
+  rw [hw,hg,powerWeight_eq_ofReal_exp,powerWeight_eq_ofReal_exp,expo,
+      ← ENNReal.ofReal_mul (exp_pos _).le,
     ← ENNReal.ofReal_mul (exp_pos _).le,← exp_add,← exp_add,← sub_sub,hf,real_inner_comm x b,
-    contrast hs hu ha]
+    add_logModel_eq hs hu ha]
 
-theorem effective_scale {n a : ℝ} (hn : 0 ≤ n) (ha : 0 ≤ a) :
+theorem effective_scale_eq {n a : ℝ} (hn : 0 ≤ n) (ha : 0 ≤ a) :
     √(n*a)^2 = a*√n^2 := by
   rw [sq_sqrt (mul_nonneg hn ha),sq_sqrt hn,mul_comm]
 

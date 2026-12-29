@@ -77,7 +77,7 @@ theorem exists_recovery (κ : Kernel Θ X) [IsMarkovKernel κ] (hi : Function.In
     refine measurable_pi_iff.mpr fun q => Measurable.limsup fun n => ?_
     exact (Finset.measurable_sum _ fun i _ => (measurable_const.indicator (hU q)).comp (measurable_pi_apply i)).div_const _
   refine ⟨he.invFun ∘ T,he.measurable_invFun.comp hT,fun θ => ?_⟩
-  have h (q : ℚ) := sample_average_ae (P := κ θ) (f := (U q).indicator (1 : X → ℝ))
+  have h (q : ℚ) := ae_tendsto_sample_average (P := κ θ) (f := (U q).indicator (1 : X → ℝ))
     (measurable_const.indicator (hU q)) ((integrable_const (1:ℝ)).indicator (hU q))
   filter_upwards [ae_all_iff.mpr h] with x hx
   have ht : T x = J θ := by

@@ -16,7 +16,7 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem layerSeries_bound {t : ℝ} (ht : 1 ≤ t) : layerSeries t ≤ 2 * layerDecay t := by
+theorem layerSeries_le {t : ℝ} (ht : 1 ≤ t) : layerSeries t ≤ 2 * layerDecay t := by
   have hh : layerDecay t ≤ (2:ℝ≥0∞)⁻¹ := by
     have he : (2:ℝ) ≤ Real.exp t := by linarith [Real.add_one_le_exp t]
     rw [layerDecay,Real.exp_neg,ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
@@ -27,9 +27,9 @@ theorem layerSeries_bound {t : ℝ} (ht : 1 ≤ t) : layerSeries t ≤ 2 * layer
   rw [layerSeries,mul_comm 2]
   exact mul_le_mul' le_rfl (ENNReal.inv_le_iff_inv_le.mpr h)
 
-theorem scaled_layer_cost {v t : ℝ} (hv : 1 ≤ v) (ht : 2*v ≤ t) :
+theorem layerSeries_add_layerSeries_le {v t : ℝ} (hv : 1 ≤ v) (ht : 2*v ≤ t) :
     (layerSeries t + layerSeries t) / layerDecay v ≤ ENNReal.ofReal (4*Real.exp (-v)) := by
-  have he := layerSeries_bound (by linarith : 1 ≤ t)
+  have he := layerSeries_le (by linarith : 1 ≤ t)
   refine (ENNReal.div_le_div_right (add_le_add he he) _).trans ?_
   rw [show 2*layerDecay t + 2*layerDecay t = 4*layerDecay t by ring,layerDecay,layerDecay,
     ← ENNReal.ofReal_ofNat,← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 4),
@@ -37,7 +37,7 @@ theorem scaled_layer_cost {v t : ℝ} (hv : 1 ≤ v) (ht : 2*v ≤ t) :
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
     (Real.exp_le_exp.mpr (by linarith)) (by norm_num))
 
-theorem IsPosterior.band_exponential {Θ X : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
+theorem IsPosterior.band_exponential_le {Θ X : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsFiniteMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
@@ -50,11 +50,12 @@ theorem IsPosterior.band_exponential {Θ X : Type*} [MeasurableSpace X] [Measura
     P {x | layerDecay v ≤ R x {θ | θ ∈ S ∧ (m:ℝ)*r < d θ}} ≤
       ENNReal.ofReal ((Real.sqrt v)^(-k)) + ENNReal.ofReal (4*Real.exp (-v)) := by
   have hp : 0 < v := by linarith
-  have he := hR.band_tail hs hd hw h hr hm hm' (by linarith) (by linarith)
-    (measurable_ratio P K).lintegral_prod_right (predictive_lower P K π)
+  have he := hR.band_tail_le hs hd hw h hr hm hm' (by linarith) (by linarith)
+    (measurable_ratio P K).lintegral_prod_right (withDensity_lintegral_ratio_le_bind P K π)
     (u := layerDecay v) (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top
-  refine he.trans (add_le_add ?_ (scaled_layer_cost hv ht))
-  refine le_trans (measure_mono ?_) ((evidence_full_moment (π := π) (measurable_ratio P K)
+  refine he.trans (add_le_add ?_ (layerSeries_add_layerSeries_le hv ht))
+  refine le_trans (measure_mono ?_)
+      ((measure_lintegral_lt_le_of_moment (π := π) (measurable_ratio P K)
     hW (fun θ _ => ratio_ae _ _ θ) hp hk hinfo).trans_eq ?_)
   · intro x hx
     exact lt_of_lt_of_le hx (mul_le_mul' (ENNReal.ofReal_le_ofReal

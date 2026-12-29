@@ -21,7 +21,7 @@ open SignWalk
 variable {I : Type*} {c : ℝ → I} {m : ℕ}
     {Y : Equiv.Perm (Fin (2*m)) → I → ℝ} {x : Fin (2*m) → ℝ}
 
-theorem finite_ramps
+theorem ramps_bounds
     (hy : ∀ σ t, Y σ (c t) =
       (√(↑(2*m:ℕ):ℝ))⁻¹*rangeSum x (signed (initialSigns m) ∘ σ) t)
     (two : Bool) (a : ℝ) {d : ℝ} (hd : 0 < d) :
@@ -37,13 +37,13 @@ theorem finite_ramps
   · apply div_le_div_of_nonneg_right _ (by positivity)
     refine Finset.sum_le_sum fun σ _ => ?_
     split
-    · rename_i h;rw [mul_one];exact ramp_on hd ((he _ _).mp h)
-    rw [mul_zero];exact (ramp_range c two a hd.le _).1
+    · rename_i h;rw [mul_one];exact le_rampTest hd ((he _ _).mp h)
+    rw [mul_zero];exact (rampTest_mem_Icc_zero c two a hd.le _).1
   apply div_le_div_of_nonneg_right _ (by positivity)
   refine Finset.sum_le_sum fun σ _ => ?_
   split
-  · rw [mul_one];exact (ramp_range c two a hd.le _).2
+  · rw [mul_one];exact (rampTest_mem_Icc_zero c two a hd.le _).2
   rename_i h;rw [mul_zero]
-  exact ramp_off hd (mt (he _ _).mpr h)
+  exact rampTest_nonpos hd (mt (he _ _).mpr h)
 
 end NonparametricBayes.BridgeLimit

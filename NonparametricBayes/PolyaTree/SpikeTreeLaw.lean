@@ -20,14 +20,17 @@ section Finite
 
 variable {u : SplitArray} {D : ℕ}
 
-theorem tree_tail (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1) (hD : ∀ l, D ≤ l.length → u l = fairSplit)
+theorem tree_tail_eq (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1)
+    (hD : ∀ l, D ≤ l.length → u l = fairSplit)
     (x : ℕ → Bool) {k : ℕ} (hk : D ≤ k) :
     2^k*dirichletTree Bool u (pathCell x k) = 2^D*dirichletTree Bool u (pathCell x D) := by
   induction k,hk using Nat.le_induction with
   | base => rfl
   | succ k hk ih =>
-    have h₁ : pathCell x (k+1) = binaryCell (x k::pathNode x k) := (binaryCell_path x (k+1)).symm
-    rw [h₁,tree_split hu,hD _ (by rw [pathNode_length];exact hk),binaryCell_path,← ih,pow_succ]
+    have h₁ : pathCell x (k+1) = binaryCell (x k::pathNode x k) :=
+        (binaryCell_eq_pathCell x (k+1)).symm
+    rw [h₁,measure_dirichletTree_binaryCell_eq hu,hD _ (by rw [length_pathNode_eq];exact hk),
+        binaryCell_eq_pathCell,← ih,pow_succ]
     have h₂ : (2:ℝ≥0∞)*ENNReal.ofReal (fairSplit (x k)) = 1 := by
       rw [fairSplit,← ENNReal.ofReal_ofNat,← ENNReal.ofReal_mul two_pos.le]
       norm_num
@@ -44,31 +47,32 @@ theorem tree_cell_pos (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1) (x :
     rw [h,measure_univ]
     exact one_pos
   | succ k ih =>
-    rw [← binaryCell_path]
+    rw [← binaryCell_eq_pathCell]
     change 0 < dirichletTree Bool u (binaryCell (x k::pathNode x k))
-    rw [tree_split hu,binaryCell_path]
+    rw [measure_dirichletTree_binaryCell_eq hu,binaryCell_eq_pathCell]
     exact ENNReal.mul_pos ih.ne' (ENNReal.ofReal_pos.mpr ((hu _).1 _)).ne'
 
 /-- The law of a finite-depth tree is equivalent to the uniform law. -/
 theorem tree_equivalent (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1) (hD : ∀ l, D ≤ l.length → u l = fairSplit) :
     dirichletTree Bool u ≪ uniformPaths Bool ∧ uniformPaths Bool ≪ dirichletTree Bool u := by
-  have hc (n : ℕ) : pathScale Bool n ≠ ∞ := (pathScale_valid Bool n).2.ne
+  have hc (n : ℕ) : pathScale Bool n ≠ ∞ := (pathScale_mem_Ioo_zero Bool n).2.ne
   have hs (n : ℕ) : pathScale Bool n = 2^n := by simp [pathScale]
   have h₁ : dirichletTree Bool u ≪ uniformPaths Bool := by
-    refine path_ac_of_energy hc uniformPaths_cell (lt_of_le_of_lt (b := (2^D)^2) ?_ (by finiteness))
+    refine absolutelyContinuous_path_of_energy hc uniformPaths_cell_eq_one
+        (lt_of_le_of_lt (b := (2^D)^2) ?_ (by finiteness))
     refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
     filter_upwards [eventually_ge_atTop D] with k hk
     refine (lintegral_mono (g := fun _ => ((2:ℝ≥0∞)^D)^2) fun x => ?_).trans (by simp)
-    rw [hs,tree_tail hu hD x hk]
+    rw [hs,tree_tail_eq hu hD x hk]
     exact pow_le_pow_left₀ zero_le (mul_le_of_le_one_right' prob_le_one) 2
   refine ⟨h₁,?_⟩
   have h₂ : ∀ᵐ x ∂uniformPaths Bool, (dirichletTree Bool u).rnDeriv (uniformPaths Bool) x ≠ 0 := by
-    filter_upwards [tendsto_path_density h₁ hc uniformPaths_cell] with x hx
+    filter_upwards [tendsto_path_density h₁ hc uniformPaths_cell_eq_one] with x hx
     have h₃ : Tendsto (fun k => pathScale Bool k*dirichletTree Bool u (pathCell x k)) atTop
         (𝓝 (2^D*dirichletTree Bool u (pathCell x D))) := by
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [eventually_ge_atTop D] with k hk
-      rw [hs,tree_tail hu hD x hk]
+      rw [hs,tree_tail_eq hu hD x hk]
     rw [tendsto_nhds_unique hx h₃]
     exact (ENNReal.mul_pos (by simp) (tree_cell_pos hu x D).ne').ne'
   have h₄ := withDensity_absolutelyContinuous' (Measure.measurable_rnDeriv _ _).aemeasurable h₂
@@ -92,28 +96,32 @@ theorem prior_equivalent (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) :
   filter_upwards [nodePrior_interior hρ,h₁] with u hu hu₁ using tree_equivalent hu hu₁
 
 /-- For every sample, the posterior trees are absolutely continuous with respect to the uniform law. -/
-theorem posterior_continuous (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) {n : ℕ} (y : TreeData n) :
+theorem ae_absolutelyContinuous_posterior (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) {n : ℕ}
+    (y : TreeData n) :
     ∀ᵐ u ∂nodePosterior ρ n y, dirichletTree Bool u ≪ uniformPaths Bool := by
   rw [nodePosterior_apply]
-  have h₁ (l : List Bool) : splitUpdate (ρ l) (routedLabels y l) ≪ ρ l := weightedUpdate_ac (split_evidence (hρ l) _)
+  have h₁ (l : List Bool) : splitUpdate (ρ l) (routedLabels y l) ≪ ρ l :=
+      absolutelyContinuous_weightedUpdate (lintegral_categoricalWeight_mem_Ioo_zero (hρ l) _)
   exact (prior_equivalent (fun l => (h₁ l).ae_le (hρ l)) fun l hl => (h₁ l).ae_le (hD l hl)).mono fun _ h => h.1
 
 /-- The prior law of the tree measure. -/
 def nodeLawPrior (ρ : List Bool → Measure (Bool → ℝ)) [∀ l, IsProbabilityMeasure (ρ l)] :
     Measure (ProbabilityMeasure (ℕ → Bool)) := (nodePrior ρ).map (treeLawMap Bool)
 
-theorem nodeLawPrior_probability (ρ : List Bool → Measure (Bool → ℝ)) [∀ l, IsProbabilityMeasure (ρ l)] :
+theorem isProbabilityMeasure_nodeLawPrior (ρ : List Bool → Measure (Bool → ℝ))
+    [∀ l, IsProbabilityMeasure (ρ l)] :
     IsProbabilityMeasure (nodeLawPrior ρ) :=
   ⟨by rw [nodeLawPrior,Measure.map_apply measurable_treeLawMap .univ,preimage_univ,measure_univ]⟩
-attribute [instance] nodeLawPrior_probability
+attribute [instance] isProbabilityMeasure_nodeLawPrior
 
 /-- The posterior law of the tree measure. -/
 def nodeLawPosterior (ρ : List Bool → Measure (Bool → ℝ)) [∀ l, IsProbabilityMeasure (ρ l)] (n : ℕ) :
     Kernel (TreeData n) (ProbabilityMeasure (ℕ → Bool)) := (nodePosterior ρ n).map (treeLawMap Bool)
 
-theorem nodeLawPosterior_markov (ρ : List Bool → Measure (Bool → ℝ)) [∀ l, IsProbabilityMeasure (ρ l)] (n : ℕ) :
+theorem isMarkovKernel_nodeLawPosterior (ρ : List Bool → Measure (Bool → ℝ))
+    [∀ l, IsProbabilityMeasure (ρ l)] (n : ℕ) :
     IsMarkovKernel (nodeLawPosterior ρ n) := Kernel.IsMarkovKernel.map _ measurable_treeLawMap
-attribute [instance] nodeLawPosterior_markov
+attribute [instance] isMarkovKernel_nodeLawPosterior
 
 theorem nodeLawPosterior_isPosterior (hρ : InteriorSplits ρ) (n : ℕ) :
     IsPosterior (nodeLawPrior ρ) (sampleIID (ℕ → Bool) n) (nodeLawPosterior ρ n) :=
@@ -122,14 +130,15 @@ theorem nodeLawPosterior_isPosterior (hρ : InteriorSplits ρ) (n : ℕ) :
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
 
 /-- The data are dominated by the prior predictive law. -/
-theorem node_domination (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hP : P ≪ uniformPaths Bool) (n : ℕ) :
+theorem absolutelyContinuous_node_domination (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D)
+    (hP : P ≪ uniformPaths Bool) (n : ℕ) :
     sampleLaw P n ≪ sampleIID (ℕ → Bool) n ∘ₘ nodeLawPrior ρ := by
   refine Measure.AbsolutelyContinuous.mk fun s hs h => ?_
   rw [Measure.bind_apply hs (sampleIID (ℕ → Bool) n).aemeasurable,nodeLawPrior,
     lintegral_map ((sampleIID (ℕ → Bool) n).measurable_coe hs) measurable_treeLawMap] at h
   have h₁ := (lintegral_eq_zero_iff (((sampleIID (ℕ → Bool) n).measurable_coe hs).comp measurable_treeLawMap)).mp h
   obtain ⟨u,hu₁,hu₂⟩ := (h₁.and (prior_equivalent hρ hD)).exists
-  exact ac_pi_sigma (fun _ : Fin n => hP.trans hu₂.2) hu₁
+  exact absolutelyContinuous_pi_sigma (fun _ : Fin n => hP.trans hu₂.2) hu₁
 
 section Code
 
@@ -138,7 +147,8 @@ variable {X : Type*} [mX : MeasurableSpace X] {μ : Measure X} [IsProbabilityMea
 
 omit [IsProbabilityMeasure μ] in
 /-- Every version of the posterior has the averaged law of the tree posterior. -/
-theorem node_posterior_average (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hc : Measurable code)
+theorem map_lawCode_eq_bind_sampleLaw (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D)
+    (hc : Measurable code)
     (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
     (hΓ : Γ.map (lawCode code) = nodeLawPrior ρ) (hT : T ≪ μ) {R : Kernel (Fin n → X) (ProbabilityMeasure X)}
     [IsMarkovKernel R] (hR : IsPosterior Γ (sampleIID X n) R) :
@@ -162,15 +172,17 @@ theorem node_posterior_average (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D)
     Measure.pi_map_pi (μ := fun _ : Fin n => T) (f := fun _ => code) fun _ => hc.aemeasurable
   have hu : (sampleLaw T n).map E ≪ sampleIID (ℕ → Bool) n ∘ₘ Γ.map (lawCode code) := by
     rw [hΓ,hv]
-    exact node_domination hρ hD hd n
-  have hy := posterior_generating_map (measurable_lawCode hc) he (generating_map_product hc hg _) hq hR hw hu
+    exact absolutelyContinuous_node_domination hρ hD hd n
+  have hy :=
+      posterior_generating_map (measurable_lawCode hc) he (generating_map_product_eq hc hg _) hq hR
+        hw hu
   change (Measure.bind (sampleLaw T n) R).map (lawCode code) = Measure.bind (sampleLaw (T.map code) n) (nodeLawPosterior ρ n)
   rw [Measure.map_bind R.aemeasurable (measurable_lawCode hc).aemeasurable,← hv,
     Measure.bind_map he.aemeasurable (nodeLawPosterior ρ n).aemeasurable]
   exact Measure.bind_congr_right hy
 
 /-- The averaged posterior probability of a density error is at most the probability of an error on some cell. -/
-theorem node_density_error (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hc : Measurable code)
+theorem node_density_error_le (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hc : Measurable code)
     (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
     (hΓ : Γ.map (lawCode code) = nodeLawPrior ρ) (hT : T ≪ μ) {R : Kernel (Fin n → X) (ProbabilityMeasure X)}
     [IsMarkovKernel R] (hR : IsPosterior Γ (sampleIID X n) R) (δ : ℝ) :
@@ -185,12 +197,13 @@ theorem node_density_error (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hc
   have hA : MeasurableSet A := measurableSet_pathSupBall _ _
   let N := {q : ProbabilityMeasure (ℕ → Bool) | (q : Measure (ℕ → Bool)) ≪ uniformPaths Bool}
   have hN : MeasurableSet N := (sampleOnce _).measurableSet_absolutelyContinuous (Kernel.const _ (uniformPaths Bool))
-  have he := node_posterior_average hρ hD hc hg hμ hΓ hT hR
+  have he := map_lawCode_eq_bind_sampleLaw hρ hD hc hg hμ hΓ hT hR
   have hl : ∀ᵐ u ∂(nodePosterior ρ n ∘ₘ sampleLaw (T.map code) n), treeLawMap Bool u ∈ N := by
     refine ae_iff.mpr ?_
     change (nodePosterior ρ n ∘ₘ sampleLaw (T.map code) n) (treeLawMap Bool ⁻¹' N)ᶜ = 0
     rw [Measure.bind_apply (measurable_treeLawMap hN).compl (nodePosterior ρ n).aemeasurable]
-    exact (lintegral_congr fun y => ae_iff.mp (posterior_continuous hρ hD y)).trans (by simp)
+    exact (lintegral_congr fun y => ae_iff.mp (ae_absolutelyContinuous_posterior hρ hD y)).trans
+        (by simp)
   have hm : nodeLawPosterior ρ n ∘ₘ sampleLaw (T.map code) n =
       (nodePosterior ρ n ∘ₘ sampleLaw (T.map code) n).map (treeLawMap Bool) := by
     ext S hS
@@ -201,10 +214,10 @@ theorem node_density_error (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hc
     intro q hq hq'
     refine hq ?_
     have h₂ : (q : Measure X) ≪ μ := by
-      refine ac_of_generating_map hc hg ?_
+      refine absolutelyContinuous_of_generating_map hc hg ?_
       rw [hμ]
       exact hq'.2
-    refine coded_density_event hc hg hT h₂ ?_
+    refine densityClose_coded_event hc hg hT h₂ ?_
     rw [hμ]
     exact hq'.1
   refine (measure_mono h₁).trans ?_
@@ -215,7 +228,8 @@ theorem node_density_error (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hc
 
 omit [IsProbabilityMeasure Γ] in
 /-- The prior can be realized on the coded space. -/
-theorem exists_node_prior (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) (hc : MeasurableEmbedding code)
+theorem exists_node_prior_eq (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D)
+    (hc : MeasurableEmbedding code)
     (hμ : μ.map code = uniformPaths Bool) :
     ∃ Q : ProbabilityMeasure (ProbabilityMeasure X), (Q : Measure _).map (lawCode code) = nodeLawPrior ρ := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
@@ -265,10 +279,10 @@ theorem exists_node_posterior (hρ : InteriorSplits ρ) (hD : FiniteDepth ρ D) 
     isPosterior_updateKernel (ν := Measure.pi fun _ : Fin n => μ) hw ?_ _⟩
   filter_upwards [ae_of_ae_map (measurable_lawCode hc).aemeasurable hq] with q hq'
   have h₁ : (q : Measure X) ≪ μ := by
-    refine ac_of_generating_map hc hg ?_
+    refine absolutelyContinuous_of_generating_map hc hg ?_
     rw [hμ]
     exact hq'
-  exact he q (ac_pi_sigma fun _ : Fin n => h₁)
+  exact he q (absolutelyContinuous_pi_sigma fun _ : Fin n => h₁)
 
 end Code
 

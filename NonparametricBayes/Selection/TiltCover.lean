@@ -28,19 +28,19 @@ def TiltCell (P : Measure X) (K : Θ → Measure X) (U : Set Θ) (a b : ℝ) :=
     P ≪ Q ∧ 0 < s ∧ LogTilt Q P (-s) (-(s*a+(h+b))) ∧
       ∀ θ ∈ U, ∃ r : ℝ, 0 < r ∧ LogTilt (K θ) Q r (r*h-b)
 
-theorem tilt_cover (U : I → Set Θ) (a : I → ℝ)
+theorem testable_tsum_layerDecay (U : I → Set Θ) (a : I → ℝ)
     (hc : ∀ θ ∈ A, ∃ i, θ ∈ U i)
     (ht : ∀ i, TiltCell P K (U i) (a i) b) :
     Testable P K A (∑' i, layerDecay (a i)) (2*layerDecay b) := by
   have ho (i) : Testable P K (U i) (layerDecay (a i)) (2*layerDecay b) := by
     obtain ⟨Q,hQ,s,h,hp,hs,h₁,h₂⟩ := ht i
-    exact tilt_test hp hs h₁ h₂
-  obtain ⟨φ,hm,hu,hα,hβ⟩ := simultaneous_tests ho
+    exact testable_layerDecay hp hs h₁ h₂
+  obtain ⟨φ,hm,hu,hα,hβ⟩ := exists_simultaneous_tests ho
   refine ⟨φ,hm,hu,hα,fun θ hθ => ?_⟩
   obtain ⟨i,hi⟩ := hc θ hθ
   exact hβ i θ hi
 
-theorem tilt_net {F : Finset Θ} {d : Θ → Θ → ℝ} {r a : ℝ}
+theorem testable_card_mul_layerDecay {F : Finset Θ} {d : Θ → Θ → ℝ} {r a : ℝ}
     (hc : ∀ θ ∈ A, ∃ z ∈ F, d z θ ≤ r)
     (ht : ∀ z ∈ F, TiltCell P K {θ | θ ∈ A ∧ d z θ ≤ r} a b) :
     Testable P K A (F.card*layerDecay a) (2*layerDecay b) := by
@@ -48,7 +48,7 @@ theorem tilt_net {F : Finset Θ} {d : Θ → Θ → ℝ} {r a : ℝ}
   have hu (θ) (hθ : θ ∈ A) : ∃ z, θ ∈ U z := by
     obtain ⟨z,hz,hd⟩ := hc _ hθ
     exact ⟨⟨z,hz⟩,hθ,hd⟩
-  have he := tilt_cover U (fun _ => a) hu (fun z => ht z.val z.property)
+  have he := testable_tsum_layerDecay U (fun _ => a) hu (fun z => ht z.val z.property)
   simpa [tsum_fintype] using he
 
 omit [IsProbabilityMeasure P] [∀ θ, IsProbabilityMeasure (K θ)] in

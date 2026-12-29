@@ -27,13 +27,13 @@ def rows (f : X → T) (x : Fin n → X) : Fin n → T := f ∘ x
 /-- The law of `n` independent draws from `P`. -/
 def sample (P : Measure X) (n : ℕ) := Measure.pi (fun _ : Fin n => P)
 
-theorem sample_probability (P : Measure X) [IsProbabilityMeasure P] (n : ℕ) :
+theorem isProbabilityMeasure_sample (P : Measure X) [IsProbabilityMeasure P] (n : ℕ) :
     IsProbabilityMeasure (sample P n) := by unfold sample;infer_instance
 
-attribute [local instance] sample_probability
+attribute [local instance] isProbabilityMeasure_sample
 
 omit [SecondCountableTopology T] in
-theorem compact_stat (hK : IsCompact K) (hf : Measurable f) (hb : ∀ᵐ x ∂P, f x ∈ K)
+theorem integrable_compact_stat (hK : IsCompact K) (hf : Measurable f) (hb : ∀ᵐ x ∂P, f x ∈ K)
     {g : T → ℝ} (hg : Continuous g) : Integrable (fun x => g (f x)) P := by
   obtain ⟨c,hc⟩ := hK.exists_bound_of_continuousOn hg.continuousOn
   exact (integrable_const c).mono' (hg.measurable.comp hf).aestronglyMeasurable
@@ -54,12 +54,12 @@ theorem rows_measurable (hf : Measurable f) :
 theorem sample_integrable (hK : IsCompact K) (hf : Measurable f) (hb : ∀ᵐ x ∂P, f x ∈ K)
     {g : (Fin n → T) → ℝ} (hg : Continuous g) :
     Integrable (fun x => g (rows f x)) (sample P n) :=
-  compact_stat (isCompact_univ_pi (fun _ => hK)) (rows_measurable hf) (sample_mem hb) hg
+  integrable_compact_stat (isCompact_univ_pi (fun _ => hK)) (rows_measurable hf) (sample_mem hb) hg
 
 theorem augmented_integrable (hK : IsCompact K) (hf : Measurable f) (hb : ∀ᵐ x ∂P, f x ∈ K)
     {g : (Fin n → T) × T → ℝ} (hg : Continuous g) :
     Integrable (fun x => g (rows f x.1,f x.2)) ((sample P n).prod P) := by
-  refine compact_stat (f := fun x : (Fin n → X) × X => (rows f x.1,f x.2))
+  refine integrable_compact_stat (f := fun x : (Fin n → X) × X => (rows f x.1,f x.2))
     ((isCompact_univ_pi (fun _ => hK)).prod hK)
     (((rows_measurable hf).comp measurable_fst).prodMk (hf.comp measurable_snd)) ?_ hg
   have hu : MeasurePreserving Prod.fst ((sample P n).prod P) (sample P n) :=

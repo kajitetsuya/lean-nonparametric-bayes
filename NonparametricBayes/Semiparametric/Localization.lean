@@ -30,7 +30,7 @@ theorem Shrinks.flat (h : Shrinks l A θ) {p : ℝ → ℝ} (hp : ContinuousAt p
     ∀ᶠ j in l, Flat (fun x => ENNReal.ofReal (p x)) (ENNReal.ofReal (p θ)) (A j) δ :=
   h _ (continuous_flat hp h₀ hd)
 
-theorem Shrinks.density (h : Shrinks l A θ) {π₀ : Measure ℝ} {V : Set ℝ}
+theorem Shrinks.eventually_density_eq (h : Shrinks l A θ) {π₀ : Measure ℝ} {V : Set ℝ}
     (hv : V ∈ 𝓝 θ) {p : ℝ → ℝ≥0∞}
     (hp : π₀.restrict V = (volume.restrict V).withDensity p)
     (ha : ∀ j, MeasurableSet (A j)) :
@@ -39,7 +39,8 @@ theorem Shrinks.density (h : Shrinks l A θ) {π₀ : Measure ℝ} {V : Set ℝ}
   have he := congrArg (fun μ : Measure ℝ => μ.restrict (A j)) hp
   simpa only [restrict_withDensity (ha j),Measure.restrict_restrict_of_subset hj] using he
 
-theorem Exhausts.gaussian (h : Exhausts l A θ s) (hc : 0 < c) (hI : ∀ᶠ j in l, c ≤ I j)
+theorem Exhausts.eventually_measureReal_target_le (h : Exhausts l A θ s) (hc : 0 < c)
+    (hI : ∀ᶠ j in l, c ≤ I j)
     (hs : ∀ᶠ j in l, 0 < s j) (U : ℝ) {t : ℝ} (ht : 0 < t) :
     ∀ᶠ j in l, ∀ G : ℝ, |G| ≤ U → (target θ (s j) (I j) G).real (A j)ᶜ ≤ t := by
   have hl : Tendsto (fun r : ℝ => momentBudget c U / exp (c/8*r)) atTop (𝓝 0) :=
@@ -48,14 +49,14 @@ theorem Exhausts.gaussian (h : Exhausts l A θ s) (hc : 0 < c) (hI : ∀ᶠ j in
   obtain ⟨r,hr⟩ := (hl.eventually (ge_mem_nhds ht)).exists
   filter_upwards [h (√r),hI,hs] with j hj hi hp
   intro G hg
-  refine (target_leakage hc hi hg hp θ ?_).trans hr
+  refine (measureReal_target_le_momentBudget hc hi hg hp θ ?_).trans hr
   intro x hx
   have he := lt_of_not_ge fun h' => hx (hj x h')
   unfold weight
   nlinarith [(sqrt_lt' (by linarith [sqrt_nonneg r] : 0 < |s j*(x-θ)|)).mp he,
     sq_abs (s j*(x-θ))]
 
-theorem split_errors {t w a b : ℝ} (ht : 0 < t) (hw : 1 ≤ w)
+theorem split_errors_le {t w a b : ℝ} (ht : 0 < t) (hw : 1 ≤ w)
     (ha : a ≤ t/3*w) (hb : b ≤ t/3*w) : a+b+t/3 ≤ t*w := by nlinarith
 
 end NonparametricBayes.LocalAsymptoticNormality

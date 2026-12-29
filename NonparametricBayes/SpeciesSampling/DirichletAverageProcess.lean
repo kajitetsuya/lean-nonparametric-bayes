@@ -21,25 +21,32 @@ variable {T Θ : Type*} [MeasurableSpace Θ] {m : ℕ → ℕ} {a : ∀ n, Fin (
 instance (n : ℕ) : IsProbabilityMeasure (rowLaw a ρ n) := inferInstanceAs (IsProbabilityMeasure (Measure.pi _))
 
 /-- The total weight has a gamma law. -/
-theorem total_law (a : ∀ n, Fin (m n) → ℝ≥0) (ρ : ∀ n, Fin (m n) → Measure Θ) [∀ n i, IsProbabilityMeasure (ρ n i)] (n : ℕ) : (rowLaw a ρ n).map (fun x => ∑ i, (x i).1) = gammaCell (∑ i, a n i) := by
+theorem map_sum_eq_gammaCell (a : ∀ n, Fin (m n) → ℝ≥0) (ρ : ∀ n, Fin (m n) → Measure Θ)
+    [∀ n i, IsProbabilityMeasure (ρ n i)] (n : ℕ) : (rowLaw a ρ n).map (fun x => ∑ i, (x i).1) =
+      gammaCell (∑ i, a n i) := by
   have h₁ : (rowLaw a ρ n).map (fun x i => (x i).1) = Measure.pi fun i => gammaCell (a n i) :=
     (measurePreserving_pi (fun i => (gammaCell (a n i)).prod (ρ n i)) (fun i => gammaCell (a n i)) fun i => measurePreserving_fst).map_eq
   have h₂ : Measurable fun x : Fin (m n) → ℝ × Θ => fun i => (x i).1 := Measurable.of_eval fun i => measurable_fst.comp (measurable_pi_apply i)
-  rw [← gammaCell_sum,← h₁,Measure.map_map (by fun_prop) h₂]
+  rw [← NonparametricBayes.map_sum_eq_gammaCell,← h₁,Measure.map_map (by fun_prop) h₂]
   rfl
 
 /-- The mean squared distance of a gamma variable to its mean. -/
-theorem gamma_spread (b : ℝ≥0) : ∫ x, (x-b)^2 ∂gammaCell b = b := by
+theorem integral_gammaCell_eq (b : ℝ≥0) : ∫ x, (x-b)^2 ∂gammaCell b = b := by
   have h₁ : Integrable (fun x : ℝ => x) (gammaCell b) := (gamma_memLp b).integrable one_le_two
   have h₂ (x : ℝ) : (x-b)^2 = x^2-2*(b : ℝ)*x+(b : ℝ)^2 := by ring
   simp only [h₂]
   have h₃ : Integrable (fun x : ℝ => x^2-2*(b : ℝ)*x) (gammaCell b) := (gammaCell_pow_integrable b 2).sub (h₁.const_mul _)
-  rw [integral_add h₃ (integrable_const _),integral_sub (gammaCell_pow_integrable b 2) (h₁.const_mul _),integral_const_mul,gamma_square,gammaCell_first_real]
+  rw [integral_add h₃ (integrable_const _),
+      integral_sub (gammaCell_pow_integrable b 2)
+        (h₁.const_mul
+          _),integral_const_mul,integral_gammaCell_eq_one_add,NonparametricBayes.integral_gammaCell_eq]
   simp
   ring
 
 /-- The scaled total weight has limit one in probability. -/
-theorem Conditions.total_limit (h : Conditions a ρ φ H B V μ) {δ : ℝ} (hδ : 0 < δ) : Tendsto (fun n => rowLaw a ρ n {x | δ ≤ abs ((∑ i, (x i).1)/(n : ℝ)-1)}) atTop (𝓝 0) := by
+theorem Conditions.tendsto_measure_rowLaw_setOf_le (h : Conditions a ρ φ H B V μ) {δ : ℝ}
+    (hδ : 0 < δ) :
+      Tendsto (fun n => rowLaw a ρ n {x | δ ≤ abs ((∑ i, (x i).1)/(n : ℝ)-1)}) atTop (𝓝 0) := by
   have h₁ : Tendsto (fun n : ℕ => ENNReal.ofReal ((∑ i, (a n i : ℝ))/n*(4/δ^2)*(n : ℝ)⁻¹)) atTop (𝓝 0) := by
     have h₂ := ((h.total.mul_const (4/δ^2)).mul tendsto_inv_atTop_nhds_zero_nat)
     rw [mul_zero] at h₂
@@ -55,7 +62,7 @@ theorem Conditions.total_limit (h : Conditions a ρ φ H B V μ) {δ : ℝ} (hδ
   have hm : Measurable fun x : Fin (m n) → ℝ × Θ => ∑ i, (x i).1 := Finset.measurable_fun_sum _ fun i _ => measurable_fst.comp (measurable_pi_apply i)
   have h₄ : rowLaw a ρ n {x | δ ≤ abs ((∑ i, (x i).1)/(n : ℝ)-1)} ≤ gammaCell b {y | (δ*n/2)^2 ≤ (y-b)^2} := by
     have hs : MeasurableSet {y : ℝ | (δ*n/2)^2 ≤ (y-b)^2} := measurableSet_le measurable_const (by fun_prop)
-    rw [← total_law a ρ n,Measure.map_apply hm hs]
+    rw [← map_sum_eq_gammaCell a ρ n,Measure.map_apply hm hs]
     refine measure_mono fun x hx => ?_
     have hx' : δ ≤ abs ((∑ i, (x i).1)/(n : ℝ)-1) := hx
     change (δ*n/2)^2 ≤ (∑ i, (x i).1-b)^2
@@ -70,7 +77,7 @@ theorem Conditions.total_limit (h : Conditions a ρ φ H B V μ) {δ : ℝ} (hδ
   refine h₄.trans ?_
   have hi : Integrable (fun x : ℝ => (x-b)^2) (gammaCell b) := ((gamma_memLp b).sub (memLp_const (b : ℝ))).integrable_sq
   have h₅ := mul_meas_ge_le_integral_of_nonneg (μ := gammaCell b) (f := fun x : ℝ => (x-b)^2) (Eventually.of_forall fun x => sq_nonneg _) hi ((δ*n/2)^2)
-  rw [gamma_spread] at h₅
+  rw [integral_gammaCell_eq] at h₅
   have h₆ : 0 < (δ*n/2)^2 := by positivity
   rw [← ENNReal.ofReal_toReal (measure_ne_top (gammaCell b) {y | (δ*n/2)^2 ≤ (y-b)^2})]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -82,10 +89,13 @@ theorem Conditions.total_limit (h : Conditions a ρ φ H B V μ) {δ : ℝ} (hδ
   field_simp
   norm_num
 
-theorem Conditions.factor_limit (h : Conditions a ρ φ H B V μ) {ε : ℝ} (hε : 0 < ε) : Tendsto (fun n => rowLaw a ρ n {x | ε < abs ((n : ℝ)/(∑ i, (x i).1)-1)}) atTop (𝓝 0) := by
+theorem Conditions.tendsto_measure_rowLaw_setOf_lt (h : Conditions a ρ φ H B V μ) {ε : ℝ}
+    (hε : 0 < ε) :
+      Tendsto (fun n => rowLaw a ρ n {x | ε < abs ((n : ℝ)/(∑ i, (x i).1)-1)}) atTop (𝓝 0) := by
   let δ := min (1/2) (ε/2)
   have hδ : 0 < δ := lt_min (by norm_num) (half_pos hε)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (h.total_limit hδ) (Eventually.of_forall fun _ => zero_le) ?_
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (h.tendsto_measure_rowLaw_setOf_le hδ) (Eventually.of_forall fun _ => zero_le) ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   refine measure_mono fun x hx => ?_
@@ -116,13 +126,14 @@ theorem total_positive {n : ℕ} (h : 0 < ∑ i, (a n i : ℝ)) : ∀ᵐ x ∂ro
   have hm : Measurable fun x : Fin (m n) → ℝ × Θ => ∑ i, (x i).1 := Finset.measurable_fun_sum _ fun i _ => measurable_fst.comp (measurable_pi_apply i)
   have h₁ : 0 < ∑ i, a n i := by exact_mod_cast h
   have h₂ := (gammaCell_support (∑ i, a n i)).mono fun _ hx => hx.2.mpr h₁
-  rw [← total_law a ρ n] at h₂
+  rw [← map_sum_eq_gammaCell a ρ n] at h₂
   exact ae_of_ae_map hm.aemeasurable h₂
 
 theorem Conditions.average_eq (h : Conditions a ρ φ H B V μ) {n : ℕ} (hn : 0 < n) {x : Fin (m n) → ℝ × Θ} (hx : ∑ i, (x i).1 ≠ 0) :
     toLInf (scaledAverage a ρ φ n x) = ((n : ℝ)/∑ i, (x i).1) • toLInf (scaledSum a ρ φ n x) := by
-  have h₁ (t : T) : scaledAverage a ρ φ n x t = ((n : ℝ)/∑ i, (x i).1)*scaledSum a ρ φ n x t := average_identity hn x (fun θ => φ θ t) _ hx
-  have h₂ := h.bounded_sum n x
+  have h₁ (t : T) : scaledAverage a ρ φ n x t = ((n : ℝ)/∑ i, (x i).1)*scaledSum a ρ φ n x t :=
+      average_identity_eq hn x (fun θ => φ θ t) _ hx
+  have h₂ := h.bddAbove_range_norm_scaledSum n x
   have h₃ : BddAbove (range fun t => ‖scaledAverage a ρ φ n x t‖) := by
     obtain ⟨C,hC⟩ := h₂
     refine ⟨‖(n : ℝ)/∑ i, (x i).1‖*C,?_⟩
@@ -136,12 +147,13 @@ theorem Conditions.average_eq (h : Conditions a ρ φ H B V μ) {n : ℕ} (hn : 
   rw [toLInf_apply h₂]
 
 /-- The scaled averages converge as processes if the scaled sums are asymptotically equicontinuous. -/
-theorem Conditions.process_limit [Nonempty T] [PseudoMetricSpace T] (h : Conditions a ρ φ H B V μ) (hT : TotallyBounded (univ : Set T))
+theorem Conditions.exists_process [Nonempty T] [PseudoMetricSpace T] (h : Conditions a ρ φ H B V μ)
+    (hT : TotallyBounded (univ : Set T))
     (he : AsymptoticallyEquicontinuous (fun n => rowLaw a ρ n) (fun n x => toLInf (scaledSum a ρ φ n x)) atTop) :
     ∃ W : Measure (LInf T), IsProbabilityMeasure W ∧ (∀ ε : ℝ, 0 < ε → ∃ K : Set (LInf T), IsCompact K ∧ ENNReal.ofReal (1-ε) ≤ W K) ∧
       (∀ k (c : Fin k → T), W.map (coordVec c) = multivariateGaussian 0 (Matrix.of fun j l => V (c j) (c l)-μ (c j)*μ (c l))) ∧
       WeakConv (fun n => rowLaw a ρ n) (fun n x => toLInf (scaledAverage a ρ φ n x)) atTop W := by
-  have hm := h.marginals
+  have hm := h.weakConv_rowLaw
   have h₁ (t : T) : AsymptoticallyTight (fun n => rowLaw a ρ n) (fun n x => toLInf (scaledSum a ρ φ n x) t) atTop := by
     have h₂ := (hm 1 fun _ => t).map (g := fun v : EuclideanSpace ℝ (Fin 1) => v 0) (PiLp.continuous_apply 2 _ 0)
     have hc : Continuous fun v : EuclideanSpace ℝ (Fin 1) => v 0 := PiLp.continuous_apply 2 _ 0
@@ -150,7 +162,8 @@ theorem Conditions.process_limit [Nonempty T] [PseudoMetricSpace T] (h : Conditi
     exact h₂.asymptoticallyTight_of_polishSpace
   obtain ⟨W,hW,hK,hc,hg⟩ := exists_weakConv_of_asymptoticallyTight (fun k c => multivariateGaussian 0 (Matrix.of fun j l => V (c j) (c l)-μ (c j)*μ (c l))) (asymptoticallyTight_of_equicontinuous hT h₁ he) hm
   refine ⟨W,hW,hK,fun k c => map_coordVec_eq (hg k c),?_⟩
-  refine (WeakTools.weakConv_scale hc fun ε hε => h.factor_limit hε).of_distTendstoOuterProb fun ε hε => ?_
+  refine (WeakTools.weakConv_scale hc fun ε hε => h.tendsto_measure_rowLaw_setOf_lt
+      hε).of_distTendstoOuterProb fun ε hε => ?_
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_gt_atTop 0,h.total.eventually (lt_mem_nhds (show (1/2 : ℝ) < 1 by norm_num))] with n hn h₂
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
@@ -163,13 +176,13 @@ theorem Conditions.process_limit [Nonempty T] [PseudoMetricSpace T] (h : Conditi
   exact h₄.not_gt hε
 
 /-- The scaled averages of finitely many functions converge in distribution. -/
-theorem Conditions.finite_limit [Nonempty T] [Finite T] (h : Conditions a ρ φ H B V μ) :
+theorem Conditions.exists_finite_limit [Nonempty T] [Finite T] (h : Conditions a ρ φ H B V μ) :
     ∃ W : Measure (LInf T), IsProbabilityMeasure W ∧ (∀ ε : ℝ, 0 < ε → ∃ K : Set (LInf T), IsCompact K ∧ ENNReal.ofReal (1-ε) ≤ W K) ∧
       (∀ k (c : Fin k → T), W.map (coordVec c) = multivariateGaussian 0 (Matrix.of fun j l => V (c j) (c l)-μ (c j)*μ (c l))) ∧
       WeakConv (fun n => rowLaw a ρ n) (fun n x => toLInf (scaledAverage a ρ φ n x)) atTop W := by
   let e (t : T) : ℝ := ((Finite.equivFin T t : ℕ) : ℝ)
   let := PseudoMetricSpace.induced e inferInstance
-  refine h.process_limit finite_univ.totallyBounded fun ε η hε hη => ⟨1,one_pos,?_⟩
+  refine h.exists_process finite_univ.totallyBounded fun ε η hε hη => ⟨1,one_pos,?_⟩
   have h₁ (n : ℕ) : {x : Fin (m n) → ℝ × Θ | ∃ s t, dist s t < 1 ∧ ε < abs (toLInf (scaledSum a ρ φ n x) s-toLInf (scaledSum a ρ φ n x) t)} = ∅ := by
     refine eq_empty_of_forall_notMem fun x hx => ?_
     obtain ⟨s,t,h₂,h₃⟩ := hx

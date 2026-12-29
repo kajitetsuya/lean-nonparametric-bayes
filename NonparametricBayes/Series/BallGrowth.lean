@@ -46,7 +46,7 @@ theorem BallGrowth.positive (h : BallGrowth π S C d) (hπ : π ≠ 0)
 
 variable [OpensMeasurableSpace E] [IsFiniteMeasure π]
 
-theorem BallGrowth.packing (h : BallGrowth π S C d) (hπ : π ≠ 0) (hc : 0 ≤ C)
+theorem BallGrowth.packing_le (h : BallGrowth π S C d) (hπ : π ≠ 0) (hc : 0 ≤ C)
     {z : E} (hz : z ∈ S) {r R : ℝ} (hr : 0 < r) (hR : 0 ≤ R)
     {A : Set E} (hs : A ⊆ S) (ha : ∀ x ∈ A, dist x z ≤ R)
     {F : Finset E} (hf : IsPacking A dist r F) :
@@ -81,14 +81,14 @@ theorem BallGrowth.packing (h : BallGrowth π S C d) (hπ : π ≠ 0) (hc : 0 �
     (mul_nonneg hc (pow_nonneg (zero_le_one.trans ht) _))] at hj
   exact hj
 
-theorem BallGrowth.net (h : BallGrowth π S C d) (hπ : π ≠ 0) (hc : 0 ≤ C)
+theorem BallGrowth.exists_net (h : BallGrowth π S C d) (hπ : π ≠ 0) (hc : 0 ≤ C)
     {z : E} (hz : z ∈ S) {r R : ℝ} (hr : 0 < r) (hR : 0 ≤ R)
     {A : Set E} (hs : A ⊆ S) (ha : ∀ x ∈ A, dist x z ≤ R) :
     ∃ F : Finset E, (F : Set E) ⊆ A ∧ StrictNet A dist r F ∧
       (F.card:ℝ) ≤ C * (1+4*R/r)^d := by
   obtain ⟨F,hf,hn,_,_⟩ := exists_packing_net (S := A) (d := dist) (r := r)
     (N := ⌊C*(1+4*R/r)^d⌋₊) (fun _ _ => by simpa using hr) (fun _ _ _ _ => dist_comm _ _)
-    (fun _ hp => Nat.le_floor (h.packing hπ hc hz hr hR hs ha hp))
-  exact ⟨F,hf.1,hn,h.packing hπ hc hz hr hR hs ha hf⟩
+    (fun _ hp => Nat.le_floor (h.packing_le hπ hc hz hr hR hs ha hp))
+  exact ⟨F,hf.1,hn,h.packing_le hπ hc hz hr hR hs ha hf⟩
 
 end NonparametricBayes

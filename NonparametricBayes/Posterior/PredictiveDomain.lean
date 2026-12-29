@@ -34,7 +34,7 @@ variable {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel Θ X} [IsFiniteKerne
 
 /-- The normalizer is finite and strictly positive simultaneously outside
 one predictive-null set, even if the reference measure is infinite. -/
-theorem predictive_evidence_good (hw : Measurable (Function.uncurry w))
+theorem ae_predictive_evidence_good_mem_Ioo (hw : Measurable (Function.uncurry w))
     (hd : ∀ᵐ θ ∂π, K θ = ν.withDensity (fun x => w x θ)) :
     ∀ᵐ x ∂(K ∘ₘ π), (∫⁻ θ, w x θ ∂π) ∈ Ioo 0 ∞ := by
   have he := predictive_eq_withDensity hw hd
@@ -46,7 +46,7 @@ theorem predictive_evidence_good (hw : Measurable (Function.uncurry w))
 
 /-- A single full set works for every measurable parameter event, for
 any given reverse disintegration in the usual uniqueness regime. -/
-theorem IsPosterior.bayes_domain [MeasurableSpace.CountableOrCountablyGenerated X Θ]
+theorem IsPosterior.exists_bayes_domain [MeasurableSpace.CountableOrCountablyGenerated X Θ]
     {R : Kernel X Θ} [IsMarkovKernel R] (hR : IsPosterior π K R)
     (hw : Measurable (Function.uncurry w))
     (hd : ∀ᵐ θ ∂π, K θ = ν.withDensity (fun x => w x θ)) :
@@ -55,7 +55,7 @@ theorem IsPosterior.bayes_domain [MeasurableSpace.CountableOrCountablyGenerated 
         R x A = (∫⁻ θ in A, w x θ ∂π) / (∫⁻ θ, w x θ ∂π) := by
   apply ae_iff_measurable_domain.mp
   have he := hR.ae_eq (isPosterior_updateKernel hw hd R) Measure.AbsolutelyContinuous.rfl
-  filter_upwards [predictive_evidence_good hw hd,he] with x hx heq
+  filter_upwards [ae_predictive_evidence_good_mem_Ioo hw hd,he] with x hx heq
   refine ⟨hx,fun A hA => ?_⟩
   rw [show R x = updateKernel π w hw R x from heq]
   exact weightedUpdate_apply hx hA
@@ -74,11 +74,11 @@ theorem IsPosterior.exists_dominator_iff
   constructor
   · rintro ⟨m,S,hm,hS,hz,h⟩
     have ha : ∀ᵐ θ ∂π, K θ ≪ m := ae_iff_measurable_domain.mpr ⟨S,hS,hz,h⟩
-    obtain ⟨T,ht,he,hb⟩ := ae_iff_measurable_domain.mp (hR.ac_prior ha)
+    obtain ⟨T,ht,he,hb⟩ := ae_iff_measurable_domain.mp (hR.ae_absolutelyContinuous_prior ha)
     exact ⟨π,T,inferInstance,ht,he,hb⟩
   · rintro ⟨m,T,hm,hT,hz,h⟩
     have ha : ∀ᵐ x ∂(K ∘ₘ π), R x ≪ m := ae_iff_measurable_domain.mpr ⟨T,hT,hz,h⟩
-    obtain ⟨S,hs,he,hb⟩ := ae_iff_measurable_domain.mp (hR.ac_predictive ha)
+    obtain ⟨S,hs,he,hb⟩ := ae_iff_measurable_domain.mp (hR.ae_absolutelyContinuous_bind ha)
     exact ⟨K ∘ₘ π,S,inferInstance,hs,he,hb⟩
 
 end NonparametricBayes

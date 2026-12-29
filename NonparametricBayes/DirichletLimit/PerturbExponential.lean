@@ -20,7 +20,7 @@ open BridgeLimit
 be multiplied by a bootstrap transform. -/
 def multiplier (s M y : ℝ) := (s*(1+M)*exp (s*M))*exp ((s+1)*y)
 
-theorem exp_relative {a b s M y : ℝ} (hs : 0 ≤ s) (hM : 0 ≤ M)
+theorem abs_le_multiplier {a b s M y : ℝ} (hs : 0 ≤ s) (hM : 0 ≤ M)
     (hy : 0 ≤ y) (hd : |a-b| ≤ s*(y+M)) :
     |exp a - exp b| ≤ multiplier s M y * exp b := by
   have hp := mul_nonneg hs (add_nonneg hy hM)
@@ -55,7 +55,8 @@ variable {X : Type*} [MeasurableSpace X] {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] {G : X → ℝ}
     {C c M s : ℝ}
 
-theorem multiplier_mean (h : IsDirichletProcess α D) (ht : EnvelopeTail α G C c)
+theorem integrable_multiplier_and_integral_multiplier_le (h : IsDirichletProcess α D)
+    (ht : EnvelopeTail α G C c)
     (hm : Measurable G) (hp : ∀ x, 0 ≤ G x) (hs : 0 ≤ s) (hM : 0 ≤ M) :
     Integrable (fun p => multiplier s M (atMeasure G p)) D ∧
     (∫ p, multiplier s M (atMeasure G p) ∂D) ≤

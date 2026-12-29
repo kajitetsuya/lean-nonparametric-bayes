@@ -17,12 +17,12 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RidgeRegression
 
 open EmpiricalGram
-attribute [local instance] sample_probability
+attribute [local instance] isProbabilityMeasure_sample
 
 variable {X F : Type*} [MeasurableSpace X] [MeasurableSpace F]
     {P : Measure X} [IsProbabilityMeasure P] {n : ℕ}
 
-theorem expected_sum {f : X → ℝ} (hf : Integrable f P) (n : ℕ) :
+theorem integrable_sum_and_integral_sample_eq_integral {f : X → ℝ} (hf : Integrable f P) (n : ℕ) :
     Integrable (fun x : Fin n → X => ∑ i, f (x i)) (sample P n) ∧
     (∫ x, ∑ i, f (x i) ∂sample P n) = n*(∫ y, f y ∂P) := by
   have he (i : Fin n) : MeasurePreserving (fun x => x i) (sample P n) P :=
@@ -38,15 +38,16 @@ theorem expected_sum {f : X → ℝ} (hf : Integrable f P) (n : ℕ) :
   simp_rw [h]
   rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
 
-theorem integrated_oracle {E U D : X → ℝ} (he : Integrable E P) (hu : Integrable U P)
+theorem integrable_oracle_and_integral_sample_eq_oracle {E U D : X → ℝ} (he : Integrable E P)
+    (hu : Integrable U P)
     (hd : Integrable D P) (C V B b j : ℝ) (n : ℕ) :
     let cost := fun x : Fin n → X =>
       oracle C V B ((∑ i, E (x i))+b) j (∑ i, U (x i)) (∑ i, D (x i))
     Integrable cost (sample P n) ∧ (∫ x, cost x ∂sample P n) =
       oracle C V B (n*(∫ z, E z ∂P)+b) j (n*∫ z, U z ∂P) (n*∫ z, D z ∂P) := by
-  obtain ⟨iE,hE⟩ := expected_sum he n
-  obtain ⟨iU,hU⟩ := expected_sum hu n
-  obtain ⟨iD,hD⟩ := expected_sum hd n
+  obtain ⟨iE,hE⟩ := integrable_sum_and_integral_sample_eq_integral he n
+  obtain ⟨iU,hU⟩ := integrable_sum_and_integral_sample_eq_integral hu n
+  obtain ⟨iD,hD⟩ := integrable_sum_and_integral_sample_eq_integral hd n
   have hi : Integrable (fun x => (∑ i, E (x i))+b) (sample P n) :=
     iE.add (integrable_const b)
   have h₁ : Integrable (fun x => (∑ i, E (x i))+b+(∑ i, D (x i))) (sample P n) :=
@@ -59,7 +60,7 @@ theorem integrated_oracle {E U D : X → ℝ} (he : Integrable E P) (hu : Integr
     integral_add (integrable_const j) iU,hE,hU,hD,integral_const,integral_const,
     probReal_univ,one_smul,one_smul]
 
-theorem risk_budget {Q : Kernel (Fin n → X) F} [IsMarkovKernel Q]
+theorem lintegral_sample_le_ofReal_oracle {Q : Kernel (Fin n → X) F} [IsMarkovKernel Q]
     {loss : X → F → ℝ≥0∞} (hl : Measurable (Function.uncurry loss))
     {A : Set F} (ha : MeasurableSet A)
     {t C V B b j : ℝ} (ht : 0 < t)
@@ -72,7 +73,7 @@ theorem risk_budget {Q : Kernel (Fin n → X) F} [IsMarkovKernel Q]
     (∫⁻ x, Q x A ∂sample P n) ≤ ENNReal.ofReal
       (oracle C V B (((n:ℝ)+1)*(∫ z, E z ∂P)+b) j ((n+1:ℝ)*∫ z, U z ∂P)
         ((n+1:ℝ)*∫ z, D z ∂P) / ((n+1:ℝ)*t)) := by
-  obtain ⟨hi,hi'⟩ := integrated_oracle he hu hd C V B b j (n+1)
+  obtain ⟨hi,hi'⟩ := integrable_oracle_and_integral_sample_eq_oracle he hu hd C V B b j (n+1)
   rw [Nat.cast_add_one] at hi'
   rw [ENNReal.ofReal_div_of_pos (by positivity),← hi',
     ofReal_integral_eq_lintegral_ofReal hi (h.mono fun _ hx => hx.2)]
@@ -80,6 +81,6 @@ theorem risk_budget {Q : Kernel (Fin n → X) F} [IsMarkovKernel Q]
     (.inl ENNReal.ofReal_ne_top)).mpr
   rw [mul_comm,ENNReal.ofReal_mul (by positivity),mul_assoc,
     ENNReal.ofReal_add (Nat.cast_nonneg _) zero_le_one,ENNReal.ofReal_natCast,ENNReal.ofReal_one]
-  exact (population_tail hl ha hA).trans (lintegral_mono_ae (h.mono fun _ hx => hx.1))
+  exact (add_le_lintegral_sample hl ha hA).trans (lintegral_mono_ae (h.mono fun _ hx => hx.1))
 
 end NonparametricBayes.RidgeRegression

@@ -102,7 +102,8 @@ theorem rpow_le_exp {s b : ℝ} (hb : 0 < b) {x : ℝ} (hx : 1 ≤ x) : x^s ≤ 
 
 variable {p : ℝ → ℝ} {β ε δ C : ℝ}
 
-theorem Prior.integrable_decay (h : Prior p β ε δ C) (t n : ℕ) : IntegrableOn (fun α => α^t*Real.exp (C*α)*decay n α*p α) (Ioi 0) := by
+theorem Prior.integrableOn_pow_mul_exp (h : Prior p β ε δ C) (t n : ℕ) :
+    IntegrableOn (fun α => α^t*Real.exp (C*α)*decay n α*p α) (Ioi 0) := by
   refine (h.moment t).mono' ((((measurable_id.pow_const t).mul ((measurable_id.const_mul C).exp)).mul (measurable_decay n)).mul h.measurable).aestronglyMeasurable ?_
   refine (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun α hα => ?_)
   have hα' : (0 : ℝ) < α := hα
@@ -112,7 +113,8 @@ theorem Prior.integrable_decay (h : Prior p β ε δ C) (t n : ℕ) : Integrable
   rw [abs_of_nonneg (by positivity)]
   exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (by positivity) (decay_le_one n hα'.le)) h₂
 
-theorem Prior.integrable_plain (h : Prior p β ε δ C) (t n : ℕ) : IntegrableOn (fun α => α^t*decay n α*p α) (Ioi 0) := by
+theorem Prior.integrableOn_pow_mul_decay_mul (h : Prior p β ε δ C) (t n : ℕ) :
+    IntegrableOn (fun α => α^t*decay n α*p α) (Ioi 0) := by
   refine (h.moment t).mono' (((measurable_id.pow_const t).mul (measurable_decay n)).mul h.measurable).aestronglyMeasurable ?_
   refine (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun α hα => ?_)
   have hα' : (0 : ℝ) < α := hα
@@ -124,7 +126,7 @@ theorem Prior.integrable_plain (h : Prior p β ε δ C) (t n : ℕ) : Integrable
   exact (decay_le_one n hα'.le).trans (Real.one_le_exp (mul_nonneg h.moment_nonneg hα'.le))
 
 /-- The lower bound for the evidence of t+1 clusters. -/
-theorem Prior.denominator (h : Prior p β ε δ C) (t : ℕ) {n : ℕ} (hn : 0 < n) :
+theorem Prior.le_denominator (h : Prior p β ε δ C) (t : ℕ) {n : ℕ} (hn : 0 < n) :
     δ⁻¹*Real.exp (-ε)*(ε^((t : ℝ)+β+1)/((t : ℝ)+β+1))*((harmonic n : ℝ))^(-((t : ℝ)+β+1)) ≤ ∫ α in Ioi 0, α^t*decay n α*p α := by
   have hH := one_le_harmonic hn
   set H : ℝ := ((harmonic n : ℚ) : ℝ)
@@ -143,7 +145,9 @@ theorem Prior.denominator (h : Prior p β ε δ C) (t : ℕ) {n : ℕ} (hn : 0 <
         rw [integral_const_mul,e₁]
         ring
     _ ≤ ∫ α in Ioo 0 (ε/H), α^t*decay n α*p α := by
-        refine setIntegral_mono_on (i₁.const_mul _) ((h.integrable_plain t n).mono_set Ioo_subset_Ioi_self) measurableSet_Ioo fun α hα => ?_
+        refine setIntegral_mono_on (i₁.const_mul _)
+            ((h.integrableOn_pow_mul_decay_mul t n).mono_set Ioo_subset_Ioi_self) measurableSet_Ioo
+              fun α hα => ?_
         have hα₀ : 0 < α := hα.1
         have hα₁ : α*H < ε := (lt_div_iff₀ hH₀).mp hα.2
         have hα₂ : α < ε := (le_mul_of_one_le_right hα₀.le hH).trans_lt hα₁
@@ -153,10 +157,14 @@ theorem Prior.denominator (h : Prior p β ε δ C) (t : ℕ) {n : ℕ} (hn : 0 <
         have h₃ : 0 ≤ α^β := (Real.rpow_pos_of_pos hα₀ β).le
         calc δ⁻¹*Real.exp (-ε)*(α^t*α^β) = α^t*Real.exp (-ε)*(δ⁻¹*α^β) := by ring
           _ ≤ α^t*decay n α*p α := mul_le_mul (mul_le_mul_of_nonneg_left h₁ (by positivity)) h₂ (by positivity) (mul_nonneg (by positivity) (decay_nonneg n hα₀.le))
-    _ ≤ _ := setIntegral_mono_set (h.integrable_plain t n) ((ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall n₀)) (.of_subset Ioo_subset_Ioi_self)
+    _ ≤ _ := setIntegral_mono_set (h.integrableOn_pow_mul_decay_mul t n)
+      ((ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall n₀))
+        (.of_subset Ioo_subset_Ioi_self)
 
 /-- The upper bound for the evidence of more clusters, with an exponential factor. -/
-theorem Prior.numerator (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G ∧ ∀ n : ℕ, 0 < n → ∫ α in Ioi 0, α^(t+1)*Real.exp (C*α)*decay n α*p α ≤ G*((harmonic n : ℝ))^(-((t : ℝ)+β+2)) := by
+theorem Prior.exists_integral_restrict_volume_le_harmonic_rpow (h : Prior p β ε δ C) (t : ℕ) : ∃ G,
+    0 ≤ G ∧ ∀ n : ℕ, 0 < n → ∫ α in Ioi 0, α^(t+1)*Real.exp (C*α)*decay n α*p α ≤
+      G*((harmonic n : ℝ))^(-((t : ℝ)+β+2)) := by
   set s : ℝ := (t : ℝ)+β+2 with hs'
   have hs : 0 < s := by linarith [h.exponent,(Nat.cast_nonneg t : (0 : ℝ) ≤ t)]
   have hε := h.range_pos
@@ -186,7 +194,8 @@ theorem Prior.numerator (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G ∧ 
       _ = F*(Real.exp (-(ε*H/2))*Real.exp (ε/2*H)) := by ring
       _ = F := by rw [← Real.exp_add,show -(ε*H/2)+ε/2*H = 0 by ring,Real.exp_zero,mul_one]
   calc ∫ α in Ioi 0, α^(t+1)*Real.exp (C*α)*decay n α*p α ≤ ∫ α in Ioi 0, (δ*Real.exp (C*ε)*(α^(s-1)*Real.exp (-(H/2*α)))+Real.exp (-(ε*H/2))*(α^(t+1)*Real.exp (C*α)*p α)) := by
-        refine setIntegral_mono_on (h.integrable_decay (t+1) n) ((i₁.const_mul _).add ((h.moment (t+1)).const_mul _)) measurableSet_Ioi fun α hα => ?_
+        refine setIntegral_mono_on (h.integrableOn_pow_mul_exp (t+1) n)
+            ((i₁.const_mul _).add ((h.moment (t+1)).const_mul _)) measurableSet_Ioi fun α hα => ?_
         have hα₀ : 0 < α := hα
         have hp := h.nonneg α
         have hr : 0 ≤ α^(s-1) := (Real.rpow_pos_of_pos hα₀ _).le
@@ -215,15 +224,17 @@ theorem Prior.numerator (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G ∧ 
     _ = _ := by ring
 
 /-- The posterior mean of α exp(Cα) for t+1 clusters is of the order 1/log n. -/
-theorem Prior.ratio (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G ∧ ∀ n : ℕ, 0 < n → ∫ α in Ioi 0, α^(t+1)*Real.exp (C*α)*decay n α*p α ≤ G*((harmonic n : ℝ))⁻¹*∫ α in Ioi 0, α^t*decay n α*p α := by
-  obtain ⟨G,hG,h₁⟩ := h.numerator t
+theorem Prior.exists_ratio (h : Prior p β ε δ C) (t : ℕ) : ∃ G, 0 ≤ G ∧ ∀ n : ℕ, 0 < n →
+    ∫ α in Ioi 0, α^(t+1)*Real.exp (C*α)*decay n α*p α ≤ G*((harmonic n : ℝ))⁻¹*∫ α in Ioi 0,
+      α^t*decay n α*p α := by
+  obtain ⟨G,hG,h₁⟩ := h.exists_integral_restrict_volume_le_harmonic_rpow t
   have hs : 0 < (t : ℝ)+β+1 := by linarith [h.exponent,(Nat.cast_nonneg t : (0 : ℝ) ≤ t)]
   have hδ := h.constant_pos
   have hε := h.range_pos
   set D := δ⁻¹*Real.exp (-ε)*(ε^((t : ℝ)+β+1)/((t : ℝ)+β+1)) with hD'
   have hD : 0 < D := by positivity
   refine ⟨G/D,by positivity,fun n hn => (h₁ n hn).trans ?_⟩
-  have h₂ := h.denominator t hn
+  have h₂ := h.le_denominator t hn
   have hH₀ : (0 : ℝ) < harmonic n := one_pos.trans_le (one_le_harmonic hn)
   have e : ((harmonic n : ℝ))^(-((t : ℝ)+β+2)) = ((harmonic n : ℝ))⁻¹*((harmonic n : ℝ))^(-((t : ℝ)+β+1)) := by
     rw [← Real.rpow_neg_one,← Real.rpow_add hH₀]

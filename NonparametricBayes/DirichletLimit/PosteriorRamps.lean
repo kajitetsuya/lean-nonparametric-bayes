@@ -17,23 +17,23 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.BridgeLimit
 
 open SignWalk
-attribute [local instance] exponential_probability
+attribute [local instance] isProbabilityMeasure_exponentials
 
 variable {I : Type*} {Q : Measure (ProbabilityMeasure ℝ)} [IsProbabilityMeasure Q]
     {α : Measure ℝ} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure ℝ)} [IsProbabilityMeasure D]
     {c : ℝ → I} {f : I → ℝ → ℝ} {n : ℕ} {x : Fin n → ℝ}
 
-theorem realization_event (hc : ∀ t, f (c t) = (Iic t).indicator 1)
+theorem exceedSet_eq_preimage_lifted (hc : ∀ t, f (c t) = (Iic t).indicator 1)
     (Q : Measure (ProbabilityMeasure ℝ)) [IsProbabilityMeasure Q]
     (x : Fin n → ℝ) (i : Fin n) (two : Bool) (a : ℝ) :
     exceedSet c two (posterior x i f Q true) a =
       lifted (weighted x i) ⁻¹' cdfEvent Q n two a := by
   ext z
-  simp only [exceedSet,mem_ofPred_eq,cross,posterior,cdf_coordinate hc,
+  simp only [exceedSet,mem_ofPred_eq,cross,posterior,fluctuation_eq_sqrt hc,
     mem_preimage,cdfEvent]
 
-theorem cdf_brackets (h : IsDirichletProcess α D)
+theorem cdfTail_le_add_and_sub_le_cdfTail (h : IsDirichletProcess α D)
     (hc : ∀ t, f (c t) = (Iic t).indicator 1) (i : Fin n)
     (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q)
     {target : ((I → ℝ) → ℝ) → ℝ} {r : ℝ} (hh : Brackets α D x f Q target r)
@@ -42,20 +42,20 @@ theorem cdf_brackets (h : IsDirichletProcess α D)
       target (rampTest c two a d)-r ≤ d*cdfTail Q n two a := by
   let M := posteriorSpace D (α.real univ) n
   have ha : 0 < α.real univ := ENNReal.toReal_pos h.1 (measure_ne_top _ _)
-  have : IsProbabilityMeasure M := augment_probability ha (Nat.zero_lt_of_lt i.isLt)
-  have he := realizes h i hq
+  have : IsProbabilityMeasure M := isProbabilityMeasure_augment ha (Nat.zero_lt_of_lt i.isLt)
+  have he := measurePreserving_realizes h i hq
   have hm (u) : MeasurableSet (exceedSet c two (posterior x i f Q true) u) := by
-    rw [realization_event hc]
-    exact he.measurable (cdfEvent_measurable _ _ _ _)
+    rw [exceedSet_eq_preimage_lifted hc]
+    exact he.measurable (measurableSet_cdfEvent _ _ _ _)
   have hv (u) : M.real (exceedSet c two (posterior x i f Q true) u) = cdfTail Q n two u := by
-    rw [realization_event hc,measureReal_def,he.measure_preimage
-      (cdfEvent_measurable _ _ _ _).nullMeasurableSet]
+    rw [exceedSet_eq_preimage_lifted hc,measureReal_def,he.measure_preimage
+      (measurableSet_cdfEvent _ _ _ _).nullMeasurableSet]
     rfl
   have ht := ramp_sandwich (P := M) hd.1 (hm a) (hm (a+d))
-    (hh i _ (ramp_lipschitz c two a hd) true)
+    (hh i _ (lipschitzTest_rampTest c two a hd) true)
   rwa [hv,hv] at ht
 
-theorem posterior_ramps (h : IsDirichletProcess α D)
+theorem rampLimits_cdfTail (h : IsDirichletProcess α D)
     (hc : ∀ t, f (c t) = (Iic t).indicator 1) {x : ∀ n, Fin n → ℝ}
     {R : ℕ → Measure (ProbabilityMeasure ℝ)} [∀ n, IsProbabilityMeasure (R n)]
     (hq : ∀ n, IsDirichletProcess (α + ∑ j, Measure.dirac (x n j)) (R n))
@@ -65,6 +65,6 @@ theorem posterior_ramps (h : IsDirichletProcess α D)
     RampLimits (fun n => cdfTail (R n) n two) (fun a d => target (rampTest c two a d)) := by
   intro a _ d hd ε hε
   filter_upwards [hb ε hε,eventually_gt_atTop 0] with n hn h₀
-  exact cdf_brackets h hc ⟨0,h₀⟩ (hq n) hn two a hd
+  exact cdfTail_le_add_and_sub_le_cdfTail h hc ⟨0,h₀⟩ (hq n) hn two a hd
 
 end NonparametricBayes.BridgeLimit

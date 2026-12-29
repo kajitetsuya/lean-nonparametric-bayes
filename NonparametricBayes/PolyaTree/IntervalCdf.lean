@@ -29,17 +29,18 @@ theorem cdf_mean_limit {P : Measure I} [IsProbabilityMeasure P] {a : ℕ → ℝ
     {R : ∀ n : ℕ, Kernel (Fin n → I) IntervalLaw} [∀ n, IsMarkovKernel (R n)]
     (hR : ∀ n, IsPosterior π (sampleIID I n) (R n)) :
     CdfMeanLimit P R := by
-  have ht := coded_multiscale h hb hd hc hC dyadicCode_embedding.measurable
-    dyadicCode_embedding.comap_eq.symm hp hR primitiveWeight_pos primitiveWeight_admissible
+  have ht := coded_multiscale h hb hd hc hC measurableEmbedding_dyadicCode.measurable
+    measurableEmbedding_dyadicCode.comap_eq.symm hp hR primitiveWeight_pos
+      weightedNull_primitiveWeight
   intro ε he
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (ht _ (div_pos he primitiveConstant_pos)) (.of_forall fun _ => bot_le) ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   apply measure_mono_ae
   filter_upwards [cdfSupported_ae h hb hd hc hC hp (hR n) hn] with y hy hs
-  exact hy.separation hs
+  exact hy.fieldSeparated_map_dyadicCode hs
 
-theorem castillo_interval_cdf_mean {α c H : ℝ} (ha : 0 < α)
+theorem cdfMeanLimit_profileLaw {α c H : ℝ} (ha : 0 < α)
     {f : I → ℝ} (hf : IsUnitDensity volume f) (hc : 0 < c) (hl : ∀ x, c ≤ f x)
     (hh : 0 ≤ H) (ho : ∀ x y, |f y-f x| ≤ H*dist x y^α)
     {a : ℕ → ℝ≥0} {d : ℝ} (hs : ShapeFloor a d) (hd : d ∈ Ioo (0:ℝ) 1)
@@ -47,9 +48,10 @@ theorem castillo_interval_cdf_mean {α c H : ℝ} (ha : 0 < α)
     {R : ∀ n : ℕ, Kernel (Fin n → I) IntervalLaw} [∀ n, IsMarkovKernel (R n)]
     (hR : ∀ n, IsPosterior π (sampleIID I n) (R n)) :
     CdfMeanLimit (profileLaw volume f) R := by
-  have := hf.probability
-  exact cdf_mean_limit ((hf.interval_regular ha hc hl hh ho).process hs)
-    (dyadic_decay ha) hd (lt_min hc zero_lt_one)
+  have := hf.isProbabilityMeasure_profileLaw
+  exact cdf_mean_limit
+      ((hf.regularPathTruth_map_dyadicCode ha hc hl hh ho).processRegular_two_rpow hs)
+    (dyadic_decay_mem_Ioo ha) hd (lt_min hc zero_lt_one)
     ((div_nonneg hh hc.le).trans (le_max_right _ _)) hp hR
 
 end NonparametricBayes

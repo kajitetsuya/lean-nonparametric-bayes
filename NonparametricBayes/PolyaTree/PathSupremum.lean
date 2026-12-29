@@ -44,23 +44,24 @@ theorem measurableSet_densityClose {X Θ : Type*} [MeasurableSpace X] [Measurabl
 
 variable {P Q : Measure (ℕ → Bool)} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem pathDensity_limit (hp : P ≪ uniformPaths Bool) :
+theorem ae_tendsto_two_pow_mul_binaryMass (hp : P ≪ uniformPaths Bool) :
     ∀ᵐ x ∂uniformPaths Bool, Tendsto
       (fun n => 2^n*binaryMass P (pathNode x n)) atTop
       (𝓝 (P.rnDeriv (uniformPaths Bool) x).toReal) := by
   filter_upwards [tendsto_path_density hp (c := pathScale Bool)
-    (fun n => (pathScale_valid Bool n).2.ne) uniformPaths_cell,
+    (fun n => (pathScale_mem_Ioo_zero Bool n).2.ne) uniformPaths_cell_eq_one,
     Measure.rnDeriv_ne_top P (uniformPaths Bool)] with x hx ht
   have hh := (ENNReal.tendsto_toReal ht).comp hx
-  simpa only [Function.comp_def,pathScale,binaryMass,measureReal_def,binaryCell_path,
+  simpa only [Function.comp_def,pathScale,binaryMass,measureReal_def,binaryCell_eq_pathCell,
     ENNReal.toReal_mul,ENNReal.toReal_pow,show (2:ℝ≥0∞).toReal = 2 by norm_num,Fintype.card_bool,
     Nat.cast_ofNat] using hh
 
 theorem densityClose_of_prefix (hp : P ≪ uniformPaths Bool) (hq : Q ≪ uniformPaths Bool)
     {δ : ℝ} (h : ∀ l : List Bool, |2^l.length*binaryMass Q l-2^l.length*binaryMass P l| ≤ δ) :
     DensityClose (uniformPaths Bool) P Q δ := by
-  filter_upwards [pathDensity_limit hp,pathDensity_limit hq] with x hx hy
+  filter_upwards [ae_tendsto_two_pow_mul_binaryMass hp,ae_tendsto_two_pow_mul_binaryMass hq] with x
+      hx hy
   refine le_of_tendsto (hy.sub hx).abs (Eventually.of_forall fun n => ?_)
-  simpa only [pathNode_length] using h (pathNode x n)
+  simpa only [length_pathNode_eq] using h (pathNode x n)
 
 end NonparametricBayes

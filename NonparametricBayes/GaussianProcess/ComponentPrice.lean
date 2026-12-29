@@ -17,7 +17,7 @@ namespace NonparametricBayes.DeepGaussianProcess
 
 open Metric
 
-theorem rectangle {I : Type*} [Fintype I] {E : I → Type*} [∀ i, MeasurableSpace (E i)]
+theorem le_rectangle {I : Type*} [Fintype I] {E : I → Type*} [∀ i, MeasurableSpace (E i)]
     {μ : ∀ i, Measure (E i)} [∀ i, SigmaFinite (μ i)]
     {S : ∀ i, Set (E i)} {v : I → ℝ}
     (h : ∀ i, ENNReal.ofReal (exp (-v i)) ≤ μ i (S i)) :
@@ -26,7 +26,7 @@ theorem rectangle {I : Type*} [Fintype I] {E : I → Type*} [∀ i, MeasurableSp
     Measure.pi_pi]
   exact Finset.prod_le_prod (fun i _ => h i)
 
-theorem component_price {I : Type*} [Fintype I] {E : I → Type*}
+theorem exists_eq_cond_layerSet_and_ofReal_le {I : Type*} [Fintype I] {E : I → Type*}
     [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)]
     [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)]
     [∀ i, SecondCountableTopology (E i)] [∀ i, CompleteSpace (E i)]
@@ -40,13 +40,13 @@ theorem component_price {I : Type*} [Fintype I] {E : I → Type*}
       (∀ i, ν i = ProbabilityTheory.cond (μ i) (layerSet (H i) (r i))) ∧
       ENNReal.ofReal (exp (-(∑ i, v i))) ≤
         Measure.pi ν (Set.pi univ (fun i => closedBall (f i) (4*r i))) := by
-  have h (i) := conditioned_mass (hc i) (hf i) (hr i) (hu i) (hh i) (ha i)
+  have h (i) := measure_layerSet_pos_and_ofReal_exp_neg_le (hc i) (hf i) (hr i) (hu i) (hh i) (ha i)
   let ν := fun i => ProbabilityTheory.cond (μ i) (layerSet (H i) (r i))
   have hp : ∀ i, IsProbabilityMeasure (ν i) :=
     fun i => cond_isProbabilityMeasure (h i).1.ne'
-  exact ⟨ν,hp,fun _ => rfl,rectangle (μ := ν) (v := v) (fun i => (h i).2)⟩
+  exact ⟨ν,hp,fun _ => rfl,le_rectangle (μ := ν) (v := v) (fun i => (h i).2)⟩
 
-theorem joint_price {I X : Type*} [MeasurableSpace I] [MeasurableSpace X]
+theorem ofReal_le_measure_compProd {I X : Type*} [MeasurableSpace I] [MeasurableSpace X]
     {γ : Measure I} [IsProbabilityMeasure γ] {κ : Kernel I X} [IsMarkovKernel κ]
     {W : Set (I × X)} {B : Set I} {u v : ℝ} (hw : MeasurableSet W)
     (hb : MeasurableSet B) (hm : ENNReal.ofReal (exp (-u)) ≤ γ B)

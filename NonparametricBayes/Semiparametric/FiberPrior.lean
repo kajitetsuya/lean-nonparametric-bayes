@@ -31,7 +31,7 @@ theorem multiply_bounds
     rw [← tilt_add];exact tilt_mono (by linarith)
   exact le_trans (le_of_eq (by ac_rfl)) (mul_le_mul_left hh (u₀*L₀))
 
-theorem cancel_anchor {K : ℝ≥0∞} (hk : K*(u₀*L₀) = 1)
+theorem cancel_anchor_bounds {K : ℝ≥0∞} (hk : K*(u₀*L₀) = 1)
     (he : ENNReal.ofReal (1-κ)*tilt (q-z)*(u₀*L₀) ≤ u*L ∧
       u*L ≤ tilt (q+z)*(u₀*L₀)) :
     ENNReal.ofReal (1-κ)*tilt (q-z) ≤ K*(u*L) ∧ K*(u*L) ≤ tilt (q+z) := by

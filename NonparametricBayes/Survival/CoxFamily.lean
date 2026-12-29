@@ -40,7 +40,8 @@ theorem coxScore_add (hl₀ : Integrable l₀ ν) (hg : Measurable g) (hB : ∀ 
   congr 1
   refine Finset.sum_congr rfl fun i _ => ?_
   have k : ∫ x in Iic (d i).1, l₀ x*joint (a+a') (fun x => g x+g' x) (d i).2.2 x ∂ν = ∫ x in Iic (d i).1, l₀ x*joint a g (d i).2.2 x ∂ν+∫ x in Iic (d i).1, l₀ x*joint a' g' (d i).2.2 x ∂ν := by
-    rw [← integral_add (integrable_mul hl₀.restrict (measurable_joint hg a _) (joint_bound hB a _)) (integrable_mul hl₀.restrict (measurable_joint hg' a' _) (joint_bound hB' a' _))]
+    rw [← integral_add (integrable_mul hl₀.restrict (measurable_joint hg a _) (abs_joint_le hB a _))
+        (integrable_mul hl₀.restrict (measurable_joint hg' a' _) (abs_joint_le hB' a' _))]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
     change l₀ x*joint (a+a') (fun x => g x+g' x) (d i).2.2 x = l₀ x*joint a g (d i).2.2 x+l₀ x*joint a' g' (d i).2.2 x
     rw [e,mul_add]
@@ -99,13 +100,19 @@ theorem least_smul (r : ℝ) (a : V) (b : ℝ → ℝ) : least M (r • a) (fun 
   · rw [least_apply hx,least_apply hx,slope_smul h]
   · simp only [least,indicator_of_notMem hx,mul_zero]
 
-theorem slope_cell (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (a : V) (J : ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : IntegrableOn (slope M a b) (cell J x) :=
-  Measure.integrableOn_of_bounded (M := size C m B a) (volume_cell_ne_top J x) (h.measurable_slope hb a).aestronglyMeasurable ((ae_restrict_iff' (measurableSet_cell J x)).mpr (ae_of_all _ fun _ hy => slope_size h hB (cell_unit hx hy)))
+theorem integrableOn_slope (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (a : V) (J : ℕ) {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) : IntegrableOn (slope M a b) (cell J x) :=
+  Measure.integrableOn_of_bounded (M := size C m B a) (volume_cell_ne_top J x)
+      (h.measurable_slope hb a).aestronglyMeasurable
+        ((ae_restrict_iff' (measurableSet_cell J x)).mpr
+          (ae_of_all _ fun _ hy => abs_slope_le_size h hB (cell_unit_le hx hy)))
 
 theorem projection_add (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (hb' : Measurable b') (hB' : ∀ x, |b' x| ≤ B') (a a' : V) (J : ℕ) : projection J M (a+a') (fun y => b y+b' y) = fun x => projection J M a b x+projection J M a' b' x := by
   funext x
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · rw [projection_apply hx,projection_apply hx,projection_apply hx,cellMean,cellMean,cellMean,← mul_add,← integral_add (slope_cell h hb hB a J hx) (slope_cell h hb' hB' a' J hx)]
+  · rw [projection_apply hx,projection_apply hx,projection_apply hx,cellMean,cellMean,cellMean,
+      ← mul_add,← integral_add (integrableOn_slope h hb hB a J hx)
+        (integrableOn_slope h hb' hB' a' J hx)]
     congr 1
     exact integral_congr_ae (ae_of_all _ fun y => slope_add h a a' b b' y)
   · have z (a : V) (b : ℝ → ℝ) : projection J M a b x = 0 := direction_zero hx
@@ -125,7 +132,8 @@ theorem projection_smul (r : ℝ) (a : V) (b : ℝ → ℝ) (J : ℕ) : projecti
 theorem integrable_efficient (hl₀ : Integrable l₀ unit) (u a : V) : Integrable (fun x => l₀ x*(M.two u a x-M.one u x*(M.one a x/M.zero x))) unit := integrable_unit hl₀ ((h.two_measurable u a).sub ((h.one_measurable u).mul (h.measurable_quotient a))) (C := C*(‖u‖*‖a‖)+C*‖u‖*(C*‖a‖*m⁻¹)) fun x hx => by
   refine (abs_sub _ _).trans (add_le_add (h.two_le u a x) ?_)
   rw [abs_mul]
-  exact mul_le_mul (h.one_le u x) (h.one_quotient a hx) (abs_nonneg _) (mul_nonneg h.bound_nonneg (norm_nonneg u))
+  exact mul_le_mul (h.one_le u x) (h.one_quotient_le a hx) (abs_nonneg _)
+      (mul_nonneg h.bound_nonneg (norm_nonneg u))
 
 theorem efficient_comm (u a : V) : efficient l₀ M u a = efficient l₀ M a u := by
   rw [efficient,efficient]
@@ -151,7 +159,7 @@ theorem efficient_smul (r : ℝ) (u a : V) : efficient l₀ M u (r • a) = r*ef
 theorem mixed_add (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (hb' : Measurable b') (hB' : ∀ x, |b' x| ≤ B') (u : V) : mixed l₀ M (fun x => b x+b' x) u = mixed l₀ M b u+mixed l₀ M b' u := by
   have i {f : ℝ → ℝ} {F : ℝ} (hf : Measurable f) (hF : ∀ x, |f x| ≤ F) : Integrable (fun x => l₀ x*(f x*(M.one u x/M.zero x))) unit := integrable_unit hl₀ (hf.mul (h.measurable_quotient u)) (C := F*(C*‖u‖*m⁻¹)) fun x hx => by
     rw [abs_mul]
-    exact mul_le_mul (hF x) (h.one_quotient u hx) (abs_nonneg _) ((abs_nonneg _).trans (hF x))
+    exact mul_le_mul (hF x) (h.one_quotient_le u hx) (abs_nonneg _) ((abs_nonneg _).trans (hF x))
   rw [mixed,mixed,mixed,← integral_add (i hb hB) (i hb' hB')]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   change l₀ x*((b x+b' x)*(M.one u x/M.zero x)) = l₀ x*(b x*(M.one u x/M.zero x))+l₀ x*(b' x*(M.one u x/M.zero x))
@@ -255,7 +263,10 @@ theorem scaled_sum (hl₀ : Integrable l₀ unit) {n : ℕ} (θ₀ : V) (d : Fin
         exact integral_congr_ae (ae_of_all _ fun x => mul_add _ _ _)
       rw [functional,functional,functional,k,inner_add_left]
       ring
-    have e₂ := coxScore_add (θ₀ := θ₀) (d := d) hl₀ (measurable_least (a := a) h hx.measurable) (least_size h hB) (measurable_least (a := a') h hy.measurable) (least_size h hB') a a'
+    have e₂ :=
+        coxScore_add (θ₀ := θ₀) (d := d) hl₀ (measurable_least (a := a) h hx.measurable)
+          (abs_least_le_size h hB) (measurable_least (a := a') h hy.measurable)
+            (abs_least_le_size h hB') a a'
     change scaled θ₀ l₀ M d (w+w') (fun x => b x+b' x) (a+a') θ l = scaled θ₀ l₀ M d w b a θ l+scaled θ₀ l₀ M d w' b' a' θ l
     dsimp only at e₂
     rw [scaled,scaled,scaled,least_add h,e₁,e₂]
@@ -272,15 +283,25 @@ theorem scaled_sum (hl₀ : Integrable l₀ unit) {n : ℕ} (θ₀ : V) (d : Fin
     ring
 
 /-- The score of the projection error is linear. -/
-theorem gap_sum (hl₀ : Integrable l₀ unit) {n : ℕ} (θ₀ : V) (d : Fin n → ℝ × Bool × V) (J : ℕ) {ι : Type*} (s : Finset ι) (q : ι → ℝ) {x : ι → Index V} (hx : ∀ i, Admissible K l₀ M ε (x i).1 (x i).2.1 (x i).2.2) :
+theorem coxScore_sub_coxScore_eq (hl₀ : Integrable l₀ unit) {n : ℕ} (θ₀ : V)
+    (d : Fin n → ℝ × Bool × V) (J : ℕ) {ι : Type*} (s : Finset ι) (q : ι → ℝ) {x : ι → Index V}
+      (hx : ∀ i, Admissible K l₀ M ε (x i).1 (x i).2.1 (x i).2.2) :
     coxScore unit θ₀ l₀ d (∑ i ∈ s, q i • x i).2.2 (projection J M (∑ i ∈ s, q i • x i).2.2 (∑ i ∈ s, q i • x i).2.1)-coxScore unit θ₀ l₀ d (∑ i ∈ s, q i • x i).2.2 (least M (∑ i ∈ s, q i • x i).2.2 (∑ i ∈ s, q i • x i).2.1) =
       ∑ i ∈ s, q i*(coxScore unit θ₀ l₀ d (x i).2.2 (projection J M (x i).2.2 (x i).2.1)-coxScore unit θ₀ l₀ d (x i).2.2 (least M (x i).2.2 (x i).2.1)) := by
   refine space_sum h hl₀ (K := K) (ε := ε) (f := fun x => coxScore unit θ₀ l₀ d x.2.2 (projection J M x.2.2 x.2.1)-coxScore unit θ₀ l₀ d x.2.2 (least M x.2.2 x.2.1)) ?_ ?_ s q hx
   · rintro ⟨w,b,a⟩ ⟨w',b',a'⟩ hx hy
     obtain ⟨B,hB⟩ := hx.bounded
     obtain ⟨B',hB'⟩ := hy.bounded
-    have e₂ := coxScore_add (θ₀ := θ₀) (d := d) hl₀ (measurable_least (a := a) h hx.measurable) (least_size h hB) (measurable_least (a := a') h hy.measurable) (least_size h hB') a a'
-    have e₃ := coxScore_add (θ₀ := θ₀) (d := d) hl₀ (measurable_projection (J := J) (M := M) (a := a) (b := b)) (projection_size h hx.measurable hB) (measurable_projection (J := J) (M := M) (a := a') (b := b')) (projection_size h hy.measurable hB') a a'
+    have e₂ :=
+        coxScore_add (θ₀ := θ₀) (d := d) hl₀ (measurable_least (a := a) h hx.measurable)
+          (abs_least_le_size h hB) (measurable_least (a := a') h hy.measurable)
+            (abs_least_le_size h hB') a a'
+    have e₃ :=
+        coxScore_add (θ₀ := θ₀) (d := d) hl₀
+          (measurable_projection (J := J) (M := M) (a := a) (b := b))
+            (abs_projection_le_size h hx.measurable hB)
+              (measurable_projection (J := J) (M := M) (a := a') (b := b'))
+                (abs_projection_le_size h hy.measurable hB') a a'
     change coxScore unit θ₀ l₀ d (a+a') (projection J M (a+a') fun x => b x+b' x)-coxScore unit θ₀ l₀ d (a+a') (least M (a+a') fun x => b x+b' x) = _
     dsimp only at e₂
     rw [least_add h,projection_add h hx.measurable hB hy.measurable hB',e₂,e₃]
@@ -311,7 +332,7 @@ theorem covariance_sum (h : Smooth M C m L) (hl₀ : Integrable l₀ unit) {x : 
     have i {f : ℝ → ℝ} (hf : Measurable f) (hF : ∃ F, ∀ u, |f u| ≤ F) : Integrable (fun u => l₀ u*(x.2.1 u*(f u/M.zero u))) unit := by
       obtain ⟨F,hF⟩ := hF
       refine integrable_unit hl₀ (hx.measurable.mul (hf.div h.zero_measurable)) (C := X*(F*m⁻¹)) fun u hu => ?_
-      have p := Smooth.inv_bound h hu
+      have p := Smooth.inv_zero_pos_and_inv_zero_le_inv h hu
       rw [abs_mul,div_eq_mul_inv,abs_mul,abs_of_pos p.1]
       exact mul_le_mul (hX u) (mul_le_mul (hF u) p.2 p.1.le ((abs_nonneg _).trans (hF u))) (mul_nonneg (abs_nonneg _) p.1.le) ((abs_nonneg _).trans (hX u))
     have k : ∫ u, l₀ u*(x.2.1 u*((b u+b' u)/M.zero u)) ∂unit = ∫ u, l₀ u*(x.2.1 u*(b u/M.zero u)) ∂unit+∫ u, l₀ u*(x.2.1 u*(b' u/M.zero u)) ∂unit := by

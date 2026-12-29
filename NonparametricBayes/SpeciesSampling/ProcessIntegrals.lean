@@ -19,11 +19,13 @@ open BridgeLimit (atMeasure measurable_atMeasure)
 variable {S : Type*} [MeasurableSpace S] (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G]
 
 /-- One draw from the process has the center measure as its law. -/
-theorem process_draw : sampleOnce S ∘ₘ s.law G = G := by
+theorem process_draw_eq : sampleOnce S ∘ₘ s.law G = G := by
   ext A hA
   rw [Measure.bind_apply hA (sampleOnce S).measurable.aemeasurable]
-  have h := species_mean (pitmanYorWeights_swapInvariant s) (pitmanYorWeights_total s) G (g := A.indicator 1) (measurable_one.indicator hA)
-  rw [← pitmanYor_speciesLaw,lintegral_indicator_one hA] at h
+  have h :=
+      lintegral_speciesLaw_eq_lintegral (pitmanYorWeights_swapInvariant s) (ae_tsum_eq_one s) G
+        (g := A.indicator 1) (measurable_one.indicator hA)
+  rw [← law_eq_speciesLaw,lintegral_indicator_one hA] at h
   rw [← h]
   refine lintegral_congr fun P => ?_
   rw [lintegral_indicator_one hA]
@@ -32,15 +34,15 @@ theorem process_draw : sampleOnce S ∘ₘ s.law G = G := by
 variable {f g : S → ℝ}
 
 theorem process_integrable (hf : Integrable f G) : ∀ᵐ P : ProbabilityMeasure S ∂s.law G, Integrable f (P : Measure S) := by
-  have h : Integrable f (sampleOnce S ∘ₘ s.law G) := by rwa [process_draw]
+  have h : Integrable f (sampleOnce S ∘ₘ s.law G) := by rwa [process_draw_eq]
   exact Measure.ae_integrable_of_integrable_comp h
 
 /-- The mean of an integral. -/
-theorem process_mean (hf : Integrable f G) : ∫ P, atMeasure f P ∂s.law G = ∫ x, f x ∂G := by
-  have h : Integrable f (sampleOnce S ∘ₘ s.law G) := by rwa [process_draw]
+theorem process_mean_eq (hf : Integrable f G) : ∫ P, atMeasure f P ∂s.law G = ∫ x, f x ∂G := by
+  have h : Integrable f (sampleOnce S ∘ₘ s.law G) := by rwa [process_draw_eq]
   rw [Measure.comp_eq_comp_const_apply] at h
   have h₁ := Kernel.integral_comp h
-  rw [← Measure.comp_eq_comp_const_apply,process_draw] at h₁
+  rw [← Measure.comp_eq_comp_const_apply,process_draw_eq] at h₁
   exact h₁.symm
 
 theorem process_memLp (hf : Measurable f) (hf₂ : MemLp f 2 G) : MemLp (atMeasure f) 2 (s.law G) := by
@@ -66,12 +68,13 @@ theorem integral_square_sum (μ : Measure S) {u v : S → ℝ} (hu : MemLp u 2 �
   have h₆ : Integrable (fun x => u x^2+2*(u x*v x)) μ := hu.integrable_sq.add (h₅.const_mul 2)
   rw [integral_add h₆ hv.integrable_sq,integral_add hu.integrable_sq (h₅.const_mul 2),integral_const_mul]
 
-theorem process_square (hf : Measurable f) (hf₂ : MemLp f 2 G) :
+theorem process_square_eq (hf : Measurable f) (hf₂ : MemLp f 2 G) :
     ∫ P, atMeasure f P^2 ∂s.law G = (1-s.discount)/(s.concentration+1)*∫ x, f x^2 ∂G+(s.concentration+s.discount)/(s.concentration+1)*(∫ x, f x ∂G)^2 := by
   have hi : Integrable f G := hf₂.integrable one_le_two
   have hm := process_memLp s G hf hf₂
   have h := (pitmanYor_variance s G hf hf₂).2.2
-  rw [integral_centered_square _ hm _ (process_mean s G hi),integral_centered_square _ hf₂ _ rfl] at h
+  rw [integral_centered_square _ hm _ (process_mean_eq s G hi),integral_centered_square _ hf₂ _ rfl]
+      at h
   have h₁ : s.concentration+1 ≠ 0 := (concentration_pos s).ne'
   have h₂ : ∫ P, atMeasure f P^2 ∂s.law G = (1-s.discount)/(s.concentration+1)*(∫ x, f x^2 ∂G-(∫ x, f x ∂G)^2)+(∫ x, f x ∂G)^2 := by linarith
   rw [h₂]
@@ -79,13 +82,14 @@ theorem process_square (hf : Measurable f) (hf₂ : MemLp f 2 G) :
   ring
 
 /-- The mean of the product of two integrals. -/
-theorem process_cross (hf : Measurable f) (hf₂ : MemLp f 2 G) (hg : Measurable g) (hg₂ : MemLp g 2 G) :
+theorem process_cross_eq (hf : Measurable f) (hf₂ : MemLp f 2 G) (hg : Measurable g)
+    (hg₂ : MemLp g 2 G) :
     ∫ P, atMeasure f P*atMeasure g P ∂s.law G = (1-s.discount)/(s.concentration+1)*∫ x, f x*g x ∂G+(s.concentration+s.discount)/(s.concentration+1)*((∫ x, f x ∂G)*∫ x, g x ∂G) := by
   have hi : Integrable f G := hf₂.integrable one_le_two
   have hi' : Integrable g G := hg₂.integrable one_le_two
-  have h₁ := process_square s G (hf.add hg) (hf₂.add hg₂)
-  have h₂ := process_square s G hf hf₂
-  have h₃ := process_square s G hg hg₂
+  have h₁ := process_square_eq s G (hf.add hg) (hf₂.add hg₂)
+  have h₂ := process_square_eq s G hf hf₂
+  have h₃ := process_square_eq s G hg hg₂
   have hm := process_memLp s G hf hf₂
   have hm' := process_memLp s G hg hg₂
 

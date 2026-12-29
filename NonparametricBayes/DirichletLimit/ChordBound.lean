@@ -34,7 +34,7 @@ theorem Chord.of_bounded (hL : 0 < L) (hp : p ∈ Icc (0:ℝ) 1) (ht : t ∈ Icc
   rw [show A*(p-t)-g = (A-L)*(p-t)+(L*(p-t)-g) by ring]
   refine (abs_add_le _ _).trans (add_le_add ?_ hb)
   rw [abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) hd).trans (potential_large hL ha)
+  exact (mul_le_of_le_one_right (abs_nonneg _) hd).trans (abs_sub_le_potential hL ha)
 
 theorem Chord.reverse (h : Chord L E p t g) : Chord L E (1-p) (1-t) (-g) := by
   obtain ⟨⟨h₁,h₂⟩,⟨h₃,h₄⟩,h⟩ := h
@@ -60,7 +60,7 @@ theorem Chord.left {v r U : ℝ} (hL : 0 < L) (hv : v ∈ Icc (0:ℝ) 1)
   rw [abs_mul,abs_of_nonneg h.2.1.1,abs_div,abs_of_pos (by norm_num : (0:ℝ) < 2)]
   have hh := mul_le_of_le_one_left
     (by positivity : 0 ≤ |A*(2*v-1)-√L*((2*v-1)*r)|/2) h.2.1.2
-  linarith [charge hL ha hb hu hr]
+  linarith [potential_le_potential_add hL ha hb hu hr]
 
 theorem Chord.right {v r U : ℝ} (hL : 0 < L) (hv : v ∈ Icc (0:ℝ) 1)
     (hu : L*(2*v-1)^2 ≤ U) (hr : (√L-r)^2 ≤ 2*U) (h : Chord (L/2) E p t g) :

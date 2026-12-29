@@ -31,7 +31,7 @@ theorem repeated_integrable {f : X → ℝ} (h : Integrable f P) (n : ℕ) :
     Integrable (repeatedDensity n f) (sampleLaw P n) :=
   Integrable.fintype_prod_dep (f := fun _ : Fin n => f) (μ := fun _ => P) (fun _ => h)
 
-theorem PowerSeparated.overlap (h : PowerSeparated P q A b)
+theorem PowerSeparated.densityOverlap_le_pow (h : PowerSeparated P q A b)
     (hm : ∀ θ ∈ A, Measurable (q θ)) (hi : ∀ θ ∈ A, Integrable (q θ) P)
     (hn : ∀ θ ∈ A, ∀ x, 0 ≤ q θ x) (hb : 0 ≤ b)
     {n : ℕ} {f : (Fin n → X) → ℝ}
@@ -43,7 +43,8 @@ theorem PowerSeparated.overlap (h : PowerSeparated P q A b)
     funext x
     simp only [Finset.sum_apply,Pi.smul_apply,smul_eq_mul,← hq,finiteBlend,Function.comp_apply]
   rw [h1]
-  refine cell_overlap n (q := q ∘ g) (fun j => hi _ (hg j)) (fun j => hm _ (hg j))
+  refine NonparametricBayes.densityOverlap_le_pow n (q := q ∘ g) (fun j => hi _ (hg j))
+      (fun j => hm _ (hg j))
     (fun j => hn _ (hg j)) hb ?_ ⟨hw,he⟩
   intro u hu
   apply h
@@ -52,7 +53,7 @@ theorem PowerSeparated.overlap (h : PowerSeparated P q A b)
   funext x
   simp [finiteBlend,Finset.sum_apply]
 
-theorem power_tests_of_limit (h : ∀ r > b, PowerSeparated P q A r)
+theorem testable_sampleLaw_of_limit (h : ∀ r > b, PowerSeparated P q A r)
     (hm : ∀ θ ∈ A, Measurable (q θ)) (hi : ∀ θ ∈ A, Integrable (q θ) P)
     (hn : ∀ θ ∈ A, ∀ x, 0 ≤ q θ x) (hb : 0 ≤ b) (n : ℕ) :
     Testable (sampleLaw P n) (tiltedSample P q n) A
@@ -68,14 +69,14 @@ theorem power_tests_of_limit (h : ∀ r > b, PowerSeparated P q A r)
   have hNN : ∀ f ∈ S, ∀ᵐ x ∂sampleLaw P n, 0 ≤ f x := by
     rintro _ ⟨θ,hθ,rfl⟩
     exact Eventually.of_forall (hN θ hθ)
-  obtain ⟨φ,hφ,hu,ht⟩ := (densityRisk_threshold (integrable_const (1:ℝ))
+  obtain ⟨φ,hφ,hu,ht⟩ := (densityRisk_threshold_iff (integrable_const (1:ℝ))
     (Eventually.of_forall fun _ => le_rfl) hI hNN zero_le_one zero_le_one).mpr
       (fun _ hf => by
         have hh : Tendsto (fun r : ℝ => r^n) (nhdsWithin b (Ioi b)) (nhds (b^n)) :=
           (continuous_id.pow n).continuousWithinAt
         refine ge_of_tendsto hh ?_
         filter_upwards [self_mem_nhdsWithin] with r hr
-        exact (h r hr).overlap hm hi hn (hb.trans (le_of_lt hr)) hf)
+        exact (h r hr).densityOverlap_le_pow hm hi hn (hb.trans (le_of_lt hr)) hf)
   have hh (θ) (hθ : θ ∈ A) :
       (∫ x, φ x ∂sampleLaw P n) +
         (∫ x, (1-φ x)*repeatedDensity n (q θ) x ∂sampleLaw P n) ≤ b^n := by
@@ -83,9 +84,9 @@ theorem power_tests_of_limit (h : ∀ r > b, PowerSeparated P q A r)
     simpa only [densityRisk,one_mul,mul_one,Function.comp_apply] using hh'
   refine ⟨fun x => ENNReal.ofReal (φ x),hφ.ennreal_ofReal,fun x =>
     (ENNReal.ofReal_le_ofReal (hu x).2).trans_eq ENNReal.ofReal_one,?_,?_⟩
-  · rw [test_expectation hφ hu]
+  · rw [test_expectation_eq hφ hu]
     exact ENNReal.ofReal_le_ofReal ((le_add_of_nonneg_right
-      (integral_nonneg fun x => mul_nonneg (test_complement hu x).1 (hN θ₀ hθ₀ x))).trans
+      (integral_nonneg fun x => mul_nonneg (test_complement_mem_Icc hu x).1 (hN θ₀ hθ₀ x))).trans
         (hh θ₀ hθ₀))
   intro θ hθ
   let f := repeatedDensity n (q θ)
@@ -94,23 +95,23 @@ theorem power_tests_of_limit (h : ∀ r > b, PowerSeparated P q A r)
   have hg : Measurable (fun x => 1-ENNReal.ofReal (φ x)) :=
     measurable_const.sub hφ.ennreal_ofReal
   have hj := integrable_test_mul (φ := fun x => 1-φ x)
-    (measurable_const.sub hφ) (test_complement hu) (repeated_integrable (hi θ hθ) n)
+    (measurable_const.sub hφ) (test_complement_mem_Icc hu) (repeated_integrable (hi θ hθ) n)
   rw [tiltedSample,lintegral_withDensity_eq_lintegral_mul _ hf.ennreal_ofReal hg]
   refine le_trans ?_ (ENNReal.ofReal_le_ofReal ((le_add_of_nonneg_left
     (integral_nonneg fun x => (hu x).1)).trans (hh θ hθ)))
   rw [ofReal_integral_eq_lintegral_ofReal hj (.of_forall fun x =>
-    mul_nonneg (test_complement hu x).1 (hN θ hθ x))]
+    mul_nonneg (test_complement_mem_Icc hu x).1 (hN θ hθ x))]
   refine lintegral_mono fun x => ?_
-  rw [ENNReal.ofReal_mul (test_complement hu x).1,ENNReal.ofReal_sub _ (hu x).1,
+  rw [ENNReal.ofReal_mul (test_complement_mem_Icc hu x).1,ENNReal.ofReal_sub _ (hu x).1,
     ENNReal.ofReal_one,mul_comm]
   exact le_rfl
 
-theorem PowerSeparated.tests (h : PowerSeparated P q A b)
+theorem PowerSeparated.testable_sampleLaw (h : PowerSeparated P q A b)
     (hm : ∀ θ ∈ A, Measurable (q θ)) (hi : ∀ θ ∈ A, Integrable (q θ) P)
     (hn : ∀ θ ∈ A, ∀ x, 0 ≤ q θ x) (hb : 0 ≤ b) (n : ℕ) :
     Testable (sampleLaw P n) (tiltedSample P q n) A
       (ENNReal.ofReal (b^n)) (ENNReal.ofReal (b^n)) := by
-  refine power_tests_of_limit ?_ hm hi hn hb n
+  refine testable_sampleLaw_of_limit ?_ hm hi hn hb n
   intro r hr g hg
   obtain ⟨t,ht,hu⟩ := h g hg
   exact ⟨t,ht,hu.trans hr⟩

@@ -27,7 +27,7 @@ def IsAnchor (F : E → X → ℝ) (a : X) (T : E →L[ℝ] V) :=
 
 variable (L : X → StrongDual ℝ E) (hl : ∀ x, ‖L x‖ ≤ 1) (a : X)
 include hl in
-theorem anchor_direction_bound (w : E) (x : X) :
+theorem anchor_direction_le (w : E) (x : X) :
     ‖L x w - L a w‖ ≤ 2*‖w‖ := by
   have h (i) := ((L i).le_opNorm w).trans (mul_le_of_le_one_left (norm_nonneg w) (hl i))
   rw [two_mul]
@@ -35,7 +35,7 @@ theorem anchor_direction_bound (w : E) (x : X) :
 
 def anchorSequence (L : X → StrongDual ℝ E) (hl : ∀ x, ‖L x‖ ≤ 1) (a : X) (w : E) : lp (fun _ : X => ℝ) ∞ :=
   ⟨fun x => L x w - L a w,memℓp_infty ⟨2*‖w‖,forall_mem_range.mpr
-    (anchor_direction_bound L hl a w)⟩⟩
+    (anchor_direction_le L hl a w)⟩⟩
 
 def anchorOperator : E →L[ℝ] lp (fun _ : X => ℝ) ∞ :=
   LinearMap.mkContinuous
@@ -52,7 +52,7 @@ def anchorOperator : E →L[ℝ] lp (fun _ : X => ℝ) ∞ :=
          funext x
          change L x (c • w)-L a (c • w) = c • (L x w-L a w)
          rw [map_smul,map_smul,smul_sub] } : E →ₗ[ℝ] lp (fun _ : X => ℝ) ∞)
-    2 (fun w => lp.norm_le_of_forall_le (by positivity) (anchor_direction_bound L hl a w))
+    2 (fun w => lp.norm_le_of_forall_le (by positivity) (anchor_direction_le L hl a w))
 
 abbrev anchorSpace :=
   (LinearMap.range (anchorOperator L hl a).toLinearMap).topologicalClosure
@@ -62,7 +62,7 @@ def anchorMap : E →L[ℝ] ↥(anchorSpace L hl a) :=
     (fun w => subset_closure (show anchorOperator L hl a w ∈ range (anchorOperator L hl a)
       from mem_range_self w))
 
-theorem anchorSpace_second [SecondCountableTopology E] :
+theorem secondCountableTopology_subtype_mem_anchorSpace [SecondCountableTopology E] :
     SecondCountableTopology ↥(anchorSpace L hl a) := by
   have : SeparableSpace ↥(anchorSpace L hl a) :=
     (isSeparable_range (anchorOperator L hl a).continuous).closure.separableSpace

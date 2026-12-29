@@ -42,12 +42,13 @@ theorem contracts_log_histograms {I : ℕ → Type*} [∀ n, Fintype (I n)] [∀
       (fun n u => ENNReal.ofReal √(hellingerSq P (exponentialLaw μ
         (centeredSeries (cellBasis (S n)) u))).toReal)
       (fun n => ENNReal.ofReal (sobolevRate α n)) := by
-  refine contracts_local_series hR (fun n => cellBasis (S n)) (fun n => (hS n).unity)
+  refine contracts_local_series hR (fun n => cellBasis (S n)) (fun n => (hS n).unityBasis_cellBasis)
     ha hl hc hd hA hc' ht zero_le_one (by simpa using hsmall) hp ?_
   filter_upwards [h] with n hn
   obtain ⟨hπ,hK,hj,hf⟩ := hn
   refine ⟨hπ,hK,hj,?_,cellDual μ (S n),D*Fintype.card (I n),by positivity,
-    by rw [mul_one],(hS n).dual,(hS n).localized,(hS n).fit (by positivity) hf⟩
+    by rw [mul_one],(hS n).dualBasis_cellBasis,(hS n).localizedFamily_cellDual,(hS
+      n).localFit_cellBasis (by positivity) hf⟩
   intro i
   rw [(hS n).integral]
   exact ((hS n).2.2 i).2.2

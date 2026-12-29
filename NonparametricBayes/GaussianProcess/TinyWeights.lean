@@ -33,7 +33,7 @@ theorem variation_le (n : ℕ) : variation n ≤ 1 := by
   rw [variation,div_le_iff₀ (by positivity)]
   nlinarith [Nat.cast_nonneg (α := ℝ) n]
 
-theorem variation_price (n : ℕ) : n*variation n ≤ 1 := by
+theorem variation_le_one (n : ℕ) : n*variation n ≤ 1 := by
   rw [variation,← mul_div_assoc,div_le_iff₀ (by positivity)]
   nlinarith [Nat.cast_nonneg (α := ℝ) n]
 
@@ -47,19 +47,19 @@ theorem weak_bounds (n : ℕ) (y : ℝ) :
   rw [div_mul_eq_mul_div,div_le_iff₀ (by positivity)]
   linarith
 
-theorem weak_curvature (n : ℕ) (y : ℝ) :
+theorem one_le_weakWeight (n : ℕ) (y : ℝ) :
     (1:ℝ)*(1-1) ≤ weakWeight n y*(1-weakWeight n y) := by
   obtain ⟨⟨h₁,h₂⟩,_⟩ := weak_bounds n y
   rw [sub_self,mul_zero]
   exact mul_nonneg h₁.le (by linarith [variation_le n])
 
-theorem weak_variation (n : ℕ) (s t : ℝ) :
+theorem abs_weakWeight_le_variation (n : ℕ) (s t : ℝ) :
     |weakWeight n (s+t)-weakWeight n s| ≤ variation n := by
   obtain ⟨⟨h₁,h₂⟩,_⟩ := weak_bounds n (s+t)
   obtain ⟨⟨h₃,h₄⟩,_⟩ := weak_bounds n s
   exact abs_le.mpr ⟨by linarith,by linarith⟩
 
-theorem window_large :
+theorem eventually_lt_window :
     ∀ᶠ n : ℕ in atTop, 2*√(log n) < window n ∧ 1 ≤ window n^2 := by
   have ht := tendsto_sqrt_atTop.comp (tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ)))
   filter_upwards [ht.eventually (eventually_ge_atTop 1)] with n hn
@@ -67,7 +67,7 @@ theorem window_large :
   unfold window
   constructor <;> nlinarith
 
-theorem weak_local_mass :
+theorem tendsto_sq_witnessRadius :
     Tendsto (fun n : ℕ => n*(witnessRadius n)^2) atTop atTop := by
   refine (tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).congr' ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn

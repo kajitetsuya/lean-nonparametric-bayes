@@ -65,7 +65,9 @@ theorem posterior_tendsto (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Ker
   obtain ⟨W,mW,h₆,h₇⟩ := hW n hn
   have h₈ : 0 < c*(n : ℝ)^(-exponent K m D) := by positivity
   have hW₀ : sticks m G W ≠ 0 := ((ENNReal.ofReal_pos.mpr h₈).trans_le h₆).ne'
-  have h₉ := InverseEvidence.posterior_risk (hR n) (mV n) mW hW₀ (ENNReal.ofReal_pos.mpr hd₀).ne' ENNReal.ofReal_ne_top h₇ (mS n)
+  have h₉ :=
+      InverseEvidence.posterior_risk_le (hR n) (mV n) mW hW₀ (ENNReal.ofReal_pos.mpr hd₀).ne'
+        ENNReal.ofReal_ne_top h₇ (mS n)
   refine h₉.trans (le_trans ?_ hr.le)
   have e₁ : 2*(ENNReal.ofReal d*ENNReal.ofReal B) = ENNReal.ofReal η := by
     rw [← ENNReal.ofReal_mul hd₀.le,← ENNReal.ofReal_ofNat,← ENNReal.ofReal_mul (by norm_num)]
@@ -89,14 +91,16 @@ theorem posterior_tendsto (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Ker
   ring
 
 /-- The exponential bound for the tests at the scale `(log n/n)^(1/2)`. -/
-theorem exp_scale {A B : ℝ} {n : ℕ} (hn : 0 < n) : Real.exp (-(n*scale A n^2/(2*B^2))) = (n : ℝ)^(-(A^2/(2*B^2))) := by
+theorem exp_scale_eq {A B : ℝ} {n : ℕ} (hn : 0 < n) : Real.exp (-(n*scale A n^2/(2*B^2))) =
+    (n : ℝ)^(-(A^2/(2*B^2))) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   rw [scale,mul_pow,Real.sq_sqrt (div_nonneg (Real.log_natCast_nonneg n) hn'.le),Real.rpow_def_of_pos hn']
   congr 1
   field_simp
 
 /-- The mean of a bounded function under the true mixture. -/
-theorem truth_mean {T : E → ℝ} (hT : Continuous T) {B : ℝ} (hB : ∀ x, abs (T x) ≤ B) (hQ : Truth Q K w a) : ∫ y, T y ∂(Q ∗ μ) = ∑ k : Fin (K+1), w k*∫ x, T (a k+x) ∂μ := by
+theorem integral_conv_eq_sum {T : E → ℝ} (hT : Continuous T) {B : ℝ} (hB : ∀ x, abs (T x) ≤ B)
+    (hQ : Truth Q K w a) : ∫ y, T y ∂(Q ∗ μ) = ∑ k : Fin (K+1), w k*∫ x, T (a k+x) ∂μ := by
   have hi : Integrable T (Q ∗ μ) := Integrable.of_bound hT.aestronglyMeasurable B (ae_of_all _ hB)
   have hm : Measurable fun θ => ∫ x, T (θ+x) ∂μ := (StronglyMeasurable.integral_prod_right' (f := fun p : E × E => T (p.1+p.2)) (hT.comp continuous_add).stronglyMeasurable).measurable
   rw [integral_conv hi]
@@ -105,7 +109,10 @@ theorem truth_mean {T : E → ℝ} (hT : Continuous T) {B : ℝ} (hB : ∀ x, ab
   simpa using h
 
 /-- **The posterior is close to the truth at the scale `(log n/n)^(1/2)`.** The exceptional sets are measurable. -/
-theorem posterior_close (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)] (hs : IsProbabilityMeasure (sticks m G)) (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
+theorem exists_posterior_close (h : Setting ρ f μ Θ Q K w a m G D)
+    {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)]
+      (hs : IsProbabilityMeasure (sticks m G))
+        (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
     {δ : ℝ} (hδ : 0 < δ) (hsep : ∀ j k : Fin (K+1), j ≠ k → 2*δ ≤ ‖a j-a k‖) :
     ∃ A > 0, ∃ V : ℕ → Set (ℕ → ℝ × E), (∀ n, MeasurableSet (V n)) ∧ Tendsto (fun n => ∫⁻ x, R n x (V n) ∂data Q μ n) atTop (𝓝 0) ∧
       ∀ n, ∀ z ∉ V n, Good Θ z ∧ Close (mixing z : Measure E) (fun k : Fin (K+1) => a k) (fun k => w k) δ (scale A n) := by
@@ -139,7 +146,7 @@ theorem posterior_close (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kerne
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₁ (Eventually.of_forall fun _ => zero_le) ?_
       filter_upwards [eventually_gt_atTop 0] with n hn
       have h₂ := reject_le (P := Q ∗ μ) (n := n) (fun j => (hT j).measurable) hB hTB (hsc n)
-      rw [exp_scale hn,hA] at h₂
+      rw [exp_scale_eq hn,hA] at h₂
       rw [Real.rpow_zero,ENNReal.ofReal_one,one_mul,← ENNReal.ofReal_toReal (measure_ne_top (data Q μ n) _)]
       exact ENNReal.ofReal_le_ofReal h₂
     · have h₁ := ((order_const (c := 2) zero_le_two).mul (order_power (exponent K m D+1))).tendsto (t := exponent K m D) (by linarith)
@@ -152,7 +159,7 @@ theorem posterior_close (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kerne
         filter_upwards [ae_restrict_mem ((mU n).union (measurableSet_toMeasurable _ _)),ae_restrict_of_ae hN'] with z hz hzN
         obtain ⟨j,hj⟩ := hz.resolve_right hzN
         have h₃ := accept_le (P := (mixing z : Measure E) ∗ μ) (n := n) (fun j => (hT j).measurable) hB hTB (hsc n) hj
-        rw [exp_scale hn,hA] at h₃
+        rw [exp_scale_eq hn,hA] at h₃
         rw [model_apply,← ENNReal.ofReal_toReal (measure_ne_top (Measure.pi fun _ : Fin n => (mixing z : Measure E) ∗ μ) _)]
         exact ENNReal.ofReal_le_ofReal h₃
       refine h₂.trans ?_
@@ -166,7 +173,7 @@ theorem posterior_close (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kerne
       exact hz (Or.inl h₂)
     have h₂ := hcl (mixing z : Measure E) (hg.series.ae hg.location) (fun k => w k) (2*scale A₀ n) fun j => by
       have hi : Integrable (T j) ((mixing z : Measure E) ∗ μ) := Integrable.of_bound (hT j).aestronglyMeasurable B (ae_of_all _ (hTB j))
-      rw [← integral_conv hi,← truth_mean (hT j) (hTB j) h.truth]
+      rw [← integral_conv hi,← integral_conv_eq_sum (hT j) (hTB j) h.truth]
       exact h₁ j
     have h₃ : C*(2*scale A₀ n) ≤ scale (C*(2*A₀)+A₀) n := by
       have h₄ : scale (C*(2*A₀)+A₀) n = C*(2*scale A₀ n)+scale A₀ n := by unfold scale; ring
@@ -176,7 +183,9 @@ theorem posterior_close (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kerne
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [IsProbabilityMeasure G] in
 /-- A distribution with small probabilities of small balls has no atoms. -/
-theorem null_singleton {M : ℝ} (hD : 1 ≤ D) (h : ∀ u r, 0 < r → G (Metric.closedBall u r) ≤ ENNReal.ofReal (M*r^D)) : NullSingletonClass G := ⟨fun x => by
+theorem nullSingletonClass_null_singleton {M : ℝ} (hD : 1 ≤ D)
+    (h : ∀ u r, 0 < r → G (Metric.closedBall u r) ≤ ENNReal.ofReal (M*r^D)) :
+      NullSingletonClass G := ⟨fun x => by
   have h₁ : Tendsto (fun r : ℝ => ENNReal.ofReal (M*r^D)) (𝓝[>] 0) (𝓝 0) := by
     have h₂ : Continuous fun r : ℝ => ENNReal.ofReal (M*r^D) := ENNReal.continuous_ofReal.comp (continuous_const.mul (continuous_id.pow D))
     have h₃ := h₂.tendsto 0
@@ -209,7 +218,7 @@ theorem exists_radius (h : Setting ρ f μ Θ Q K w a m G D) {γ : ℝ} (hγ : 0
     have h₁ : 1-G.real (outside (fun k : Fin (K+1) => a k) δ) ≤ (K+1)*(M*δ) := by
       rw [← probReal_compl_eq_one_sub (measurableSet_outside _ _)]
       have h₂ : (outside (fun k : Fin (K+1) => a k) δ)ᶜ ⊆ ⋃ k : Fin (K+1), Metric.closedBall (a k) δ := fun x hx => by
-        rw [mem_compl_iff,mem_outside] at hx
+        rw [mem_compl_iff,mem_outside_iff_notMem_ball] at hx
         push Not at hx
         obtain ⟨k,hk⟩ := hx
         exact mem_iUnion.mpr ⟨k,Metric.ball_subset_closedBall hk⟩
@@ -228,14 +237,17 @@ theorem exists_radius (h : Setting ρ f μ Θ Q K w a m G D) {γ : ℝ} (hγ : 0
         linarith
 
 /-- **The posterior is close to the truth, and the extra weight is small.** The exceptional sets are measurable. -/
-theorem posterior_shape (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)] (hs : IsProbabilityMeasure (sticks m G)) (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
+theorem exists_posterior_shape (h : Setting ρ f μ Θ Q K w a m G D)
+    {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)]
+      (hs : IsProbabilityMeasure (sticks m G))
+        (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
     {γ : ℝ} (hγ : 0 < γ) (hγ₁ : γ ≤ 1/4) :
     ∃ δ > 0, δ ≤ 1 ∧ (∀ j k : Fin (K+1), j ≠ k → 2*δ ≤ ‖a j-a k‖) ∧ ∃ A > 0, ∃ V : ℕ → Set (ℕ → ℝ × E), (∀ n, MeasurableSet (V n)) ∧ Tendsto (fun n => ∫⁻ x, R n x (V n) ∂data Q μ n) atTop (𝓝 0) ∧
       ∀ n, ∀ z ∉ V n, Good Θ z ∧ Close (mixing z : Measure E) (fun k : Fin (K+1) => a k) (fun k => w k) δ (scale A n) ∧ remainder z (K+1) < (n : ℝ)^(-(1/2-γ)) := by
   obtain ⟨δ,hδ,hδ₁,hsep,hsm⟩ := exists_radius h hγ
-  obtain ⟨A,hA,V,mV,hV,hz⟩ := posterior_close h hs hR hδ hsep
+  obtain ⟨A,hA,V,mV,hV,hz⟩ := exists_posterior_close h hs hR hδ hsep
   obtain ⟨M,hM,hu⟩ := h.upper
-  have := null_singleton h.dimension hu
+  have := nullSingletonClass_null_singleton h.dimension hu
   have hl (k : Fin (K+1)) : G (Metric.ball (a k) δ) ≠ 0 := by
     obtain ⟨c,hc,s₀,hs₀,h₁⟩ := h.lower k (Nat.lt_succ_iff.mp k.2)
     have h₂ : 0 < min s₀ (δ/2) := by positivity
@@ -265,9 +277,13 @@ theorem posterior_shape (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kerne
     exact h₁ (Or.inr ⟨not_lt.mp h₃,h₂⟩)
 
 /-- **Theorem 2.** The posterior probability that the weight after the first `K+1` sticks is above `n^(-1/2+γ)` converges to zero in mean. -/
-theorem theorem_two (h : Setting ρ f μ Θ Q K w a m G D) {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)] (hs : IsProbabilityMeasure (sticks m G)) (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
+theorem tendsto_posterior_extraWeight (h : Setting ρ f μ Θ Q K w a m G D)
+    {R : ∀ n, Kernel (Fin n → E) (ℕ → ℝ × E)} [∀ n, IsMarkovKernel (R n)]
+      (hs : IsProbabilityMeasure (sticks m G))
+        (hR : ∀ n, IsPosterior (sticks m G) (model μ n) (R n))
     {γ : ℝ} (hγ : 0 < γ) : Tendsto (fun n => ∫⁻ x, R n x {z | (n : ℝ)^(-(1/2-γ)) < remainder z (K+1)} ∂data Q μ n) atTop (𝓝 0) := by
-  obtain ⟨δ,-,-,-,A,-,V,-,hV,hz⟩ := posterior_shape h hs hR (γ := min γ (1/4)) (by positivity) (min_le_right _ _)
+  obtain ⟨δ,-,-,-,A,-,V,-,hV,hz⟩ :=
+      exists_posterior_shape h hs hR (γ := min γ (1/4)) (by positivity) (min_le_right _ _)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hV (Eventually.of_forall fun _ => zero_le) ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   refine lintegral_mono fun x => measure_mono fun z h₁ => ?_

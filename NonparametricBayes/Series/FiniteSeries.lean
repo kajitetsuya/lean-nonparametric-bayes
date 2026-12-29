@@ -58,10 +58,10 @@ theorem SeriesRow.bounds {X Θ Z V : Type*}
       ∃ (e : Θ → Θ → ℝ) (w : ℝ), HasCells S e w v ∧ SieveTests P K S loss e w r v c := by
   obtain ⟨p,Q,G,g,f,T,U,truth,d,k,x,ε,ρ,J,M,δ,D,η,h₀,w,a,e,
     hp,hQ,hG,hf,rfl,rfl,he,hr,ha,hl,hk,hm,hpJ,hqt,hgt,hd,hD,hn,hC,hstat,hT⟩ := h
-  refine ⟨series_witness hf hw d truth x U hr ha hl hk he hm,?_,e,w,?_,hT⟩
-  · exact (seriesMixture_escape hp hf hs (Subset.refl _) hqt).trans
-      (series_escape_cost hpJ le_rfl hgt)
-  exact seriesSieve_cells hd hn hC hstat hD
+  refine ⟨le_series_witness hf hw d truth x U hr ha hl hk he hm,?_,e,w,?_,hT⟩
+  · exact (measure_seriesMixture_compl_le_dimensionTail hp hf hs (Subset.refl _) hqt).trans
+      (add_le_layerDecay hpJ le_rfl hgt)
+  exact hasCells_seriesSieve hd hn hC hstat hD
 
 theorem finite_series_contraction {ι : Type*} {l : Filter ι}
     {X Θ Z V : ι → Type*}
@@ -85,10 +85,10 @@ theorem finite_series_contraction {ι : Type*} {l : Filter ι}
     .of_forall fun i => measurableSet_le
       (kernel_klDiv_measurable (Kernel.const (Θ i) (P i)) (K i)) measurable_const
   have hh := (h.and hw).mono fun i hi => hi.1.bounds hi.2 (hs i)
-  refine cell_sieve_limit (W := fun i => closedKlWitness (P i) (K i) (t i))
+  refine tendsto_cell_sieve (W := fun i => closedKlWitness (P i) (K i) (t i))
     hR hd hs hc hr ht hb hv ?_ (hh.mono fun _ hi => hi.2.1)
     (hh.mono fun _ hi => hi.2.2) M hm
   filter_upwards [hh,hw,ht.eventually (eventually_ge_atTop 0)] with i hi hwi hti
-  exact ⟨hwi,hi.1,fun _ => closedKlWitness_bound hti⟩
+  exact ⟨hwi,hi.1,fun _ => finiteKL_and_toReal_kl_le hti⟩
 
 end NonparametricBayes

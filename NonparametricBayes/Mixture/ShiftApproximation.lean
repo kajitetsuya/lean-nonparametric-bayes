@@ -19,7 +19,7 @@ variable {X : Type*} [MeasurableSpace X] [AddCommGroup X] [Module ℝ X]
     {μ ν : Measure X} [SigmaFinite μ] [Measure.IsAddRightInvariant μ]
     [IsProbabilityMeasure ν] {p L : X → ℝ} {β δ : ℝ} {m : ℕ}
 
-theorem supported_shift_approximation
+theorem supportedApproximation_shift
     (hp : IsUnitDensity μ p) (hn : ∀ x, 0 ≤ p x) (hb : 0 < β) (hd : 0 < δ)
     (hL : ∀ x, 0 ≤ L x) (hi : Integrable (fun x => (L x/p x)^2) (profileLaw μ p))
     (ht : DirectionalTaylor ν p L m β δ) (hr : ShiftControl μ ν p (2*β) δ)
@@ -37,9 +37,9 @@ theorem supported_shift_approximation
   let η := 1/(2*(1+W))
   have he : 0 < η := by unfold η; positivity
   have he' : η ≤ 1/2 := one_div_le_one_div_of_le zero_lt_two (by linarith)
-  obtain ⟨D,hD,hh⟩ := hr.uniform hp hn (by positivity) he he' ha.le
-  obtain ⟨C,hC,hc⟩ := ht.average hp.1
-  refine hw.rate (A := C*A^β) (W := W) rfl hb hp hi hD hT ?_
+  obtain ⟨D,hD,hh⟩ := hr.exists_relativeChange_shiftAverage hp hn (by positivity) he he' ha.le
+  obtain ⟨C,hC,hc⟩ := ht.exists_average hp.1
+  refine hw.supportedApproximation_rate (A := C*A^β) (W := W) rfl hb hp hi hD hT ?_
   have hsmall : ∀ᶠ s in 𝓝[>] (0:ℝ), s < δ/A :=
     (eventually_lt_nhds (div_pos hd ha)).filter_mono nhdsWithin_le_nhds
   filter_upwards [h,hsmall,self_mem_nhdsWithin] with s hs hs₀ hs₁

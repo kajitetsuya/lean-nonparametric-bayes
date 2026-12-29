@@ -25,12 +25,12 @@ def cost (n : ℕ) (e D : Θ → ℝ) (θ : Θ) :=
 def sieve (n : ℕ) (e D : Θ → ℝ) (r : ℝ) :=
   {θ | e θ ≤ r ∧ D θ ≤ log (2*log n)}
 
-theorem sieve_measurable (he : Measurable e) (hd : Measurable D) :
+theorem measurableSet_sieve (he : Measurable e) (hd : Measurable D) :
     MeasurableSet (sieve n e D r) :=
   (measurableSet_le he measurable_const).inter (measurableSet_le hd measurable_const)
 
 omit [MeasurableSpace Θ] in
-theorem expensive (hu : 5*u ≤ n) (hr : 0 ≤ r) (hv : 5*u ≤ r^2)
+theorem le_cost (hu : 5*u ≤ n) (hr : 0 ≤ r) (hv : 5*u ≤ r^2)
     (θ : Θ) (h : θ ∈ (sieve n e D r)ᶜ) :
     5*((n:ℝ)*u) ≤ cost n e D θ := by
   unfold cost
@@ -53,10 +53,10 @@ theorem graph_price (hw : MeasurableSet W) (hm : ENNReal.ofReal (exp (-v)) ≤ �
     (hr : 0 ≤ r) (hv : 5*u ≤ r^2) :
     ENNReal.ofReal (exp (-(n*u))) ≤ priced γ (cost n e D) W ∧
     priced γ (cost n e D) (sieve n e D r)ᶜ ≤ ENNReal.ofReal (exp (-(4*(n*u)))) := by
-  have h := local_price (c := cost n e D) (v := n*u-v) hw hm (fun θ hθ => by
+  have h := le_local_price (c := cost n e D) (v := n*u-v) hw hm (fun θ hθ => by
     linarith [hc θ hθ])
   rw [show v+(n*u-v) = n*u by ring] at h
   have hp := price_bounds (fun θ => by unfold cost;positivity) hw h
-  exact ⟨hp.1,hp.2 _ (sieve_measurable he hd).compl (expensive hu hr hv)⟩
+  exact ⟨hp.1,hp.2 _ (measurableSet_sieve he hd).compl (le_cost hu hr hv)⟩
 
 end NonparametricBayes.DeepGaussianProcess

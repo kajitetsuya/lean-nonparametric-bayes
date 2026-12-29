@@ -20,13 +20,13 @@ variable {X Z : Type*} [MeasurableSpace X] [MeasurableSpace Z]
     {ν : Measure Z} [IsProbabilityMeasure ν] {a : Z → X} {p : X → ℝ}
     {B : X × Z → ℝ} {η : ℝ}
 
-theorem IsUnitDensity.enter_zeros (hp : IsUnitDensity μ p) (ha : Measurable a)
+theorem IsUnitDensity.enter_zeros_le (hp : IsUnitDensity μ p) (ha : Measurable a)
     (hn : ∀ x, 0 ≤ p x) (hi : Integrable B (μ.prod ν))
     (h : ∀ᵐ w ∂μ.prod ν, 0 ≤ B w ∧
       (0 < p w.1 → p (w.1-a w.2) = 0 → p w.1 ≤ 2*B w)) :
     (∫ x in {x | p x = 0}, shiftAverage ν a p x ∂μ) ≤ 2*∫ w, B w ∂μ.prod ν := by
   have hs : MeasurableSet {x | p x = 0} := measurableSet_eq_fun hp.1 measurable_const
-  rw [hp.shift_event ha hs,← integral_const_mul]
+  rw [hp.shift_event_eq ha hs,← integral_const_mul]
   refine integral_mono_of_nonneg (ae_of_all _ fun w =>
     indicator_nonneg (fun _ _ => hn w.1) _) (hi.const_mul _) ?_
   filter_upwards [h] with w hw
@@ -38,7 +38,7 @@ theorem IsUnitDensity.enter_zeros (hp : IsUnitDensity μ p) (ha : Measurable a)
   rw [indicator_of_notMem (show w.1-a w.2 ∉ {x | p x = 0} from hz)]
   linarith [hw.1]
 
-theorem IsUnitDensity.shift_change (hp : IsUnitDensity μ p) (ha : Measurable a)
+theorem IsUnitDensity.exists_shift_change (hp : IsUnitDensity μ p) (ha : Measurable a)
     (hn : ∀ x, 0 ≤ p x) (hη : η ≤ 1/2)
     (hi : Integrable B (μ.prod ν)) (hm : Measurable B)
     (h : ∀ᵐ w ∂μ.prod ν, 0 ≤ B w ∧ (0 < p w.1 →
@@ -51,7 +51,7 @@ theorem IsUnitDensity.shift_change (hp : IsUnitDensity μ p) (ha : Measurable a)
   have hs : MeasurableSet E := measurableSet_eq_fun hp.1 measurable_const
   have hq := hp.shift (ν := ν) ha hn
   have he : (∫ x in E, shiftAverage ν a p x ∂μ) ≤ 2*∫ w, B w ∂μ.prod ν := by
-    apply hp.enter_zeros ha hn hi
+    apply hp.enter_zeros_le ha hn hi
     filter_upwards [h] with w hw
     refine ⟨hw.1,fun hw' hz => ?_⟩
     have ht := (hw.2 hw').2
@@ -63,7 +63,9 @@ theorem IsUnitDensity.shift_change (hp : IsUnitDensity μ p) (ha : Measurable a)
   have hj := hq.2.2.1.indicator hs
   refine ⟨fun x => b x+E.indicator (shiftAverage ν a p) x,hb.add (hq.1.indicator hs),
     hb'.add hj,?_,?_⟩
-  · filter_upwards [Measure.ae_ae_of_ae_prod h,hi.prod_right_ae,(hp.shift_joint (ν := ν) ha).prod_right_ae,
+  · filter_upwards
+      [Measure.ae_ae_of_ae_prod h,hi.prod_right_ae,
+        (hp.integrable_shift_prod (ν := ν) ha).prod_right_ae,
       hq.2.1] with x hx hB hu hq'
     change Integrable (fun z => p (x+a z)) ν at hu
     have hb₀ : 0 ≤ b x := integral_nonneg_of_ae (hx.mono fun _ hz => hz.1)

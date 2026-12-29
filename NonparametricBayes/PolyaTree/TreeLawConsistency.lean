@@ -23,7 +23,8 @@ namespace NonparametricBayes
 abbrev binaryLawPrior (a : ℕ → ℝ≥0) :=
   (symmetricTreePrior Bool a).map (treeLawMap Bool)
 
-theorem binaryLawPrior_probability (a : ℕ → ℝ≥0) : IsProbabilityMeasure (binaryLawPrior a) := by
+theorem isProbabilityMeasure_binaryLawPrior (a : ℕ → ℝ≥0) :
+    IsProbabilityMeasure (binaryLawPrior a) := by
   constructor
   rw [binaryLawPrior,Measure.map_apply measurable_treeLawMap MeasurableSet.univ,
     preimage_univ,measure_univ]
@@ -31,7 +32,7 @@ theorem binaryLawPrior_probability (a : ℕ → ℝ≥0) : IsProbabilityMeasure 
 def treeLawPosterior (a : ℕ → ℝ≥0) (n : ℕ) :=
   (updatedTree (symmetricShapes a) n).map (treeLawMap Bool)
 
-instance treeLawPosterior_markov (a : ℕ → ℝ≥0) (n : ℕ) :
+instance isMarkovKernel_treeLawPosterior (a : ℕ → ℝ≥0) (n : ℕ) :
     IsMarkovKernel (treeLawPosterior a n) :=
   Kernel.IsMarkovKernel.map _ measurable_treeLawMap
 
@@ -42,7 +43,7 @@ theorem treeLawPosterior_isPosterior (ha : ∀ i, 0 < a i) (n : ℕ) :
   have h := updatedTree_isPosterior (a := symmetricShapes a) (fun l _ => ha _) n
   exact h.map_parameter measurable_treeLawMap (L := sampleIID (ℕ → Bool) n) (fun _ => rfl)
 
-theorem treeLaw_predictive_domination (ha : ∀ i, 0 < a i)
+theorem absolutelyContinuous_treeLaw_predictive_domination (ha : ∀ i, 0 < a i)
     (hs : Summable (fun i => (a i:ℝ)⁻¹)) (hp : P ≪ uniformPaths Bool) (n : ℕ) :
     sampleLaw P n ≪ sampleIID (ℕ → Bool) n ∘ₘ binaryLawPrior a := by
   have he : sampleIID (ℕ → Bool) n ∘ₘ binaryLawPrior a =
@@ -53,7 +54,7 @@ theorem treeLaw_predictive_domination (ha : ∀ i, 0 < a i)
       Measure.bind_apply h (binaryTreeExperiment n).aemeasurable]
     rfl
   rw [he]
-  exact tree_predictive_domination ha hs hp n
+  exact absolutelyContinuous_tree_predictive_domination ha hs hp n
 
 theorem binary_tree_consistency (ha : ∀ i, 0 < a i)
     (hs : Summable (fun i => (a i:ℝ)⁻¹)) (hp : P ≪ uniformPaths Bool)
@@ -68,9 +69,10 @@ theorem binary_tree_consistency (ha : ∀ i, 0 < a i)
   have he : ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P),
       ∀ n, R n (prefixSample n x) = treeLawPosterior a n (prefixSample n x) := by
     refine ae_all_iff.mpr fun n => ?_
-    exact (prefix_preserving P n).quasiMeasurePreserving.ae
-      ((hR n).ae_eq (treeLawPosterior_isPosterior ha n) (treeLaw_predictive_domination ha hs hp n))
-  filter_upwards [he,updatedTree_strong_variation ha hs hp] with x hx hu
+    exact (measurePreserving_prefix P n).quasiMeasurePreserving.ae
+      ((hR n).ae_eq (treeLawPosterior_isPosterior ha n)
+        (absolutelyContinuous_treeLaw_predictive_domination ha hs hp n))
+  filter_upwards [he,ae_tendsto_updatedTree_strong_variation ha hs hp] with x hx hu
   intro ε hε
   refine (hu ε hε).congr fun n => ?_
   rw [hx n,treeLawPosterior,Kernel.map_apply' _ measurable_treeLawMap _

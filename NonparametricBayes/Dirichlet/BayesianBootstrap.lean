@@ -21,7 +21,7 @@ variable {I X : Type*} [Fintype I] [MeasurableSpace X]
 
 /-- Normalized independent unit exponentials produce the uniform-shape
 Dirichlet law. A nonempty index set is needed for simplex support. -/
-theorem exponential_proportions :
+theorem exponential_proportions_eq :
     (Measure.pi (fun _ : I => expMeasure 1)).map proportions =
       dirichletLaw (fun _ : I => 1) := by
   simp [dirichletLaw, gammaCell, expMeasure]
@@ -36,7 +36,7 @@ theorem bayesianBootstrap_eq (x : I → X) (i : I) :
     bayesianBootstrap x i = (dirichletLaw (fun _ : I => 1)).map
       (atomicDraw x (fun _ => 1) (x i)) := by
   rw [bayesianBootstrap, ← Measure.map_map (measurable_atomicDraw _ _ _) measurable_proportions,
-    exponential_proportions]
+    exponential_proportions_eq]
 
 instance (x : I → X) (i : I) : IsProbabilityMeasure (bayesianBootstrap x i) :=
   ⟨by rw [bayesianBootstrap_eq, Measure.map_apply (measurable_atomicDraw _ _ _) MeasurableSet.univ,
@@ -56,20 +56,20 @@ theorem isDirichletProcess_bootstrap (x : I → X) (i : I) :
     simp [Fintype.card_ne_zero]
   intro J _ _ _ f hf
   rw [bayesianBootstrap_eq, Measure.map_map (measurable_partitionVector hf)
-    (measurable_atomicDraw _ _ _), he, partitionShape_atomicMass x a hf, ← dirichletLaw_groupMass]
+    (measurable_atomicDraw _ _ _), he, partitionShape_eq_groupMass x a hf, ← dirichletLaw_groupMass]
   exact Measure.map_congr ((dirichletLaw_onFace ha).mono
-    (fun _ hw => partitionVector_atomicDraw x a (x i) hf hw))
+    (fun _ hw => partitionVector_eq_groupMass x a (x i) hf hw))
 
-theorem bayesianBootstrap_independent_fallback (x : I → X) (i j : I) :
+theorem bayesianBootstrap_independent_fallback_eq (x : I → X) (i j : I) :
     bayesianBootstrap x i = bayesianBootstrap x j :=
   (isDirichletProcess_bootstrap x i).unique (isDirichletProcess_bootstrap x j)
 
 /-- A fresh draw from the bootstrap random probability has the ordinary
 empirical distribution. -/
-theorem bootstrap_predictive (x : I → X) (i : I) {s : Set X} (hs : MeasurableSet s) :
+theorem measure_bind_bayesianBootstrap_eq (x : I → X) (i : I) {s : Set X} (hs : MeasurableSet s) :
     (sampleOnce X ∘ₘ bayesianBootstrap x i) s =
       (∑ k, Measure.dirac (x k) s) / Fintype.card I := by
-  rw [(isDirichletProcess_bootstrap x i).predictive hs]
+  rw [(isDirichletProcess_bootstrap x i).measure_bind_sampleOnce_eq hs]
   simp
 
 end NonparametricBayes

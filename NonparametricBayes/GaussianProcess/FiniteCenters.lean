@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.DeepGaussianProcess
 
-theorem finite_corner {Θ I : Type*} {F : Finset Θ} (hf : F.Nonempty)
+theorem exists_corner {Θ I : Type*} {F : Finset Θ} (hf : F.Nonempty)
     (β : Θ → I → ℝ) (l u : I → ℝ) {h : ℝ}
     (hb : ∀ θ ∈ F, ∀ i, β θ i ∈ Ioc (l i) (u i))
     (hw : ∀ i, u i - l i ≤ h) :
@@ -37,7 +37,7 @@ variable {Θ X : Type*} {q : Θ → X → ℝ} {S : Set Θ} {δ H : ℝ}
 def nearby (q : Θ → X → ℝ) (δ : ℝ) (θ η : Θ) : ℝ :=
   if ∀ x, |q θ x-q η x| ≤ 2*δ then 0 else 1
 
-theorem internal_cover (hd : 0 ≤ δ)
+theorem exists_internal_cover (hd : 0 ≤ δ)
     (hn : ∀ F : Finset Θ, (F : Set Θ) ⊆ S →
       ∃ C : Finset (X → ℝ), (C.card:ℝ) ≤ exp H ∧
       ∀ θ ∈ F, ∃ f ∈ C, ∀ x, |q θ x-f x| ≤ δ) :

@@ -46,10 +46,12 @@ theorem restricted_le : restricted Pi L A univ ≤ 1 := by
 
 theorem mass_mono {A' : Set Θ} (h : A' ⊆ A) : mass Pi L A' ≤ mass Pi L A := lintegral_mono_set h
 
-theorem posterior_probability (h₀ : mass Pi L univ ≠ 0) (h₁ : mass Pi L univ ≠ ⊤) : IsProbabilityMeasure (posterior Pi L) :=
+theorem isProbabilityMeasure_posterior (h₀ : mass Pi L univ ≠ 0) (h₁ : mass Pi L univ ≠ ⊤) :
+    IsProbabilityMeasure (posterior Pi L) :=
   ⟨by rw [posterior_apply MeasurableSet.univ,ENNReal.inv_mul_cancel h₀ h₁]⟩
 
-theorem restricted_probability (hA : MeasurableSet A) (h₁ : mass Pi L univ ≠ ⊤) (hm : posterior Pi L A ≠ 0) : IsProbabilityMeasure (restricted Pi L A) := by
+theorem isProbabilityMeasure_restricted (hA : MeasurableSet A) (h₁ : mass Pi L univ ≠ ⊤)
+    (hm : posterior Pi L A ≠ 0) : IsProbabilityMeasure (restricted Pi L A) := by
   rw [posterior_apply hA] at hm
   refine ⟨?_⟩
   rw [restricted_apply MeasurableSet.univ,univ_inter]
@@ -75,9 +77,12 @@ theorem posterior_le (hA : MeasurableSet A) (hE : MeasurableSet E) : posterior P
     exact mul_le_mul' (ENNReal.inv_le_inv.mpr (mass_mono (subset_univ A))) le_rfl
 
 /-- Integrals of bounded functions under the posterior law and under the law on A. -/
-theorem integral_close {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hA : MeasurableSet A) (h₀ : mass Pi L univ ≠ 0) (h₁ : mass Pi L univ ≠ ⊤) (hm : posterior Pi L A ≠ 0) {f : Θ → F} (hf : AEStronglyMeasurable f (posterior Pi L)) (hb : ∀ θ, ‖f θ‖ ≤ 1) :
+theorem integral_close_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hA : MeasurableSet A) (h₀ : mass Pi L univ ≠ 0) (h₁ : mass Pi L univ ≠ ⊤)
+      (hm : posterior Pi L A ≠ 0) {f : Θ → F} (hf : AEStronglyMeasurable f (posterior Pi L))
+        (hb : ∀ θ, ‖f θ‖ ≤ 1) :
     ‖∫ θ, f θ ∂posterior Pi L-∫ θ, f θ ∂restricted Pi L A‖ ≤ 2*(posterior Pi L).real Aᶜ := by
-  have hp := posterior_probability h₀ h₁
+  have hp := isProbabilityMeasure_posterior h₀ h₁
   let P := posterior Pi L
   have e : restricted Pi L A = (P A)⁻¹ • P.restrict A := by
     refine Measure.ext fun E hE => ?_
@@ -140,18 +145,22 @@ namespace Expansion
 variable {Θ : ℕ → Type*} [∀ j, MeasurableSpace (Θ j)] {Pi : ∀ j, Measure (Θ j)} {L : ∀ j, Θ j → ℝ} {A : ∀ j, Set (Θ j)} {X : ∀ j, Θ j → ℝ} {L' : ℚ → ∀ j, Θ j → ℝ} {V : ℝ} (h : Expansion Pi L A X L' V)
 include h
 
-theorem inside : Tendsto (fun j => posterior (Pi j) (L j) (A j)) atTop (𝓝 1) := by
-  have hpr (j : ℕ) := posterior_probability (h.mass_pos j) (h.mass_finite j)
+theorem tendsto_inside : Tendsto (fun j => posterior (Pi j) (L j) (A j)) atTop (𝓝 1) := by
+  have hpr (j : ℕ) := isProbabilityMeasure_posterior (h.mass_pos j) (h.mass_finite j)
   have h₂ : Tendsto (fun j => 1-posterior (Pi j) (L j) (A j)ᶜ) atTop (𝓝 (1-0)) := ENNReal.Tendsto.sub tendsto_const_nhds h.outside (Or.inl ENNReal.one_ne_top)
   rw [tsub_zero] at h₂
   refine h₂.congr fun j => ?_
   rw [← prob_compl_eq_one_sub (h.measurableSet j).compl,compl_compl]
 
 /-- The Laplace transforms converge at rational arguments. -/
-theorem transform (q : ℚ) : Tendsto (fun j => ∫⁻ θ, ENNReal.ofReal (Real.exp (q*X j θ)) ∂restricted (Pi j) (L j) (A j)) atTop (𝓝 (ENNReal.ofReal (Real.exp ((q : ℝ)^2/2*V)))) := by
+theorem tendsto_lintegral_restricted (q : ℚ) :
+    Tendsto (fun j => ∫⁻ θ, ENNReal.ofReal (Real.exp (q*X j θ)) ∂restricted (Pi j) (L j) (A j))
+      atTop (𝓝 (ENNReal.ofReal (Real.exp ((q : ℝ)^2/2*V)))) := by
   obtain ⟨e,he,hb⟩ := h.form q
   have hS : Tendsto (fun j => (mass (Pi j) (L j) (A j))⁻¹*mass (Pi j) (L' q j) (A j)) atTop (𝓝 1) := by
-    have h₂ := ENNReal.Tendsto.mul h.inside.inv (Or.inr ENNReal.one_ne_top) (h.ratio q) (Or.inl one_ne_zero)
+    have h₂ :=
+        ENNReal.Tendsto.mul h.tendsto_inside.inv (Or.inr ENNReal.one_ne_top) (h.ratio q)
+          (Or.inl one_ne_zero)
     rw [inv_one,mul_one] at h₂
     exact h₂.congr fun j => (ratio_eq (h.measurableSet j) (h.mass_pos j) (h.mass_finite j)).symm
   have lim {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 ((q : ℝ)^2/2*V))) : Tendsto (fun j => ENNReal.ofReal (Real.exp (s j))*((mass (Pi j) (L j) (A j))⁻¹*mass (Pi j) (L' q j) (A j))) atTop (𝓝 (ENNReal.ofReal (Real.exp ((q : ℝ)^2/2*V)))) := by
@@ -165,19 +174,24 @@ theorem transform (q : ℚ) : Tendsto (fun j => ∫⁻ θ, ENNReal.ofReal (Real.
   · exact exponential_le (h.measurableSet j) (h.measurable_log j) (h.measurable j) fun θ hθ => by linarith [(abs_le.mp (hj θ hθ)).2]
 
 /-- The normal limit, for the characteristic function at one of the posterior law on A. -/
-theorem restricted_limit : Tendsto (fun j => ∫ θ, Complex.exp ((X j θ : ℂ)*Complex.I) ∂restricted (Pi j) (L j) (A j)) atTop (𝓝 ((Real.exp (-(V/2)) : ℝ) : ℂ)) := by
+theorem tendsto_integral_restricted :
+    Tendsto (fun j => ∫ θ, Complex.exp ((X j θ : ℂ)*Complex.I) ∂restricted (Pi j) (L j) (A j)) atTop
+      (𝓝 ((Real.exp (-(V/2)) : ℝ) : ℂ)) := by
   let v : NNReal := ⟨V,h.variance_nonneg⟩
-  obtain ⟨j₀,hj₀⟩ := eventually_atTop.mp (h.inside.eventually (lt_mem_nhds zero_lt_one))
-  have hq (j : ℕ) : IsProbabilityMeasure (restricted (Pi (j+j₀)) (L (j+j₀)) (A (j+j₀))) := restricted_probability (h.measurableSet _) (h.mass_finite _) (hj₀ _ (Nat.le_add_left _ _)).ne'
+  obtain ⟨j₀,hj₀⟩ := eventually_atTop.mp (h.tendsto_inside.eventually (lt_mem_nhds zero_lt_one))
+  have hq (j : ℕ) : IsProbabilityMeasure (restricted (Pi (j+j₀)) (L (j+j₀)) (A (j+j₀))) :=
+      isProbabilityMeasure_restricted (h.measurableSet _) (h.mass_finite _)
+        (hj₀ _ (Nat.le_add_left _ _)).ne'
   let P (j : ℕ) : ProbabilityMeasure ℝ := ⟨(restricted (Pi (j+j₀)) (L (j+j₀)) (A (j+j₀))).map (X (j+j₀)),(Measure.isProbabilityMeasure_map_iff (h.measurable _).aemeasurable).mpr (hq j)⟩
   have W : Tendsto P atTop (𝓝 (centered v)) := by
-    refine LaplaceRational.weak_of_rational (fun t => by rw [gaussian_transform]; exact ENNReal.ofReal_ne_top) fun q => ?_
-    rw [gaussian_transform]
+    refine LaplaceRational.tendsto_weak_of_rational
+        (fun t => by rw [gaussian_transform_eq]; exact ENNReal.ofReal_ne_top) fun q => ?_
+    rw [gaussian_transform_eq]
     have e : (v : ℝ)*(q : ℝ)^2/2 = (q : ℝ)^2/2*V := by
       change V*(q : ℝ)^2/2 = _
       ring
     rw [e]
-    refine ((tendsto_add_atTop_iff_nat j₀).mpr (h.transform q)).congr fun j => ?_
+    refine ((tendsto_add_atTop_iff_nat j₀).mpr (h.tendsto_lintegral_restricted q)).congr fun j => ?_
     exact (lintegral_map (expo_measurable (q : ℝ)) (h.measurable (j+j₀))).symm
   have F := (ProbabilityMeasure.tendsto_iff_tendsto_charFun.mp W) 1
   refine (tendsto_add_atTop_iff_nat j₀).mp ?_
@@ -197,26 +211,31 @@ theorem restricted_limit : Tendsto (fun j => ∫ θ, Complex.exp ((X j θ : ℂ)
   simp
 
 /-- The normal limit, for the characteristic function at one of the posterior law. -/
-theorem normal_limit : Tendsto (fun j => ∫ θ, Complex.exp ((X j θ : ℂ)*Complex.I) ∂posterior (Pi j) (L j)) atTop (𝓝 ((Real.exp (-(V/2)) : ℝ) : ℂ)) := by
-  have hpr (j : ℕ) := posterior_probability (h.mass_pos j) (h.mass_finite j)
+theorem tendsto_normal :
+    Tendsto (fun j => ∫ θ, Complex.exp ((X j θ : ℂ)*Complex.I) ∂posterior (Pi j) (L j)) atTop
+      (𝓝 ((Real.exp (-(V/2)) : ℝ) : ℂ)) := by
+  have hpr (j : ℕ) := isProbabilityMeasure_posterior (h.mass_pos j) (h.mass_finite j)
   have r : Tendsto (fun j => 2*(posterior (Pi j) (L j)).real (A j)ᶜ) atTop (𝓝 0) := by
     have := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h.outside).const_mul 2
     rw [ENNReal.toReal_zero,mul_zero] at this
     exact this
   have d : Tendsto (fun j => ∫ θ, Complex.exp ((X j θ : ℂ)*Complex.I) ∂posterior (Pi j) (L j)-∫ θ, Complex.exp ((X j θ : ℂ)*Complex.I) ∂restricted (Pi j) (L j) (A j)) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ((h.inside.eventually (lt_mem_nhds zero_lt_one)).mono fun j hj => ?_) r
-    refine integral_close (h.measurableSet j) (h.mass_pos j) (h.mass_finite j) hj.ne' ?_ fun θ => (Complex.norm_exp_ofReal_mul_I _).le
+    refine squeeze_zero_norm'
+        ((h.tendsto_inside.eventually (lt_mem_nhds zero_lt_one)).mono fun j hj => ?_) r
+    refine integral_close_le (h.measurableSet j) (h.mass_pos j) (h.mass_finite j) hj.ne' ?_ fun θ =>
+        (Complex.norm_exp_ofReal_mul_I _).le
     exact (Complex.measurable_exp.comp ((Complex.measurable_ofReal.comp (h.measurable j)).mul_const _)).aestronglyMeasurable
-  have := d.add h.restricted_limit
+  have := d.add h.tendsto_integral_restricted
   simpa using this
 
 /-- The random variables are bounded in probability under the posterior laws. -/
-theorem bounded {η : ℝ} (hη : 0 < η) : ∃ R : ℝ, 0 ≤ R ∧ ∀ᶠ j in atTop, posterior (Pi j) (L j) {θ | R < |X j θ|} ≤ ENNReal.ofReal η := by
+theorem exists_bounded {η : ℝ} (hη : 0 < η) : ∃ R : ℝ, 0 ≤ R ∧ ∀ᶠ j in atTop,
+    posterior (Pi j) (L j) {θ | R < |X j θ|} ≤ ENNReal.ofReal η := by
   let S : ℝ := Real.exp (V/2)+1
   have hS : 0 < S := by positivity
   let R : ℝ := max 0 (Real.log (4*S/η))
   have b (q : ℚ) (hq : (q : ℝ)^2 = 1) : ∀ᶠ j in atTop, ∫⁻ θ, ENNReal.ofReal (Real.exp (q*X j θ)) ∂restricted (Pi j) (L j) (A j) ≤ ENNReal.ofReal S := by
-    have h₁ := h.transform q
+    have h₁ := h.tendsto_lintegral_restricted q
     rw [show (q : ℝ)^2/2*V = V/2 by rw [hq]; ring] at h₁
     exact h₁.eventually (ge_mem_nhds ((ENNReal.ofReal_lt_ofReal_iff hS).mpr (lt_add_one _)))
   refine ⟨R,le_max_left _ _,?_⟩

@@ -39,7 +39,8 @@ theorem constant_pos : 0 < constant E := by
 
 variable (E) in
 /-- The density of the standard Gaussian law. -/
-theorem standard_density : stdGaussian E = volume.withDensity fun x : E => ENNReal.ofReal (Real.exp (-(1/2 : ℝ)*‖x‖^2)/constant E) := by
+theorem stdGaussian_eq_withDensity_volume : stdGaussian E = volume.withDensity fun x :
+    E => ENNReal.ofReal (Real.exp (-(1/2 : ℝ)*‖x‖^2)/constant E) := by
   have hN := constant_pos (E := E)
   have hf : Measurable fun x : E => Real.exp (-(1/2 : ℝ)*‖x‖^2)/constant E := by fun_prop
   have hi : Integrable fun x : E => Real.exp (-(1/2 : ℝ)*‖x‖^2)/constant E := integrable_square.div_const _
@@ -64,7 +65,9 @@ theorem standard_density : stdGaussian E = volume.withDensity fun x : E => ENNRe
 theorem standard_integral (φ : E → ℝ) : ∫ x, φ x ∂stdGaussian E = (∫ x, φ x*Real.exp (-(1/2 : ℝ)*‖x‖^2))/constant E := by
   have hf : Measurable fun x : E => Real.exp (-(1/2 : ℝ)*‖x‖^2)/constant E := by fun_prop
   have hN := constant_pos (E := E)
-  rw [standard_density E,integral_withDensity_eq_integral_toReal_smul hf.ennreal_ofReal (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),← integral_div]
+  rw [stdGaussian_eq_withDensity_volume E,
+      integral_withDensity_eq_integral_toReal_smul hf.ennreal_ofReal
+        (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),← integral_div]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   change (ENNReal.ofReal (Real.exp (-(1/2 : ℝ)*‖x‖^2)/constant E)).toReal • φ x = φ x*Real.exp (-(1/2 : ℝ)*‖x‖^2)/constant E
   rw [ENNReal.toReal_ofReal (by positivity),smul_eq_mul]
@@ -111,19 +114,21 @@ theorem exists_root {I : E →L[ℝ] E} (hs : (I : E →ₗ[ℝ] E).IsSymmetric)
 variable {I : E →L[ℝ] E} {T : E ≃L[ℝ] E}
 
 /-- The covariance operator is the inverse of I. -/
-theorem Root.inverse (h : Root I T) (y : E) : I (T (ContinuousLinearMap.adjoint (T : E →L[ℝ] E) y)) = y := by
+theorem Root.adjoint_toContinuousLinearMap_eq (h : Root I T) (y : E) :
+    I (T (ContinuousLinearMap.adjoint (T : E →L[ℝ] E) y)) = y := by
   refine ext_inner_left ℝ fun v => ?_
   obtain ⟨u,rfl⟩ := T.surjective v
   rw [h]
   exact ContinuousLinearMap.adjoint_inner_right (T : E →L[ℝ] E) u y
 
-theorem Root.covariance (h : Root I T) (hi : Function.Injective I) {A : E → E} (hA : ∀ y, I (A y) = y) (u v : E) :
+theorem Root.covariance_eq (h : Root I T) (hi : Function.Injective I) {A : E → E}
+    (hA : ∀ y, I (A y) = y) (u v : E) :
     inner ℝ (ContinuousLinearMap.adjoint (T : E →L[ℝ] E) u) (ContinuousLinearMap.adjoint (T : E →L[ℝ] E) v) = inner ℝ u (A v) := by
-  rw [hi ((hA v).trans (h.inverse v).symm)]
+  rw [hi ((hA v).trans (h.adjoint_toContinuousLinearMap_eq v).symm)]
   exact ContinuousLinearMap.adjoint_inner_left (T : E →L[ℝ] E) _ _
 
 /-- Averages with the weight exp(-⟨h,I h⟩/2) are averages under the image of the standard Gaussian law. -/
-theorem Root.average [MeasurableSpace E] [BorelSpace E] (h : Root I T) (φ : E → ℝ) :
+theorem Root.average_root_eq [MeasurableSpace E] [BorelSpace E] (h : Root I T) (φ : E → ℝ) :
     (∫ v, φ v*Real.exp (-(inner ℝ v (I v)/2)))/(∫ v, Real.exp (-(inner ℝ v (I v)/2))) = ∫ v, φ v ∂(stdGaussian E).map T := by
   have hd : LinearMap.det (T.toLinearEquiv : E →ₗ[ℝ] E) ≠ 0 := T.toLinearEquiv.isUnit_det'.ne_zero
   have h₁ := Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure E) hd

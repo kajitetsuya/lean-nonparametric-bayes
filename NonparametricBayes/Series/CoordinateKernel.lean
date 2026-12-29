@@ -24,7 +24,7 @@ def coordinateBoxes (X : ι → Type*) [∀ i, MeasurableSpace (X i)] :
   {s | ∃ (I : Finset ι) (A : ∀ i, Set (X i)), (∀ i, MeasurableSet (A i)) ∧
     (∀ i ∉ I, A i = univ) ∧ univ.pi A = s}
 
-theorem coordinateBoxes_pi : IsPiSystem (coordinateBoxes X) := by
+theorem isPiSystem_coordinateBoxes : IsPiSystem (coordinateBoxes X) := by
   classical
   rintro _ ⟨I,A,hA,ha,rfl⟩ _ ⟨J,B,hB,hb,rfl⟩ _
   refine ⟨I ∪ J,fun i => A i ∩ B i,fun i => (hA i).inter (hB i),?_,?_⟩
@@ -34,13 +34,13 @@ theorem coordinateBoxes_pi : IsPiSystem (coordinateBoxes X) := by
   ext x
   simp [forall_and]
 
-theorem coordinateBoxes_span : IsCountablySpanning (coordinateBoxes X) := by
+theorem isCountablySpanning_coordinateBoxes : IsCountablySpanning (coordinateBoxes X) := by
   refine ⟨fun _ => univ,fun _ => ⟨∅,fun _ => univ,fun _ => .univ,fun _ _ => rfl,?_⟩,?_⟩
   · ext; simp
   · exact eq_univ_of_forall fun x => mem_iUnion.mpr ⟨0,mem_univ x⟩
 
 omit [∀ i, MeasurableSpace (X i)] in
-theorem box_restrict {I : Finset ι} {A : ∀ i, Set (X i)}
+theorem box_restrict_eq {I : Finset ι} {A : ∀ i, Set (X i)}
     (ha : ∀ i ∉ I, A i = univ) : univ.pi A = Set.pi (↑I : Set ι) A := by
   ext x
   constructor
@@ -51,13 +51,13 @@ theorem box_restrict {I : Finset ι} {A : ∀ i, Set (X i)}
   rw [ha i hi]
   exact mem_univ _
 
-theorem coordinateBoxes_generate :
+theorem generateFrom_coordinateBoxes_eq_pi :
     generateFrom (coordinateBoxes X) = MeasurableSpace.pi := by
   classical
   apply le_antisymm
   · refine generateFrom_le ?_
     rintro _ ⟨I,A,hA,ha,rfl⟩
-    rw [box_restrict ha]
+    rw [box_restrict_eq ha]
     exact MeasurableSet.pi (Finset.countable_toSet _) fun i _ => hA i
   rw [pi_eq_generateFrom_projections]
   refine generateFrom_mono ?_
@@ -88,11 +88,11 @@ def independentKernel (K : ∀ i, Kernel Ω (X i)) [∀ i, IsMarkovKernel (K i)]
   measurable' := by
     refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
     induction s,hs using MeasurableSpace.induction_on_inter
-      coordinateBoxes_generate.symm coordinateBoxes_pi with
+      generateFrom_coordinateBoxes_eq_pi.symm isPiSystem_coordinateBoxes with
     | empty => simp
     | basic s hs =>
       obtain ⟨I,A,hA,ha,rfl⟩ := hs
-      simp_rw [box_restrict ha,Measure.infinitePi_pi _ (fun i _ => hA i)]
+      simp_rw [box_restrict_eq ha,Measure.infinitePi_pi _ (fun i _ => hA i)]
       exact Finset.measurable_prod _ fun i _ => (K i).measurable_coe (hA i)
     | compl s hs ih =>
       simp_rw [measure_compl hs (measure_ne_top _ _),measure_univ]
@@ -101,7 +101,7 @@ def independentKernel (K : ∀ i, Kernel Ω (X i)) [∀ i, IsMarkovKernel (K i)]
       simp_rw [measure_iUnion hdis hs]
       exact Measurable.tsum ih
 
-instance independentKernel_markov (K : ∀ i, Kernel Ω (X i)) [∀ i, IsMarkovKernel (K i)] :
+instance isMarkovKernel_independentKernel (K : ∀ i, Kernel Ω (X i)) [∀ i, IsMarkovKernel (K i)] :
     IsMarkovKernel (independentKernel K) where
   isProbabilityMeasure z := by
     change IsProbabilityMeasure (Measure.infinitePi (fun i => K i z))
@@ -113,7 +113,7 @@ def coordinateKernel {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
     Kernel (∀ i, X i) (∀ i, Y i) :=
   independentKernel (fun i => (K i).comap (Function.eval i) (measurable_pi_apply i))
 
-instance coordinateKernel_markov {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+instance isMarkovKernel_coordinateKernel {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
     (K : ∀ i, Kernel (X i) (Y i)) [∀ i, IsMarkovKernel (K i)] :
     IsMarkovKernel (coordinateKernel K) := by unfold coordinateKernel;infer_instance
 

@@ -20,7 +20,8 @@ namespace NonparametricBayes.RandomMoments
 variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- The characteristic function of a bounded variable is a series in the moments. -/
-theorem charFun_series (μ : Measure Ω) [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : Measurable X) {B : ℝ} (hB : ∀ ω, |X ω| ≤ B) :
+theorem hasSum_charFun (μ : Measure Ω) [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : Measurable X)
+    {B : ℝ} (hB : ∀ ω, |X ω| ≤ B) :
     HasSum (fun n : ℕ => (I^n/(n ! : ℂ))*((∫ ω, X ω^n ∂μ : ℝ) : ℂ)) (∫ ω, cexp (X ω*I) ∂μ) := by
   let F (n : ℕ) (ω : Ω) : ℂ := (I^n/(n ! : ℂ))*((X ω^n : ℝ) : ℂ)
   have hn (n : ℕ) (ω : Ω) : ‖F n ω‖ ≤ B^n/(n ! : ℝ) := by
@@ -52,9 +53,9 @@ theorem charFun_series (μ : Measure Ω) [IsProbabilityMeasure μ] {X : Ω → �
 theorem charFun_eq_of_moments {Ω' : Type*} [MeasurableSpace Ω'] {μ : Measure Ω} {ν : Measure Ω'} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     {X : Ω → ℝ} {Y : Ω' → ℝ} (hX : Measurable X) (hY : Measurable Y) {B : ℝ} (hx : ∀ ω, |X ω| ≤ B) (hy : ∀ ω, |Y ω| ≤ B) (h : ∀ n : ℕ, ∫ ω, X ω^n ∂μ = ∫ ω, Y ω^n ∂ν) :
     ∫ ω, cexp (X ω*I) ∂μ = ∫ ω, cexp (Y ω*I) ∂ν := by
-  have h₁ := charFun_series μ hX hx
+  have h₁ := hasSum_charFun μ hX hx
   simp only [h] at h₁
-  exact h₁.unique (charFun_series ν hY hy)
+  exact h₁.unique (hasSum_charFun ν hY hy)
 
 variable {S : Type*} [MeasurableSpace S]
 
@@ -68,7 +69,8 @@ theorem total_le {h : S → ℝ≥0∞} {B : ℝ≥0} (hB : ∀ x, h x ≤ B) (P
   rw [lintegral_const,measure_univ,mul_one]
 
 /-- The integral of a step function on a partition. -/
-theorem total_partition {J : Type} [Fintype J] [MeasurableSpace J] [MeasurableSingletonClass J] {f : S → J} (hf : Measurable f) {u : J → ℝ} (hu : ∀ j, 0 ≤ u j) (P : ProbabilityMeasure S) :
+theorem toReal_total_eq_sum {J : Type} [Fintype J] [MeasurableSpace J] [MeasurableSingletonClass J]
+    {f : S → J} (hf : Measurable f) {u : J → ℝ} (hu : ∀ j, 0 ≤ u j) (P : ProbabilityMeasure S) :
     (total (fun x => ENNReal.ofReal (u (f x))) P).toReal = ∑ j, u j*partitionVector f P j := by
   have hm : Measurable fun j => ENNReal.ofReal (u j) := Measurable.of_discrete
   have h : total (fun x => ENNReal.ofReal (u (f x))) P = ∑ j, ENNReal.ofReal (u j)*(P : Measure S) (f ⁻¹' {j}) := by
@@ -99,9 +101,9 @@ theorem law_ext_moments {μ ν : Measure (ProbabilityMeasure S)} [IsProbabilityM
   let B : ℝ≥0 := ∑ j, (u j).toNNReal
   have hB (x : S) : g x ≤ B := ENNReal.coe_le_coe.mpr (Finset.single_le_sum (f := fun j => (u j).toNNReal) (fun _ _ => zero_le) (Finset.mem_univ (f x)))
   have h₁ (P : ProbabilityMeasure S) : L (partitionVector f P) = (total g P).toReal-c := by
-    rw [total_partition hf hu P]
+    rw [toReal_total_eq_sum hf hu P]
     have h₂ : ∑ j, partitionVector f P j = 1 := by
-      have h₃ := total_partition hf (u := fun _ => 1) (fun _ => zero_le_one) P
+      have h₃ := toReal_total_eq_sum hf (u := fun _ => 1) (fun _ => zero_le_one) P
       simpa [total] using h₃.symm
     have h₄ : L (partitionVector f P) = ∑ j, L (Pi.single j 1)*partitionVector f P j := by
       conv_lhs => rw [← Finset.univ_sum_single (partitionVector f P)]

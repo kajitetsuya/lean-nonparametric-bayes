@@ -50,12 +50,12 @@ theorem rejects_array_constant (hR : ∀ i, IsPosterior (π i) (K i) (R i))
   unfold centeredLogMoment
   rw [heq]
   have hn' : 0 < (Fintype.card (J i):ℝ) := by exact_mod_cast hn
-  obtain ⟨ht,hk'⟩ := array_kl_witness (by positivity) hu
+  obtain ⟨ht,hk'⟩ := finiteKL_pi_and_toReal_kl_le (by positivity) hu
   refine ⟨ht,hk', (centeredLogMoment_pi_le hk hf).trans ?_⟩
   refine (mul_le_mul' le_rfl (mul_le_mul' le_rfl hv)).trans ?_
   have hC := productMomentConstant_pos k
   rw [← ENNReal.ofReal_mul (by positivity),← ENNReal.ofReal_mul hC.le,
-    Real.sqrt_mul hn'.le,Real.sqrt_sq he.le,← iid_moment_algebra hn' he]
+    Real.sqrt_mul hn'.le,Real.sqrt_sq he.le,← iid_moment_algebra_eq hn' he]
   apply ENNReal.ofReal_le_ofReal
   rw [mul_left_comm _ D, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)

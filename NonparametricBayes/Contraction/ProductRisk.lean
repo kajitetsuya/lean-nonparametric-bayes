@@ -21,7 +21,8 @@ open Hellinger
 
 /-- A coordinatewise alternative to GV (8.19). Each pair is controlled
 separately. A sum of centered log variances replaces the joint raw moment. -/
-theorem product_information {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+theorem exists_product_information {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)]
     {P Q : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)]
     [∀ i, IsProbabilityMeasure (Q i)] {u v : ι → ℝ≥0∞} {t : ℝ} (ht : 0 ≤ t)
     (hu : ∑ i, u i ≤ ENNReal.ofReal t) (hv : ∑ i, v i ≤ ENNReal.ofReal t)
@@ -29,14 +30,14 @@ theorem product_information {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i,
     ∃ hf : FiniteKL (Measure.pi P) (Measure.pi Q),
       (kl (Measure.pi P) (Measure.pi Q)).toReal ≤ t ∧
       centeredLogMoment (Measure.pi P) (Measure.pi Q) 2 hf ≤ ENNReal.ofReal t := by
-  obtain ⟨hf, hkl, hvar⟩ := product_budgets h
+  obtain ⟨hf, hkl, hvar⟩ := exists_kl_le_sum h
   exact ⟨hf, (ENNReal.toReal_mono ENNReal.ofReal_ne_top (hkl.trans hu)).trans
     (ENNReal.toReal_ofReal ht).le, hvar.trans hv⟩
 
 /-- Joint risk controlled entirely by coordinate Hellinger and log-tail inputs
 on W, plus the prior masses and a sieve test. No product structure is needed
 outside W. Compare GV Theorem 8.23, p. 209 and Kaji (2026), Theorem 2. -/
-theorem IsPosterior.risk_of_product_tails {ι Θ : Type*} [Fintype ι]
+theorem IsPosterior.risk_le_of_product_tails {ι Θ : Type*} [Fintype ι]
     {X : ι → Type*} [∀ i, MeasurableSpace (X i)] [MeasurableSpace Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ (∀ i, X i)]
     {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)]
@@ -57,9 +58,9 @@ theorem IsPosterior.risk_of_product_tails {ι Θ : Type*} [Fintype ι]
     (htest : Testable (Measure.pi P) K (A ∩ S) α (ENNReal.ofReal (Real.exp (-(L+t+t+b))))) :
     (∫⁻ x, R x A ∂Measure.pi P) ≤
       α + ENNReal.ofReal (2/t) + ENNReal.ofReal (4 * Real.exp (-b)) := by
-  refine hR.risk_of_budgets hA hW ht hm ?_ hs htest
+  refine hR.risk_le_of_budgets hA hW ht hm ?_ hs htest
   intro θ hθ
-  have hinfo := product_information (P := P) (Q := q θ) ht.le hsu hsv fun i =>
+  have hinfo := exists_product_information (P := P) (Q := q θ) ht.le hsu hsv fun i =>
     inKLRegion_of_tail (hc i) (hh θ hθ i) (htail θ hθ i) (hu i) (hv i)
   unfold centeredLogMoment at hinfo ⊢
   rw [hK θ hθ]

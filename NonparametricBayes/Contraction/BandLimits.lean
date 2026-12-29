@@ -25,7 +25,7 @@ variable {I : Type*} {L : Filter I} {Θ X : I → Type*}
     {K : ∀ i, Kernel (Θ i) (X i)} [∀ i, IsMarkovKernel (K i)]
     {R : ∀ i, Kernel (X i) (Θ i)} [∀ i, IsMarkovKernel (R i)]
 
-theorem band_limit_bound (hR : ∀ i, IsPosterior (π i) (K i) (R i))
+theorem eventually_band_le (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     (d : ∀ i, Θ i → ℝ) (hd : ∀ i, Measurable (d i))
     (S : ∀ i, Set (Θ i)) (hs : ∀ i, MeasurableSet (S i))
     {r v : I → ℝ} {c k : ℝ} (hc : 0 < c) (hk : 1 ≤ k)
@@ -47,11 +47,11 @@ theorem band_limit_bound (hR : ∀ i, IsPosterior (π i) (K i) (R i))
   obtain ⟨W,hW,hw,hk',hc'⟩ := hu
   have h1 : 2*v i ≤ layerScale c (v i) m :=
     mul_le_mul_of_nonneg_right hm' (zero_le_one.trans he)
-  exact (hR i).band_exponential (hs i) (hd i) hW hw.ne' hc' hi hm hp he h1 hk hk'
+  exact (hR i).band_exponential_le (hs i) (hd i) hW hw.ne' hc' hi hm hp he h1 hk hk'
 
 omit [∀ i, IsProbabilityMeasure (P i)] in
 /-- Fixed-band exponential error tends to zero when the information diverges. -/
-theorem band_exponential_limit {v : I → ℝ} {k : ℝ} (hv : Tendsto v L atTop)
+theorem tendsto_band_exponential {v : I → ℝ} {k : ℝ} (hv : Tendsto v L atTop)
     (hk : 1 ≤ k) {E : ∀ i, Set (X i)}
     (h : ∀ᶠ i in L, P i (E i) ≤ ENNReal.ofReal ((Real.sqrt (v i))^(-k)) +
       ENNReal.ofReal (4 * Real.exp (-v i))) :
@@ -65,7 +65,7 @@ theorem band_exponential_limit {v : I → ℝ} {k : ℝ} (hv : Tendsto v L atTop
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hl
     (Eventually.of_forall fun _ => bot_le) h
 
-theorem band_exponential_path {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem ae_eventually_notMem_of_band_exponential {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {Y : ℕ → Type*} [∀ n, MeasurableSpace (Y n)]
     {Q : ∀ n, Measure (Y n)} [∀ n, IsProbabilityMeasure (Q n)] {Z : ∀ n, Ω → Y n}
     (hz : ∀ n, MeasurePreserving (Z n) μ (Q n))
@@ -77,7 +77,7 @@ theorem band_exponential_path {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω
     ∀ᵐ ω ∂μ, ∀ᶠ n in atTop, Z n ω ∉ E n := by
   have he := scaled_exp_summable zero_lt_one (by linarith : 0 ≤ k) hv hs
   simp only [one_mul] at he
-  refine ae_eventually_outside hz E (hs.add (he.mul_left 4)) ?_
+  refine ae_eventually_notMem_of_measurePreserving hz E (hs.add (he.mul_left 4)) ?_
   filter_upwards [h,hv] with n hn hn'
   rw [ENNReal.ofReal_add (by positivity) (by positivity)]
   exact hn

@@ -25,7 +25,7 @@ def TaylorGrowth (p L : X → ℝ) (m : ℕ) (D : Fin m → X → ℝ) (β c : �
       L x*exp (c*‖t • z‖^2)*‖t • z‖^β
 
 omit [MeasurableSpace X] [BorelSpace X] in
-theorem directionWeight_scale (hc : 0 ≤ c) {t : ℝ} (ht : |t| ≤ δ)
+theorem exp_mul_rpow_norm_smul_le_directionWeight (hc : 0 ≤ c) {t : ℝ} (ht : |t| ≤ δ)
     (z : X) (β : ℝ) :
     exp (c*‖t • z‖^2)*‖t • z‖^β ≤ |t|^β*directionWeight c δ β z := by
   rw [norm_smul,Real.norm_eq_abs,mul_pow,mul_rpow (abs_nonneg _) (norm_nonneg _)]
@@ -37,7 +37,8 @@ theorem directionWeight_scale (hc : 0 ≤ c) {t : ℝ} (ht : |t| ≤ δ)
   rw [mul_left_comm (|t|^β)]
   exact mul_le_mul_of_nonneg_right he (by positivity)
 
-theorem TaylorGrowth.directional [CompleteSpace X] [SecondCountableTopology X] (h : TaylorGrowth p L m D β c)
+theorem TaylorGrowth.directionalTaylor_directional [CompleteSpace X] [SecondCountableTopology X]
+    (h : TaylorGrowth p L m D β c)
     {ν : Measure X} [IsGaussian ν] (hc : 0 < c) (hL : ∀ x, 0 ≤ L x)
     (hi : Integrable (directionWeight c δ β) ν) :
     DirectionalTaylor ν p L m β δ := by
@@ -49,14 +50,14 @@ theorem TaylorGrowth.directional [CompleteSpace X] [SecondCountableTopology X] (
     refine Fin.cases ?_ (fun j => ?_) i
     · simpa only [show a 0 = (fun _ => p x) from funext h₀] using
         (integrable_const (μ := ν) (p x))
-    have ht := gaussian_norm_power ν (Nat.cast_nonneg (j.val+1) : (0:ℝ) ≤ _)
+    have ht := integrable_norm_rpow ν (Nat.cast_nonneg (j.val+1) : (0:ℝ) ≤ _)
     simp only [rpow_natCast] at ht
     refine (ht.const_mul (D j x)).mono' (ha j.succ).aestronglyMeasurable ?_
     exact ae_of_all _ fun z => by rw [Real.norm_eq_abs];exact hd j z
   intro t ht
   refine ae_of_all _ fun z => (he z t).trans ?_
   rw [mul_assoc]
-  exact (mul_le_mul_of_nonneg_left (directionWeight_scale hc.le ht z β)
+  exact (mul_le_mul_of_nonneg_left (exp_mul_rpow_norm_smul_le_directionWeight hc.le ht z β)
     (hL x)).trans_eq (by ring)
 
 end NonparametricBayes

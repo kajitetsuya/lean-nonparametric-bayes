@@ -27,13 +27,13 @@ def projectedHaar (k : ℕ) (y : TreeData n) (l : List Bool) :=
 def centeringGap (a : ℕ → ℝ≥0) (k : ℕ) (y : TreeData n) (l : List Bool) :=
   √(n:ℝ)*(haarMass (binaryMass (meanPosteriorLaw a y)) l - projectedHaar k y l)
 
-theorem empiricalHaar_formula (y : TreeData n) (l : List Bool) :
+theorem empiricalHaar_eq (y : TreeData n) (l : List Bool) :
     empiricalHaar y l = (∑ i, (√2)^l.length *
       ((binaryCell (false::l)).indicator (1 : (ℕ → Bool) → ℝ) (y i) -
        (binaryCell (true::l)).indicator (1 : (ℕ → Bool) → ℝ) (y i))) / n := by
   rw [empiricalHaar,haarMass,visits,visits,← sum_sub_distrib,mul_sum]
 
-theorem centeringGap_count (a : ℕ → ℝ≥0) (y : TreeData n) (hn : 0 < n)
+theorem centeringGap_eq_haarMass (a : ℕ → ℝ≥0) (y : TreeData n) (hn : 0 < n)
     {k : ℕ} {l : List Bool} (hk : l.length ≤ k) :
     centeringGap a k y l = haarMass (countBias a y) l / √(n:ℝ) := by
   have hp : 0 < (n:ℝ) := by exact_mod_cast hn
@@ -43,7 +43,7 @@ theorem centeringGap_count (a : ℕ → ℝ≥0) (y : TreeData n) (hn : 0 < n)
   field_simp
   ring
 
-theorem centeringGap_fixed (ha : ∀ j, 0 < a j) {k : ℕ → ℕ} (hk : Tendsto k atTop atTop)
+theorem tendsto_centeringGap (ha : ∀ j, 0 < a j) {k : ℕ → ℕ} (hk : Tendsto k atTop atTop)
     (y : ∀ n, TreeData n) (l : List Bool) :
     Tendsto (fun n => centeringGap a (k n) (y n) l) atTop (𝓝 0) := by
   let M := 2*(√2)^l.length*(∑ j ∈ range (l.length+1), (a j:ℝ))
@@ -52,9 +52,10 @@ theorem centeringGap_fixed (ha : ∀ j, 0 < a j) {k : ℕ → ℕ} (hk : Tendsto
   refine Metric.tendsto_nhds.mpr fun ε he => ?_
   filter_upwards [eventually_gt_atTop (0:ℕ),hk.eventually (eventually_ge_atTop l.length),
     ht.eventually (gt_mem_nhds he)] with n hn hl hh
-  rw [Real.dist_eq,sub_zero,centeringGap_count a _ hn hl,abs_div,abs_of_nonneg (sqrt_nonneg _)]
+  rw [Real.dist_eq,sub_zero,centeringGap_eq_haarMass a _ hn hl,abs_div,
+      abs_of_nonneg (sqrt_nonneg _)]
   exact lt_of_le_of_lt (div_le_div_of_nonneg_right
-    (countBias_haar ha (y n) (E := fun j => (a j:ℝ)) (countCorrection_le ha _) l)
+    (countBias_haar_le ha (y n) (E := fun j => (a j:ℝ)) (countCorrection_le ha _) l)
     (sqrt_nonneg _)) hh
 
 theorem measurable_centeringGap (a : ℕ → ℝ≥0) (k n : ℕ) (l : List Bool) :

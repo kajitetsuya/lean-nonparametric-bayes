@@ -20,10 +20,11 @@ variable {X E : Type*} [MeasurableSpace X] [PseudoMetricSpace E]
     {μ P Q : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] {M D U t : ℝ} {f g : X → ℝ}
 
-theorem BoundedTilt.quadratic_bound (hp : BoundedTilt μ P f M) (hq : BoundedTilt μ Q g M)
+theorem BoundedTilt.finiteKL_and_toReal_kl_le_exp_mul (hp : BoundedTilt μ P f M)
+    (hq : BoundedTilt μ Q g M)
     (h : squareEnergy μ (fun x => f x-g x) ≤ ENNReal.ofReal t) (ht : 0 ≤ t) :
     FiniteKL P Q ∧ (kl P Q).toReal ≤ exp (4*M)*t := by
-  obtain ⟨hk,he⟩ := hp.kl_le hq
+  obtain ⟨hk,he⟩ := hp.finiteKL_and_kl_le hq
   have hl := he.trans (mul_le_mul' le_rfl h)
   rw [← ENNReal.ofReal_mul (exp_pos _).le] at hl
   exact ⟨hk,(ENNReal.toReal_mono ENNReal.ofReal_ne_top hl).trans_eq
@@ -33,7 +34,7 @@ theorem BoundedTilt.root_le (hp : BoundedTilt μ P f M) (hq : BoundedTilt μ Q g
     (hd : 0 ≤ D) (hu : 0 ≤ U) (ht : 0 ≤ t) (hc : exp (4*M)*D ≤ U^2)
     (h : squareEnergy μ (fun x => f x-g x) ≤ ENNReal.ofReal (D*t^2)) :
     √(hellingerSq P Q).toReal ≤ U*t := by
-  obtain ⟨hk,he⟩ := hp.quadratic_bound hq h (by positivity)
+  obtain ⟨hk,he⟩ := hp.finiteKL_and_toReal_kl_le_exp_mul hq h (by positivity)
   apply (sqrt_le_iff).mpr
   refine ⟨by positivity,(ENNReal.toReal_mono hk.ne (hellingerSq_le_kl _ _)).trans (he.trans ?_)⟩
   rw [← mul_assoc,mul_pow]
@@ -88,7 +89,7 @@ theorem StableLogFamily.localGeometry (h : StableLogFamily μ F S D σ)
       (mul_le_mul' le_rfl (add_le_add ha hl))
     rw [← ENNReal.ofReal_add (by positivity) (by positivity),
       ← show ENNReal.ofReal 2 = 2 by norm_num,← ENNReal.ofReal_mul (by norm_num)] at hk
-    obtain ⟨hf,hb⟩ := hp.quadratic_bound (hq θ hθ) hk (by positivity)
+    obtain ⟨hf,hb⟩ := hp.finiteKL_and_toReal_kl_le_exp_mul (hq θ hθ) hk (by positivity)
     exact ⟨hf,hb.trans (by linarith)⟩
   · intro θ hθ
     exact (hq θ hθ).le_root (hq z hz) hd hu' hu₂ (h θ hθ z hz).2

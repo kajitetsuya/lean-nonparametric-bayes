@@ -42,7 +42,8 @@ instance (π : Measure Θ) (w : Θ → ℝ≥0∞) (F : Measure Θ) [IsProbabili
     · simp [weightedUpdate, h]
 
 /-- Conditional absolute continuity does not require joint measurability. -/
-theorem weightedUpdate_ac (h : (∫⁻ θ, w θ ∂π) ∈ Ioo 0 ∞) : weightedUpdate π w F ≪ π := by
+theorem absolutelyContinuous_weightedUpdate (h : (∫⁻ θ, w θ ∂π) ∈ Ioo 0 ∞) :
+    weightedUpdate π w F ≪ π := by
   intro s hs
   rw [weightedUpdate, ite_eq_left h, smul_apply, withDensity_absolutelyContinuous π w hs,
     smul_zero]

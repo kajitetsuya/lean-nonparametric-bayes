@@ -56,21 +56,21 @@ theorem preimage_rect (i : I) {B : Finset I} (hi : i ∉ B) (A : I → Set E) (T
   have hn : j ≠ i := by rintro rfl;exact hi hj
   simpa [hn] using h j (.inr hj)
 
-theorem exchange_product (M : I → Measure E) [∀ i, IsProbabilityMeasure (M i)] (i : I) :
+theorem measurePreserving_exchange (M : I → Measure E) [∀ i, IsProbabilityMeasure (M i)] (i : I) :
     MeasurePreserving (exchange i) ((Measure.infinitePi M).prod (M i))
       ((Measure.infinitePi M).prod (M i)) := by
   refine ⟨exchange_measurable i,?_⟩
   refine ext_of_generate_finite
     (image2 (· ×ˢ ·) (coordinateBoxes (fun _ : I => E)) {s : Set E | MeasurableSet s})
-    (generateFrom_eq_prod coordinateBoxes_generate generateFrom_measurableSet
-      coordinateBoxes_span isCountablySpanning_measurableSet).symm
-    (coordinateBoxes_pi.prod MeasurableSpace.isPiSystem_measurableSet) ?_
+    (generateFrom_eq_prod generateFrom_coordinateBoxes_eq_pi generateFrom_measurableSet
+      isCountablySpanning_coordinateBoxes isCountablySpanning_measurableSet).symm
+    (isPiSystem_coordinateBoxes.prod MeasurableSpace.isPiSystem_measurableSet) ?_
     (by simp [Measure.map_apply (exchange_measurable _)])
   rintro _ ⟨_,⟨J,A,hA,ha,rfl⟩,T,hT,rfl⟩
   let B := J.erase i
   have hi : i ∉ B := Finset.notMem_erase _ _
   have he : univ.pi A = Set.pi (↑(insert i B) : Set I) A := by
-    refine box_restrict fun j hj => ha j ?_
+    refine box_restrict_eq fun j hj => ha j ?_
     exact fun h => hj (by by_cases hji : j=i <;> simp [B,hji,h])
   have hm := (MeasurableSet.pi (Finset.countable_toSet (insert i B)) (fun j _ => hA j)).prod hT
   have hu (j) : MeasurableSet (Function.update A i T j) := by

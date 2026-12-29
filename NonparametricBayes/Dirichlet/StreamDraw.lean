@@ -31,7 +31,7 @@ theorem measurable_streamDraw (hu : Measurable u) (ha : Measurable a) :
     (measurable_stickMass.comp (Measurable.of_eval fun i => hu.comp (measurable_pi_apply i))) 0
 
 /-- Exhaustion on the canonical infinite product. -/
-theorem streamDraw_full (hu : Measurable u) (hv : ∀ᵐ ω ∂η, u ω ∈ Ioc 0 1) :
+theorem ae_tsum_stickMass_eq_one (hu : Measurable u) (hv : ∀ᵐ ω ∂η, u ω ∈ Ioc 0 1) :
     ∀ᵐ z ∂Measure.infinitePi (fun _ : ℕ => η), (∑' i, stickMass (u ∘ z) i) = 1 := by
   let P := Measure.infinitePi (fun _ : ℕ => η)
   let V := fun i (z : ℕ → Ω) => u (z i)
@@ -52,12 +52,12 @@ theorem streamDraw_full (hu : Measurable u) (hv : ∀ᵐ ω ∂η, u ω ∈ Ioc 
     have hn : ∀ᵐ z ∂P, ¬ 0 < V 0 z := by rw [ae_iff]; simpa only [not_not] using hz
     obtain ⟨z,hz',hn'⟩ := (hh.and hn).exists
     exact hn' hz'
-  have hsum := iid_stick_exhaustion hm hi hs (fun i => (hl i).trans (hl 0).symm) hp
-  filter_upwards [ae_all_iff.mpr hs, hsum] with z hz hs' using stickMass_total hz hs'
+  have hsum := ae_hasSum_iid_stick_exhaustion hm hi hs (fun i => (hl i).trans (hl 0).symm) hp
+  filter_upwards [ae_all_iff.mpr hs, hsum] with z hz hs' using tsum_stickMass_eq_one hz hs'
 
 /-- Outside a single null set, both the full and shifted draw are
 normalized. Splitting the first term then gives a measure identity. -/
-theorem streamDraw_split (hu : Measurable u) (hv : ∀ᵐ ω ∂η, u ω ∈ Ioc 0 1) (a : Ω → X) :
+theorem ae_streamDraw_split_mem_Ioc (hu : Measurable u) (hv : ∀ᵐ ω ∂η, u ω ∈ Ioc 0 1) (a : Ω → X) :
     ∀ᵐ z ∂Measure.infinitePi (fun _ : ℕ => η),
       u (z 0) ∈ Ioc 0 1 ∧
       (streamDraw u a z : Measure X) = ENNReal.ofReal (u (z 0)) • Measure.dirac (a (z 0)) +
@@ -70,15 +70,15 @@ theorem streamDraw_split (hu : Measurable u) (hv : ∀ᵐ ω ∂η, u ω ∈ Ioc
     Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : ℕ => η) Nat.succ_injective
   have htail : ∀ᵐ z ∂P.map t, (∑' i, stickMass (u ∘ z) i) = 1 := by
     rw [hm]
-    exact streamDraw_full hu hv
+    exact ae_tsum_stickMass_eq_one hu hv
   have h₀ : ∀ᵐ ω ∂P.map (fun z => z 0), u ω ∈ Ioc 0 1 := by
     rw [show P.map (fun z => z 0) = η from Measure.infinitePi_map_eval _ _]
     exact hv
-  filter_upwards [streamDraw_full hu hv, ae_of_ae_map ht.aemeasurable htail,
+  filter_upwards [ae_tsum_stickMass_eq_one hu hv, ae_of_ae_map ht.aemeasurable htail,
     ae_of_ae_map (measurable_pi_apply 0).aemeasurable h₀] with z hz ht' hv'
   refine ⟨hv', ?_⟩
   unfold streamDraw
   rw [seriesDraw_coe _ _ hz, seriesDraw_coe _ _ ht']
-  exact stick_measure_tail (v := u ∘ z) (a ∘ z) hv'.2
+  exact atomicSeries_eq (v := u ∘ z) (a ∘ z) hv'.2
 
 end NonparametricBayes

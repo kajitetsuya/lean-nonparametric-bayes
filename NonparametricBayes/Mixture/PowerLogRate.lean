@@ -28,7 +28,7 @@ theorem powerLogRate_pos (a t : ℝ) : ∀ᶠ n in atTop, 0 < powerLogRate a t n
   unfold powerLogRate
   positivity
 
-theorem powerLogRate_ratio {a : ℝ} (ha : 1/1024 < a) (t : ℝ) :
+theorem tendsto_powerLogRate_div_mixingRadius {a : ℝ} (ha : 1/1024 < a) (t : ℝ) :
     Tendsto (fun n => powerLogRate a t n/mixingRadius n) atTop (𝓝 0) := by
   have h := (isLittleO_log_rpow_rpow_atTop t (sub_pos.mpr ha)).tendsto_div_nhds_zero
   refine (h.comp tendsto_natCast_atTop_atTop).congr' ?_
@@ -39,28 +39,29 @@ theorem powerLogRate_ratio {a : ℝ} (ha : 1/1024 < a) (t : ℝ) :
     rpow_sub hn',rpow_neg hn'.le,rpow_neg hn'.le]
   field_simp
 
-theorem powerLogRate_small {a : ℝ} (ha : 1/1024 < a) (t A : ℝ) :
+theorem eventually_powerLogRate_le_mixingRadius {a : ℝ} (ha : 1/1024 < a) (t A : ℝ) :
     ∀ᶠ n in atTop, A*powerLogRate a t n ≤ mixingRadius n := by
-  have ht := (powerLogRate_ratio ha t).const_mul A
+  have ht := (tendsto_powerLogRate_div_mixingRadius ha t).const_mul A
   rw [mul_zero] at ht
   filter_upwards [eventually_gt_atTop (0:ℕ),ht.eventually (gt_mem_nhds zero_lt_one)] with n hn h
   have hm : 0 < mixingRadius n := by unfold mixingRadius; positivity
   rw [← mul_div_assoc,div_lt_iff₀ hm,one_mul] at h
   exact h.le
 
-theorem powerLogRate_zero {a : ℝ} (ha : 1/1024 < a) (t : ℝ) :
+theorem tendsto_powerLogRate {a : ℝ} (ha : 1/1024 < a) (t : ℝ) :
     Tendsto (powerLogRate a t) atTop (𝓝 0) := by
-  have he := mixtureThreshold_zero.comp mixingCut_atTop
+  have he := tendsto_mixtureThreshold.comp tendsto_mixingCut
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he
     ((powerLogRate_pos a t).mono fun _ h => h.le) ?_
-  filter_upwards [powerLogRate_small ha t 1,eventually_ge_atTop 1] with n hn hn'
+  filter_upwards [eventually_powerLogRate_le_mixingRadius ha t 1,eventually_ge_atTop 1] with n hn
+      hn'
   rw [one_mul] at hn
   exact hn.trans_eq (mixingRadius_eq hn').symm
 
-theorem exp_quadratic_gap {a : ℝ} (ha : 1/1024 < a) (t : ℝ)
+theorem eventually_exp_quadratic_gap_lt {a : ℝ} (ha : 1/1024 < a) (t : ℝ)
     {B C : ℝ} (hb : 0 < B) (hc : 0 < C) :
     ∀ᶠ n : ℕ in atTop, B*exp (-((n:ℝ)^2)/2) < exp (-(C*n*powerLogRate a t n^2)) := by
-  have h := (powerLogRate_zero ha t).pow 2
+  have h := (tendsto_powerLogRate ha t).pow 2
   rw [zero_pow (by decide : 2 ≠ 0)] at h
   have ht : Tendsto (fun n : ℕ => (n:ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   filter_upwards [h.eventually (gt_mem_nhds zero_lt_one),
@@ -72,7 +73,7 @@ theorem exp_quadratic_gap {a : ℝ} (ha : 1/1024 < a) (t : ℝ)
   nlinarith [log_le_sub_one_of_pos hb,mul_nonneg (sub_nonneg.mpr h₁.le)
     (Nat.cast_nonneg n : (0:ℝ) ≤ n),sq_nonneg ((n:ℝ)-1)]
 
-theorem InPriorBall.root_bound {X : Type*} [MeasurableSpace X] {P Q : Measure X}
+theorem InPriorBall.sqrt_toReal_hellingerSq_le {X : Type*} [MeasurableSpace X] {P Q : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {k ε : ℝ} (h : InPriorBall P Q k ε) :
     √(hellingerSq P Q).toReal ≤ ε := by
   have hk : kl P Q < ENNReal.ofReal (ε^2) := h.2.elim (fun u => u.2) (fun u => u.2.1)

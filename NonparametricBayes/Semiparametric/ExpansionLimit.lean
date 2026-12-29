@@ -16,7 +16,7 @@ namespace NonparametricBayes.NonlinearInverseProblem
 open Chain FractionalPosterior InverseProblem
 
 /-- Uniform bounds with vanishing means give a vanishing supremum in outer probability. -/
-theorem supremum_limit {ι D : Type*} {l : Filter ι} {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+theorem tendsto_iSup_eNorm {ι D : Type*} {l : Filter ι} {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
     {P : ∀ i, Measure (Y i)} {S : ι → Set D} {Z : ∀ i, D → Y i → ℝ} {c : ι → ℝ≥0∞} (hc : Tendsto c l (𝓝 0))
     (h : ∀ᶠ i in l, (S i).Nonempty → ∃ F : Y i → ℝ≥0∞, Measurable F ∧
       (∀ᵐ y ∂P i, ∀ θ ∈ S i, ‖Z i θ y‖ₑ ≤ F y) ∧ ∫⁻ y, F y ∂P i ≤ c i) :
@@ -38,7 +38,7 @@ theorem supremum_limit {ι D : Type*} {l : Filter ι} {Y : ι → Type*} [∀ i,
   · rw [not_nonempty_iff_eq_empty.mp hS]
     simp [hε.ne']
 
-theorem real_small {ι : Type*} {l : Filter ι} {x : ι → ℝ} {y : ι → ℝ≥0∞} (hy : Tendsto y l (𝓝 0))
+theorem tendsto_real {ι : Type*} {l : Filter ι} {x : ι → ℝ} {y : ι → ℝ≥0∞} (hy : Tendsto y l (𝓝 0))
     (hx : ∀ᶠ i in l, 0 ≤ x i) (h : ∀ᶠ i in l, ENNReal.ofReal (x i) ≤ y i) : Tendsto x l (𝓝 0) := by
   have h₁ : Tendsto (fun i => ENNReal.ofReal (x i)) l (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hy (.of_forall fun _ => bot_le) h
@@ -49,7 +49,8 @@ theorem real_small {ι : Type*} {l : Filter ι} {x : ι → ℝ} {y : ι → ℝ
 def rootEntropy {D : Type*} [PseudoMetricSpace D] (S : Set D) (r : ℝ) : ℝ :=
   √(log (2*(coveringNumber r.toNNReal S).toNat))
 
-theorem root_bound {D : Type*} [PseudoMetricSpace D] (S : Set D) {r : ℝ} (hr : 0 ≤ r) :
+theorem ofReal_rootEntropy_le_entropyIntegral {D : Type*} [PseudoMetricSpace D] (S : Set D) {r : ℝ}
+    (hr : 0 ≤ r) :
     ENNReal.ofReal (r*rootEntropy S r) ≤ entropyIntegral S r := by
   rcases S.eq_empty_or_nonempty with hS | hS
   · subst hS
@@ -65,7 +66,7 @@ theorem root_bound {D : Type*} [PseudoMetricSpace D] (S : Set D) {r : ℝ} (hr :
 
 theorem root_nonneg {D : Type*} [PseudoMetricSpace D] (S : Set D) (r : ℝ) : 0 ≤ rootEntropy S r := sqrt_nonneg _
 
-theorem log_root {D : Type*} [PseudoMetricSpace D] (S : Set D) (r : ℝ) :
+theorem log_le_sq_rootEntropy {D : Type*} [PseudoMetricSpace D] (S : Set D) (r : ℝ) :
     log (2*(coveringNumber r.toNNReal S).toNat) ≤ rootEntropy S r^2 := by
   rw [rootEntropy,sq_sqrt']
   exact le_max_left _ _
@@ -92,7 +93,8 @@ variable {ι : Type*} {l : Filter ι} {G : E → X → V} {T : E →ₗ[ℝ] X �
     [IsProbabilityMeasure Λ] {θ₀ h : E} {n : ι → ℕ} {S : ι → Set E} {b σ : ι → ℝ}
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [MeasurableSpace E] [IsProbabilityMeasure Λ] in
-theorem LocalRates.root_size (hr : LocalRates l G T Λ θ₀ h n S b σ) : Tendsto (fun i => √(n i)) l atTop :=
+theorem LocalRates.tendsto_root_size (hr : LocalRates l G T Λ θ₀ h n S b σ) :
+    Tendsto (fun i => √(n i)) l atTop :=
   tendsto_sqrt_atTop.comp hr.size
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [MeasurableSpace E] [IsProbabilityMeasure Λ] in
@@ -103,7 +105,7 @@ theorem LocalRates.radius_pos (hr : LocalRates l G T Λ θ₀ h n S b σ) : ∀�
   linarith
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [MeasurableSpace E] [IsProbabilityMeasure Λ] in
-theorem LocalRates.error_size (hr : LocalRates l G T Λ θ₀ h n S b σ) :
+theorem LocalRates.tendsto_error_size (hr : LocalRates l G T Λ θ₀ h n S b σ) :
     Tendsto (fun i => √(n i)*σ i) l (𝓝 0) := by
   have h₁ : Tendsto (fun i => (√(n i)*σ i)^2) l (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hr.bias (.of_forall fun _ => sq_nonneg _) ?_
@@ -114,7 +116,8 @@ theorem LocalRates.error_size (hr : LocalRates l G T Λ θ₀ h n S b σ) :
   rw [sqrt_zero] at h₂
   exact h₂.congr' (hr.error_pos.mono fun i hi => sqrt_sq (by positivity))
 
-theorem start_bound {L u a m p q : ℝ} (hL : L ≤ u^2) (hu : 0 ≤ u) (hp : 0 < p) (hq : 0 < q) (hm : 0 ≤ m)
+theorem start_le {L u a m p q : ℝ} (hL : L ≤ u^2) (hu : 0 ≤ u) (hp : 0 < p) (hq : 0 < q)
+    (hm : 0 ≤ m)
     (ha : a = min p q) : (L+m*a^2+1)/a ≤ (u+1)^2/p+(u+1)^2/q+m*q := by
   have h₀ : 0 < a := by rw [ha];exact lt_min hp hq
   have h₁ : (u+1)^2/a ≤ (u+1)^2/p+(u+1)^2/q := by
@@ -135,7 +138,8 @@ theorem shift_norm (h : E) (t : ℝ) (k : ℕ) : ‖(t/√k) • h‖ = |t| * �
   ring
 
 /-- The noise sums of the shift errors vanish uniformly. -/
-theorem ForwardMap.noise_limit (hG : ForwardMap G T C) (hr : LocalRates l G T Λ θ₀ h n S b σ) (t : ℝ) :
+theorem ForwardMap.tendsto_iSup_eNorm_noiseSum (hG : ForwardMap G T C)
+    (hr : LocalRates l G T Λ θ₀ h n S b σ) (t : ℝ) :
     Tendsto (fun q : Σ i, Fin (n i) → X × V => ⨆ θ ∈ S q.1,
       ‖noiseSum (shiftError G T ((t/√(n q.1)) • h) θ) q.2‖ₑ) (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) := by
   have hC := hG.nonneg
@@ -144,22 +148,23 @@ theorem ForwardMap.noise_limit (hG : ForwardMap G T C) (hr : LocalRates l G T Λ
   let u := fun i => rootEntropy (S i) (σ i)
   have hu (i) : 0 ≤ u i := root_nonneg _ _
   have e₁ : Tendsto (fun i => √(n i)*σ i*u i) l (𝓝 0) := by
-    refine real_small hr.noise_entropy ?_ ?_
+    refine tendsto_real hr.noise_entropy ?_ ?_
     · filter_upwards [hr.error_pos] with i hi using mul_nonneg (by positivity) (hu i)
     · filter_upwards [hr.error_pos] with i hi
       rw [mul_assoc,ENNReal.ofReal_mul (sqrt_nonneg _)]
-      exact mul_le_mul_right (root_bound _ hi.le) _
+      exact mul_le_mul_right (ofReal_rootEntropy_le_entropyIntegral _ hi.le) _
   have e₂ : Tendsto (fun i => u i^2/√(n i)) l (𝓝 0) := by
-    refine real_small hr.noise_start (.of_forall fun i => by positivity) ?_
+    refine tendsto_real hr.noise_start (.of_forall fun i => by positivity) ?_
     filter_upwards [hr.error_pos,hr.size.eventually_gt_atTop 0] with i hi hn
     have h₁ : 0 < √(n i) := sqrt_pos.mpr hn
     have h₂ : u i^2/√(n i) = (σ i*u i)^2/(√(n i)*σ i^2) := by field_simp
     rw [h₂,ENNReal.ofReal_div_of_pos (by positivity),ENNReal.ofReal_pow (mul_nonneg hi.le (hu i))]
-    exact ENNReal.div_le_div_right (pow_le_pow_left₀ zero_le (root_bound _ hi.le) 2) _
+    exact ENNReal.div_le_div_right
+        (pow_le_pow_left₀ zero_le (ofReal_rootEntropy_le_entropyIntegral _ hi.le) 2) _
   have e₃ : Tendsto (fun i => 1/√(n i)) l (𝓝 0) := by
     simp_rw [one_div]
-    exact hr.root_size.inv_tendsto_atTop
-  have e₄ := hr.error_size
+    exact hr.tendsto_root_size.inv_tendsto_atTop
+  have e₄ := hr.tendsto_error_size
   let r := fun i => (u i+1)^2/(√(n i)/K)+(u i+1)^2/((u i+1)/(√(n i)*σ i))+4*(n i*σ i^2)*((u i+1)/(√(n i)*σ i))
   have e₅ : Tendsto r l (𝓝 0) := by
     have h₁ : Tendsto (fun i => K*(2*(u i^2/√(n i))+2*(1/√(n i)))+5*(√(n i)*σ i*u i+√(n i)*σ i)) l (𝓝 0) := by
@@ -190,7 +195,7 @@ theorem ForwardMap.noise_limit (hG : ForwardMap G T C) (hr : LocalRates l G T Λ
     have h₂ := ENNReal.Tendsto.const_mul (a := 12*ENNReal.ofReal (2*C)) hr.noise_entropy
       (Or.inr (ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top))
     simpa using h₁.add h₂
-  refine supremum_limit (Z := fun i θ => noiseSum (shiftError G T ((t/√(n i)) • h) θ)) e₆ ?_
+  refine tendsto_iSup_eNorm (Z := fun i θ => noiseSum (shiftError G T ((t/√(n i)) • h) θ)) e₆ ?_
   filter_upwards [hr.error_pos,hr.size.eventually_gt_atTop 0,hr.error 0,hr.error t,
     hr.noise_entropy.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hn h₁ h₂ h₃ hS
   have hq : 0 < √(n i) := sqrt_pos.mpr hn
@@ -211,17 +216,19 @@ theorem ForwardMap.noise_limit (hG : ForwardMap G T C) (hr : LocalRates l G T Λ
     have h₅ : 0 ≤ a*(2*C*(|t| * ‖h‖/√(n i))) := by positivity
     nlinarith
   have h₀ : ∀ θ ∈ S i, ∫ x, ‖remainder G T θ₀ θ x‖^2 ∂Λ ≤ σ i^2 := by simpa using h₁
-  obtain ⟨F,hF,h₄,h₅⟩ := hG.noise_row (n := n i) hS hi ha hB hJ h₀ h₂
+  obtain ⟨F,hF,h₄,h₅⟩ := hG.exists_noise_row (n := n i) hS hi ha hB hJ h₀ h₂
   refine ⟨F,hF,h₄,h₅.trans (add_le_add ?_ (le_of_eq ?_))⟩
   · refine ENNReal.ofReal_le_ofReal ?_
     have h₆ : (n i:ℝ)*(a^2*(4*σ i^2)) = 4*(n i*σ i^2)*a^2 := by ring
     rw [h₆]
-    exact start_bound (log_root _ _) (hu i) (by positivity) (by positivity) (by positivity) rfl
+    exact start_le (log_le_sq_rootEntropy _ _) (hu i) (by positivity) (by positivity)
+        (by positivity) rfl
   · rw [ENNReal.ofReal_mul (sqrt_nonneg _)]
     ring
 
 /-- The centered sums of the squares vanish uniformly. -/
-theorem ForwardMap.centered_limit (hG : ForwardMap G T C) (hr : LocalRates l G T Λ θ₀ h n S b σ) (t : ℝ) :
+theorem ForwardMap.tendsto_iSup_eNorm_centeredSum (hG : ForwardMap G T C)
+    (hr : LocalRates l G T Λ θ₀ h n S b σ) (t : ℝ) :
     Tendsto (fun q : Σ i, Fin (n i) → X × V => ⨆ θ ∈ S q.1,
       ‖centeredSum Λ (squareGap G θ₀ ((t/√(n q.1)) • h) θ) q.2‖ₑ)
       (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) := by
@@ -232,10 +239,10 @@ theorem ForwardMap.centered_limit (hG : ForwardMap G T C) (hr : LocalRates l G T
   let u := fun i => rootEntropy (S i) (b i)
   have hu (i) : 0 ≤ u i := root_nonneg _ _
   have e₁ : Tendsto (fun i => b i*u i) l (𝓝 0) := by
-    refine real_small hr.square_entropy ?_ ?_
+    refine tendsto_real hr.square_entropy ?_ ?_
     · filter_upwards [hr.radius_pos] with i hi using mul_nonneg hi.le (hu i)
     · filter_upwards [hr.radius_pos,hr.wide] with i hi hw
-      refine (root_bound _ hi.le).trans ?_
+      refine (ofReal_rootEntropy_le_entropyIntegral _ hi.le).trans ?_
       have := mul_le_mul_left (ENNReal.one_le_ofReal.mpr hw) (entropyIntegral (S i) (b i))
       rwa [one_mul] at this
   have e₂ : Tendsto (fun i => (b i*u i+b i)*(1+K^2/2)) l (𝓝 0) := by
@@ -246,7 +253,8 @@ theorem ForwardMap.centered_limit (hG : ForwardMap G T C) (hr : LocalRates l G T
     have h₂ := ENNReal.Tendsto.const_mul (a := 12*ENNReal.ofReal (4*C^2*(1+H))) hr.square_entropy
       (Or.inr (ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top))
     simpa using h₁.add h₂
-  refine supremum_limit (Z := fun i θ => centeredSum Λ (squareGap G θ₀ ((t/√(n i)) • h) θ)) e₃ ?_
+  refine tendsto_iSup_eNorm (Z := fun i θ => centeredSum Λ (squareGap G θ₀ ((t/√(n i)) • h) θ)) e₃
+      ?_
   filter_upwards [hr.radius_pos,hr.wide,hr.size.eventually_gt_atTop 0,hr.near,
     hr.square_entropy.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hw hn h₁ h₃ hS
   have hq : 0 < √(n i) := sqrt_pos.mpr hn
@@ -260,7 +268,8 @@ theorem ForwardMap.centered_limit (hG : ForwardMap G T C) (hr : LocalRates l G T
     calc |t| * ‖h‖ = H*1 := (mul_one _).symm
       _ ≤ H*(√(n i)*b i) := mul_le_mul_of_nonneg_left hw hH
       _ = _ := by ring
-  obtain ⟨F,hF,h₄,h₅⟩ := hG.centered_row (n := n i) (Λ := Λ) (s := (t/√(n i)) • h) hS hi ha hJ h₁
+  obtain ⟨F,hF,h₄,h₅⟩ :=
+      hG.exists_centered_row (n := n i) (Λ := Λ) (s := (t/√(n i)) • h) hS hi ha hJ h₁
   refine ⟨F,hF,h₄,h₅.trans (add_le_add ?_ ?_)⟩
   · refine ENNReal.ofReal_le_ofReal ?_
     have h₆ : √(n i)*(2*C^2*‖(t/√(n i)) • h‖*(b i+‖(t/√(n i)) • h‖)) ≤ K*b i := by
@@ -274,7 +283,7 @@ theorem ForwardMap.centered_limit (hG : ForwardMap G T C) (hr : LocalRates l G T
           exact mul_le_mul_of_nonneg_left (add_le_add_right hs _) (by positivity)
         _ = _ := by simp only [K];ring
     have h₇ := pow_le_pow_left₀ (by positivity) h₆ 2
-    have h₈ := log_root (S i) (b i)
+    have h₈ := log_le_sq_rootEntropy (S i) (b i)
     have h₉ : ((u i+1)/b i)^2*(K*b i)^2/2 = K^2*(u i+1)^2/2 := by field_simp
     have h₁₀ := mul_le_mul_of_nonneg_left h₇ (sq_nonneg ((u i+1)/b i))
     rw [div_le_iff₀ ha]
@@ -298,7 +307,8 @@ def scoreGap (T : E →ₗ[ℝ] X → V) (Λ : Measure X) (θ₀ h : E) {n : ℕ
   √n*pairing T Λ h (θ-θ₀)-noiseSum (T h) ω/√n
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [MeasurableSpace E] [IsProbabilityMeasure Λ] in
-theorem leading_terms (T : E →ₗ[ℝ] X → V) (θ₀ h θ : E) (t : ℝ) {k : ℕ} (hk : 0 < (k:ℝ)) (ω : Fin k → X × V) :
+theorem noiseSum_eq_neg (T : E →ₗ[ℝ] X → V) (θ₀ h θ : E) (t : ℝ) {k : ℕ} (hk : 0 < (k:ℝ))
+    (ω : Fin k → X × V) :
     noiseSum (T ((t/√k) • h)) ω-k*(2*(∫ x, inner ℝ (T ((t/√k) • h) x) (T (θ-θ₀) x) ∂Λ)-
       ∫ x, ‖T ((t/√k) • h) x‖^2 ∂Λ)/2 = -t*scoreGap T Λ θ₀ h ω θ+(∫ x, ‖T h x‖^2 ∂Λ)*t^2/2 := by
   have hq : 0 < √(k:ℝ) := sqrt_pos.mpr hk
@@ -314,7 +324,8 @@ theorem leading_terms (T : E →ₗ[ℝ] X → V) (θ₀ h θ : E) (t : ℝ) {k 
   ring
 
 /-- The log likelihood ratio has a uniform local expansion on the retained set. -/
-theorem ForwardMap.expansion_limit (hG : ForwardMap G T C) (hr : LocalRates l G T Λ θ₀ h n S b σ) (t : ℝ) :
+theorem ForwardMap.exists_eventually_abs_logRatio_le (hG : ForwardMap G T C)
+    (hr : LocalRates l G T Λ θ₀ h n S b σ) (t : ℝ) :
     ∃ d : (Σ i, Fin (n i) → X × V) → ℝ, Tendsto d (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) ∧
       ∀ᶠ q in outerLimit l fun i => noiseLaw V Λ (n i), ∀ θ ∈ S q.1,
         |logRatio G θ₀ θ q.2-logRatio G θ₀ (θ-(t/√(n q.1)) • h) q.2-
@@ -325,8 +336,10 @@ theorem ForwardMap.expansion_limit (hG : ForwardMap G T C) (hr : LocalRates l G 
   let A := fun q : Σ i, Fin (n i) → X × V => ⨆ θ ∈ S q.1, ‖noiseSum (shiftError G T ((t/√(n q.1)) • h) θ) q.2‖ₑ
   let B := fun q : Σ i, Fin (n i) → X × V => ⨆ θ ∈ S q.1,
     ‖centeredSum Λ (squareGap G θ₀ ((t/√(n q.1)) • h) θ) q.2‖ₑ
-  have hA : Tendsto A (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) := hG.noise_limit hr t
-  have hB : Tendsto B (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) := hG.centered_limit hr t
+  have hA : Tendsto A (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) :=
+      hG.tendsto_iSup_eNorm_noiseSum hr t
+  have hB : Tendsto B (outerLimit l fun i => noiseLaw V Λ (n i)) (𝓝 0) :=
+      hG.tendsto_iSup_eNorm_centeredSum hr t
   let c := fun i => 4*C*(1+H)*(n i*(σ i^2+σ i*b i))+2*(n i*(σ i^2+σ i*b i))
   have hc : Tendsto c l (𝓝 0) := by simpa using (hr.bias.const_mul (4*C*(1+H))).add (hr.bias.const_mul 2)
   have hp {p : ι → Prop} (h : ∀ᶠ i in l, p i) : ∀ᶠ q : Σ i, Fin (n i) → X × V in
@@ -357,9 +370,11 @@ theorem ForwardMap.expansion_limit (hG : ForwardMap G T C) (hr : LocalRates l G 
     have := ENNReal.toReal_mono h₂.ne (le_iSup₂ (f := fun θ (_ : θ ∈ S q.1) =>
       ‖centeredSum Λ (squareGap G θ₀ ((t/√(n q.1)) • h) θ) q.2‖ₑ) θ hθ)
     rwa [toReal_eNorm] at this
-  have h₅ := hG.mean_expansion (Λ := Λ) (s := s) hσ (hn θ hθ) (by simpa using he₀ θ hθ) (he θ hθ)
-  have h₆ := ratio_difference (Λ := Λ) (G := G) (T := T) θ₀ s θ q.2
-  have h₇ := leading_terms (Λ := Λ) T θ₀ h θ t hk q.2
+  have h₅ :=
+      hG.abs_integral_squareGap_le_add_norm (Λ := Λ) (s := s) hσ (hn θ hθ) (by simpa using he₀ θ hθ)
+        (he θ hθ)
+  have h₆ := logRatio_sub_logRatio_eq_noiseSum (Λ := Λ) (G := G) (T := T) θ₀ s θ q.2
+  have h₇ := noiseSum_eq_neg (Λ := Λ) T θ₀ h θ t hk q.2
   set I := ∫ x, squareGap G θ₀ s θ x ∂Λ
   set M := 2*(∫ x, inner ℝ (T s x) (T (θ-θ₀) x) ∂Λ)-∫ x, ‖T s x‖^2 ∂Λ
   have h₈ : (n q.1:ℝ)*|I-M| ≤ c q.1 := by

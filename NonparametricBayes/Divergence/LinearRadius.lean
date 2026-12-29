@@ -52,7 +52,7 @@ theorem priorBall_linear_radius_counterexample (P : Measure X) [IsProbabilityMea
   have hδ : 0 < a*ε^2 := by positivity
   obtain ⟨s,hs,hm⟩ := hP (a*ε^2) ⟨hδ,by linarith⟩
   have hsmall : P.real s ≤ 1/2 := hm.trans_le ht.le
-  have hp := rareLaw_prob hs hsmall
+  have hp := isProbabilityMeasure_rareLaw hs hsmall
   have hf := rareLaw_finiteKL hs hsmall
   have hu : kl P (rareLaw P s) < ENNReal.ofReal (a*ε^2) := by
     rw [← ENNReal.ofReal_toReal hf.ne]
@@ -60,7 +60,8 @@ theorem priorBall_linear_radius_counterexample (P : Measure X) [IsProbabilityMea
     apply (rareLaw_kl_le hs hsmall).trans_lt
     rw [hm]
     exact mul_lt_of_lt_one_right hδ hl'
-  refine ⟨⟨rareLaw P s,hp⟩, rareLaw_ac hs hsmall, withDensity_absolutelyContinuous _ _,
+  refine ⟨⟨rareLaw P s,hp⟩, absolutelyContinuous_rareLaw hs hsmall,
+      withDensity_absolutelyContinuous _ _,
     rareLaw_ratio_le hs hsmall, (hellingerSq_le_kl P (rareLaw P s)).trans_lt (hu.trans_le ?_),
     hu.trans_le ?_, ?_⟩
   · rw [mul_pow]
@@ -68,7 +69,7 @@ theorem priorBall_linear_radius_counterexample (P : Measure X) [IsProbabilityMea
   · exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _))
   rintro ⟨_,hfin,hv'⟩
   apply hv'.not_ge
-  apply le_trans _ (rareLaw_centered_lower hs hsmall (by linarith : 0 < k))
+  apply le_trans _ (ofReal_le_centeredLogMoment hs hsmall (by linarith : 0 < k))
   apply ENNReal.ofReal_le_ofReal
   rw [hm, ← mul_assoc]
   calc

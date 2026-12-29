@@ -20,12 +20,12 @@ open FractionalPosterior
 
 variable {v : ℝ≥0} {a b p z : ℝ}
 
-theorem symmetric_mass (hv : 0 < v) (z : ℝ) :
+theorem measure_gaussianReal_eq_nominal (hv : 0 < v) (z : ℝ) :
     gaussianReal 0 v (Icc (-(z*√(v:ℝ))) (z*√(v:ℝ))) = nominal z := by
-  have h := interval_mass 0 hv z
+  have h := measure_gaussianReal_interval_eq_nominal 0 hv z
   rwa [interval,zero_sub,zero_add] at h
 
-theorem symmetric_strict (hv : 0 < v) (hab : a < b) (hb : 0 < b) :
+theorem symmetric_strict_lt (hv : 0 < v) (hab : a < b) (hb : 0 < b) :
     gaussianReal 0 v (Icc (-a) a) < gaussianReal 0 v (Icc (-b) b) := by
   have hc : max a 0 < b := max_lt hab hb
   have h₁ : 0 < gaussianReal 0 v (Ioc (max a 0) b) := by
@@ -46,7 +46,7 @@ theorem symmetric_strict (hv : 0 < v) (hab : a < b) (hb : 0 < b) :
 variable {I : Type*} {l : Filter I} {P : I → ProbabilityMeasure ℝ} {r : I → ℝ}
 
 /-- A radius with exact content converges to the quantile of the absolute value of the limit. -/
-theorem radius_limit (hv : 0 < v) (h : Tendsto P l (𝓝 (centered v))) (hz : 0 < z)
+theorem tendsto_radius (hv : 0 < v) (h : Tendsto P l (𝓝 (centered v))) (hz : 0 < z)
     (hp : nominal z = ENNReal.ofReal p)
     (hr : ∀ᶠ i in l, (P i : Measure ℝ) (Icc (-r i) (r i)) = ENNReal.ofReal p) :
     Tendsto r l (𝓝 (z*√(v:ℝ))) := by
@@ -60,21 +60,22 @@ theorem radius_limit (hv : 0 < v) (h : Tendsto P l (𝓝 (centered v))) (hz : 0 
     · rw [frontier_Icc h₁]
     · simp [Icc_eq_empty (not_le.mpr h₁)]
   refine tendsto_order.mpr ⟨fun a ha => ?_,fun a ha => ?_⟩
-  · have h₁ := symmetric_strict hv ha hs
-    rw [symmetric_mass hv,hp] at h₁
+  · have h₁ := symmetric_strict_lt hv ha hs
+    rw [measure_gaussianReal_eq_nominal hv,hp] at h₁
     filter_upwards [hr,(hm a).eventually (gt_mem_nhds h₁)] with i h₂ h₃
     by_contra hn
     rw [← h₂] at h₃
     exact absurd (measure_mono (Icc_subset_Icc (neg_le_neg (not_lt.mp hn)) (not_lt.mp hn))) (not_le.mpr h₃)
-  · have h₁ := symmetric_strict hv ha (hs.trans ha)
-    rw [symmetric_mass hv,hp] at h₁
+  · have h₁ := symmetric_strict_lt hv ha (hs.trans ha)
+    rw [measure_gaussianReal_eq_nominal hv,hp] at h₁
     filter_upwards [hr,(hm a).eventually (lt_mem_nhds h₁)] with i h₂ h₃
     by_contra hn
     rw [← h₂] at h₃
     exact absurd (measure_mono (Icc_subset_Icc (neg_le_neg (not_lt.mp hn)) (not_lt.mp hn))) (not_le.mpr h₃)
 
 /-- The probability of a half line event is stable under errors that vanish in probability. -/
-theorem event_limit {Y : Type*} [MeasurableSpace Y] {P : Measure Y} [IsFiniteMeasure P] {X : Y → ℝ}
+theorem tendsto_event {Y : Type*} [MeasurableSpace Y] {P : Measure Y} [IsFiniteMeasure P]
+    {X : Y → ℝ}
     (hX : Measurable X) (h₀ : P {y | X y = 0} = 0) {D : (Σ _ : I, Y) → ℝ}
     (hD : Tendsto D (outerLimit l fun _ => P) (𝓝 0)) :
     Tendsto (fun i => P {y | 0 ≤ X y+D ⟨i,y⟩}) l (𝓝 (P {y | 0 ≤ X y})) := by
@@ -130,7 +131,7 @@ theorem event_limit {Y : Type*} [MeasurableSpace Y] {P : Measure Y} [IsFiniteMea
     · exact Or.inr h₄
 
 /-- An atomless law on the line has a symmetric interval of every intermediate content. -/
-theorem exact_radius {Q : Measure ℝ} [IsProbabilityMeasure Q] (h₀ : ∀ x, Q {x} = 0) (c : ℝ)
+theorem exists_exact_radius {Q : Measure ℝ} [IsProbabilityMeasure Q] (h₀ : ∀ x, Q {x} = 0) (c : ℝ)
     (hp : p ∈ Ioo (0:ℝ) 1) : ∃ r : ℝ, 0 < r ∧ Q (Icc (c-r) (c+r)) = ENNReal.ofReal p := by
   let g := fun x : ℝ => |x-c|
   have hg : Measurable g := by fun_prop
@@ -145,7 +146,7 @@ theorem exact_radius {Q : Measure ℝ} [IsProbabilityMeasure Q] (h₀ : ∀ x, Q
   let r := inverseCDF (Q.map g) p
   have he : Q (Icc (c-r) (c+r)) = ENNReal.ofReal p := by
     have h := ofReal_cdf (Q.map g) r
-    rw [exact_quantile hp (hz _),Measure.map_apply hg measurableSet_Iic] at h
+    rw [cdf_inverseCDF_eq hp (hz _),Measure.map_apply hg measurableSet_Iic] at h
     rw [h]
     congr 1
     ext x

@@ -28,15 +28,15 @@ def rankAt (x : Fin n → ℝ) (t : ℝ) : Rank n :=
 /-- The empirical cdf of the sample `x` at `t`, with values in the unit interval. -/
 def empiricalCdf (x : Fin n → ℝ) (t : ℝ) := atRank n (rankAt x t)
 
-theorem countAt_ordered (x : Fin n → ℝ) (t : ℝ) : countAt (ordered x) t = countAt x t := by
+theorem countAt_ordered_eq (x : Fin n → ℝ) (t : ℝ) : countAt (ordered x) t = countAt x t := by
   unfold countAt
   rw [Finset.card_filter,Finset.card_filter]
   exact Equiv.sum_comp (Tuple.sort x) (fun i => if x i ≤ t then (1:ℕ) else 0)
 
-theorem ordered_le (x : Fin n → ℝ) (t : ℝ) (i : Fin n) :
+theorem ordered_le_iff_val_lt_val_rankAt (x : Fin n → ℝ) (t : ℝ) (i : Fin n) :
     ordered x i ≤ t ↔ i.val < (rankAt x t).val := by
   change _ ↔ i.val < countAt x t
-  rw [← countAt_ordered]
+  rw [← countAt_ordered_eq]
   exact (Tuple.lt_card_le_iff_apply_le_of_monotone (Tuple.monotone_sort x)).symm
 
 theorem countAt_measurable (n : ℕ) (t : ℝ) : Measurable (fun x : Fin n → ℝ => countAt x t) := by
@@ -51,7 +51,8 @@ theorem ordered_measurable (n : ℕ) : Measurable (ordered (n := n)) := by
   apply measurable_of_Iic
   intro t
   have h : (fun x : Fin n → ℝ => ordered x i) ⁻¹' Iic t =
-      (fun x : Fin n → ℝ => countAt x t) ⁻¹' Ioi i.val := Set.ext fun x => ordered_le x t i
+      (fun x : Fin n → ℝ => countAt x t) ⁻¹' Ioi i.val :=
+        Set.ext fun x => ordered_le_iff_val_lt_val_rankAt x t i
   rw [h]
   exact countAt_measurable _ _ measurableSet_Ioi
 

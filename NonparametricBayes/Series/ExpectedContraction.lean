@@ -21,7 +21,7 @@ variable {ι : Type*} {l : Filter ι} {X Θ : ι → Type*}
     {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)]
     {R : ∀ i, Kernel (X i) (Θ i)} [∀ i, IsMarkovKernel (R i)]
 
-theorem Rejects.mean {A : ∀ i, Set (Θ i)} (h : Rejects l P R A) :
+theorem Rejects.tendsto_mean {A : ∀ i, Set (Θ i)} (h : Rejects l P R A) :
     Tendsto (fun i => ∫⁻ x, R i x (A i) ∂P i) l (𝓝 0) := by
   refine tendsto_order.mpr ⟨fun a ha => (not_lt_of_ge bot_le ha).elim,?_⟩
   intro a ha
@@ -42,11 +42,11 @@ theorem Rejects.mean {A : ∀ i, Set (Θ i)} (h : Rejects l P R A) :
   rw [lintegral_add_left measurable_const,lintegral_const,measure_univ,mul_one,
     lintegral_indicator_one hm,measure_toMeasurable]
 
-theorem Contracts.mean {d : ∀ i, Θ i → ℝ} {r : ι → ℝ}
+theorem Contracts.tendsto_mean {d : ∀ i, Θ i → ℝ} {r : ι → ℝ}
     (h : Contracts l P R (fun i θ => ENNReal.ofReal (d i θ)) (fun i => ENNReal.ofReal (r i)))
     (M : ι → ℝ) (hm : Tendsto M l atTop) :
     Tendsto (fun i => ∫⁻ x, R i x {θ | M i*r i < d i θ} ∂P i) l (𝓝 0) := by
-  apply Rejects.mean
+  apply Rejects.tendsto_mean
   apply (h M hm).mono
   filter_upwards [hm.eventually (eventually_ge_atTop 0)] with i hi
   intro θ hθ

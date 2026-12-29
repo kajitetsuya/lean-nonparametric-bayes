@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 module
-public import NonparametricBayes.Coverage.SieveSources
+public import NonparametricBayes.Coverage.SieveFormulations
 
 /-! # Uniform honesty and size of sieve credible balls in dominated experiments
 Rousseau and Szabó, arXiv:1609.05067v4, Theorems 1 and 2 and Corollary 1, PDF pp. 11–14. The densities, the priors, the sieves, the center, the loss, and the hyperprior are fixed across truths at each sample size. So is the empirical search. For the hierarchical posterior the label cutoff can depend on the truth, since it enters only the proof. The posteriors and the maximizers are those of the densities.
@@ -42,9 +42,9 @@ variable (m : Experiment.{u₁,u₂})
 /-- The law of the data at a parameter. -/
 def Experiment.law (θ : m.Param) : Measure m.Data := m.μ.withDensity fun y => m.p y θ
 
-theorem Experiment.law_probability (θ : m.Param) : IsProbabilityMeasure (m.law θ) :=
+theorem Experiment.isProbabilityMeasure_law (θ : m.Param) : IsProbabilityMeasure (m.law θ) :=
   ⟨by rw [law,withDensity_apply _ MeasurableSet.univ,Measure.restrict_univ,m.mass]⟩
-attribute [instance] Experiment.law_probability
+attribute [instance] Experiment.isProbabilityMeasure_law
 
 /-- The posterior of a prior on the parameters. The prior is the fallback at null evidence. -/
 def Experiment.posterior (π₀ : Measure m.Param) (y : m.Data) := weightedUpdate π₀ (m.p y) π₀
@@ -89,11 +89,12 @@ variable {m : ℕ → Experiment.{u₁,u₂}} {Θ₀ : ∀ n, Set (m n).Param}
     {c c₂ c₃ c₄ c₅ c₆ J₀ J₁ B D H τ : ℝ} {R k₀ J : ℕ}
 
 /-- The rows of a sequence of experiments, indexed by sample sizes and truths. -/
-def paperRows (m : ℕ → Experiment.{u₁,u₂}) (I : ∀ n, (m n).Param → Finset ℕ)
+def experimentRows (m : ℕ → Experiment.{u₁,u₂}) (I : ∀ n, (m n).Param → Finset ℕ)
     (b : ∀ n, (m n).Param → ℕ → ℝ) (K : ∀ n, (m n).Param → ℕ) (q : Σ n, (m n).Param) :=
   (m q.1).row q.1 q.2 (I q.1 q.2) (b q.1 q.2) (K q.1 q.2)
 
-theorem strict_uniform {A : ∀ n, (m n).Param → Set (m n).Data} {ε : ℝ} (hε : ε ∈ Ioo (0:ℝ) 1)
+theorem ofReal_one_sub_lt_liminf {A : ∀ n, (m n).Param → Set (m n).Data} {ε : ℝ}
+    (hε : ε ∈ Ioo (0:ℝ) 1)
     (h : ∀ᶠ q in uniformly Θ₀, (m q.1).law q.2 (A q.1 q.2)ᶜ ≤ ENNReal.ofReal (ε/2)) :
     ENNReal.ofReal (1-ε) < liminf (fun n => ⨅ θ ∈ Θ₀ n, (m n).law θ (A n θ)) atTop := by
   refine lt_of_lt_of_le ?_ (uniform_coverage (P := fun q : Σ n, (m n).Param => (m q.1).law q.2)
@@ -104,15 +105,15 @@ theorem strict_uniform {A : ∀ n, (m n).Param → Set (m n).Data} {ε : ℝ} (h
 /-- Corrected form of Theorem 2, coverage, for a search `T` fixed across truths: every maximizer has an honest
 inflated ball. -/
 theorem uniform_empirical_coverage {T : ℕ → Finset ℕ}
-    (h : Family (uniformly Θ₀) (paperRows m (fun n _ => T n) b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
-    (h' : Polished (uniformly Θ₀) (paperRows m (fun n _ => T n) b K) τ R k₀ J)
-    (hr : Regular (uniformly Θ₀) (paperRows m (fun n _ => T n) b K)) (hH : H < D)
+    (h : Family (uniformly Θ₀) (experimentRows m (fun n _ => T n) b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
+    (h' : Polished (uniformly Θ₀) (experimentRows m (fun n _ => T n) b K) τ R k₀ J)
+    (hr : Regular (uniformly Θ₀) (experimentRows m (fun n _ => T n) b K)) (hH : H < D)
     (hD : H+(c₃+c₄+1) < D) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) {ε : ℝ} (hε : ε ∈ Ioo (0:ℝ) 1) :
     ∃ L : ℝ, 0 ≤ L ∧ ENNReal.ofReal (1-ε) < liminf (fun n => ⨅ θ ∈ Θ₀ n, (m n).law θ
       {y | ∀ k, best (m n).ρ (fun _ => (m n).p) (T n) y k → (m n).covers n L p ((m n).ρ k) θ y})
         atTop := by
   obtain ⟨L,hL,hh⟩ := empirical_coverage h h' hr hH hD hp (half_pos hε.1)
-  refine ⟨L,hL,strict_uniform hε (hh.mono fun q hq => le_trans (measure_mono_ae ?_) hq)⟩
+  refine ⟨L,hL,ofReal_one_sub_lt_liminf hε (hh.mono fun q hq => le_trans (measure_mono_ae ?_) hq)⟩
   filter_upwards [(m q.1).same_posterior q.2] with y hy hn
   obtain ⟨k,hk,hc⟩ : ∃ k, best (m q.1).ρ (fun _ => (m q.1).p) (T q.1) y k ∧
       ¬(m q.1).covers q.1 L p ((m q.1).ρ k) q.2 y := by
@@ -123,15 +124,17 @@ theorem uniform_empirical_coverage {T : ℕ → Finset ℕ}
   exact hx
 
 /-- Corrected form of Theorem 2, diameter, for a search `T` fixed across truths. -/
-theorem uniform_empirical_size {T : ℕ → Finset ℕ}
-    (h : Family (uniformly Θ₀) (paperRows m (fun n _ => T n) b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
+theorem exists_uniform_empirical_size {T : ℕ → Finset ℕ}
+    (h : Family (uniformly Θ₀) (experimentRows m (fun n _ => T n) b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
     (hH : H < D) (hD : H+(c₃+c₄+1) < D) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) {ε : ℝ}
     (hε : ε ∈ Ioo (0:ℝ) 1) :
     ∃ L : ℝ, 0 ≤ L ∧ ENNReal.ofReal (1-ε) < liminf (fun n => ⨅ θ ∈ Θ₀ n, (m n).law θ
       {y | ∀ k, best (m n).ρ (fun _ => (m n).p) (T n) y k →
         (m n).tight (L*√(b n θ (K n θ)+K n θ*(log n/n))) p ((m n).ρ k) y}) atTop := by
-  obtain ⟨L,hL,hh⟩ := empirical_size h hH hD hp (half_pos hε.1)
-  refine ⟨L,hL,strict_uniform (A := fun n θ => {y | ∀ k, best (m n).ρ (fun _ => (m n).p) (T n) y k →
+  obtain ⟨L,hL,hh⟩ := exists_empirical_size h hH hD hp (half_pos hε.1)
+  refine ⟨L,hL,
+      ofReal_one_sub_lt_liminf
+        (A := fun n θ => {y | ∀ k, best (m n).ρ (fun _ => (m n).p) (T n) y k →
     (m n).tight (L*√(b n θ (K n θ)+K n θ*(log n/n))) p ((m n).ρ k) y}) hε
       (hh.mono fun q hq => le_trans (measure_mono_ae ?_) hq)⟩
   filter_upwards [(m q.1).same_posterior q.2] with y hy hn
@@ -140,24 +143,25 @@ theorem uniform_empirical_size {T : ℕ → Finset ℕ}
 
 /-- Corrected form of Theorem 1, for a hyperprior `ω` fixed across truths and a cutoff with a small tail. -/
 theorem uniform_hierarchical_coverage {ω : ℕ → ℕ → ℝ≥0∞} (hω : ∀ n, ∑' k, ω n k = 1)
-    (h : Family (uniformly Θ₀) (paperRows m I b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
-    (h' : Polished (uniformly Θ₀) (paperRows m I b K) τ R k₀ J)
-    (hr : Regular (uniformly Θ₀) (paperRows m I b K)) (hH : H < D)
+    (h : Family (uniformly Θ₀) (experimentRows m I b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H)
+    (h' : Polished (uniformly Θ₀) (experimentRows m I b K) τ R k₀ J)
+    (hr : Regular (uniformly Θ₀) (experimentRows m I b K)) (hH : H < D)
     (hK : ∀ᶠ q in uniformly Θ₀,
-      ENNReal.ofReal (exp (-(c₂*(paperRows m I b K q).scale))) ≤ ω q.1 (K q.1 q.2))
+      ENNReal.ofReal (exp (-(c₂*(experimentRows m I b K q).scale))) ≤ ω q.1 (K q.1 q.2))
     (hI : ∀ᶠ q in uniformly Θ₀, (∑' k, if k ∈ I q.1 q.2 then 0 else ω q.1 k) ≤
-      ENNReal.ofReal (exp (-(D*(paperRows m I b K q).scale))))
+      ENNReal.ofReal (exp (-(D*(experimentRows m I b K q).scale))))
     (hD : c₂+(c₃+c₄+1) < D) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) {ε : ℝ} (hε : ε ∈ Ioo (0:ℝ) 1) :
     ∃ L : ℝ, 0 ≤ L ∧ ENNReal.ofReal (1-ε) < liminf (fun n => ⨅ θ ∈ Θ₀ n, (m n).law θ
       {y | (m n).covers n L p (mix (ω n) (m n).ρ) θ y}) atTop := by
-  let F (q) (_ : (paperRows m I b K q).Data) : Measure (paperRows m I b K q).Param :=
+  let F (q) (_ : (experimentRows m I b K q).Data) : Measure (experimentRows m I b K q).Param :=
     mix (ω q.1) (m q.1).ρ
-  have hF (q y) : IsProbabilityMeasure (F q y) := mix_mass (Q := (m q.1).ρ) (hω q.1)
-  obtain ⟨L,hL,hh⟩ := hierarchical_coverage_limit (r := paperRows m I b K)
+  have hF (q y) : IsProbabilityMeasure (F q y) :=
+      isProbabilityMeasure_mix_weights (Q := (m q.1).ρ) (hω q.1)
+  obtain ⟨L,hL,hh⟩ := hierarchical_coverage_limit (r := experimentRows m I b K)
     (f := fun q => truthRatio (m q.1).p q.2) (ω := fun q => ω q.1) h h' hr hH (fun _ _ => rfl)
     (Eventually.of_forall fun q => hω q.1) hK hI
     F hF hD hp (half_pos hε.1)
-  refine ⟨L,hL,strict_uniform hε (hh.mono fun q hq => le_trans (measure_mono_ae ?_) hq)⟩
+  refine ⟨L,hL,ofReal_one_sub_lt_liminf hε (hh.mono fun q hq => le_trans (measure_mono_ae ?_) hq)⟩
   filter_upwards [(m q.1).same_posterior q.2] with y hy hn hx
   refine hn ?_
   change (m q.1).covers q.1 L p _ q.2 y
@@ -166,23 +170,24 @@ theorem uniform_hierarchical_coverage {ω : ℕ → ℕ → ℝ≥0∞} (hω : �
   exact hx
 
 /-- Corrected form of Corollary 1, for a hyperprior `ω` fixed across truths and a cutoff with a small tail. -/
-theorem uniform_hierarchical_size {ω : ℕ → ℕ → ℝ≥0∞} (hω : ∀ n, ∑' k, ω n k = 1)
-    (h : Family (uniformly Θ₀) (paperRows m I b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D)
+theorem exists_uniform_hierarchical_size {ω : ℕ → ℕ → ℝ≥0∞} (hω : ∀ n, ∑' k, ω n k = 1)
+    (h : Family (uniformly Θ₀) (experimentRows m I b K) c c₃ c₄ c₅ c₆ J₀ J₁ B D H) (hH : H < D)
     (hK : ∀ᶠ q in uniformly Θ₀,
-      ENNReal.ofReal (exp (-(c₂*(paperRows m I b K q).scale))) ≤ ω q.1 (K q.1 q.2))
+      ENNReal.ofReal (exp (-(c₂*(experimentRows m I b K q).scale))) ≤ ω q.1 (K q.1 q.2))
     (hI : ∀ᶠ q in uniformly Θ₀, (∑' k, if k ∈ I q.1 q.2 then 0 else ω q.1 k) ≤
-      ENNReal.ofReal (exp (-(D*(paperRows m I b K q).scale))))
+      ENNReal.ofReal (exp (-(D*(experimentRows m I b K q).scale))))
     (hD : c₂+(c₃+c₄+1) < D) {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) {ε : ℝ} (hε : ε ∈ Ioo (0:ℝ) 1) :
     ∃ L : ℝ, 0 ≤ L ∧ ENNReal.ofReal (1-ε) < liminf (fun n => ⨅ θ ∈ Θ₀ n, (m n).law θ
       {y | (m n).tight (L*√(b n θ (K n θ)+K n θ*(log n/n))) p (mix (ω n) (m n).ρ) y}) atTop := by
-  let F (q) (_ : (paperRows m I b K q).Data) : Measure (paperRows m I b K q).Param :=
+  let F (q) (_ : (experimentRows m I b K q).Data) : Measure (experimentRows m I b K q).Param :=
     mix (ω q.1) (m q.1).ρ
-  have hF (q y) : IsProbabilityMeasure (F q y) := mix_mass (Q := (m q.1).ρ) (hω q.1)
-  obtain ⟨L,hL,hh⟩ := hierarchical_size (r := paperRows m I b K)
+  have hF (q y) : IsProbabilityMeasure (F q y) :=
+      isProbabilityMeasure_mix_weights (Q := (m q.1).ρ) (hω q.1)
+  obtain ⟨L,hL,hh⟩ := exists_hierarchical_size (r := experimentRows m I b K)
     (f := fun q => truthRatio (m q.1).p q.2) (ω := fun q => ω q.1) h hH (fun _ _ => rfl)
     (Eventually.of_forall fun q => hω q.1) hK hI
     F hF hD hp (half_pos hε.1)
-  refine ⟨L,hL,strict_uniform (A := fun n θ =>
+  refine ⟨L,hL,ofReal_one_sub_lt_liminf (A := fun n θ =>
     {y | (m n).tight (L*√(b n θ (K n θ)+K n θ*(log n/n))) p (mix (ω n) (m n).ρ) y}) hε
       (hh.mono fun q hq => le_trans (measure_mono_ae ?_) hq)⟩
   filter_upwards [(m q.1).same_posterior q.2] with y hy hn

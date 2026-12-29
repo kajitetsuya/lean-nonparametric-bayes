@@ -39,7 +39,7 @@ theorem seriesApproxAmount_bounds {j : ℕ} (hj : 3 ≤ j)
   rw [rpow_one] at hl
   exact (mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg j)).trans (le_add_of_nonneg_right hp)
 
-theorem series_witness_cost {j : ℕ} (hj : 3 ≤ j) {x : Fin j → ℝ}
+theorem series_witness_cost_le {j : ℕ} (hj : 3 ≤ j) {x : Fin j → ℝ}
     {P : Measure (Fin j → ℝ)} {p u : ℝ≥0∞} {k t A C L ε v B : ℝ}
     (ha : 0 ≤ A) (hc : 0 ≤ C) (hk : 0 ≤ k) (he : 0 < ε) (hu : ε ≤ 1)
     (hp : layerDecay (A*j*(log j)^t) ≤ p)
@@ -54,8 +54,8 @@ theorem series_witness_cost {j : ℕ} (hj : 3 ≤ j) {x : Fin j → ℝ}
       P (seriesCube x (ε/(j:ℝ)^k/√(j:ℝ))) := by
     simpa only [layerDecay,neg_mul] using hq
   have hv : layerDecay (C*j*((k+1/2)*log j-log ε)) ≤ P (seriesBall x (ε/(j:ℝ)^k)) := by
-    simpa only [layerDecay,neg_mul] using seriesBall_polynomial_cost hj' he hco
-  refine series_mass_cost hp hv hn ?_
+    simpa only [layerDecay,neg_mul] using ofReal_exp_neg_le_measure_seriesBall hj' he hco
+  refine series_mass_cost_le hp hv hn ?_
   obtain ⟨h₁,h₂,h₃⟩ := seriesApproxAmount_bounds (t := t) hj he hu
   linarith [mul_le_mul_of_nonneg_left (h₁.trans hJ) ha,
     mul_le_mul_of_nonneg_left (h₂.trans hJ) (by positivity : 0 ≤ C*(k+1/2)),

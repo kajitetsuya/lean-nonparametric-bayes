@@ -29,18 +29,18 @@ theorem distAt_eq {n : ℕ} (hn : 0 < n) (a b : Bool) :
 /-- The radius `1 / √n`. -/
 def radius (n : ℕ) := (Real.sqrt n)⁻¹
 
-theorem information_one {n : ℕ} (hn : 0 < n) : (n:ℝ)*(radius n)^2 = 1 := by
+theorem sq_radius_eq_one {n : ℕ} (hn : 0 < n) : (n:ℝ)*(radius n)^2 = 1 := by
   rw [radius,inv_pow, Real.sq_sqrt (Nat.cast_nonneg _),mul_inv_cancel₀ (by positivity)]
 
-theorem mass_bound {n : ℕ} (hn : 0 < n) (j : ℕ) :
+theorem measure_prior_band_le {n : ℕ} (hn : 0 < n) (j : ℕ) :
     prior n (band univ (distAt n false) (j*radius n)) ≤
       prior n {b | distAt n false b < radius n} *
         ENNReal.ofReal (Real.exp (n*(radius n)^2*j^2/16)) := by
   have hr : 0 < radius n := by unfold radius; positivity
-  have hi := information_one hn
+  have hi := sq_radius_eq_one hn
   rw [hi,one_mul]
   have hm : ENNReal.ofReal (share n) ≤ prior n {b | distAt n false b < radius n} := by
-    rw [← prior_false]
+    rw [← measure_prior_singleton_eq_ofReal_share]
     exact measure_mono (singleton_subset_iff.mpr (by simp [distAt_eq hn,hr]))
   rcases (band univ (distAt n false) (j*radius n)).eq_empty_or_nonempty with he|⟨θ,hθ⟩
   · rw [he,measure_empty]; exact zero_le
@@ -58,7 +58,7 @@ theorem mass_bound {n : ℕ} (hn : 0 < n) (j : ℕ) :
   rw [share,← ENNReal.ofReal_mul (Real.exp_pos _).le,← Real.exp_add,← ENNReal.ofReal_one]
   exact ENNReal.ofReal_le_ofReal (Real.one_le_exp_iff.mpr (by linarith))
 
-theorem local_entropy {n : ℕ} (hn : 0 < n) (s : ℝ) (hs : radius n < s) :
+theorem exists_local_entropy {n : ℕ} (hn : 0 < n) (s : ℝ) (hs : radius n < s) :
     ∃ F : Finset Bool, (F.card:ℝ) ≤ Real.exp (n*(radius n)^2) ∧
       (∀ θ ∈ F, distAt n false θ < 2*s) ∧
       StrictNet {θ | distAt n false θ < 2*s} (distAt n) (s/2) F := by
@@ -67,7 +67,7 @@ theorem local_entropy {n : ℕ} (hn : 0 < n) (s : ℝ) (hs : radius n < s) :
   have hp : 0 < s := lt_trans (by unfold radius; positivity) hs
   refine ⟨F,?_,fun _ h => (Finset.mem_filter.mp h).2,?_⟩
   · have he : F.card ≤ 2 := (Finset.card_filter_le _ _).trans (by simp)
-    rw [information_one hn]
+    rw [sq_radius_eq_one hn]
     exact (show (F.card:ℝ) ≤ 2 by exact_mod_cast he).trans (by linarith [Real.add_one_le_exp 1])
   intro θ hθ
   exact ⟨θ,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hθ⟩,by simp [distAt_eq hn,half_pos hp]⟩

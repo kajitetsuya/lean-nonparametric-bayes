@@ -19,7 +19,8 @@ namespace NonparametricBayes
 def halfMixture (P Q : Measure ℝ) :=
   ENNReal.ofReal (1/2) • (P+Q)
 
-theorem halfMixture_probability (P Q : Measure ℝ) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+theorem isProbabilityMeasure_halfMixture (P Q : Measure ℝ) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] :
     IsProbabilityMeasure (halfMixture P Q) := by
   constructor
   rw [halfMixture,smul_apply,add_apply,measure_univ,measure_univ,smul_eq_mul,
@@ -40,19 +41,19 @@ def broadMix := halfMixture (Measure.dirac 0) (gaussianReal 0 40000)
 /-- The equal mixture of the centered normal laws with variances `1` and `40001`. -/
 def broadGaussian := halfMixture (gaussianReal 0 1) (gaussianReal 0 40001)
 
-theorem broadMix_probability : IsProbabilityMeasure broadMix :=
-  halfMixture_probability _ _
+theorem isProbabilityMeasure_broadMix : IsProbabilityMeasure broadMix :=
+  isProbabilityMeasure_halfMixture _ _
 
-theorem broadGaussian_probability : IsProbabilityMeasure broadGaussian :=
-  halfMixture_probability _ _
+theorem isProbabilityMeasure_broadGaussian : IsProbabilityMeasure broadGaussian :=
+  isProbabilityMeasure_halfMixture _ _
 
-theorem broadGaussian_location : broadGaussian = normalLocationLaw broadMix 1 := by
+theorem broadGaussian_eq_normalLocationLaw : broadGaussian = normalLocationLaw broadMix 1 := by
   change broadGaussian = broadMix ∗ gaussianReal 0 1
   rw [broadMix,halfMixture,Measure.conv_smul_left,Measure.add_conv,
     gaussianReal_conv_gaussianReal]
   simp [broadGaussian,halfMixture,show (40000:ℝ≥0)+1 = 40001 by norm_num]
 
-theorem gaussian_unit_center :
+theorem le_gaussian_unit_center :
     3/4 ≤ (gaussianReal 0 1).real (Icc (-2:ℝ) 2) := by
   let P := gaussianReal 0 1
   have hi := (integrable_const (μ := P) (1:ℝ)).indicator
@@ -70,10 +71,10 @@ theorem gaussian_unit_center :
   rw [integral_const,probReal_univ,one_smul,integral_add hi hj,integral_div] at h
   have he : (∫ x, (Icc (-2:ℝ) 2).indicator (fun _ => (1:ℝ)) x ∂P) =
       P.real (Icc (-2) 2) := integral_indicator_one measurableSet_Icc
-  rw [he,show P = gaussianReal 0 1 from rfl,normal_second,NNReal.coe_one] at h
+  rw [he,show P = gaussianReal 0 1 from rfl,normal_second_eq,NNReal.coe_one] at h
   linarith
 
-theorem gaussian_upper_tail {v : ℝ≥0} {r : ℝ} (hv : 0 < v) (hr : 0 ≤ r) :
+theorem gaussian_tail_le {v : ℝ≥0} {r : ℝ} (hv : 0 < v) (hr : 0 ≤ r) :
     (gaussianReal 0 v).real (Ici r) ≤ exp (-(r^2)/(2*v)) := by
   have hv' : 0 < (v:ℝ) := by exact_mod_cast hv
   have h := measure_ge_le_exp_mul_mgf (X := fun x : ℝ => x) (μ := gaussianReal 0 v)
@@ -84,7 +85,7 @@ theorem gaussian_upper_tail {v : ℝ≥0} {r : ℝ} (hv : 0 < v) (hr : 0 ≤ r) 
   field_simp
   ring
 
-theorem gaussian_two_tails {v : ℝ≥0} {r : ℝ} (hv : 0 < v) (hr : 0 ≤ r) :
+theorem gaussian_two_tails_le {v : ℝ≥0} {r : ℝ} (hv : 0 < v) (hr : 0 ≤ r) :
     (gaussianReal 0 v).real (Icc (-r) r)ᶜ ≤ 2*exp (-(r^2)/(2*v)) := by
   have hs : (Icc (-r) r)ᶜ ⊆ Ici r ∪ (fun x : ℝ => -x) ⁻¹' Ici r := by
     intro x hx
@@ -100,15 +101,15 @@ theorem gaussian_two_tails {v : ℝ≥0} {r : ℝ} (hv : 0 < v) (hr : 0 ≤ r) :
       gaussianReal_map_neg,neg_zero]
     rfl
   rw [he,two_mul]
-  exact add_le_add (gaussian_upper_tail hv hr) (gaussian_upper_tail hv hr)
+  exact add_le_add (gaussian_tail_le hv hr) (gaussian_tail_le hv hr)
 
-theorem broadMix_tail {r : ℝ} (hr : 0 ≤ r) :
+theorem measureReal_broadMix_le_exp {r : ℝ} (hr : 0 ≤ r) :
     broadMix.real (Icc (-r) r)ᶜ ≤ exp (-(r^2)/80000) := by
   rw [broadMix,halfMixture_mass]
   have he : (Measure.dirac (0:ℝ)).real (Icc (-r) r)ᶜ = 0 := by
     simp [measureReal_def,Measure.dirac_apply',hr]
   rw [he,zero_add]
-  have ht := gaussian_two_tails (v := 40000) (by norm_num) hr
+  have ht := gaussian_two_tails_le (v := 40000) (by norm_num) hr
   norm_num at ht
   linarith
 

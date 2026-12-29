@@ -17,7 +17,7 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.BridgeLimit
 
 open scoped Topology
-attribute [local instance] exponential_probability
+attribute [local instance] isProbabilityMeasure_exponentials
 
 variable {X I : Type*} [MeasurableSpace X] {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] {G : X → ℝ} {f : I → X → ℝ}
@@ -44,10 +44,10 @@ theorem brackets_of_controls (h : IsDirichletProcess α D)
     {target : ((I → ℝ) → ℝ) → ℝ} {r : ℝ} (hc : Controls x f target r) :
     Brackets α D x f Q target (r+penalty α D G x) := by
   intro i φ ht a
-  exact outer_posterior h (weights_preserving _ _) hq hg hi hp hf hF ht
+  exact sandwich_augment h (measurePreserving_weighted _ _) hq hg hi hp hf hF ht
     (hc i φ ht).1 (hc i φ ht).2 a
 
-theorem posterior_transfer (h : IsDirichletProcess α D)
+theorem eventually_brackets_posterior_transfer (h : IsDirichletProcess α D)
     (hg : Measurable G) (hi : Integrable G α) (hp : ∀ z, 0 ≤ G z)
     (hf : ∀ j, Measurable (f j)) (hF : ∀ j z, |f j z| ≤ G z)
     {x : ∀ n, Fin n → X} {Q : ℕ → Measure (ProbabilityMeasure X)} [∀ n, IsProbabilityMeasure (Q n)]
@@ -57,7 +57,7 @@ theorem posterior_transfer (h : IsDirichletProcess α D)
     {b : ℝ} (he : Tendsto (fun n => empirical G (x n)) atTop (𝓝 b)) :
     ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop, Brackets α D (x n) f (Q n) target ε := by
   intro ε hε
-  have ht := hr.add (penalty_vanish (α := α) (D := D) he)
+  have ht := hr.add (tendsto_penalty (α := α) (D := D) he)
   rw [zero_add] at ht
   filter_upwards [hq,hc,ht.eventually (ge_mem_nhds hε)] with n hn h₁ h₂
   intro i φ hφ a

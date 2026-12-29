@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Set Filter
 open scoped Topology ENNReal
 namespace NonparametricBayes
 
-theorem strict_cdf_of_volume_ac {P : Measure ℝ} [IsProbabilityMeasure P]
+theorem cdf_strictMono_of_volume_ac {P : Measure ℝ} [IsProbabilityMeasure P]
     (h : volume ≪ P) : StrictMono (cdf P) := by
   intro x y hxy
   rw [cdf_eq_real,cdf_eq_real]
@@ -39,11 +39,11 @@ theorem strict_cdf_of_volume_ac {P : Measure ℝ} [IsProbabilityMeasure P]
   rw [← he,measureReal_union hd measurableSet_Ioc]
   exact lt_add_of_pos_right _ hp
 
-theorem inverseCDF_limit {P : ProbabilityMeasure ℝ} {Q : ℕ → ProbabilityMeasure ℝ}
+theorem tendsto_inverseCDF_limit {P : ProbabilityMeasure ℝ} {Q : ℕ → ProbabilityMeasure ℝ}
     (h : Tendsto Q atTop (𝓝 P)) (ha : (P : Measure ℝ) ≪ volume)
     (hb : volume ≪ (P : Measure ℝ)) {u : ℝ} (hu : u ∈ Ioo (0:ℝ) 1) :
     Tendsto (fun n => inverseCDF (Q n) u) atTop (𝓝 (inverseCDF P u)) := by
-  apply tendsto_inverseCDF _ (strict_cdf_of_volume_ac hb) hu
+  apply tendsto_inverseCDF _ (cdf_strictMono_of_volume_ac hb) hu
   intro x
   have hf : (P : Measure ℝ) (frontier (Iic x)) = 0 :=
     ha (measure_mono_null (frontier_Iic_subset x) (measure_singleton _))
@@ -51,11 +51,11 @@ theorem inverseCDF_limit {P : ProbabilityMeasure ℝ} {Q : ℕ → ProbabilityMe
   simp_rw [cdf_eq_real]
   exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp ht
 
-theorem inverseCDF_normal_limit {Q : ℕ → ProbabilityMeasure ℝ}
+theorem tendsto_inverseCDF_normal {Q : ℕ → ProbabilityMeasure ℝ}
     (h : Tendsto Q atTop (𝓝 (⟨gaussianReal 0 1,inferInstance⟩ : ProbabilityMeasure ℝ)))
     {u : ℝ} (hu : u ∈ Ioo (0:ℝ) 1) :
     Tendsto (fun n => inverseCDF (Q n) u) atTop (𝓝 (inverseCDF (gaussianReal 0 1) u)) :=
-  inverseCDF_limit h (gaussianReal_absolutelyContinuous 0 one_ne_zero)
+  tendsto_inverseCDF_limit h (gaussianReal_absolutelyContinuous 0 one_ne_zero)
     (gaussianReal_absolutelyContinuous' 0 one_ne_zero) hu
 
 end NonparametricBayes

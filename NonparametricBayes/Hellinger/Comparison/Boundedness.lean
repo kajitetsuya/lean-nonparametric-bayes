@@ -45,7 +45,8 @@ theorem conditionalMoment_le_of_dominatedRatio_le [IsProbabilityMeasure μ]
     calc
       _ ≤ ∫⁻ _x, (B : ℝ≥0∞) ∂μ := lintegral_mono_ae hB
       _ = _ := by simp
-  have hμν : μ ≪ ν := ac_of_fullRatioMoment_lt_top (hfull.trans_lt ENNReal.coe_lt_top)
+  have hμν : μ ≪ ν :=
+      absolutelyContinuous_of_fullRatioMoment_lt_top (hfull.trans_lt ENNReal.coe_lt_top)
   have hexp : ∀ᵐ x ∂μ, ENNReal.ofReal (Real.exp (llr μ ν x)) ≤ (B : ℝ≥0∞) := by
     filter_upwards [exp_llr_ae_eq_dominatedRatio hμκ hμν, hB] with x hx hbx
     exact hx.trans_le hbx
@@ -56,7 +57,7 @@ theorem conditionalMoment_le_of_dominatedRatio_le [IsProbabilityMeasure μ]
     _ ≤ (B : ℝ≥0∞) := conditionalRatioMean_le_of_exp_llr_le hμν hexp _
 
 /-- Dominators may be chosen separately for each family member. -/
-theorem uniform_conditionalMoment_of_uniform_dominatedRatio_bound
+theorem exists_conditionalMoment_le_of_uniform_dominatedRatio_bound
     (μ : Measure α) [IsProbabilityMeasure μ] (F : Set (Measure α))
     (hF : ∀ ν ∈ F, IsProbabilityMeasure ν) (κ : Measure α → Measure α)
     (hκ : ∀ ν ∈ F, SigmaFinite (κ ν)) (hμκ : ∀ ν ∈ F, μ ≪ κ ν)
@@ -70,19 +71,19 @@ theorem uniform_conditionalMoment_of_uniform_dominatedRatio_bound
   exact conditionalMoment_le_of_dominatedRatio_le (hμκ ν hν) (hB ν hν)
 
 /-- The source pointwise UB condition implies CM via its explicit AE consequence. -/
-theorem uniform_conditionalMoment_of_uniform_pointwise_ratio_bound
+theorem exists_conditionalMoment_le_of_uniform_pointwise_ratio_bound
     (μ : Measure α) [IsProbabilityMeasure μ] (F : Set (Measure α))
     (hF : ∀ ν ∈ F, IsProbabilityMeasure ν) (κ : Measure α → Measure α)
     (hκ : ∀ ν ∈ F, SigmaFinite (κ ν)) (hμκ : ∀ ν ∈ F, μ ≪ κ ν)
     (hUB : ∃ B : ℝ≥0, ∀ ν ∈ F, ∀ x, dominatedRatio μ ν (κ ν) x ≤ (B : ℝ≥0∞)) :
     ∃ M : ℝ≥0, ∀ ν ∈ F, conditionalMoment μ ν ≤ (M : ℝ≥0∞) := by
-  apply uniform_conditionalMoment_of_uniform_dominatedRatio_bound μ F hF κ hκ hμκ
+  apply exists_conditionalMoment_le_of_uniform_dominatedRatio_bound μ F hF κ hκ hμκ
   obtain ⟨B, hB⟩ := hUB
   exact ⟨B, fun ν hν ↦ Filter.Eventually.of_forall (hB ν hν)⟩
 
 /-- A supplied total ratio representative may differ from the canonical ratio
 on null sets. Its pointwise bound transfers through the explicit AE identity. -/
-theorem uniform_conditionalMoment_of_uniform_ratio_representative_bound
+theorem exists_conditionalMoment_le_of_uniform_ratio_representative_bound
     (μ : Measure α) [IsProbabilityMeasure μ] (F : Set (Measure α))
     (hF : ∀ ν ∈ F, IsProbabilityMeasure ν) (κ : Measure α → Measure α)
     (hκ : ∀ ν ∈ F, SigmaFinite (κ ν)) (hμκ : ∀ ν ∈ F, μ ≪ κ ν)
@@ -90,7 +91,7 @@ theorem uniform_conditionalMoment_of_uniform_ratio_representative_bound
     (hr : ∀ ν ∈ F, r ν =ᵐ[μ] dominatedRatio μ ν (κ ν))
     (hUB : ∃ B : ℝ≥0, ∀ ν ∈ F, ∀ x, r ν x ≤ (B : ℝ≥0∞)) :
     ∃ M : ℝ≥0, ∀ ν ∈ F, conditionalMoment μ ν ≤ (M : ℝ≥0∞) := by
-  apply uniform_conditionalMoment_of_uniform_dominatedRatio_bound μ F hF κ hκ hμκ
+  apply exists_conditionalMoment_le_of_uniform_dominatedRatio_bound μ F hF κ hκ hμκ
   obtain ⟨B, hB⟩ := hUB
   refine ⟨B, ?_⟩
   intro ν hν

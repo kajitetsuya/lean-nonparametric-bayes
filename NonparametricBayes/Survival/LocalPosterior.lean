@@ -27,7 +27,8 @@ theorem integrable_gauss {c : ℝ} (hc : 0 < c) : Integrable fun v : E => Real.e
   congr 1
   norm_cast
 
-theorem power_decay (k : ℕ) {a : ℝ} (ha : 0 < a) {r : ℕ → ℝ} (hr : Tendsto r atTop atTop) : Tendsto (fun n => r n^k*Real.exp (-a*r n^2)) atTop (𝓝 0) := by
+theorem tendsto_power_decay (k : ℕ) {a : ℝ} (ha : 0 < a) {r : ℕ → ℝ} (hr : Tendsto r atTop atTop) :
+    Tendsto (fun n => r n^k*Real.exp (-a*r n^2)) atTop (𝓝 0) := by
   have h₁ := ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero k).comp (hr.const_mul_atTop ha)).const_mul ((a^k)⁻¹)
   rw [mul_zero] at h₁
   refine squeeze_zero' ((hr.eventually_ge_atTop 0).mono fun n hn => by positivity) ((hr.eventually_ge_atTop 1).mono fun n hn => ?_) h₁
@@ -39,7 +40,8 @@ theorem power_decay (k : ℕ) {a : ℝ} (ha : 0 < a) {r : ℕ → ℝ} (hr : Ten
   nlinarith
 
 /-- The substitution of the local parameter. -/
-theorem rescale (G : E → ℝ) (m : E) {r : ℝ} (hr : 0 < r) : ∫ h, G (m+r⁻¹ • h) = r^finrank ℝ E*∫ β, G β := by
+theorem rescale_eq (G : E → ℝ) (m : E) {r : ℝ} (hr : 0 < r) : ∫ h, G (m+r⁻¹ • h) =
+    r^finrank ℝ E*∫ β, G β := by
   have h₁ := Measure.integral_comp_smul (volume : Measure E) (fun y => G (m+y)) r⁻¹
   rw [integral_add_left_eq_self G m,inv_pow,inv_inv,abs_of_pos (by positivity),smul_eq_mul] at h₁
   exact h₁
@@ -65,7 +67,9 @@ structure Shape (Pi : Measure E) (β₀ : E) (p : E → ℝ≥0) (ε₀ ε c C :
   small : Tendsto (fun n => r n^finrank ℝ E*δ n) atTop (𝓝 0)
 
 /-- The limit of the integral of a bounded function and the likelihood ratio, scaled by the rate. -/
-theorem Shape.numerator (S : Shape Pi β₀ p ε₀ ε c C r δ m Λ g) {φ : ℕ → E → ℝ} {φ₀ : E → ℝ} (hφm : ∀ n, Measurable (φ n)) (hφ : ∀ n β, |φ n β| ≤ 1) (hφ₀ : ∀ h, Tendsto (fun n => φ n (m n+(r n)⁻¹ • h)) atTop (𝓝 (φ₀ h))) :
+theorem Shape.tendsto_numerator (S : Shape Pi β₀ p ε₀ ε c C r δ m Λ g) {φ : ℕ → E → ℝ} {φ₀ : E → ℝ}
+    (hφm : ∀ n, Measurable (φ n)) (hφ : ∀ n β, |φ n β| ≤ 1)
+      (hφ₀ : ∀ h, Tendsto (fun n => φ n (m n+(r n)⁻¹ • h)) atTop (𝓝 (φ₀ h))) :
     Tendsto (fun n => r n^finrank ℝ E*∫ β, φ n β*Λ n β ∂Pi) atTop (𝓝 (p β₀*∫ h, φ₀ h*g h)) := by
   have hc := S.decay_pos
   obtain ⟨η,hη,hpη⟩ := Metric.eventually_nhds_iff.mp (S.continuous_density.eventually (gt_mem_nhds (lt_add_of_pos_right (p β₀) one_pos)))
@@ -81,7 +85,9 @@ theorem Shape.numerator (S : Shape Pi β₀ p ε₀ ε c C r δ m Λ g) {φ : �
   have hF (n : ℕ) : Measurable fun β => φ n β*Λ n β := (hφm n).mul (S.measurable n)
   -- the part outside a small ball
   have h₁ : Tendsto (fun n => r n^finrank ℝ E*∫ β in (closedBall (m n) e)ᶜ, φ n β*Λ n β ∂Pi) atTop (𝓝 0) := by
-    have t₁ := ((power_decay (finrank ℝ E) (mul_pos hc (pow_pos he₀ 2)) S.rate).const_mul |C|).add S.small.abs
+    have t₁ :=
+        ((tendsto_power_decay (finrank ℝ E) (mul_pos hc (pow_pos he₀ 2)) S.rate).const_mul |C|).add
+          S.small.abs
     have t₂ := t₁.mul_const (Pi.real univ)
     rw [mul_zero,abs_zero,add_zero,zero_mul] at t₂
     refine squeeze_zero_norm' ?_ t₂
@@ -184,13 +190,18 @@ theorem Shape.numerator (S : Shape Pi β₀ p ε₀ ε c C r δ m Λ g) {φ : �
       rwa [Measure.restrict_restrict_of_subset hsub,← restrict_withDensity measurableSet_ball,Measure.restrict_restrict_of_subset hsub] at h₄
     rw [e₁,setIntegral_withDensity_eq_setIntegral_smul S.measurable_density _ measurableSet_closedBall]
     rfl
-  rw [rescale _ (m n) hrn,integral_indicator measurableSet_closedBall,← k₁,← mul_add,integral_add_compl measurableSet_closedBall hint]
+  rw [rescale_eq _ (m n) hrn,integral_indicator measurableSet_closedBall,← k₁,← mul_add,
+      integral_add_compl measurableSet_closedBall hint]
 
 /-- Posterior means of bounded functions converge to the mean under the density proportional to g. -/
-theorem Shape.posterior_mean (S : Shape Pi β₀ p ε₀ ε c C r δ m Λ g) (hg : 0 < ∫ h, g h) {φ : ℕ → E → ℝ} {φ₀ : E → ℝ} (hφm : ∀ n, Measurable (φ n)) (hφ : ∀ n β, |φ n β| ≤ 1) (hφ₀ : ∀ h, Tendsto (fun n => φ n (m n+(r n)⁻¹ • h)) atTop (𝓝 (φ₀ h))) :
+theorem Shape.tendsto_posterior_mean (S : Shape Pi β₀ p ε₀ ε c C r δ m Λ g) (hg : 0 < ∫ h, g h)
+    {φ : ℕ → E → ℝ} {φ₀ : E → ℝ} (hφm : ∀ n, Measurable (φ n)) (hφ : ∀ n β, |φ n β| ≤ 1)
+      (hφ₀ : ∀ h, Tendsto (fun n => φ n (m n+(r n)⁻¹ • h)) atTop (𝓝 (φ₀ h))) :
     Tendsto (fun n => (∫ β, φ n β*Λ n β ∂Pi)/∫ β, Λ n β ∂Pi) atTop (𝓝 ((∫ h, φ₀ h*g h)/∫ h, g h)) := by
-  have h₁ := S.numerator hφm hφ hφ₀
-  have h₂ := S.numerator (φ := fun _ _ => 1) (φ₀ := fun _ => 1) (fun _ => measurable_const) (fun _ _ => abs_one.le) fun _ => tendsto_const_nhds
+  have h₁ := S.tendsto_numerator hφm hφ hφ₀
+  have h₂ :=
+      S.tendsto_numerator (φ := fun _ _ => 1) (φ₀ := fun _ => 1) (fun _ => measurable_const)
+        (fun _ _ => abs_one.le) fun _ => tendsto_const_nhds
   simp only [one_mul] at h₂
   have hp : (0 : ℝ) < p β₀ := by exact_mod_cast S.positive_density
   have h₃ := h₁.div h₂ (mul_pos hp hg).ne'

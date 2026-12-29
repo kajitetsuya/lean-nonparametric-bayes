@@ -32,21 +32,21 @@ theorem BinaryFlow.eq_splitMass {q t : List Bool → ℝ} (h : BinaryFlow q t) (
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
 
 /-- Expansions of the splits at all shorter words give an expansion of the cell masses. -/
-theorem split_products {u v : ℕ → List Bool → ℝ} {z : List Bool → Bool → ℝ} {d : ℕ}
+theorem rootExpansion_splitMass {u v : ℕ → List Bool → ℝ} {z : List Bool → Bool → ℝ} {d : ℕ}
     (h : ∀ l : List Bool, l.length < d → RootExpansion (fun n => u n l) (fun n => v n l) (binaryTransition P l) (gaussianSplit P z l))
     (l : List Bool) (hl : l.length ≤ d) :
     RootExpansion (fun n => splitMass (u n) l) (fun n => splitMass (v n) l) (binaryMass P l) (bridgeMass P z l) := by
   induction l with
   | nil =>
-    simp_rw [splitMass,(binaryMass_flow P).1,bridgeMass]
+    simp_rw [splitMass,(binaryFlow_binaryMass P).1,bridgeMass]
     exact RootExpansion.const _
   | cons i l ih =>
     have hl' : l.length < d := by simpa using hl
     have h₁ := ih hl'.le
     cases i
-    · simp_rw [splitMass,((binaryMass_flow P).2 l).2.2.1,bridgeMass]
+    · simp_rw [splitMass,((binaryFlow_binaryMass P).2 l).2.2.1,bridgeMass]
       exact h₁.mul (h l hl')
-    · simp_rw [splitMass,((binaryMass_flow P).2 l).2.2.2,bridgeMass]
+    · simp_rw [splitMass,((binaryFlow_binaryMass P).2 l).2.2.2,bridgeMass]
       have ht := (RootExpansion.const 1).sub (h l hl')
       rw [zero_sub] at ht
       exact h₁.mul ht
@@ -58,30 +58,36 @@ def splitHaar (t : List Bool → ℝ) : List Bool → ℝ := haarMass (splitMass
 def countSplit (k : List Bool → Bool → ℕ) (l : List Bool) : ℝ := k l false/(k l false+k l true)
 
 /-- The splits of the posterior with label counts `k` and source `u`. -/
-def sourceSplit (k : List Bool → Bool → ℕ) (u : SplitSource) (l : List Bool) : ℝ := coupledNode (k l) (u l) false
+def coupledSplit (k : List Bool → Bool → ℕ) (u : SplitInput) (l : List Bool) : ℝ :=
+    coupledNode (k l) (u l) false
 
-theorem count_limit (hp : ∀ l, 0 < binaryMass P l) {u : SplitSource} (hu : GoodSource u)
+theorem tendsto_sqrt_mul_splitHaar (hp : ∀ l, 0 < binaryMass P l) {u : SplitInput}
+    (hu : GoodInput u)
     {K : ℕ → List Bool → Bool → ℕ} {l : List Bool}
     (hK : ∀ j : List Bool, j.length ≤ l.length → ∀ i, Tendsto (fun n : ℕ => (K n j i:ℝ)/n) atTop (𝓝 (binaryMass P (i::j)))) :
-    Tendsto (fun n : ℕ => √n*(splitHaar (sourceSplit (K n) u) l-splitHaar (countSplit (K n)) l)) atTop
+    Tendsto (fun n : ℕ => √n*(splitHaar (coupledSplit (K n) u) l-splitHaar (countSplit (K n)) l))
+      atTop
       (𝓝 (bridgeHaar P (normalArray u) l)) := by
-  have h₁ (j : List Bool) (hj : j.length < l.length+1) : RootExpansion (fun n => sourceSplit (K n) u j) (fun n => countSplit (K n) j)
+  have h₁ (j : List Bool) (hj : j.length < l.length+1) :
+      RootExpansion (fun n => coupledSplit (K n) u j) (fun n => countSplit (K n) j)
       (binaryTransition P j) (gaussianSplit P (normalArray u) j) := by
     have hm : binaryMass P (false::j)+binaryMass P (true::j) = binaryMass P j := by
-      obtain ⟨_,_,h₁,h₂⟩ := (binaryMass_flow P).2 j
+      obtain ⟨_,_,h₁,h₂⟩ := (binaryFlow_binaryMass P).2 j
       linarith
-    have hh := split_expansion (hp _) (hp _) (hK j (Nat.lt_succ_iff.mp hj) false) (hK j (Nat.lt_succ_iff.mp hj) true) 0 0
+    have hh :=
+        rootExpansion_countDraw_div_countDraw (hp _) (hp _) (hK j (Nat.lt_succ_iff.mp hj) false)
+          (hK j (Nat.lt_succ_iff.mp hj) true) 0 0
       (hu j false) (hu j true)
     rw [hm] at hh
-    have e₁ (n : ℕ) : sourceSplit (K n) u j = countDraw (K n j false) (u j false)/
+    have e₁ (n : ℕ) : coupledSplit (K n) u j = countDraw (K n j false) (u j false)/
         (countDraw (K n j false) (u j false)+countDraw (K n j true) (u j true)) := by
-      simp [sourceSplit,coupledNode,proportions,add_comm]
+      simp [coupledSplit,coupledNode,proportions,add_comm]
     simp_rw [e₁]
     have e₂ (n : ℕ) : countSplit (K n) j = (((0:ℝ≥0):ℝ)+K n j false)/((((0:ℝ≥0):ℝ)+K n j false)+(((0:ℝ≥0):ℝ)+K n j true)) := by
       simp [countSplit]
     simp_rw [e₂]
     exact hh
-  have h₂ := split_products h₁
+  have h₂ := rootExpansion_splitMass h₁
   have h₃ := ((RootExpansion.const ((√2)^l.length)).mul ((h₂ (false::l) (by simp)).sub (h₂ (true::l) (by simp)))).2
   rw [zero_mul,zero_add] at h₃
   exact h₃
@@ -117,11 +123,11 @@ theorem exists_law {p : List Bool → ℝ} (h₀ : p [] = 1) (hp : ∀ l, 0 < p 
       simp only [u]
       field_simp
       linarith [hs l]
-  rw [(tree_flow hu).eq_splitMass,h₁.eq_splitMass]
+  rw [(binaryFlow_tree hu).eq_splitMass,h₁.eq_splitMass]
 
 omit [IsProbabilityMeasure P] in
 /-- The bridge depends continuously on the cell masses. -/
-theorem bridge_continuous {Q : ℕ → Measure (ℕ → Bool)} (hp : ∀ l, 0 < binaryMass P l)
+theorem tendsto_bridgeHaar {Q : ℕ → Measure (ℕ → Bool)} (hp : ∀ l, 0 < binaryMass P l)
     (h : ∀ l, Tendsto (fun j => binaryMass (Q j) l) atTop (𝓝 (binaryMass P l))) (z : List Bool → Bool → ℝ) (l : List Bool) :
     Tendsto (fun j => bridgeHaar (Q j) z l) atTop (𝓝 (bridgeHaar P z l)) := by
   have h₁ (l : List Bool) : Tendsto (fun j => binaryTransition (Q j) l) atTop (𝓝 (binaryTransition P l)) :=
@@ -142,10 +148,12 @@ theorem bridge_continuous {Q : ℕ → Measure (ℕ → Bool)} (hp : ∀ l, 0 < 
   exact ((h₃ (false::l)).sub (h₃ (true::l))).const_mul _
 
 /-- For a fixed source, counts close to their means give coefficients close to the bridge, uniformly over the laws. -/
-theorem uniform_splits {c : ℝ} (hc : 0 < c) {u : SplitSource} (hu : GoodSource u) (l : List Bool) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_uniform_splits_le {c : ℝ} (hc : 0 < c) {u : SplitInput} (hu : GoodInput u)
+    (l : List Bool) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P], (∀ j, c ≤ binaryMass P j*2^j.length) →
       ∀ k : List Bool → Bool → ℕ, (∀ j : List Bool, j.length ≤ l.length → ∀ i, |(k j i:ℝ)/n-binaryMass P (i::j)| ≤ 1/(N+1:ℝ)) →
-        |√n*(splitHaar (sourceSplit k u) l-splitHaar (countSplit k) l)-bridgeHaar P (normalArray u) l| ≤ ε := by
+        |√n*(splitHaar (coupledSplit k u) l-splitHaar (countSplit k) l)-bridgeHaar P (normalArray u)
+          l| ≤ ε := by
   by_contra hn
   push Not at hn
   choose f hf Q hQ hQ₁ k hk hk₁ using hn
@@ -164,9 +172,10 @@ theorem uniform_splits {c : ℝ} (hc : 0 < c) {u : SplitSource} (hu : GoodSource
     have h₁ : c/2^j.length ≤ p j := ge_of_tendsto' (hp₁ j) fun i => (div_le_iff₀ (by positivity)).mpr (hQ₁ (θ i) j)
     exact lt_of_lt_of_le (by positivity) h₁
   obtain ⟨P,hP,hP₁⟩ := exists_law (p := p)
-    (tendsto_nhds_unique (hp₁ []) (tendsto_const_nhds.congr fun i => ((binaryMass_flow (Q (θ i))).1).symm)) hp₂ fun j =>
+    (tendsto_nhds_unique (hp₁ [])
+      (tendsto_const_nhds.congr fun i => ((binaryFlow_binaryMass (Q (θ i))).1).symm)) hp₂ fun j =>
       tendsto_nhds_unique ((hp₁ _).add (hp₁ _)) ((hp₁ j).congr fun i => by
-        obtain ⟨_,_,h₁,h₂⟩ := (binaryMass_flow (Q (θ i))).2 j
+        obtain ⟨_,_,h₁,h₂⟩ := (binaryFlow_binaryMass (Q (θ i))).2 j
         rw [h₁,h₂]
         ring)
   have hp₃ (j : List Bool) : 0 < binaryMass P j := by
@@ -190,15 +199,17 @@ theorem uniform_splits {c : ℝ} (hc : 0 < c) {u : SplitSource} (hu : GoodSource
       rw [hφ₁.injective.extend_apply,hφ₁.injective.extend_apply]
     · simp only [K]
       rw [Function.extend_apply' _ _ _ h,Function.extend_apply' _ _ _ h]
-  have h₁ := (count_limit hp₃ hu hK).comp hφ₁.tendsto_atTop
-  have h₂ := bridge_continuous (Q := fun i => Q (θ i)) hp₃ (fun j => by rw [hP₁]; exact hp₁ j) (normalArray u) l
+  have h₁ := (tendsto_sqrt_mul_splitHaar hp₃ hu hK).comp hφ₁.tendsto_atTop
+  have h₂ :=
+      tendsto_bridgeHaar (Q := fun i => Q (θ i)) hp₃ (fun j => by rw [hP₁]; exact hp₁ j)
+        (normalArray u) l
   have h₃ := (h₁.sub h₂).abs
   rw [sub_self,abs_zero] at h₃
   obtain ⟨s,hs⟩ := (h₃.eventually (gt_mem_nhds hε)).exists
   refine absurd hs (not_lt.mpr ((hk₁ (θ s)).le.trans_eq ?_))
   have e : K (φ s) = k (θ s) := hφ₁.injective.extend_apply _ _ _
   simp only [Function.comp_apply]
-  change _ = |√(φ s)*(splitHaar (sourceSplit (K (φ s)) u) l-splitHaar (countSplit (K (φ s))) l)-_|
+  change _ = |√(φ s)*(splitHaar (coupledSplit (K (φ s)) u) l-splitHaar (countSplit (K (φ s))) l)-_|
   rw [e]
 
 end NonparametricBayes

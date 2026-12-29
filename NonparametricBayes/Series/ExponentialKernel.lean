@@ -36,7 +36,7 @@ theorem logPartition_bound {f : X → ℝ} (hf : Measurable f) {M : ℝ} (hm : �
   have hu := integral_mono_ae hi (integrable_const _) (hm.mono fun x hx => (hh x hx).2)
   rw [integral_const,probReal_univ,one_smul] at hl hu
   have hp := (exp_pos _).trans_le hl
-  refine ⟨exponential_normalization hi hp,hf,hm,logPartition μ f,?_,rfl⟩
+  refine ⟨isProbabilityMeasure_withDensity_ofReal_exp hi hp,hf,hm,logPartition μ f,?_,rfl⟩
   rw [logPartition,abs_le]
   exact ⟨(le_log_iff_exp_le hp).mpr hl,(log_le_iff_le_exp hp).mpr hu⟩
 
@@ -57,7 +57,7 @@ def exponentialKernel (μ : Measure X) [SFinite μ] (hm : Measurable (Function.u
     simp_rw [exponentialLaw,withDensity_apply _ hs]
     exact (measurable_exponentialDensity μ hm).lintegral_prod_right'
 
-theorem exponentialKernel_markov (hm : Measurable (Function.uncurry F))
+theorem isMarkovKernel_exponentialKernel (hm : Measurable (Function.uncurry F))
     (hb : ∀ θ, ∃ M, ∀ᵐ x ∂μ, |F θ x| ≤ M) :
     IsMarkovKernel (exponentialKernel μ hm) := by
   constructor
@@ -82,7 +82,7 @@ theorem measurable_exponential_hellinger {P : Measure X} [IsProbabilityMeasure P
       Measure.rnDeriv_withDensity μ
         (show Measurable (fun x => ENNReal.ofReal (q θ x)) from
           (hq.comp measurable_prodMk_left).ennreal_ofReal)
-    rw [hellingerSq_eq_lintegral_of_dominated hp ht.ac]
+    rw [hellingerSq_eq_lintegral_of_dominated hp ht.absolutelyContinuous]
     refine lintegral_congr_ae ?_
     filter_upwards [hv] with x hx
     rw [hx,ENNReal.toReal_ofReal (show 0 ≤ q θ x from (exp_pos _).le)]

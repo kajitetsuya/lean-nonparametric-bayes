@@ -31,7 +31,7 @@ def credibleSet (μ : Measure X) (code : X → ℕ → Bool) (v : ℕ → ℝ) (
     HaarBounded (binaryMass ((q : Measure X).map code)) α₀ L (posteriorRegularity code n R) u}
 
 /-- A split that is detectable at depth `k` below the cutoff. -/
-theorem detectable {G K ζ z : ℝ} (hα : 0 < α) (hG : 0 < G) (hz : 0 < z) (hζ : 0 < ζ) {J b k : ℕ}
+theorem detectable_le {G K ζ z : ℝ} (hα : 0 < α) (hG : 0 < G) (hz : 0 < z) (hζ : 0 < ζ) {J b k : ℕ}
     (hJ : (2:ℝ)^J ≤ 2*cutSize α G z) (hb : K^2*(2^(1+2*α)*G)*(1/2)^b ≤ ζ^2) (hk : k+b ≤ J) :
     K*√(2^k*z) ≤ ζ*((2:ℝ)^(-α))^k := by
   refine le_of_sq_le_sq ?_ (by positivity)
@@ -68,7 +68,8 @@ theorem detectable {G K ζ z : ℝ} (hα : 0 < α) (hG : 0 < G) (hz : 0 < z) (h�
         ring
     _ ≤ _ := mul_le_mul_of_nonneg_right h₃ (sq_nonneg _)
 
-theorem small_average {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z] {P : Measure Y} {R : Kernel Y Z} {A : Set Z} (hA : MeasurableSet A)
+theorem average_le {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z] {P : Measure Y}
+    {R : Kernel Y Z} {A : Set Z} (hA : MeasurableSet A)
     {δ e : ℝ} (hδ : 0 < δ) (h : (R ∘ₘ P) A ≤ ENNReal.ofReal (e*δ)) : P {y | ENNReal.ofReal δ ≤ R y A} ≤ ENNReal.ofReal e := by
   rw [Measure.bind_apply hA R.aemeasurable] at h
   have h₁ := mul_meas_ge_le_lintegral₀ (μ := P) (R.measurable_coe hA).aemeasurable (ENNReal.ofReal δ)
@@ -82,7 +83,7 @@ theorem measurableSet_lawNear (hc : Measurable code) (P : Measure (ℕ → Bool)
   (measurable_lawCode hc (measurableSet_near P K x n J)).compl
 
 /-- With high probability the regularity estimate is accurate, and the constraint with a constant bound holds for the truth and with high posterior probability. -/
-theorem posterior_regularity {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurable code)
+theorem exists_posterior_regularity {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : Measurable code)
     (hg : mX = MeasurableSpace.pi.comap code) (hμ : μ.map code = uniformPaths Bool)
     (hα₀ : 0 < α₀) (hα₁ : α₀ ≤ α) (hc₀ : 0 < c) (hC : c ≤ C) (hε : 0 < ε) (hκ : 2*log 2 < κ) (hw : DecayingWeights w κ)
     (hm : ∀ᶠ n : ℕ in atTop, ∀ k ≤ m n, w n k = 1) (hw₁ : ∀ n, ∀ k, L n < k → w n k = 0)
@@ -97,15 +98,16 @@ theorem posterior_regularity {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : 
   have hα : 0 < α := hα₀.trans_le hα₁
   let C₁ := max C (H/(2*c))
   have hC₀ : 0 < C₁ := hc₀.trans_le (hC.trans (le_max_left _ _))
-  obtain ⟨G,hG,K,hK,J,hJ,hJ₁,h⟩ := law_selection (H := H) ha hc hg hμ hα hc₀ hC hκ hw hm hw₁ hΓ hS
+  obtain ⟨G,hG,K,hK,J,hJ,hJ₁,h⟩ :=
+      exists_law_selection (H := H) ha hc hg hμ hα hc₀ hC hκ hw hm hw₁ hΓ hS
   have hG₀ : 0 < G := one_pos.trans_le hG
-  obtain ⟨k₀,ζ,hζ,hs⟩ := SelfSimilar.split hc hg hμ hα hc₀ hC₀.le hε
+  obtain ⟨k₀,ζ,hζ,hs⟩ := SelfSimilar.exists_split hc hg hμ hα hc₀ hC₀.le hε
   obtain ⟨b,hb⟩ : ∃ b : ℕ, K^2*(2^(1+2*α)*G)*(1/2)^b < ζ^2 := by
     have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)).const_mul (K^2*(2^(1+2*α)*G))
     rw [mul_zero] at h
     exact (h.eventually (gt_mem_nhds (by positivity))).exists
   obtain ⟨T,hT,h₁⟩ := regularity_estimate_error hα hα₀ hG hJ₁ hL (k₀+b)
-  have hb₁ : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay hα).2]
+  have hb₁ : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay_mem_Ioo hα).2]
   have hH : 0 < haarConstant α C₁ K := by unfold haarConstant; positivity
   let M := 2^T*(2*C₁^2+haarConstant α C₁ K*√(2^(1+2*α)*G))
   refine ⟨T,hT,M,by positivity,fun δ hδ => ?_⟩
@@ -119,7 +121,7 @@ theorem posterior_regularity {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : 
     exact h.eventually (gt_mem_nhds hη)
   have hJ₃ : Tendsto J atTop atTop := by
     refine tendsto_atTop.mpr fun N => ?_
-    have h₂ : Tendsto (fun n : ℕ => log n/(n:ℝ)) atTop (𝓝 0) := log_sample_ratio_zero
+    have h₂ : Tendsto (fun n : ℕ => log n/(n:ℝ)) atTop (𝓝 0) := tendsto_log_sample_ratio_zero
     have hy := (h₂.const_mul (((2:ℝ)^N)^(1+2*α)))
     rw [mul_zero] at hy
     filter_upwards [hJ₁,hy.eventually (gt_mem_nhds hG₀),eventually_ge_atTop 2] with n h₃ h₄ h₅
@@ -136,10 +138,12 @@ theorem posterior_regularity {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : 
   have hn : (1:ℝ) < n := by exact_mod_cast h₇
   have hn₀ : (0:ℝ) < n := by linarith
   have hz : 0 < log n/(n:ℝ) := div_pos (log_pos hn) hn₀
-  have hi := hf.density.probability
+  have hi := hf.density.isProbabilityMeasure_profileLaw
   have hi₁ : IsProbabilityMeasure ((profileLaw μ f).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
-  have hP := hf.path hc hμ hc₀
-  have h₈ := small_average (measurableSet_lawNear hc ((profileLaw μ f).map code) K (log n) n (J n)) hδ₁ (h₂ f hf)
+  have hP := hf.regularPathTruth_map_profileLaw hc hμ hc₀
+  have h₈ :=
+      average_le (measurableSet_lawNear hc ((profileLaw μ f).map code) K (log n) n (J n)) hδ₁
+        (h₂ f hf)
   refine h₈.trans' (measure_mono fun y hy => ?_)
   by_contra hn'
   have h₉ : S n y {q | ¬NearSplits ((profileLaw μ f).map code) K (log n) n (J n) (lawSplit code q)} < ENNReal.ofReal δ₁ := not_le.mp hn'
@@ -153,25 +157,25 @@ theorem posterior_regularity {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) (hc : 
     refine lt_of_le_of_lt (sqrt_le_sqrt ?_) h₅
     rw [mul_div_assoc]
     exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hk.le) hz.le
-  have hd := median_depth (measurable_lawSplit hc) h₁₀ (fun j hj => by
+  have hd := length_le_medianDepth_and_medianDepth_lt (measurable_lawSplit hc) h₁₀ (fun j hj => by
       have q₁ : K*√(2^j.length*log n/n) < c/(2*C₁) := by
         have := (hr _ hj).trans_le (min_le_left _ _)
         rwa [lt_div_iff₀ hK,mul_comm] at this
-      have q₂ := hP.transition_range hc₀ j
+      have q₂ := hP.binaryTransition_mem_Icc_two_mul hc₀ j
       exact ⟨q₁.trans_le q₂.1,by linarith [q₂.2]⟩) hlJ (by
       refine lt_of_le_of_lt ?_ hl₃
       rw [mul_div_assoc]
-      exact detectable hα hG₀ hz hζ h₄.2 hb.le (by lia))
+      exact detectable_le hα hG₀ hz hζ h₄.2 hb.le (by lia))
   have he := h₃ (medianDepth (S n y) (lawSplit code)) (by lia) hd.2
   have hpow : (0:ℝ) < 2^T := by positivity
-  refine hy ⟨he,fun j => (truth_bounded hP hC₀.le hα₁ hT.le he j).trans ?_,?_⟩
+  refine hy ⟨he,fun j => (haarBounded_truth hP hC₀.le hα₁ hT.le he j).trans ?_,?_⟩
   · simp only [M]
     refine mul_le_mul_of_nonneg_left ?_ hpow.le
     have : 0 ≤ haarConstant α C₁ K*√(2^(1+2*α)*G) := by positivity
     linarith
   · refine (h₉.le.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))).trans' (measure_mono fun q hq hq₁ => hq ?_)
     have hi₂ : IsProbabilityMeasure ((q : Measure X).map code) := ⟨by rw [Measure.map_apply hc .univ,preimage_univ,measure_univ]⟩
-    refine near_bounded hP hα hC₀.le hK.le hα₁ hT.le he hG₀ (by lia) h₄.2 ?_ hq₁
+    refine haarBounded_near hP hα hC₀.le hK.le hα₁ hT.le he hG₀ (by lia) h₄.2 ?_ hq₁
     have := h₅.le.trans (min_le_right _ _)
     linarith
 

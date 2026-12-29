@@ -27,19 +27,19 @@ def mass (a b : ℝ) := ∫⁻ v, hole v ∂base a b
 is very small near one. -/
 def variancePrior (a b : ℝ) := weightedUpdate (base a b) hole (Measure.dirac 1)
 
-theorem base_finite (a b) : IsFiniteMeasure (base a b) := by
+theorem isFiniteMeasure_base (a b) : IsFiniteMeasure (base a b) := by
   unfold base;infer_instance
 
-theorem variance_probability (a b) : IsProbabilityMeasure (variancePrior a b) := by
+theorem isProbabilityMeasure_variancePrior (a b) : IsProbabilityMeasure (variancePrior a b) := by
   unfold variancePrior;infer_instance
 
-attribute [local instance] base_finite variance_probability
+attribute [local instance] isFiniteMeasure_base isProbabilityMeasure_variancePrior
 
 theorem hole_measurable : Measurable hole := by unfold hole;fun_prop
 
 variable {a b : ℝ}
 
-theorem mass_good (hab : a < b) : mass a b ∈ Ioo 0 ∞ := by
+theorem mass_good_mem_Ioo (hab : a < b) : mass a b ∈ Ioo 0 ∞ := by
   constructor
   · by_contra! he
     have h := (lintegral_eq_zero_iff hole_measurable).mp
@@ -54,9 +54,9 @@ theorem mass_good (hab : a < b) : mass a b ∈ Ioo 0 ∞ := by
       (neg_nonpos.mpr (inv_nonneg.mpr (by positivity : 0 ≤ (x-1)^4))))
   rw [lintegral_one];exact measure_lt_top _ _
 
-theorem base_ac (hab : a < b) : base a b ≪ variancePrior a b := by
+theorem absolutelyContinuous_base (hab : a < b) : base a b ≪ variancePrior a b := by
   refine Measure.AbsolutelyContinuous.mk fun S hS he => ?_
-  have hm := mass_good hab
+  have hm := mass_good_mem_Ioo hab
   rw [variancePrior,weightedUpdate_apply hm hS] at he
   have hz : (∫⁻ v in S, hole v ∂base a b) = 0 := by
     have hh := congrArg (fun t : ℝ≥0∞ => t * mass a b) he
@@ -68,11 +68,12 @@ theorem base_ac (hab : a < b) : base a b ≪ variancePrior a b := by
   exact (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
 
 theorem variance_support (hab : a < b) : (variancePrior a b).support = Icc a b := by
-  have ha : variancePrior a b ≪ base a b := weightedUpdate_ac (mass_good hab)
+  have ha : variancePrior a b ≪ base a b :=
+      absolutelyContinuous_weightedUpdate (mass_good_mem_Ioo hab)
   refine Subset.antisymm (ha.support_mono.trans ?_) ?_
   · unfold base
     exact Measure.support_restrict_subset.trans (by rw [isClosed_Icc.closure_eq];exact inter_subset_left)
-  refine Subset.trans ?_ (base_ac hab).support_mono
+  refine Subset.trans ?_ (absolutelyContinuous_base hab).support_mono
   rw [← closure_Ioo hab.ne]
   refine closure_minimal ?_ Measure.isClosed_support
   intro x hx
@@ -87,18 +88,18 @@ theorem variance_support (hab : a < b) : (variancePrior a b).support = Icc a b :
 
 def nearOne (h : ℝ) := {v : ℝ | |v-1| ≤ h}
 
-theorem nearOne_measurable (h : ℝ) : MeasurableSet (nearOne h) :=
+theorem measurableSet_nearOne (h : ℝ) : MeasurableSet (nearOne h) :=
   measurableSet_le (by fun_prop) measurable_const
 
-theorem variance_small (hab : a < b) {h : ℝ} (hh : 0 < h) :
+theorem measure_variancePrior_nearOne_le (hab : a < b) {h : ℝ} (hh : 0 < h) :
     variancePrior a b (nearOne h) ≤
       ENNReal.ofReal (exp (-(h^4)⁻¹))*base a b univ / mass a b := by
-  rw [variancePrior,weightedUpdate_apply (mass_good hab) (nearOne_measurable _)]
+  rw [variancePrior,weightedUpdate_apply (mass_good_mem_Ioo hab) (measurableSet_nearOne _)]
   refine ENNReal.div_le_div_right ?_ _
   refine le_trans (b := ∫⁻ _v in nearOne h, ENNReal.ofReal (exp (-(h^4)⁻¹)) ∂base a b) ?_ ?_
   · refine lintegral_mono_ae ?_
     have he : ∀ᵐ v ∂base a b, v ≠ 1 := ae_restrict_of_ae (by simp [ae_iff])
-    filter_upwards [ae_restrict_of_ae he,ae_restrict_mem (nearOne_measurable h)] with v hv hu
+    filter_upwards [ae_restrict_of_ae he,ae_restrict_mem (measurableSet_nearOne h)] with v hv hu
     have hp : 0 < |v-1| := abs_pos.mpr (sub_ne_zero.mpr hv)
     have h₁ := pow_le_pow_left₀ hp.le (show |v-1| ≤ h from hu) 4
     have he' : |v-1|^4 = (v-1)^4 := by

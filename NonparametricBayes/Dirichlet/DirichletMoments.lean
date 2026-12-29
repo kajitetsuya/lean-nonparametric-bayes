@@ -19,7 +19,7 @@ variable {I : Type*} [Fintype I]
 
 /-- Unnormalized second-moment identity. The coefficient on the right is
 the incremented shape of the second cell. -/
-theorem dirichlet_cross_mul [DecidableEq I] (a : I → ℝ≥0) (i j : I) :
+theorem lintegral_dirichletLaw_eq_update [DecidableEq I] (a : I → ℝ≥0) (i j : I) :
     (∫⁻ p, ENNReal.ofReal (p i) * ENNReal.ofReal (p j) ∂dirichletLaw a) *
         ((∑ k, a k : ℝ≥0) : ℝ≥0∞) * (((∑ k, a k : ℝ≥0) : ℝ≥0∞) + 1) =
       ((Function.update a j (a j+1) i : ℝ≥0) : ℝ≥0∞) * a j := by
@@ -41,9 +41,9 @@ theorem dirichlet_cross_mul [DecidableEq I] (a : I → ℝ≥0) (i j : I) :
       Finset.sum_congr rfl fun k hk => Function.update_of_ne (Finset.mem_erase.mp hk).1 _ _
     rw [he]
     simp [b, add_assoc]
-  have hm := dirichlet_mean_mul b i
+  have hm := dirichlet_mean_mul_eq b i
   rw [hs, ENNReal.coe_add, ENNReal.coe_one] at hm
-  rw [dirichlet_weighted a j (pos_iff_ne_zero.mpr hj) (measurable_pi_apply i).ennreal_ofReal,
+  rw [dirichlet_weighted_eq a j (pos_iff_ne_zero.mpr hj) (measurable_pi_apply i).ennreal_ofReal,
     mul_right_comm, hm]
 
 variable {X : Type*} [MeasurableSpace X] {α : Measure X} [IsFiniteMeasure α]
@@ -51,15 +51,15 @@ variable {X : Type*} [MeasurableSpace X] {α : Measure X} [IsFiniteMeasure α]
 
 /-- Expectation of the mass of an arbitrary measurable set under a Dirichlet
 process. This conclusion needs only the law of its binary partition. -/
-theorem IsDirichletProcess.mean (h : IsDirichletProcess α D)
+theorem IsDirichletProcess.mean_eq (h : IsDirichletProcess α D)
     {s : Set X} (hs : MeasurableSet s) :
     (∫⁻ p, (p : Measure X) s ∂D) = α s / α univ := by
   classical
   let f := fun x => if x ∈ s then true else false
   have hf : Measurable f := Measurable.ite hs measurable_const measurable_const
   have he : f ⁻¹' {true} = s := by ext; simp [f]
-  have hh := dirichlet_mean_mul (partitionShape f α) true
-  rw [partitionShape_total hf α, ← h.2 Bool f hf,
+  have hh := dirichlet_mean_mul_eq (partitionShape f α) true
+  rw [partitionShape_total_eq hf α, ← h.2 Bool f hf,
     lintegral_map (measurable_pi_apply true).ennreal_ofReal (measurable_partitionVector hf)] at hh
   simp only [partitionVector, partitionShape, he, ofReal_measureReal (measure_ne_top _ _),
     ENNReal.coe_toNNReal (measure_ne_top _ _)] at hh

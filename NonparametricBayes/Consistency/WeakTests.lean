@@ -41,7 +41,7 @@ private theorem block_exponent {m n : ℕ} (hm : 0 < m) (hn : m ≤ n) :
 /-- The premise is weaker than requiring uniform consistency of a full test sequence.
 The resulting tests are valid for every sufficiently large sample size, including
 sizes not divisible by the chosen block size. -/
-theorem eventually_exponential_tests {Θ X : Type*} [MeasurableSpace X]
+theorem exists_eventually_testable_sampleLaw {Θ X : Type*} [MeasurableSpace X]
     {P : Measure X} [IsProbabilityMeasure P] (q : Θ → Measure X)
     [∀ θ, IsProbabilityMeasure (q θ)] {A : Set Θ} {m : ℕ} (hm : 0 < m)
     (ht : Testable (sampleLaw P m) (fun θ => sampleLaw (q θ) m) A
@@ -52,7 +52,7 @@ theorem eventually_exponential_tests {Θ X : Type*} [MeasurableSpace X]
   have hl : Real.log (3/4) < 0 := Real.log_neg (by norm_num) (by norm_num)
   refine ⟨-Real.log (3/4) / (2*m), div_pos (neg_pos.mpr hl) (by positivity), ?_⟩
   filter_upwards [eventually_ge_atTop m] with n hn
-  obtain ⟨φ, hx, hy, hs, he⟩ := amplify_test q (Nat.div_mul_le_self n m) ht
+  obtain ⟨φ, hx, hy, hs, he⟩ := testable_amplify_test q (Nat.div_mul_le_self n m) ht
   exact ⟨φ, hx, hy, hs.trans (block_exponent hm hn),
     fun θ hθ => (he θ hθ).trans (block_exponent hm hn)⟩
 
@@ -78,6 +78,6 @@ theorem schwartz_consistency {Θ X I : Type*} [MeasurableSpace Θ] [MeasurableSp
   obtain ⟨m, hm, h⟩ := ht i
   have he (n) : (⇑(K n)) = fun θ => sampleLaw (q θ) n := funext (hk n)
   rw [he] at h
-  simpa only [he] using eventually_exponential_tests q hm h
+  simpa only [he] using exists_eventually_testable_sampleLaw q hm h
 
 end NonparametricBayes

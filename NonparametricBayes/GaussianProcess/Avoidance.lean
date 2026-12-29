@@ -17,17 +17,17 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.UnseenBasis
 
 open EmpiricalGram
-attribute [local instance] sample_probability
+attribute [local instance] isProbabilityMeasure_sample
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
     {A B : Set X} {n : ℕ}
 
 def avoid (n : ℕ) (A : Set X) := Set.pi (univ : Set (Fin n)) fun _ => Aᶜ
 
-theorem avoid_measurable (ha : MeasurableSet A) :
+theorem measurableSet_avoid (ha : MeasurableSet A) :
     MeasurableSet (avoid n A) := MeasurableSet.univ_pi (fun _ => ha.compl)
 
-theorem avoid_apply (P : Measure X) [IsProbabilityMeasure P] (ha : MeasurableSet A)
+theorem measureReal_sample_eq (P : Measure X) [IsProbabilityMeasure P] (ha : MeasurableSet A)
     (n : ℕ) : (sample P n).real (avoid n A) = (1-P.real A)^n := by
   rw [measureReal_def,sample,avoid,Measure.pi_pi,Finset.prod_const,Finset.card_univ,
     Fintype.card_fin,ENNReal.toReal_pow,← measureReal_def,probReal_compl_eq_one_sub ha]
@@ -38,11 +38,12 @@ theorem avoid_union (n : ℕ) (A B : Set X) :
   ext x
   simp [avoid,Set.mem_pi,forall_and]
 
-theorem avoid_pair (P : Measure X) [IsProbabilityMeasure P]
+theorem measureReal_sample_le (P : Measure X) [IsProbabilityMeasure P]
     (ha : MeasurableSet A) (hb : MeasurableSet B) (hd : Disjoint A B) (n : ℕ) :
     (sample P n).real (avoid n A ∩ avoid n B) ≤
       (sample P n).real (avoid n A) * (sample P n).real (avoid n B) := by
-  rw [avoid_union,avoid_apply P (ha.union hb),avoid_apply P ha,avoid_apply P hb,← mul_pow]
+  rw [avoid_union,measureReal_sample_eq P (ha.union hb),measureReal_sample_eq P ha,
+      measureReal_sample_eq P hb,← mul_pow]
   refine pow_le_pow_left₀ (sub_nonneg.mpr measureReal_le_one) ?_ _
   rw [measureReal_union hd hb]
   linarith [mul_nonneg (measureReal_nonneg (μ := P) (s := A))

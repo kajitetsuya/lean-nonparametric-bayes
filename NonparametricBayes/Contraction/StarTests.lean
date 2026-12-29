@@ -22,14 +22,14 @@ theorem close_to_spike {x z : Bool ⊕ X} {r : ℝ} (hr : 0 < r)
     (hx : r < distance x) (hz : coverMetric z x < r/2) :
     z ≠ origin ∧ (z = x ∨ z = hub) := by
   have he : distance x ≤ 1 := by unfold distance lossMetric; split_ifs <;> norm_num
-  have hn : x ≠ origin := by intro h; rw [h,origin_distance] at hx; linarith
+  have hn : x ≠ origin := by intro h; rw [h,distance_eq_zero] at hx; linarith
   by_cases heq : z = x
   · exact ⟨heq ▸ hn,Or.inl heq⟩
   rw [coverMetric,ite_eq_right heq] at hz
   split_ifs at hz with h
   · rcases h.1 with h₁|h₁
     · exact ⟨h.2.1,Or.inr h₁⟩
-    rw [h₁,hub_distance] at hx
+    rw [h₁,distance_eq] at hx
     linarith
   linarith
 
@@ -37,7 +37,7 @@ def representative (x₀ : X) : Bool ⊕ X → X := Sum.elim (fun _ => x₀) id
 
 variable [MeasurableSpace X] [MeasurableSingletonClass X] [Fintype X]
 
-theorem law_off_origin (P : Measure X) (x₀ : X) {z : Bool ⊕ X} (hz : z ≠ origin) :
+theorem laws_eq_dirac_representative (P : Measure X) (x₀ : X) {z : Bool ⊕ X} (hz : z ≠ origin) :
     laws P x₀ z = Measure.dirac (representative x₀ z) := by
   rcases z with b|x
   · cases b
@@ -45,7 +45,7 @@ theorem law_off_origin (P : Measure X) (x₀ : X) {z : Bool ⊕ X} (hz : z ≠ o
     exact (hz rfl).elim
   rfl
 
-theorem local_tests (P : Measure X) (x₀ : X) {n : ℕ}
+theorem testable_laws (P : Measure X) (x₀ : X) {n : ℕ}
     (hsmall : ∀ x y : X, P {x} + P {y} ≤ ENNReal.ofReal (Real.exp (-(n:ℝ))))
     (r : ℝ) (hr : 0 < r) (x : Bool ⊕ X) (hx : r < distance x) :
     Testable P (laws P x₀) {z | coverMetric z x < r/2}
@@ -66,10 +66,11 @@ theorem local_tests (P : Measure X) (x₀ : X) {n : ℕ}
     rcases h1 with rfl|rfl
     · exact Or.inl rfl
     exact Or.inr rfl
-  rw [law_off_origin P x₀ h0,lintegral_dirac,indicator_of_mem hm,Pi.one_apply,tsub_self]
+  rw [laws_eq_dirac_representative P x₀ h0,lintegral_dirac,indicator_of_mem hm,Pi.one_apply,
+      tsub_self]
   exact zero_le
 
-theorem uniform_pair_bound [Nonempty X] {n : ℕ}
+theorem measure_uniformOn_le [Nonempty X] {n : ℕ}
     (hn : 2 * Real.exp (n:ℝ) ≤ Fintype.card X) (x y : X) :
     uniformOn univ {x} + uniformOn univ {y} ≤ ENNReal.ofReal (Real.exp (-(n:ℝ))) := by
   rw [uniformOn_univ,uniformOn_univ,Measure.count_singleton,Measure.count_singleton]

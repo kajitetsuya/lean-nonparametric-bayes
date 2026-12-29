@@ -17,7 +17,8 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] reverse_markov scale_probability productPrior_prob data_markov product_markov
+attribute [local instance] isMarkovKernel_reverseLaw isProbabilityMeasure_scaleLaw
+    isProbabilityMeasure_productPrior isMarkovKernel_dataLaw isMarkovKernel_productUpdate
 
 def unitOperator : ℕ → ℝ := fun _ => 1
 
@@ -30,7 +31,7 @@ def variants {I : Type*} (k : I → ℝ) (c α : ℝ) : Set (ℕ → I → ℝ) 
   {fun _ i => overScale c (k i),fun _ i => powerScale α (k i),
     truncate k (fun _ i => overScale c (k i)),truncate k (fun _ i => powerScale α (k i))}
 
-theorem variants_fit {I : Type*} {k : I → ℝ} (hk : ∀ i, 1 ≤ k i)
+theorem fits_variants_fit {I : Type*} {k : I → ℝ} (hk : ∀ i, 1 ≤ k i)
     {c α β : ℝ} (hc : 0 < c) (hb : 0 ≤ β) (ha : β ≤ α)
     {s : ℕ → I → ℝ} (hs : s ∈ variants k c α) : Fits k s β := by
   have h₁ := over_fits hk hc β
@@ -56,20 +57,21 @@ theorem adaptive_contraction {β ν α c C D p : ℝ} {κ g : ℕ → ℝ} {H : 
     Tendsto (fun n => ∫⁻ y, R n y {f | ENNReal.ofReal (radius β ν p n) < sequenceDistance g f}
       ∂dataLaw (sensitivity κ n) g) atTop (𝓝 0) := by
   have he (i) : 0 ≤ frequencyWeight β i * (g i)^2 := by unfold frequencyWeight;positivity
-  exact sobolev_limit hb hv op (log_density_floor hh hd (by linarith) hsy hl) hd hp hH
-    (variants_fit freq_ge zero_lt_one hb.le ha hs) (tsum_nonneg he)
+  exact tendsto_lintegral_dataLaw hb hv op (intervalFloor_log_density hh hd (by linarith) hsy hl) hd
+      hp hH
+    (fits_variants_fit freq_ge zero_lt_one hb.le ha hs) (tsum_nonneg he)
     (ENNReal.ofReal_tsum_of_nonneg he hg).symm.le R hr
 
-theorem blind_coordinate (M : Measure ℝ) [IsProbabilityMeasure M] (y : ℝ) :
+theorem reverseLaw_eq (M : Measure ℝ) [IsProbabilityMeasure M] (y : ℝ) :
     reverseLaw M 0 y = M := by
   have he : likelihood 0 y = 1 := by funext f; simp [likelihood,score]
   rw [reverseLaw,updateKernel_apply,he,weightedUpdate]
   simp
 
-theorem blind_marginal {I : Type*} (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)]
+theorem map_eval_eq {I : Type*} (M : I → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)]
     {t : I → ℝ} (i : I) (ht : t i = 0) (y : I → ℝ) :
     (productUpdate M t y).map (Function.eval i) = M i := by
   have he := (measurePreserving_eval_infinitePi (fun j => reverseLaw (M j) (t j) (y j)) i).map_eq
-  exact he.trans (by rw [ht,blind_coordinate])
+  exact he.trans (by rw [ht,reverseLaw_eq])
 
 end NonparametricBayes.HeavyTailedSeries

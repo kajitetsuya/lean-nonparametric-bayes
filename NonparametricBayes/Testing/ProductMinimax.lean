@@ -15,7 +15,7 @@ open MeasureTheory Set Filter
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem powerIntegral_real_bound {X : Type*} [MeasurableSpace X] {μ : Measure X}
+theorem powerIntegral_real_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
     {p q : X → ℝ} (hp : Integrable p μ) (hq : Integrable q μ)
     (hn : ∀ x, 0 ≤ p x) (hk : ∀ᵐ x ∂μ, 0 ≤ q x) {a b C : ℝ} (hC : 0 ≤ C)
     (h : powerIntegral μ p q a b ≤ ENNReal.ofReal C) :
@@ -30,7 +30,7 @@ theorem powerIntegral_real_bound {X : Type*} [MeasurableSpace X] {μ : Measure X
 
 variable {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
 
-theorem product_minimax_test (μ P : ∀ i, Measure (X i))
+theorem rpow_mul_rpow_mem_attainableRisks (μ P : ∀ i, Measure (X i))
     [∀ i, SigmaFinite (μ i)] [∀ i, IsFiniteMeasure (P i)] (hp : ∀ i, P i ≪ μ i)
     {S : ∀ i, Set (Measure (X i))} (hf : ∀ i, ∀ Q ∈ S i, IsFiniteMeasure Q)
     (hq : ∀ i, ∀ Q ∈ S i, Q ≪ μ i)
@@ -48,14 +48,14 @@ theorem product_minimax_test (μ P : ∀ i, Measure (X i))
     have : ∀ i, SigmaFinite (Q i) := fun i => by
       have := hf i _ (hQ i (mem_univ i))
       infer_instance
-    exact ac_pi_sigma fun i => hq i _ (hQ i (mem_univ i))
-  apply dominated_transform_test (ac_pi_sigma hp) h1 h2 ha hb ht
+    exact absolutelyContinuous_pi_sigma fun i => hq i _ (hQ i (mem_univ i))
+  apply rpow_mem_attainableRisks (absolutelyContinuous_pi_sigma hp) h1 h2 ha hb ht
   intro q hh
   have h3 : ∀ i, ∀ Q ∈ S i, SigmaFinite Q := by
     intro i Q hQ
     have := hf i Q hQ
     infer_instance
-  refine powerIntegral_real_bound Measure.integrable_toReal_rnDeriv
+  refine powerIntegral_real_le Measure.integrable_toReal_rnDeriv
     (integrable_hull (risk_image_integrable h1) hh) (fun _ => ENNReal.toReal_nonneg)
     (nonneg_hull (risk_image_nonneg _ _) hh) (Finset.prod_nonneg fun i _ => hu i) ?_
   rw [ENNReal.ofReal_prod_of_nonneg (fun i _ => hu i)]

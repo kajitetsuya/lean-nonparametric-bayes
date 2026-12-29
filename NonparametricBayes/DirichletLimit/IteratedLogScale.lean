@@ -25,7 +25,7 @@ def frequency (n : ℕ) := √(loglog n)/√n
 theorem depth_le (n : ℕ) : n ≤ 2^depth n :=
   (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le
 
-theorem depth_upper {n : ℕ} (hn : 0 < n) : 2^depth n ≤ n+n := by
+theorem depth_upper_le {n : ℕ} (hn : 0 < n) : 2^depth n ≤ n+n := by
   rw [depth,pow_succ,mul_two]
   exact Nat.add_le_add (Nat.pow_log_le_self 2 hn.ne') (Nat.pow_log_le_self 2 hn.ne')
 
@@ -39,12 +39,12 @@ theorem depth_tendsto : Tendsto depth atTop atTop := by
 theorem loglog_tendsto : Tendsto loglog atTop atTop :=
   tendsto_log_atTop.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
 
-theorem depth_log :
+theorem eventually_sqrt_log_depth_le :
     ∀ᶠ n : ℕ in atTop, √(log (depth n)) ≤ 2*√(loglog n) := by
   filter_upwards [eventually_ge_atTop 2,loglog_tendsto.eventually
     (eventually_ge_atTop (log (2/log 2))),loglog_tendsto.eventually
     (eventually_ge_atTop 1)] with n hn h₁ h₂
-  have he := log_le_log (by positivity) (depth_bound n hn)
+  have he := log_le_log (by positivity) (depth_bound_le n hn)
   have hp : 1 < (n:ℝ) := by exact_mod_cast (show 1 < n from hn)
   have h := log_pos (by norm_num : (1:ℝ) < 2)
   rw [log_mul (by positivity) (log_pos hp).ne'] at he
@@ -52,17 +52,17 @@ theorem depth_log :
   unfold loglog depth at *
   linarith
 
-theorem depth_scale {C : ℝ} (hc : 0 ≤ C) :
+theorem eventually_depth_scale_le {C : ℝ} (hc : 0 ≤ C) :
     ∀ᶠ n : ℕ in atTop,
       √((2^depth n:ℕ):ℝ)*(C+√(log (depth n))) ≤
         n*(2*(C+2)*frequency n) := by
-  filter_upwards [depth_log,loglog_tendsto.eventually (eventually_ge_atTop 1),
+  filter_upwards [eventually_sqrt_log_depth_le,loglog_tendsto.eventually (eventually_ge_atTop 1),
     eventually_gt_atTop 0] with n hn h₁ hp
   have hx : 1 ≤ √(loglog n) := by
     simpa using sqrt_le_sqrt h₁
   have he : √((2^depth n:ℕ):ℝ) ≤ 2*√(n:ℝ) := by
     rw [sqrt_le_left (by positivity),mul_pow,sq_sqrt (by positivity)]
-    have ht : ((2^depth n:ℕ):ℝ) ≤ n+n := by exact_mod_cast depth_upper hp
+    have ht : ((2^depth n:ℕ):ℝ) ≤ n+n := by exact_mod_cast depth_upper_le hp
     linarith [Nat.cast_nonneg (α := ℝ) n]
   have hy : C+√(log (depth n)) ≤ (C+2)*√(loglog n) := by nlinarith
   refine (mul_le_mul he hy (by positivity) (by positivity)).trans_eq ?_

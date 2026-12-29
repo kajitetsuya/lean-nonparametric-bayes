@@ -15,15 +15,15 @@ open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 namespace NonparametricBayes
 
-theorem beta_mean_real {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) :
+theorem integral_betaMeasure_eq_add {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) :
     (∫ x, x ∂betaMeasure a b) = (a : ℝ) / (a + (b : ℝ)) := by
   rw [integral_eq_lintegral_of_nonneg_ae ((betaMeasure_support a b).mono (fun _ h => h.1))
-    measurable_id.aestronglyMeasurable, beta_mean ha hb, ENNReal.toReal_div]
+    measurable_id.aestronglyMeasurable, lintegral_betaMeasure_eq_add ha hb, ENNReal.toReal_div]
   simp only [ENNReal.coe_toReal, NNReal.coe_add]
 
 variable {X : Type*} [MeasurableSpace X]
 
-theorem betaMixture_test_bound (D Q : Measure (ProbabilityMeasure X))
+theorem abs_integral_betaProcessMixture_le_add (D Q : Measure (ProbabilityMeasure X))
     [IsProbabilityMeasure D] [IsProbabilityMeasure Q]
     {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b)
     {F : ProbabilityMeasure X → ℝ} (hF : Measurable F)
@@ -58,7 +58,7 @@ theorem betaMixture_test_bound (D Q : Measure (ProbabilityMeasure X))
     rw [← integral_map (f := fun t : ℝ => t) measurable_snd.aemeasurable measurable_id.aestronglyMeasurable]
     unfold M
     rw [Measure.map_snd_prod, measure_univ, one_smul]
-    exact beta_mean_real ha hb
+    exact integral_betaMeasure_eq_add ha hb
   rw [he, betaProcessMixture, integral_map measurable_convexDraw.aemeasurable
     hF.aestronglyMeasurable, ← integral_sub (hi _ measurable_convexDraw) (hi _ measurable_fst.snd)]
   apply abs_integral_le_integral_abs.trans
@@ -69,7 +69,7 @@ theorem betaMixture_test_bound (D Q : Measure (ProbabilityMeasure X))
 
 /-- Every uniformly bounded measurable observable changes by at most
 twice its bound times the mixing fraction. -/
-theorem convexDraw_integral_bound (p q : ProbabilityMeasure X)
+theorem abs_integral_convexDraw_le_two_mul (p q : ProbabilityMeasure X)
     {f : X → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ x, |f x| ≤ B)
     {v : ℝ} (hv : v ∈ Icc 0 1) :
     |(∫ t, f t ∂(convexDraw ((p,q),v) : Measure X)) - ∫ t, f t ∂(q : Measure X)| ≤

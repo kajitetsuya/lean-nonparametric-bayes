@@ -40,11 +40,15 @@ theorem risk_sum (β₀ : E) (f : E → ℝ) {n : ℕ} (hn : 0 < n) (ω : ℕ �
       rfl
     · rw [ite_eq_right h,indicator_of_notMem (s := {z : Obs E | x ≤ z.1.1}) h]
 
-theorem total_mean (β₀ : E) {n : ℕ} (hn : 0 < n) (ω : ℕ → Obs E) (x : ℝ) : total (fun i : Fin n => (ω i).1) (fun i : Fin n => (ω i).2) β₀ x = n*riskMean β₀ (fun _ => 1) n ω x := by
+theorem total_eq_riskMean (β₀ : E) {n : ℕ} (hn : 0 < n) (ω : ℕ → Obs E) (x : ℝ) :
+    total (fun i : Fin n => (ω i).1) (fun i : Fin n => (ω i).2) β₀ x =
+      n*riskMean β₀ (fun _ => 1) n ω x := by
   rw [← risk_sum β₀ _ hn,total]
   simp only [mul_one]
 
-theorem slope_mean (β₀ v : E) {n : ℕ} (hn : 0 < n) (ω : ℕ → Obs E) (x : ℝ) : slope (fun i : Fin n => (ω i).1) (fun i : Fin n => (ω i).2) β₀ v x = n*riskMean β₀ (fun z => inner ℝ v z) n ω x :=
+theorem slope_eq_riskMean (β₀ v : E) {n : ℕ} (hn : 0 < n) (ω : ℕ → Obs E) (x : ℝ) :
+    slope (fun i : Fin n => (ω i).1) (fun i : Fin n => (ω i).2) β₀ v x =
+      n*riskMean β₀ (fun z => inner ℝ v z) n ω x :=
   risk_sum β₀ (fun z => inner ℝ v z) hn ω x
 
 variable [MeasurableSpace E] [BorelSpace E]
@@ -98,15 +102,19 @@ theorem measurable_weighted [SecondCountableTopology E] {f : E → ℝ} (hf : Me
   exact ((Real.measurable_exp.comp h₁).mul hf).comp measurable_snd
 
 omit [BorelSpace E] [IsProbabilityMeasure R] in
-theorem weighted_bound (h : Model R β₀ a b K) {f : E → ℝ} {M : ℝ} (hM : ∀ z, ‖z‖ ≤ K → |f z| ≤ M) : ∀ᵐ z ∂R, |weighted β₀ f z| ≤ Real.exp (‖β₀‖*K)*M := by
+theorem ae_abs_weighted_le_exp (h : Model R β₀ a b K) {f : E → ℝ} {M : ℝ}
+    (hM : ∀ z, ‖z‖ ≤ K → |f z| ≤ M) : ∀ᵐ z ∂R, |weighted β₀ f z| ≤ Real.exp (‖β₀‖*K)*M := by
   filter_upwards [h.bounded] with z hz
   rw [weighted,abs_mul,abs_of_pos (Real.exp_pos _)]
   refine mul_le_mul (Real.exp_le_exp.mpr ?_) (hM _ hz) (abs_nonneg _) (Real.exp_pos _).le
   exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg _))
 
 omit [BorelSpace E] in
-theorem riskLimit_bound (h : Model R β₀ a b K) {f : E → ℝ} {M : ℝ} (hM : ∀ z, ‖z‖ ≤ K → |f z| ≤ M) (x : ℝ) : |riskLimit R β₀ f x| ≤ Real.exp (‖β₀‖*K)*M := by
-  have := norm_integral_le_of_norm_le_const (f := {z : Obs E | x ≤ z.1.1}.indicator (weighted β₀ f)) (μ := R) (C := Real.exp (‖β₀‖*K)*M) ((weighted_bound h hM).mono fun z hz => (norm_indicator_le_norm_self _ _).trans hz)
+theorem abs_riskLimit_le_exp (h : Model R β₀ a b K) {f : E → ℝ} {M : ℝ}
+    (hM : ∀ z, ‖z‖ ≤ K → |f z| ≤ M) (x : ℝ) : |riskLimit R β₀ f x| ≤ Real.exp (‖β₀‖*K)*M := by
+  have := norm_integral_le_of_norm_le_const (f := {z : Obs E | x ≤ z.1.1}.indicator (weighted β₀ f))
+      (μ := R) (C := Real.exp (‖β₀‖*K)*M)
+        ((ae_abs_weighted_le_exp h hM).mono fun z hz => (norm_indicator_le_norm_self _ _).trans hz)
   rwa [probReal_univ,mul_one] at this
 
 theorem measurable_riskLimit [SecondCountableTopology E] {f : E → ℝ} (hf : Measurable f) : Measurable (riskLimit R β₀ f) := by
@@ -120,7 +128,7 @@ theorem riskLimit_pos (h : Model R β₀ a b K) : ∃ c : ℝ, 0 < c ∧ ∀ x �
   have h₁ : ∫ z, {z : Obs E | b ≤ z.1.1}.indicator (fun _ => Real.exp (-(‖β₀‖*K))) z ∂R = Real.exp (-(‖β₀‖*K))*R.real {z | b ≤ z.1.1} := by
     rw [integral_indicator_const _ (m₁ b),smul_eq_mul,mul_comm]
   rw [← h₁]
-  have h₂ := weighted_bound h (f := fun _ => 1) (M := 1) fun _ _ => by rw [abs_one]
+  have h₂ := ae_abs_weighted_le_exp h (f := fun _ => 1) (M := 1) fun _ _ => by rw [abs_one]
   have h₃ : Measurable (weighted β₀ fun _ : E => (1 : ℝ)) := by
     have : Measurable fun z : E => (inner ℝ β₀ z : ℝ) := (continuous_const.inner continuous_id).measurable
     exact ((Real.measurable_exp.comp this).mul measurable_const).comp measurable_snd
@@ -137,7 +145,10 @@ theorem riskLimit_pos (h : Model R β₀ a b K) : ∃ c : ℝ, 0 < c ∧ ∀ x �
     exact indicator_nonneg (fun z _ => mul_nonneg (Real.exp_pos _).le zero_le_one) z
 
 /-- Continuous functions of uniformly convergent risk means converge uniformly. -/
-theorem plug_in {G : ℝ × ℝ × ℝ → ℝ} (hG : ContinuousOn G {p | 0 < p.1}) {F₀ F₁ F₂ : ℕ → ℝ → ℝ} {f₀ f₁ f₂ : ℝ → ℝ} {c M : ℝ} (hc : 0 < c) (h₀ : TendstoUniformly F₀ f₀ atTop) (h₁ : TendstoUniformly F₁ f₁ atTop) (h₂ : TendstoUniformly F₂ f₂ atTop)
+theorem tendstoUniformlyOn_plug_in {G : ℝ × ℝ × ℝ → ℝ} (hG : ContinuousOn G {p | 0 < p.1})
+    {F₀ F₁ F₂ : ℕ → ℝ → ℝ} {f₀ f₁ f₂ : ℝ → ℝ} {c M : ℝ} (hc : 0 < c)
+      (h₀ : TendstoUniformly F₀ f₀ atTop) (h₁ : TendstoUniformly F₁ f₁ atTop)
+        (h₂ : TendstoUniformly F₂ f₂ atTop)
     (hb₀ : ∀ x ≤ b, c ≤ f₀ x) (hb : ∀ x, |f₀ x| ≤ M ∧ |f₁ x| ≤ M ∧ |f₂ x| ≤ M) : TendstoUniformlyOn (fun n x => G (F₀ n x,F₁ n x,F₂ n x)) (fun x => G (f₀ x,f₁ x,f₂ x)) atTop (Iic b) := by
   let s : Set (ℝ × ℝ × ℝ) := Icc (c/2) (M+1) ×ˢ Icc (-(M+1)) (M+1) ×ˢ Icc (-(M+1)) (M+1)
   have hs : IsCompact s := isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)
@@ -168,7 +179,10 @@ theorem plug_in {G : ℝ × ℝ × ℝ → ℝ} (hG : ContinuousOn G {p | 0 < p.
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Uniformly convergent functions of the time can be replaced by their limits in the sums over the failures. -/
-theorem replace {ω : ℕ → Obs E} (hω : ∀ i, (ω i).1.1 ≤ b) {φ : ℕ → ℝ → ℝ} {ψ : ℝ → ℝ} (h : TendstoUniformlyOn φ ψ atTop (Iic b)) {t L : ℝ} (hL : Tendsto (fun n => failMean ψ n ω t) atTop (𝓝 L)) : Tendsto (fun n => failMean (φ n) n ω t) atTop (𝓝 L) := by
+theorem tendsto_failMean {ω : ℕ → Obs E} (hω : ∀ i, (ω i).1.1 ≤ b) {φ : ℕ → ℝ → ℝ} {ψ : ℝ → ℝ}
+    (h : TendstoUniformlyOn φ ψ atTop (Iic b)) {t L : ℝ}
+      (hL : Tendsto (fun n => failMean ψ n ω t) atTop (𝓝 L)) :
+        Tendsto (fun n => failMean (φ n) n ω t) atTop (𝓝 L) := by
   have h₁ : Tendsto (fun n => failMean (φ n) n ω t-failMean ψ n ω t) atTop (𝓝 0) := by
     refine Metric.tendsto_nhds.mpr fun ε hε => ?_
     filter_upwards [Metric.tendstoUniformlyOn_iff.mp h _ (half_pos hε),eventually_gt_atTop 0] with n hn hn₀

@@ -49,7 +49,7 @@ def BrownianBridge (P : Measure Ω) (B : UnitTime → Ω → ℝ) : Prop :=
   (∀ ω, B 0 ω = 0 ∧ B 1 ω = 0) ∧ IsGaussianProcess B P ∧
   (∀ t, P[B t] = 0) ∧ ∀ s t, cov[B s,B t;P] = kernel s t
 
-theorem ContinuousKiefer.bridge (h : ContinuousKiefer P K) {n : ℕ} (hn : 0 < n) :
+theorem ContinuousKiefer.brownianBridge_bridge (h : ContinuousKiefer P K) {n : ℕ} (hn : 0 < n) :
     BrownianBridge P (KieferCoupling.bridge K n) := by
   obtain ⟨hm,hc,he,_,hg,h₀,hcov⟩ := h
   refine ⟨fun t => (hm _).const_mul _,fun ω => ?_,fun ω => ?_,?_,fun t => ?_,fun s t => ?_⟩

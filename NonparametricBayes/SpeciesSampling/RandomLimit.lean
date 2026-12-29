@@ -6,7 +6,7 @@ import NonparametricBayes.SpeciesSampling.DataPaths
 import NonparametricBayes.SpeciesSampling.WeakTools
 import NonparametricBayes.SpeciesSampling.PosteriorBridge
 import EmpiricalProcess.Weak.Prohorov
-import EmpiricalProcess.Weak.BoundedFunctionsMore
+import EmpiricalProcess.Weak.BoundedFunctionsMeasurable
 import EmpiricalProcess.Weak.ConditionalCriteriaEuclidean
 import EmpiricalProcess.Weak.NoAlmostUniformRepresentation
 
@@ -59,18 +59,24 @@ theorem dist_le_of {x y : LInf T} {C : ℝ} (hC : 0 ≤ C) (h : ∀ t, abs (x t-
   rw [FunLike.coe_sub,Pi.sub_apply]
   exact h t
 
-theorem spread_lipschitz {k : ℕ} (e : T → Fin k) : LipschitzWith 1 (spread e) := by
+theorem lipschitzWith_spread {k : ℕ} (e : T → Fin k) : LipschitzWith 1 (spread e) := by
   refine LipschitzWith.of_dist_le_mul fun v w => ?_
   rw [NNReal.coe_one,one_mul]
   refine dist_le_of dist_nonneg fun t => ?_
   rw [spread_apply,spread_apply,dist_eq_norm]
   exact PiLp.norm_apply_le (v-w) (e t)
 
-theorem spread_bl {k : ℕ} (e : T → Fin k) {g : LInf T → ℝ} (hg : g ∈ BL1 (LInf T)) : (fun v => g (spread e v)) ∈ BL1 (EuclideanSpace ℝ (Fin k)) :=
-  ⟨fun v => hg.1 _,LipschitzWith.of_dist_le_mul fun v w => (hg.2.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left (by simpa using (spread_lipschitz e).dist_le_mul v w) (NNReal.coe_nonneg _))⟩
+theorem mem_BL1_euclideanSpace {k : ℕ} (e : T → Fin k) {g : LInf T → ℝ} (hg : g ∈ BL1 (LInf T)) :
+    (fun v => g (spread e v)) ∈ BL1 (EuclideanSpace ℝ (Fin k)) :=
+  ⟨fun v => hg.1 _,
+      LipschitzWith.of_dist_le_mul fun v w => (hg.2.dist_le_mul _ _).trans
+        (mul_le_mul_of_nonneg_left (by simpa using (lipschitzWith_spread e).dist_le_mul v w)
+          (NNReal.coe_nonneg _))⟩
 
 /-- Two maps that are close with large probability have close outer expectations. -/
-theorem outer_gap {Θ D : Type*} [MeasurableSpace Θ] [PseudoMetricSpace D] {μ : Measure Θ} [IsProbabilityMeasure μ] {x y : Θ → D} {g : D → ℝ} (hg : g ∈ BL1 D) {ε η : ℝ} (hε : 0 ≤ ε) (hη : 0 ≤ η) (h : μ {θ | ε < dist (x θ) (y θ)} ≤ ENNReal.ofReal η) :
+theorem outerExp_sub_outerExp_le {Θ D : Type*} [MeasurableSpace Θ] [PseudoMetricSpace D]
+    {μ : Measure Θ} [IsProbabilityMeasure μ] {x y : Θ → D} {g : D → ℝ} (hg : g ∈ BL1 D) {ε η : ℝ}
+      (hε : 0 ≤ ε) (hη : 0 ≤ η) (h : μ {θ | ε < dist (x θ) (y θ)} ≤ ENNReal.ofReal η) :
     outerExp μ (fun θ => g (x θ))-outerExp μ (fun θ => g (y θ)) ≤ ε+2*η := by
   let A := {θ | ε < dist (x θ) (y θ)}
   have h₁ (z : Θ → D) : IsBoundedMap fun θ => g (z θ) := ⟨1,fun θ => hg.1 _⟩
@@ -96,10 +102,14 @@ theorem outer_gap {Θ D : Type*} [MeasurableSpace Θ] [PseudoMetricSpace D] {μ 
 section Bound
 variable {Θ : Type*} [MeasurableSpace Θ] {μ : Measure Θ} [IsProbabilityMeasure μ] {k : ℕ} {c : Fin k → T} {e : T → Fin k}
 
-theorem measurable_spread_bl {g : LInf T → ℝ} (hg : g ∈ BL1 (LInf T)) : Measurable fun v : EuclideanSpace ℝ (Fin k) => g (spread e v) := (spread_bl e hg).2.continuous.measurable
+theorem measurable_spread_bl {g : LInf T → ℝ} (hg : g ∈ BL1 (LInf T)) : Measurable fun v :
+    EuclideanSpace ℝ (Fin k) => g (spread e v) :=
+      (mem_BL1_euclideanSpace e hg).2.continuous.measurable
 
 /-- The outer expectation of a process is close to an integral over finitely many values. -/
-theorem outer_values {x : Θ → LInf T} (hx : AEMeasurable (fun θ => coordVec c (x θ)) μ) {ε η : ℝ} (hε : 0 ≤ ε) (hη : 0 ≤ η) (h : μ {θ | ∃ t, ε < abs (x θ t-x θ (c (e t)))} ≤ ENNReal.ofReal η) {g : LInf T → ℝ} (hg : g ∈ BL1 (LInf T)) :
+theorem abs_outerExp_le {x : Θ → LInf T} (hx : AEMeasurable (fun θ => coordVec c (x θ)) μ) {ε η : ℝ}
+    (hε : 0 ≤ ε) (hη : 0 ≤ η) (h : μ {θ | ∃ t, ε < abs (x θ t-x θ (c (e t)))} ≤ ENNReal.ofReal η)
+      {g : LInf T → ℝ} (hg : g ∈ BL1 (LInf T)) :
     abs (outerExp μ (fun θ => g (x θ))-∫ v, g (spread e v) ∂μ.map fun θ => coordVec c (x θ)) ≤ ε+2*η := by
   have hb (z : Θ → LInf T) : IsBoundedMap fun θ => g (z θ) := ⟨1,fun θ => hg.1 _⟩
   have h₁ : outerExp μ (fun θ => g (spread e (coordVec c (x θ)))) = ∫ v, g (spread e v) ∂μ.map fun θ => coordVec c (x θ) := by
@@ -117,8 +127,10 @@ theorem outer_values {x : Θ → LInf T} (hx : AEMeasurable (fun θ => coordVec 
     refine (not_lt.mpr (dist_le_of hε fun t => ?_)) hθ
     rw [spread_apply]
     exact h₃ t
-  have h₃ := outer_gap hg hε hη h₂
-  have h₄ := outer_gap (x := fun θ => spread e (coordVec c (x θ))) (y := x) hg hε hη (by simpa only [dist_comm] using h₂)
+  have h₃ := outerExp_sub_outerExp_le hg hε hη h₂
+  have h₄ :=
+      outerExp_sub_outerExp_le (x := fun θ => spread e (coordVec c (x θ))) (y := x) hg hε hη
+        (by simpa only [dist_comm] using h₂)
   rw [h₁] at h₃ h₄
   rw [abs_le]
   constructor <;> linarith
@@ -140,10 +152,16 @@ theorem distance_le {μ : ℕ → Measure Θ} [∀ n, IsProbabilityMeasure (μ n
   have : IsProbabilityMeasure (W.map (coordVec (N.point m))) := (Measure.isProbabilityMeasure_map_iff hc.aemeasurable).mpr inferInstance
   have hd : 0 ≤ valueGap N m (μ n) (x n) W := dBL_nonneg _ _
   refine Real.iSup_le (fun g => ?_) (by positivity)
-  have h₃ := outer_values (e := N.place m) hy hε hη ((measure_mono fun θ hθ => by obtain ⟨t,ht⟩ := hθ; exact ⟨t,_,N.close m t,ht⟩).trans h₁) g.2
-  have h₄ := outer_values (μ := W) (x := id) (c := N.point m) (e := N.place m) hc.aemeasurable hε hη ((measure_mono fun z hz => by obtain ⟨t,ht⟩ := hz; exact ⟨t,_,N.close m t,ht⟩).trans h₂) g.2
+  have h₃ :=
+      abs_outerExp_le (e := N.place m) hy hε hη
+        ((measure_mono fun θ hθ => by obtain ⟨t,ht⟩ := hθ; exact ⟨t,_,N.close m t,ht⟩).trans h₁) g.2
+  have h₄ :=
+      abs_outerExp_le (μ := W) (x := id) (c := N.point m) (e := N.place m) hc.aemeasurable hε hη
+        ((measure_mono fun z hz => by obtain ⟨t,ht⟩ := hz; exact ⟨t,_,N.close m t,ht⟩).trans h₂) g.2
   have h₅ : outerExp W (fun z => (g : LInf T → ℝ) (id z)) = ∫ z, (g : LInf T → ℝ) z ∂W := outerExp_eq_integral ⟨1,fun z => g.2.1 z⟩ g.2.2.continuous.measurable
-  have h₆ := abs_integral_sub_le_dBL (μ := (μ n).map fun θ => coordVec (N.point m) (x n θ)) (ν := W.map (coordVec (N.point m))) (spread_bl (N.place m) g.2)
+  have h₆ :=
+      abs_integral_sub_le_dBL (μ := (μ n).map fun θ => coordVec (N.point m) (x n θ))
+        (ν := W.map (coordVec (N.point m))) (mem_BL1_euclideanSpace (N.place m) g.2)
   rw [h₅] at h₄
   change abs _ ≤ valueGap N m (μ n) (x n) W at h₆
   change abs (_-∫ v, (g : LInf T → ℝ) (spread (N.place m) v) ∂W.map (coordVec (N.point m))) ≤ _ at h₄
@@ -160,7 +178,9 @@ structure IsLimit (N : Nets T) (Γ : ∀ m, Measure (EuclideanSpace ℝ (Fin (N.
 variable {Γ : ∀ m, Measure (EuclideanSpace ℝ (Fin (N.size m)))} {W : Measure (LInf T)}
 
 /-- The limit along one sequence of laws. -/
-theorem IsLimit.path (hW : IsLimit N Γ W) {μ : ℕ → Measure Θ} [∀ n, IsProbabilityMeasure (μ n)] {x : ℕ → Θ → LInf T} (hx : ∀ᶠ n in atTop, ∀ t, AEMeasurable (fun θ => x n θ t) (μ n))
+theorem IsLimit.weakConv_path (hW : IsLimit N Γ W) {μ : ℕ → Measure Θ}
+    [∀ n, IsProbabilityMeasure (μ n)] {x : ℕ → Θ → LInf T}
+      (hx : ∀ᶠ n in atTop, ∀ t, AEMeasurable (fun θ => x n θ t) (μ n))
     (h₁ : ∀ m, Tendsto (fun n => dBL ((μ n).map fun θ => coordVec (N.point m) (x n θ)) (Γ m)) atTop (𝓝 0)) (h₂ : ∀ ε κ : ℝ, 0 < ε → 0 < κ → ∃ m, ∀ᶠ n in atTop, μ n (x n ⁻¹' N.osc m ε) ≤ ENNReal.ofReal κ) :
     WeakConv μ x atTop W := by
   have := hW.prob
@@ -175,7 +195,10 @@ theorem IsLimit.path (hW : IsLimit N Γ W) {μ : ℕ → Measure Θ} [∀ n, IsP
   linarith
 
 /-- The limit in probability for random laws. -/
-theorem IsLimit.probability (hW : IsLimit N Γ W) {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} {p : ℕ → Ω → Measure Θ} [∀ n ω, IsProbabilityMeasure (p n ω)] {x : ℕ → Ω → Θ → LInf T} (hx : ∀ᶠ n in atTop, ∀ ω t, AEMeasurable (fun θ => x n ω θ t) (p n ω))
+theorem IsLimit.tendsto_measure_setOf_lt_supBL1 (hW : IsLimit N Γ W) {Ω : Type*} [MeasurableSpace Ω]
+    {Q : Measure Ω} {p : ℕ → Ω → Measure Θ} [∀ n ω, IsProbabilityMeasure (p n ω)]
+      {x : ℕ → Ω → Θ → LInf T}
+        (hx : ∀ᶠ n in atTop, ∀ ω t, AEMeasurable (fun θ => x n ω θ t) (p n ω))
     (h₁ : ∀ m, ∀ ε : ℝ, 0 < ε → Tendsto (fun n => Q {ω | ε < dBL ((p n ω).map fun θ => coordVec (N.point m) (x n ω θ)) (Γ m)}) atTop (𝓝 0))
     (h₂ : ∀ ε κ : ℝ, 0 < ε → 0 < κ → ∃ m, ∀ᶠ n in atTop, Q {ω | ENNReal.ofReal κ < p n ω (x n ω ⁻¹' N.osc m ε)} ≤ ENNReal.ofReal κ) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n => Q {ω | ε < supBL1 (fun n => p n ω) (fun n => x n ω) W n}) atTop (𝓝 0) := by
@@ -300,7 +323,9 @@ theorem exists_limit {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProba
   have hκ (i : ℕ) : 0 < κ i := lt_min (by positivity) (by exact_mod_cast hη _)
   choose m hm using fun i : ℕ => h₂ (1/((i : ℝ)+1)) (κ i) (by positivity) (hκ i)
   let bad : ℕ ⊕ ℕ × ℕ → ℕ → Set Ω := Sum.elim (fun i n => {ω | ENNReal.ofReal (κ i) < p n ω (x n ω ⁻¹' N.osc (m i) (1/((i : ℝ)+1)))}) fun q n => {ω | 1/((q.2 : ℝ)+1) < dBL ((p n ω).map fun θ => coordVec (N.point q.1) (x n ω θ)) (Γ q.1)}
-  obtain ⟨ω,hω⟩ := DataPaths.select (Q := Q) (bad := bad) (η := fun j => (η j : ℝ≥0∞)) hs fun j => by
+  obtain ⟨ω,hω⟩ :=
+      DataPaths.exists_forall_eventually_notMem (Q := Q) (bad := bad) (η := fun j => (η j : ℝ≥0∞))
+        hs fun j => by
     rcases j with i | q
     · refine (hm i).mono fun n hn => hn.trans ?_
       refine (ENNReal.ofReal_le_ofReal (min_le_right _ _)).trans_eq ENNReal.ofReal_coe_nnreal

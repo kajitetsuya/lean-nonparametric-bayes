@@ -24,7 +24,7 @@ theorem betaMeasure_support (a b : ℝ) : ∀ᵐ x ∂betaMeasure a b, x ∈ Icc
   · exact betaPDF_eq_zero_of_one_le (le_of_not_gt fun h' => hx ⟨h.le,h'.le⟩)
   exact betaPDF_eq_zero_of_nonpos (le_of_not_gt h)
 
-theorem betaPDF_shift {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (x : ℝ) :
+theorem betaPDF_shift_eq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (x : ℝ) :
     betaPDF a b x * ENNReal.ofReal x * ENNReal.ofReal (a+b) =
       betaPDF (a+1) b x * ENNReal.ofReal a := by
   by_cases h : 0 < x ∧ x < 1
@@ -41,7 +41,7 @@ theorem betaPDF_shift {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (x : ℝ) :
     field_simp [h.1.ne']
   simp [betaPDF_eq,h]
 
-theorem beta_moment_succ {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
+theorem lintegral_betaMeasure_eq {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
     (∫⁻ x, ENNReal.ofReal x ^ (n+1) ∂betaMeasure a b) * ((a+b : ℝ≥0) : ℝ≥0∞) =
       (∫⁻ x, ENNReal.ofReal x ^ n ∂betaMeasure (a+1 : ℝ≥0) b) * a := by
   have ha' : 0 < (a : ℝ) := by exact_mod_cast ha
@@ -53,7 +53,7 @@ theorem beta_moment_succ {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
   rw [← lintegral_mul_const' _ _ ENNReal.coe_ne_top, ← lintegral_mul_const' _ _ ENNReal.coe_ne_top]
   apply lintegral_congr
   intro x
-  have hh := betaPDF_shift ha' hb' x
+  have hh := betaPDF_shift_eq ha' hb' x
   rw [← NNReal.coe_add, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal] at hh
   rw [NNReal.coe_add, NNReal.coe_one, pow_succ]
   calc

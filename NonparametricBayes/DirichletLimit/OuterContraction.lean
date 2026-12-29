@@ -49,7 +49,7 @@ theorem panel_eq (φ : ℝ → ℝ) (e : Fin n → Bool) (d : (Fin n → Bool) �
   refine iSup_le fun v => le_iSup_of_le v.val ?_
   rw [indicator_of_mem v.property]
 
-theorem panel_sum {φ : ℝ → ℝ} (hφ : ∀ x y, |φ x-φ y| ≤ |x-y|) (hz : φ 0 = 0)
+theorem panel_sum_le {φ : ℝ → ℝ} (hφ : ∀ x y, |φ x-φ y| ≤ |x-y|) (hz : φ 0 = 0)
     (d : (Fin n → Bool) → ℝ≥0∞) :
     ∑ e, panel φ e d ≤ 2 * ∑ e, d e := by
   let S := {v : Fin n → ℝ // d ∈ region v}
@@ -81,7 +81,7 @@ theorem liftBound_measurable (φ : ℝ → ℝ) {U : (Fin n → X) × (Fin n →
       Measurable.of_eval fun j => hu.comp (measurable_id.prodMk measurable_const))
 
 omit [IsProbabilityMeasure P] in
-theorem liftBound_mean {φ : ℝ → ℝ} (hφ : ∀ x y, |φ x-φ y| ≤ |x-y|) (hz : φ 0 = 0)
+theorem liftBound_mean_le {φ : ℝ → ℝ} (hφ : ∀ x y, |φ x-φ y| ≤ |x-y|) (hz : φ 0 = 0)
     {U : (Fin n → X) × (Fin n → Bool) → ℝ≥0∞} (hu : Measurable U) :
     let μ := (Measure.pi fun _ : Fin n => P).prod (rademacherMeasure n)
     (∫⁻ p, liftBound φ U p ∂μ) ≤ 2 * ∫⁻ p, U p ∂μ := by
@@ -92,7 +92,7 @@ theorem liftBound_mean {φ : ℝ → ℝ} (hφ : ∀ x y, |φ x-φ y| ≤ |x-y|)
   intro x
   dsimp only
   rw [lintegral_rademacherMeasure_eq_sum,lintegral_rademacherMeasure_eq_sum,mul_left_comm]
-  exact mul_le_mul_right (panel_sum hφ hz (fun e => U (x,e))) _
+  exact mul_le_mul_right (panel_sum_le hφ hz (fun e => U (x,e))) _
 
 def image (φ : ℝ → ℝ) (F : Set (X → ℝ)) := (fun f => φ ∘ f) '' F
 
@@ -125,12 +125,12 @@ theorem outer_contraction {φ : ℝ → ℝ} (hφ : ∀ x y, |φ x-φ y| ≤ |x-
   have hi : Measurable (fun p => H p + δ) := hm.add measurable_const
   refine (outerLIntegral_le_lintegral (liftBound_measurable φ hi)
     (liftBound_le (le_measurableCover μ _) hδ)).trans ?_
-  refine (liftBound_mean (P := P) hφ hz hi).trans_eq ?_
+  refine (liftBound_mean_le (P := P) hφ hz hi).trans_eq ?_
   rw [lintegral_add_left hm,lintegral_const,measure_univ,mul_one,
     outerLIntegral_eq_lintegral_measurableCover]
 
 
-theorem outer_signed {G : X → ℝ} (hg : Integrable G P)
+theorem tendsto_outerLIntegral_prod_pi {G : X → ℝ} (hg : Integrable G P)
     (hen : ∀ f ∈ F, ∀ z, |f z| ≤ G z) (hm : ∀ f ∈ F, Measurable f)
     (hc : IsGlivenkoCantelli P F) :
     Tendsto (fun n => outerLIntegral ((Measure.pi fun _ : Fin n => P).prod (rademacherMeasure n))
@@ -186,7 +186,7 @@ theorem contraction_gc {G : X → ℝ} (hg : Integrable G P)
   have he : Tendsto δ atTop (𝓝 0) := by
     simpa [δ,Function.comp_def] using ENNReal.tendsto_ofReal (tendsto_inv_atTop_zero.comp
       (tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))))
-  have hu := ENNReal.Tendsto.const_mul ((outer_signed hg hen hm hc).add he)
+  have hu := ENNReal.Tendsto.const_mul ((tendsto_outerLIntegral_prod_pi hg hen hm hc).add he)
     (Or.inr ENNReal.ofNat_ne_top) (a := 4)
   simp only [zero_add,mul_zero] at hu
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hu

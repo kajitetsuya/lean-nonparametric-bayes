@@ -19,7 +19,7 @@ variable {Θ X : Type*} [MeasurableSpace X]
 
 /-- Entropy need only control the band under test. No local entropy cost
 is required at points outside that band. -/
-theorem iid_band_tests {P M : Measure X} [IsProbabilityMeasure P] [SigmaFinite M]
+theorem hasTestCover_iid_band {P M : Measure X} [IsProbabilityMeasure P] [SigmaFinite M]
     {n : ℕ} {K : Θ → Measure (Fin n → X)} (q : Θ → Measure X)
     [∀ θ, IsProbabilityMeasure (q θ)] {A : Set Θ}
     (hk : ∀ θ ∈ A, K θ = sampleLaw (q θ) n)
@@ -29,7 +29,7 @@ theorem iid_band_tests {P M : Measure X} [IsProbabilityMeasure P] [SigmaFinite M
     (hd : ∀ θ ∈ A, 12*s ≤ (hellingerSq P (q θ)).toReal) :
     HasTestCover (sampleLaw P n) K A H E := by
   suffices h : HasTestCover (sampleLaw P n) K (A ∩ A) H E by simpa using h
-  apply hc.tests
+  apply hc.hasTestCover_min
   intro θ hθ
   have hsep := mul_le_mul_of_nonneg_left (hd θ hθ.1) (Nat.cast_nonneg n)
   have hn := mul_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ n) hs
@@ -82,9 +82,9 @@ theorem contracts_iid_local [MeasurableSpace Θ]
   refine ⟨W,hW,hw,?_,?_,hπ⟩
   · intro θ hθ
     simp only [hk]
-    exact iid_information (sq_nonneg _) n (hkℓ θ hθ)
+    exact exists_iid_information (sq_nonneg _) n (hkℓ θ hθ)
   intro j hj
-  refine iid_band_tests q (fun θ _ => hk n θ) hp (fun θ _ => hq θ) (by positivity)
+  refine hasTestCover_iid_band q (fun θ _ => hk n θ) hp (fun θ _ => hq θ) (by positivity)
     (by exact le_of_eq (by ring)) (hC j hj) ?_
   intro θ hθ
   refine le_trans ?_ (hD θ hθ.1)

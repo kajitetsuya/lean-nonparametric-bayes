@@ -37,11 +37,11 @@ theorem measurableSet_lowerCuts (hg : ∀ i, Continuous (g i)) (t : I → T) :
     (isClosed_Iic.preimage (hg i)).measurableSet
 
 omit [IsFiniteMeasure P] [OpensMeasurableSpace X] in
-theorem lowerCuts_null_frontier (hg : ∀ i, Continuous (g i))
+theorem measure_frontier_lowerCuts_eq_zero (hg : ∀ i, Continuous (g i))
     (hp : ∀ i t, P {x | g i x = t} = 0) (t : I → T) :
     P (frontier (lowerCuts g t)) = 0 := by
   rw [lowerCuts_eq]
-  refine null_frontier_finset_inter P _ (fun i => ?_) _
+  refine measure_frontier_iInter_eq_zero P _ (fun i => ?_) _
   apply measure_mono_null _ (hp i (t i))
   exact ((hg i).frontier_preimage_subset _).trans (preimage_mono (frontier_Iic_subset _))
 

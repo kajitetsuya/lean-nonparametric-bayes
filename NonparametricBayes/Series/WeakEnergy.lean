@@ -17,14 +17,14 @@ namespace NonparametricBayes.HeavyTailedSeries
 
 variable {β d E : ℝ} {n : ℕ} {g : ℕ → ℝ}
 
-theorem paid_prefix (j : ℕ) (u : ℝ) :
+theorem paid_prefix_eq (j : ℕ) (u : ℝ) :
     (∑' i : ℕ, if i < j then ENNReal.ofReal u else 0) = ENNReal.ofReal (j*u) := by
   rw [tsum_eq_sum (s := Finset.range j) (fun i hi => ite_eq_right
     (mt Finset.mem_range.mpr hi)),Finset.sum_congr rfl (fun i hi => ite_eq_left
       (Finset.mem_range.mp hi)),Finset.sum_const,Finset.card_range,nsmul_eq_mul,
     ENNReal.ofReal_mul (Nat.cast_nonneg _),ENNReal.ofReal_natCast]
 
-theorem weak_truth_energy (hb : 0 < β)
+theorem weak_truth_energy_le (hb : 0 < β)
     (hn : 0 < n) (hl : 0 < log n) (hx : 1 ≤ logDimension β d n)
     (he : (∑' i, ENNReal.ofReal (frequencyWeight β i*(g i)^2)) ≤ ENNReal.ofReal E) :
     highEnergy (Finset.range (sobWindow β d n)) g ≤
@@ -45,7 +45,7 @@ theorem weak_truth_energy (hb : 0 < β)
     exact le_mul_of_one_le_left (sq_nonneg _)
       ((one_le_div (by positivity)).mpr (rpow_le_rpow hp.le hv (by positivity)))
 
-theorem weak_tolerance_energy (hb : 0 < β) (hd : 0 < d)
+theorem weak_tolerance_energy_le (hb : 0 < β) (hd : 0 < d)
     (hn : 0 < n) (hl : 1 ≤ log n) (hx : 1 ≤ logDimension β d n) :
     highEnergy (Finset.range (sobWindow β d n)) (tolerance β n) ≤
       ENNReal.ofReal (sharpRate β d n) * ENNReal.ofReal (1+1/(2*β)) := by
@@ -58,10 +58,10 @@ theorem weak_tolerance_energy (hb : 0 < β) (hd : 0 < d)
   let G (i : ℕ) := if i < J then 0 else ENNReal.ofReal ((freq i)^(-(2*β)-1))
   have hu : (∑' i, F i) ≤ ENNReal.ofReal (sharpRate β d n) := by
     unfold F
-    rw [paid_prefix]
-    exact ENNReal.ofReal_le_ofReal (flat_sum hb hn hl hd)
+    rw [paid_prefix_eq]
+    exact ENNReal.ofReal_le_ofReal (sq_flatWidth_le_sharpRate hb hn hl hd)
   have hv : (∑' i, G i) ≤ ENNReal.ofReal (sharpRate β d n/(2*β)) := by
-    refine (power_tail_sum (by positivity : 0 < 2*β) J hj G (fun i hi => ite_eq_left hi)
+    refine (tsum_le (by positivity : 0 < 2*β) J hj G (fun i hi => ite_eq_left hi)
       (fun i hi => (ite_eq_right (not_lt.mpr hi)).le)).trans ?_
     rw [sharpRate_eq hn hr]
     exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
@@ -75,7 +75,7 @@ theorem weak_tolerance_energy (hb : 0 < β) (hd : 0 < d)
     rw [ite_eq_right (mt Finset.mem_range.mp hi)]
     unfold G
     rw [ite_eq_right hi]
-    exact tolerance_power β n i
+    exact ofReal_sq_tolerance_le β n i
   rw [sharpRate_eq hn hr,← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1

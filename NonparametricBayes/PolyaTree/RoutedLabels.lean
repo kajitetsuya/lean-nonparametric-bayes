@@ -27,7 +27,7 @@ def visits {n : ℕ} (y : Fin n → ℕ → Bool) (l : List Bool) : ℝ :=
 def updatedSplit {n : ℕ} (a : ℕ → ℝ≥0) (y : Fin n → ℕ → Bool) (l : List Bool) (i : Bool) :=
   a l.length + ((routedLabels y l).count i : ℝ≥0)
 
-theorem routed_count {n : ℕ} (y : Fin n → ℕ → Bool) (l : List Bool) (b : Bool) :
+theorem count_routedLabels_eq_visits {n : ℕ} (y : Fin n → ℕ → Bool) (l : List Bool) (b : Bool) :
     ((routedLabels y l).count b : ℝ) = visits y (b::l) := by
   induction n with
   | zero => simp [routedLabels,visits]
@@ -53,13 +53,13 @@ theorem visits_nonneg {n : ℕ} (y : Fin n → ℕ → Bool) (l : List Bool) : 0
   refine Finset.sum_nonneg fun i _ => ?_
   by_cases h : y i ∈ binaryCell l <;> simp [h]
 
-theorem updatedSplit_total {n : ℕ} (a : ℕ → ℝ≥0) (y : Fin n → ℕ → Bool) (l : List Bool) :
+theorem updatedSplit_total_eq {n : ℕ} (a : ℕ → ℝ≥0) (y : Fin n → ℕ → Bool) (l : List Bool) :
     ((∑ i, updatedSplit a y l i : ℝ≥0) : ℝ) = 2*(a l.length:ℝ) + visits y l := by
   rw [Fintype.sum_bool]
-  simp only [updatedSplit,NNReal.coe_add,NNReal.coe_natCast,routed_count]
+  simp only [updatedSplit,NNReal.coe_add,NNReal.coe_natCast,count_routedLabels_eq_visits]
   linarith [visits_add y l]
 
-theorem visits_prefix (x : ℕ → ℕ → Bool) (n : ℕ) (l : List Bool) :
+theorem visits_eq_sum_range (x : ℕ → ℕ → Bool) (n : ℕ) (l : List Bool) :
     visits (prefixSample n x) l =
       ∑ i ∈ Finset.range n, (binaryCell l).indicator (1 : (ℕ → Bool) → ℝ) (x i) :=
   Fin.sum_univ_eq_sum_range (fun i => (binaryCell l).indicator (1 : (ℕ → Bool) → ℝ) (x i)) n
@@ -69,6 +69,8 @@ theorem regularized_split_eq (P : Measure (ℕ → Bool)) (x : ℕ → ℕ → B
     regularizedAverage (splitNoise P l) ((binaryCell l).indicator 1) a n x =
       (visits (prefixSample n x) (false::l) - binaryTransition P l * visits (prefixSample n x) l) /
         (2*a + visits (prefixSample n x) l) := by
-  simp only [regularizedAverage,splitNoise,visitError,visits_prefix,Finset.sum_sub_distrib,Finset.mul_sum]
+  simp only
+      [regularizedAverage,splitNoise,visitError,visits_eq_sum_range,Finset.sum_sub_distrib,
+        Finset.mul_sum]
 
 end NonparametricBayes

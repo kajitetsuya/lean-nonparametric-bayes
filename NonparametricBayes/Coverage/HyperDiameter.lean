@@ -33,19 +33,19 @@ theorem shifted_pair {E : Set Point} {Q : Measure Point} [IsProbabilityMeasure Q
   have hh : separation E n (1/2) (0,1/4) (center n) ≤ 1/2 := by
     simp only [separation,project,center,ite_eq_right (h _),stretch,ite_true,one_mul,abs_le]
     constructor <;> linarith
-  have he := exceptional_pair (separation_measurable hE n (1/2) (center n)) hp hm hQ
-    (fun z hz => (band_distance hi (by norm_num : (0:ℝ) ≤ 1/2) h
-      (hf z hz).1 (hf z hz).2).1) ((anchor_distance h _).trans_le ht) hh
+  have he := exceptional_pair_mem_region (separation_measurable hE n (1/2) (center n)) hp hm hQ
+    (fun z hz => (lt_separation_and_separation_le hi (by norm_num : (0:ℝ) ≤ 1/2) h
+      (hf z hz).1 (hf z hz).2).1) ((separation_eq_offset h _).trans_le ht) hh
   exact ⟨he.1,he.2,by norm_num [separation,project,origin,h,stretch]⟩
 
-theorem hyper_diameter {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
+theorem eventually_exists_mem_region {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
     ∀ᶠ n : ℝ in atTop, ∃ x ∈ region (hyperPosterior n) (separation (band n) n (1/2))
       (center n) p 1, ∃ y ∈ region (hyperPosterior n) (separation (band n) n (1/2))
       (center n) p 1, separation (band n) n (1/2) x y = 1/4 := by
   filter_upwards [eventually_ge_atTop 4,tendsto_log_atTop.eventually (eventually_ge_atTop 1),
-    band_limit.eventually (lt_mem_nhds (sub_lt_self 1 hp.1))] with n hn hl ht
-  have hh := shifted_pair (band_measurable n) (band_first hl) hn hp
-    (band_measurable n) ht (fun _ hz => ⟨hz,hz.2⟩)
+    tendsto_band.eventually (lt_mem_nhds (sub_lt_self 1 hp.1))] with n hn hl ht
+  have hh := shifted_pair (measurableSet_band n) (zero_notMem_band hl) hn hp
+    (measurableSet_band n) ht (fun _ hz => ⟨hz,hz.2⟩)
   exact ⟨origin,hh.1,(0,1/4),hh.2.1,hh.2.2⟩
 
 end NonparametricBayes.SieveCoverage

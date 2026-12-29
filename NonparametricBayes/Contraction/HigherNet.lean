@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Set Filter
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem strong_iid_from_net {Ω Θ X B : Type*} [MeasurableSpace Ω]
+theorem strongContracts_iid_from_net {Ω Θ X B : Type*} [MeasurableSpace Ω]
     [MeasurableSpace Θ] [MeasurableSpace X]
     [∀ n : ℕ, MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {P : Measure X} [IsProbabilityMeasure P]
@@ -48,7 +48,7 @@ theorem strong_iid_from_net {Ω Θ X B : Type*} [MeasurableSpace Ω]
     {α c : ℝ} (hpos : 0 < c) (hexp : 2 < k*(1-2*α))
     (hpoly : ∀ᶠ n : ℕ in atTop, c*(n:ℝ)^(-α) ≤ r n) :
     StrongContracts μ Y R (fun _ => loss) (fun n => ENNReal.ofReal (ε n)) := by
-  refine strong_iid_higher hy hR q loss A S W ha hk hc hr hA hm hl hs
+  refine strongContracts_iid_higher hy hR q loss A S W ha hk hc hr hA hm hl hs
     (E := fun n => κ*n*(D*ε n)^2) ?_
     (polynomial_evidence_summable hpos (by linarith) hexp hpoly)
   filter_upwards [hr,htri,hnet,htest] with n hn htri' he ht

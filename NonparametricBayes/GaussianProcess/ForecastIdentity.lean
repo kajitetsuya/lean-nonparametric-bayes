@@ -36,7 +36,7 @@ theorem pointLoss_measurable [MeasurableSpace X] {q : X → F → ℝ} {g : X �
     Measurable (Function.uncurry (pointLoss q g)) :=
   ((hq.sub (hg.comp measurable_fst)).pow_const 2).ennreal_ofReal
 
-theorem conditional_score (hm : M.PosSemidef) (hv : 0 ≤ V)
+theorem lintegral_eq_ofReal_deletedRisk (hm : M.PosSemidef) (hv : 0 ≤ V)
     (g : I → ℝ) (hξ : ∀ j, Measurable (ξ j))
     (hi : ∀ j, Integrable (ξ j) P) (h : ∀ j, (∫ x, ξ j x ∂P) = 0)
     (hj : ∀ j k, Integrable (fun x => ξ j x*ξ k x) P)
@@ -47,6 +47,6 @@ theorem conditional_score (hm : M.PosSemidef) (hv : 0 ≤ V)
   have hh : Measurable (fun z : ℝ => ENNReal.ofReal ((z-g i)^2)) := by fun_prop
   rw [← lintegral_map hh hq,he,Measure.lintegral_bind
     (forecast_measurable M V g hξ i).aemeasurable hh.aemeasurable]
-  exact forecast_risk hm hv g hi h hj hc i
+  exact lintegral_forecast_eq_ofReal_deletedRisk hm hv g hi h hj hc i
 
 end NonparametricBayes.RidgeRegression

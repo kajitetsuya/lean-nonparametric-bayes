@@ -27,7 +27,7 @@ theorem regression_variance_eq_iff (hf : Measurable f) (hg : Measurable g)
   let r := fun x => ENNReal.ofReal ((((f x-g x)^2-designError G f g)/(2*w))^2)
   have hm : Measurable r := by unfold r; fun_prop
   have hu : 2*(w:ℝ) ≠ 0 := by positivity
-  rw [regression_variance hf hg hv hw hi h]
+  rw [regression_variance_eq hf hg hv hw hi h]
   constructor
   · intro he
     have hz : (∫⁻ x, r x ∂G) = 0 := by
@@ -47,7 +47,7 @@ theorem regression_variance_eq_iff (hf : Measurable f) (hg : Measurable g)
     simp [r,hx]
   exact (congrArg (_ + ·) hz).trans (add_zero _)
 
-theorem regression_hellinger_sq (hf : Measurable f) (hg : Measurable g)
+theorem toReal_hellingerSq_le_designError (hf : Measurable f) (hg : Measurable g)
     (hv : v ≠ 0) (hw : w ≠ 0) (hi : Integrable (fun x => (f x-g x)^2) G) :
     (hellingerSq (regressionLaw G hf v) (regressionLaw G hg w)).toReal ≤
       (designError G f g + 4*(√(v:ℝ)-√(w:ℝ))^2) / (√(v:ℝ)+√(w:ℝ))^2 := by
@@ -62,25 +62,25 @@ theorem regression_hellinger_sq (hf : Measurable f) (hg : Measurable g)
   have hh : hellingerSq (regressionLaw G hf v) (regressionLaw G hg w) ≤
       ENNReal.ofReal (∫ x, u x ∂G) := by
     unfold regressionLaw
-    rw [kernel_hellinger (K := normalKernel hf (measurable_const (a := v)))
+    rw [hellingerSq_eq_lintegral_hellingerSq (K := normalKernel hf (measurable_const (a := v)))
       (L := normalKernel hg (measurable_const (a := w))) (G := G)
-      (Eventually.of_forall (fun x => normal_ac (f x) (g x) hv hw)),
+      (Eventually.of_forall (fun x => absolutelyContinuous_gaussianReal (f x) (g x) hv hw)),
       ofReal_integral_eq_lintegral_ofReal hu (Eventually.of_forall hn)]
     refine lintegral_mono fun x => ?_
-    have ht := ENNReal.ofReal_le_ofReal (normal_hellinger_bound (f x) (g x) hv hw)
+    have ht := ENNReal.ofReal_le_ofReal (toReal_hellingerSq_le (f x) (g x) hv hw)
     rw [ENNReal.ofReal_toReal (ne_top_of_le_ne_top (by norm_num) (hellingerSq_le_two _ _))] at ht
     exact ht
   have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hh
   rw [ENNReal.toReal_ofReal (integral_nonneg hn),he] at h1
   exact h1
 
-theorem regression_hellinger (hf : Measurable f) (hg : Measurable g)
+theorem sqrt_toReal_hellingerSq_le_sqrt_designError (hf : Measurable f) (hg : Measurable g)
     (hv : v ≠ 0) (hw : w ≠ 0) (hi : Integrable (fun x => (f x-g x)^2) G) :
     √(hellingerSq (regressionLaw G hf v) (regressionLaw G hg w)).toReal ≤
       √(designError G f g)/(√(v:ℝ)+√(w:ℝ)) +
       2*|√(v:ℝ)-√(w:ℝ)| / (√(v:ℝ)+√(w:ℝ)) := by
   have hn : 0 ≤ designError G f g := integral_nonneg fun _ => sq_nonneg _
-  refine (Real.sqrt_le_sqrt (regression_hellinger_sq hf hg hv hw hi)).trans ?_
+  refine (Real.sqrt_le_sqrt (toReal_hellingerSq_le_designError hf hg hv hw hi)).trans ?_
   rw [Real.sqrt_div (by positivity),Real.sqrt_sq (by positivity),← add_div]
   apply div_le_div_of_nonneg_right _ (by positivity)
   refine Real.sqrt_le_iff.mpr ⟨by positivity,?_⟩

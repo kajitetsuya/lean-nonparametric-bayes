@@ -39,15 +39,15 @@ theorem exists_lower (ht : 0 < t) (hδ : 0 < δ) (hs : ∀ j k, j ≠ k → 2*δ
         rw [norm_sub_rev θ (a j)]
         exact (norm_sub_le_norm_sub_add_norm_sub _ θ _)
       linarith
-    have h₂ := basin_lower b t a ht hδ.le (fun j _ => hR θ hθ j) h₁
+    have h₂ := two_le_basin b t a ht hδ.le (fun j _ => hR θ hθ j) h₁
     rw [Finset.card_erase_of_mem (Finset.mem_univ k),Finset.card_univ] at h₂
-    have h₃ := bowl_lower b t ht (hR θ hθ k)
+    have h₃ := two_le_bowl b t ht (hR θ hθ k)
     have h₄ : basin b t a Finset.univ θ = bowl b t (a k) θ*basin b t a (Finset.univ.erase k) θ := (Finset.mul_prod_erase _ _ (Finset.mem_univ k)).symm
     rw [h₄]
     calc _ ≤ z*(z*δ^2)^(Fintype.card κ-1)*‖θ-a k‖^2 := mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)
       _ = z*‖θ-a k‖^2*(z*δ^2)^(Fintype.card κ-1) := by ring
       _ ≤ _ := mul_le_mul h₃ h₂ (by positivity) (bowl_nonneg b t _ _)
-  · have h₂ := basin_lower b t a ht hδ.le (s := Finset.univ) (fun j _ => hR θ hθ j) fun j _ => h j
+  · have h₂ := two_le_basin b t a ht hδ.le (s := Finset.univ) (fun j _ => hR θ hθ j) fun j _ => h j
     rw [Finset.card_univ] at h₂
     exact (min_le_right _ _).trans h₂
 
@@ -56,19 +56,22 @@ theorem exists_feature (hK : IsCompact K) (ht : 0 < t) (hδ : 0 < δ) (hs : ∀ 
     ∃ C, 0 ≤ C ∧ (∀ θ ∈ K, abs (affine b t a k α u θ-(Metric.ball (a k) δ).indicator (fun θ => α+⟪u,θ-a k⟫) θ) ≤ C*basin b t a Finset.univ θ) ∧ ∀ j, affine b t a k α u (a j) = if j = k then α else 0 := by
   obtain ⟨c,hc,h⟩ := exists_lower (b := b) ht hδ hs hR
   have hk : basin b t a (Finset.univ.erase k) (a k) ≠ 0 := by
-    have h₁ := basin_lower b t a ht hδ.le (s := Finset.univ.erase k) (θ := a k) (fun j _ => hR _ (haK k) j) fun j hj => by
+    have h₁ :=
+        two_le_basin b t a ht hδ.le (s := Finset.univ.erase k) (θ := a k)
+          (fun j _ => hR _ (haK k) j) fun j hj => by
       have h₂ := hs k j (Finset.ne_of_mem_erase hj).symm
       linarith
     have := Real.pi_pos
     exact (lt_of_lt_of_le (by positivity) h₁).ne'
-  obtain ⟨C₁,hC₁,h₁⟩ := affine_near b t a hK α u ht.ne' hk
+  obtain ⟨C₁,hC₁,h₁⟩ := exists_affine_near b t a hK α u ht.ne' hk
   have h₂ : ∀ j, ∃ C, 0 ≤ C ∧ (j ≠ k → ∀ θ ∈ K, abs (affine b t a k α u θ) ≤ C*‖θ-a j‖^2) := fun j => by
     by_cases hj : j = k
     · exact ⟨0,le_rfl,fun h => absurd hj h⟩
-    · obtain ⟨C,hC,h⟩ := affine_far b t a hK hj α u
+    · obtain ⟨C,hC,h⟩ := exists_affine_far b t a hK hj α u
       exact ⟨C,hC,fun _ => h⟩
   choose C₂ hC₂ h₂ using h₂
-  obtain ⟨B,hB⟩ := hK.exists_bound_of_continuousOn (affine_smooth b t a k α u).continuous.continuousOn
+  obtain ⟨B,hB⟩ :=
+      hK.exists_bound_of_continuousOn (contDiff_affine_smooth b t a k α u).continuous.continuousOn
   have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB _ (haK k))
   have hS : 0 ≤ ∑ j, C₂ j := Finset.sum_nonneg fun j _ => hC₂ j
   have hD {x y z : ℝ} (hx : 0 ≤ x) (hxy : x ≤ C₁+∑ j, C₂ j+B) (hy : c*y ≤ z) (hy₀ : 0 ≤ y) : x*y ≤ (C₁+∑ j, C₂ j+B)/c*z := by
@@ -111,9 +114,9 @@ theorem feature_mem (ht : 0 ≤ t) (j : Option (κ × Option ι)) : (fun θ => (
 omit [FiniteDimensional ℝ E] in
 theorem continuous_feature (j : Option (κ × Option ι)) : Continuous (feature b t a j) := by
   match j with
-  | none => exact (basin_smooth b t a _).continuous
-  | some (k,none) => exact (affine_smooth b t a k 1 0).continuous
-  | some (k,some d) => exact (affine_smooth b t a k 0 (b d)).continuous
+  | none => exact (contDiff_basin_smooth b t a _).continuous
+  | some (k,none) => exact (contDiff_affine_smooth b t a k 1 0).continuous
+  | some (k,some d) => exact (contDiff_affine_smooth b t a k 0 (b d)).continuous
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -146,9 +149,14 @@ theorem exists_close (hK : IsCompact K) (ht : 0 < t) (hδ : 0 < δ) (hs : ∀ j 
     rw [h₂] at h₁
     have cg : Continuous fun θ => α+⟪u,θ-a k⟫ := by fun_prop
     have h₃ : abs (∫ θ, affine b t a k α u θ ∂P-∫ θ in Metric.ball (a k) δ, (α+⟪u,θ-a k⟫) ∂P) ≤ C k α u*ε := by
-      rw [← integral_indicator (hB k),← integral_sub (hi (affine_smooth b t a k α u).continuous) ((hi cg).indicator (hB k))]
+      rw [← integral_indicator (hB k),
+          ← integral_sub (hi (contDiff_affine_smooth b t a k α u).continuous)
+            ((hi cg).indicator (hB k))]
       calc _ ≤ ∫ θ, abs (affine b t a k α u θ-(Metric.ball (a k) δ).indicator (fun θ => α+⟪u,θ-a k⟫) θ) ∂P := abs_integral_le_integral_abs
-        _ ≤ ∫ θ, C k α u*φ θ ∂P := integral_mono_ae ((hi (affine_smooth b t a k α u).continuous).sub ((hi cg).indicator (hB k))).abs (iφ.const_mul _) (hP.mono fun θ hθ => hC₁ k α u θ hθ)
+        _ ≤ ∫ θ, C k α u*φ θ ∂P :=
+          integral_mono_ae
+            ((hi (contDiff_affine_smooth b t a k α u).continuous).sub
+              ((hi cg).indicator (hB k))).abs (iφ.const_mul _) (hP.mono fun θ hθ => hC₁ k α u θ hθ)
         _ = C k α u*∫ θ, φ θ ∂P := integral_const_mul _ _
         _ ≤ _ := mul_le_mul_of_nonneg_left h₀ (hC k α u)
     have h₄ := abs_le.mp h₁
@@ -201,7 +209,7 @@ theorem exists_control (μ : Measure E) [IsProbabilityMeasure μ] (hK : IsCompac
     ∃ (n : ℕ) (T : Fin n → E → ℝ) (B C : ℝ), 0 ≤ C ∧ (∀ j, Continuous (T j)) ∧ (∀ j x, abs (T j x) ≤ B) ∧
       ∀ (P : Measure E) [IsProbabilityMeasure P], (∀ᵐ θ ∂P, θ ∈ K) → ∀ (w : κ → ℝ) (ε : ℝ),
         (∀ j, abs (∫ θ, ∫ x, T j (θ+x) ∂μ ∂P-∑ k, w k*∫ x, T j (a k+x) ∂μ) ≤ ε) → Close P a w δ (C*ε) := by
-  obtain ⟨r,hr,hμ⟩ := exists_radius μ
+  obtain ⟨r,hr,hμ⟩ := exists_charFun_ne_zero μ
   obtain ⟨R,hR⟩ := hK.isBounded.subset_closedBall 0
   let R₁ := 2*max R 0+1
   have hR₁ : 0 < R₁ := by positivity

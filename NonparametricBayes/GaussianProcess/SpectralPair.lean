@@ -23,7 +23,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def Resolves (U : Matrix ι ι ℝ) (a : ι → ℝ) (A : Matrix ι ι ℝ) :=
   U * Uᵀ = 1 ∧ ∀ k : ℕ, A^k = U * diagonal (fun i => a i^k) * Uᵀ
 
-theorem resolve (h : A.IsHermitian) :
+theorem exists_resolve (h : A.IsHermitian) :
     ∃ U : Matrix ι ι ℝ, Resolves U h.eigenvalues A ∧ Uᵀ * U = 1 := by
   let U : Matrix ι ι ℝ := h.eigenvectorUnitary
   have h₁ : U * Uᵀ = 1 := by
@@ -37,7 +37,7 @@ theorem resolve (h : A.IsHermitian) :
 
 def mixed (U V T : Matrix ι ι ℝ) := Vᵀ * T * U
 
-theorem pair_trace (hu : U * Uᵀ = 1) (hv : V * Vᵀ = 1) (C D : Matrix ι ι ℝ) :
+theorem trace_transpose_mul_eq_sum (hu : U * Uᵀ = 1) (hv : V * Vᵀ = 1) (C D : Matrix ι ι ℝ) :
     trace (Cᵀ * D) = ∑ i, ∑ j, mixed U V C i j * mixed U V D i j := by
   have he : trace ((mixed U V C)ᵀ * mixed U V D) = trace (Cᵀ * D) := by
     unfold mixed
@@ -49,13 +49,13 @@ theorem pair_trace (hu : U * Uᵀ = 1) (hv : V * Vᵀ = 1) (C D : Matrix ι ι �
   simp only [Matrix.diag_apply,Matrix.mul_apply,Matrix.transpose_apply]
   rw [Finset.sum_comm]
 
-theorem mixed_right (hu : ∀ k : ℕ, A^k * U = U * diagonal (fun i => a i^k))
+theorem mixed_right_eq (hu : ∀ k : ℕ, A^k * U = U * diagonal (fun i => a i^k))
     (C : Matrix ι ι ℝ) (k : ℕ) (i j : ι) :
     mixed U V (C * A^k) i j = mixed U V C i j * (a j)^k := by
   unfold mixed
   rw [← Matrix.mul_assoc,Matrix.mul_assoc _ (A^k),hu,← Matrix.mul_assoc,mul_diagonal]
 
-theorem mixed_left (hv : ∀ k : ℕ, Vᵀ * B^k = diagonal (fun i => b i^k) * Vᵀ)
+theorem mixed_eq (hv : ∀ k : ℕ, Vᵀ * B^k = diagonal (fun i => b i^k) * Vᵀ)
     (C : Matrix ι ι ℝ) (k : ℕ) (i j : ι) :
     mixed U V (B^k * C) i j = (b i)^k * mixed U V C i j := by
   unfold mixed

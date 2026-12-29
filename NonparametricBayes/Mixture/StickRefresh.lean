@@ -49,7 +49,9 @@ theorem measurable_set (i : I) : Measurable fun p : (I → X) × X => Function.u
     simpa [Function.update_of_ne h] using h₁
 
 /-- A new draw of one coordinate does not change a product measure. -/
-theorem refresh (η : I → Measure X) [∀ i, IsProbabilityMeasure (η i)] (i : I) : ((Measure.infinitePi η).prod (η i)).map (fun p => Function.update p.1 i p.2) = Measure.infinitePi η := by
+theorem map_update_fst_eq_infinitePi (η : I → Measure X) [∀ i, IsProbabilityMeasure (η i)] (i : I) :
+    ((Measure.infinitePi η).prod (η i)).map (fun p => Function.update p.1 i p.2) =
+      Measure.infinitePi η := by
   refine Measure.eq_infinitePi _ fun s t ht => ?_
   have h₁ : (fun p : (I → X) × X => Function.update p.1 i p.2) ⁻¹' (Set.pi s t) = Set.pi (s.erase i) t ×ˢ (if i ∈ s then t i else univ) := by
     ext p
@@ -92,18 +94,21 @@ omit [MeasurableSpace E] in
 theorem move_self (i : ℕ) (p : (ℕ → ℝ × E) × E) : (move i p i).2 = p.2 := by simp [move]
 
 omit [MeasurableSpace E] in
-theorem move_ne {i j : ℕ} (h : j ≠ i) (p : (ℕ → ℝ × E) × E) : (move i p j).2 = (p.1 j).2 := by simp [move,Function.update_of_ne h]
+theorem snd_move_eq_snd_fst {i j : ℕ} (h : j ≠ i) (p : (ℕ → ℝ × E) × E) : (move i p j).2 =
+    (p.1 j).2 := by simp [move,Function.update_of_ne h]
 
 omit [MeasurableSpace E] in
-theorem weight_move (i j : ℕ) (p : (ℕ → ℝ × E) × E) : weight (move i p) j = weight p.1 j := by simp only [weight,move_fst]
+theorem weight_move_eq (i j : ℕ) (p : (ℕ → ℝ × E) × E) : weight (move i p) j =
+    weight p.1 j := by simp only [weight,move_fst]
 
 /-- A new location of one atom does not change the law of the parameters. -/
-theorem move_law {m : ℝ≥0} (hm : 0 < m) (G : Measure E) [IsProbabilityMeasure G] (i : ℕ) : ((sticks m G).prod G).map (move i) = sticks m G := by
-  have := factor_probability G hm
-  have := sticks_probability G hm
+theorem map_move_eq_sticks {m : ℝ≥0} (hm : 0 < m) (G : Measure E) [IsProbabilityMeasure G] (i : ℕ) :
+    ((sticks m G).prod G).map (move i) = sticks m G := by
+  have := isProbabilityMeasure_prod_betaMeasure_one G hm
+  have := isProbabilityMeasure_sticks G hm
   have := isProbabilityMeasureBeta zero_lt_one (NNReal.coe_pos.mpr hm)
   have hr : ∀ F : (ℕ → ℝ × E) → ℝ≥0∞, Measurable F → ∫⁻ z, F z ∂sticks m G = ∫⁻ z, ∫⁻ p, F (Function.update z i p) ∂(betaMeasure 1 (m : ℝ)).prod G ∂sticks m G := fun F hF => by
-    conv_lhs => rw [sticks,← refresh (fun _ : ℕ => (betaMeasure 1 (m : ℝ)).prod G) i]
+    conv_lhs => rw [sticks,← map_update_fst_eq_infinitePi (fun _ : ℕ => (betaMeasure 1 (m : ℝ)).prod G) i]
     have h₁ : Measurable fun p : (ℕ → ℝ × E) × ℝ × E => F (Function.update p.1 i p.2) := hF.comp (measurable_set i)
     rw [lintegral_map hF (measurable_set i),lintegral_prod _ h₁.aemeasurable]
     rfl

@@ -28,16 +28,16 @@ theorem restrict_le_of_density_le (hp : P ≪ M) (hq : Q ≪ M) {s : Set X}
     ← Measure.setLIntegral_rnDeriv hq]
   exact setLIntegral_mono' (ht.inter hs) fun x hx => h x hx.2
 
-theorem hahn_density (hp : P ≪ M) (hq : Q ≪ M) :
+theorem isHahnDecomposition_setOf_le_rnDeriv (hp : P ≪ M) (hq : Q ≪ M) :
     IsHahnDecomposition P Q {x | P.rnDeriv M x ≤ Q.rnDeriv M x} := by
   have hm := measurableSet_le (Measure.measurable_rnDeriv P M) (Measure.measurable_rnDeriv Q M)
   exact ⟨hm,restrict_le_of_density_le hp hq hm (fun _ hx => hx),
     restrict_le_of_density_le hq hp hm.compl (fun _ hx => le_of_not_ge hx)⟩
 
-theorem tvDist_density (hp : P ≪ M) (hq : Q ≪ M) :
+theorem tvDist_eq (hp : P ≪ M) (hq : Q ≪ M) :
     tvDist P Q = ∫ x, |(P.rnDeriv M x).toReal - (Q.rnDeriv M x).toReal| ∂M := by
   let s := {x | P.rnDeriv M x ≤ Q.rnDeriv M x}
-  have hh : IsHahnDecomposition P Q s := hahn_density hp hq
+  have hh : IsHahnDecomposition P Q s := isHahnDecomposition_setOf_le_rnDeriv hp hq
   have hi : Integrable (fun x => (P.rnDeriv M x).toReal) M := Measure.integrable_toReal_rnDeriv
   have hj : Integrable (fun x => (Q.rnDeriv M x).toReal) M := Measure.integrable_toReal_rnDeriv
   have hu : Integrable (fun x => |(P.rnDeriv M x).toReal - (Q.rnDeriv M x).toReal|) M := (hi.sub hj).abs

@@ -41,7 +41,7 @@ theorem clock_mono : Monotone (fun r : ℝ≥0 => (clock r : ℝ)) := by
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   linarith [show (r:ℝ) ≤ s from h]
 
-theorem clock_covariance (r s : ℝ≥0) :
+theorem clock_covariance_eq (r s : ℝ≥0) :
     (1+(r:ℝ))*(1+(s:ℝ))*kernel (clock r) (clock s) = min (r:ℝ) s := by
   unfold kernel
   rcases le_total r s with h|h

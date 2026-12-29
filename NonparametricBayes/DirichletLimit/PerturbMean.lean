@@ -25,7 +25,8 @@ variable {X U : Type*} [MeasurableSpace X] [MeasurableSpace U]
 def empirical (G : X → ℝ) (x : Fin n → X) := (n:ℝ)⁻¹ * ∑ i, G (x i)
 def allowance (a : ℝ) (n : ℕ) (b c : ℝ) := (b+c)*(a/(a+n))
 
-theorem product_budget {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
+theorem integrable_add_mul_snd_and_integral_prod_eq {Y Z : Type*} [MeasurableSpace Y]
+    [MeasurableSpace Z]
     {μ : Measure Y} {ν : Measure Z} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     {f : Y → ℝ} {g : Z → ℝ} (hf : Integrable f μ) (hg : Integrable g ν)
     {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b) :
@@ -46,9 +47,9 @@ theorem product_budget {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
   refine ⟨(hi.add hj).mul_prod ht,?_⟩
   rw [integral_prod_mul (fun z : Y × Z => f z.1+g z.2) (fun t => t),
     integral_add hi hj,integral_fun_fst,integral_fun_snd,
-    probReal_univ,probReal_univ,one_smul,one_smul,beta_mean_real ha hb]
+    probReal_univ,probReal_univ,one_smul,one_smul,integral_betaMeasure_eq_add ha hb]
 
-theorem perturb_mean (h : IsDirichletProcess α D)
+theorem integrable_perturb_and_integral_augment_eq_allowance (h : IsDirichletProcess α D)
     {x : Fin n → X} {i : Fin n} (hb : MeasurePreserving B P (bayesianBootstrap x i))
     (hg : Measurable G) (hi : Integrable G α) (hp : ∀ x, 0 ≤ G x) :
     Integrable (perturb G B) (augment D P (α.real univ) n) ∧
@@ -60,9 +61,11 @@ theorem perturb_mean (h : IsDirichletProcess α D)
     rw [← integral_map hb.measurable.aemeasurable (measurable_atMeasure hg).aestronglyMeasurable,
       hb.map_eq]
     unfold atMeasure empirical
-    simpa only [Fintype.card_fin] using bootstrap_mean x i hg
+    simpa only [Fintype.card_fin] using integral_bayesianBootstrap_eq x i hg
   have hx : Integrable (fun u => atMeasure G (B u)) P := hb.integrable_comp_of_integrable h₂
-  have ht := product_budget h₁ hx (ENNReal.toNNReal_pos h.1 (measure_ne_top _ _))
+  have ht :=
+      integrable_add_mul_snd_and_integral_prod_eq h₁ hx
+        (ENNReal.toNNReal_pos h.1 (measure_ne_top _ _))
     (by exact_mod_cast Nat.zero_lt_of_lt i.isLt : 0 < (n:ℝ≥0))
   simp only [NNReal.coe_natCast] at ht
   rw [he] at ht

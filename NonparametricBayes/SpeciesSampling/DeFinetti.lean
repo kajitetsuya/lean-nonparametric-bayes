@@ -52,7 +52,7 @@ theorem integral_mixture {ν : Measure (ProbabilityMeasure S)} [IsProbabilityMea
     rw [norm_prod]
     refine (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun j _ => hC j _).trans_eq ?_
     rw [Finset.prod_const,Finset.card_univ,Fintype.card_fin]
-  have : IsProbabilityMeasure (mixture ν) := iidMixture_probability _ _
+  have : IsProbabilityMeasure (mixture ν) := isProbabilityMeasure_iidMixture _ _
   have hi : Integrable (fun x : ℕ → S => ∏ j, f j (x j)) (mixture ν) :=
     .of_bound (Finset.measurable_fun_prod _ fun j _ => (hf j).comp (measurable_pi_apply _)).aestronglyMeasurable (C^n) (ae_of_all _ hb)
   have hm : Measurable fun x : ℕ → S => ∏ j, f j (x j) := Finset.measurable_fun_prod _ fun j _ => (hf j).comp (measurable_pi_apply _)
@@ -66,11 +66,13 @@ theorem integral_mixture {ν : Measure (ProbabilityMeasure S)} [IsProbabilityMea
   refine h₁.trans ((Measure.integral_compProd h₂).trans (integral_congr_ae (ae_of_all _ fun P => ?_)))
   have h₃ := integral_map (μ := Measure.infinitePi fun _ : ℕ => (P : Measure S)) (measurable_prefixSample S n).aemeasurable
     (f := fun y : Fin n → S => ∏ j, f j (y j)) (Finset.measurable_fun_prod _ fun j _ => (hf j).comp (measurable_pi_apply _)).aestronglyMeasurable
-  have h₄ : (Measure.infinitePi fun _ : ℕ => (P : Measure S)).map (prefixSample n) = sampleLaw P n := (prefix_preserving (P : Measure S) n).map_eq
+  have h₄ : (Measure.infinitePi fun _ : ℕ => (P : Measure S)).map (prefixSample n) =
+      sampleLaw P n := (measurePreserving_prefix (P : Measure S) n).map_eq
   rw [h₄] at h₃
   exact h₃.symm.trans (integral_fintype_prod_eq_prod f)
 
-theorem sampleLaw_permute (P : Measure S) [IsProbabilityMeasure P] {n : ℕ} (σ : Equiv.Perm (Fin n)) : (sampleLaw P n).map (fun x => x ∘ σ) = sampleLaw P n := by
+theorem sampleLaw_permute_eq (P : Measure S) [IsProbabilityMeasure P] {n : ℕ}
+    (σ : Equiv.Perm (Fin n)) : (sampleLaw P n).map (fun x => x ∘ σ) = sampleLaw P n := by
   have hs : Measurable fun x : Fin n → S => x ∘ σ := Measurable.of_eval fun j => measurable_pi_apply (σ j)
   refine (Measure.pi_eq fun s h => ?_).symm
   have h₁ : (fun x : Fin n → S => x ∘ σ) ⁻¹' (univ.pi s) = univ.pi fun j => s (σ.symm j) := by
@@ -83,14 +85,14 @@ theorem sampleLaw_permute (P : Measure S) [IsProbabilityMeasure P] {n : ℕ} (σ
 theorem mixture_exchangeable (ν : Measure (ProbabilityMeasure S)) [IsProbabilityMeasure ν] : IsExchangeable (mixture ν) := by
   intro n σ
   have hs : Measurable fun x : Fin n → S => x ∘ σ := Measurable.of_eval fun j => measurable_pi_apply (σ j)
-  rw [iidMixture_prefix]
+  rw [iidMixture_prefix_eq]
   have hκ : Measurable fun P : ProbabilityMeasure S => sampleLaw (sampleOnce S P) n := by
     have h : (fun P : ProbabilityMeasure S => sampleLaw (sampleOnce S P) n) = fun P => (independentKernel (fun _ : ℕ => sampleOnce S) P).map (prefixSample n) :=
-      funext fun P => (prefix_preserving (sampleOnce S P) n).map_eq.symm
+      funext fun P => (measurePreserving_prefix (sampleOnce S P) n).map_eq.symm
     rw [h]
     exact (Measure.measurable_map _ (measurable_prefixSample S n)).comp (independentKernel fun _ : ℕ => sampleOnce S).measurable
   rw [Measure.map_bind hκ.aemeasurable hs.aemeasurable]
-  exact Measure.bind_congr_right (ae_of_all _ fun P => sampleLaw_permute (sampleOnce S P) σ)
+  exact Measure.bind_congr_right (ae_of_all _ fun P => sampleLaw_permute_eq (sampleOnce S P) σ)
 
 /-- The laws of the prefixes determine the law of a sequence. -/
 theorem eq_of_prefixes {μ ρ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (h : ∀ n, μ.map (prefixSample n) = ρ.map (prefixSample n)) : μ = ρ := by
@@ -107,12 +109,12 @@ theorem eq_of_prefixes {μ ρ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (
 section Compact
 variable [TopologicalSpace S] [CompactSpace S] [TopologicalSpace.MetrizableSpace S] [BorelSpace S]
 
-theorem borel_randomMeasures : BorelSpace (ProbabilityMeasure S) :=
+theorem borelSpace_probabilityMeasure : BorelSpace (ProbabilityMeasure S) :=
   ⟨le_antisymm evaluation_le_weak_borel weak_borel_le_of_secondCountable⟩
 
-theorem compact_representation {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (hμ : IsExchangeable μ) :
+theorem exists_compact {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (hμ : IsExchangeable μ) :
     ∃ ν : Measure (ProbabilityMeasure S), IsProbabilityMeasure ν ∧ μ = mixture ν := by
-  have hB : BorelSpace (ProbabilityMeasure S) := borel_randomMeasures
+  have hB : BorelSpace (ProbabilityMeasure S) := borelSpace_probabilityMeasure
   let L (N : ℕ) : ProbabilityMeasure (ProbabilityMeasure S) :=
     ⟨μ.map (pointAverage N),(Measure.isProbabilityMeasure_map_iff (measurable_pointAverage N).aemeasurable).mpr inferInstance⟩
   let U : Ultrafilter ℕ := Ultrafilter.of atTop
@@ -121,7 +123,8 @@ theorem compact_representation {μ : Measure (ℕ → S)} [IsProbabilityMeasure 
     obtain ⟨ν,_,h⟩ := (isCompact_univ (X := ProbabilityMeasure (ProbabilityMeasure S))).ultrafilter_le_nhds (U.map L) (by simp)
     exact ⟨ν,h⟩
   refine ⟨ν,inferInstance,?_⟩
-  have : IsProbabilityMeasure (mixture (ν : Measure (ProbabilityMeasure S))) := iidMixture_probability _ _
+  have : IsProbabilityMeasure (mixture (ν : Measure (ProbabilityMeasure S))) :=
+      isProbabilityMeasure_iidMixture _ _
   have key (n : ℕ) (f : Fin n → S →ᵇ ℝ) : ∫ x, ∏ j, f j (x j) ∂μ = ∫ x, ∏ j, f j (x j) ∂mixture (ν : Measure (ProbabilityMeasure S)) := by
     let C := ∑ j, ‖f j‖
     have hC (j : Fin n) (s : S) : abs (f j s) ≤ C :=
@@ -129,7 +132,7 @@ theorem compact_representation {μ : Measure (ℕ → S)} [IsProbabilityMeasure 
     have hf (j : Fin n) : Measurable (f j) := (f j).continuous.measurable
     let g : ProbabilityMeasure S → ℝ := fun P => ∏ j, ∫ s, f j s ∂(P : Measure S)
     have hg : Continuous g := continuous_finsetProd _ fun j _ => ProbabilityMeasure.continuous_integral (f j)
-    have h₁ := (average_limit hμ hf hC).comp ((tendsto_add_atTop_nat 1).mono_left hU)
+    have h₁ := (tendsto_average hμ hf hC).comp ((tendsto_add_atTop_nat 1).mono_left hU)
     have h₂ := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hν) (BoundedContinuousFunction.mkOfCompact ⟨g,hg⟩)
     have h₃ (N : ℕ) : ∫ P, g P ∂(L N : Measure (ProbabilityMeasure S)) = ∫ x, ∏ j, BridgeLimit.empirical (f j) (prefixSample (N+1) x) ∂μ := by
       refine (integral_map (measurable_pointAverage N).aemeasurable hg.aestronglyMeasurable).trans ?_

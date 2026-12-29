@@ -30,8 +30,8 @@ def asWave : Wave ↪ Index := ⟨some,fun _ _ h => Option.some.inj h⟩
 def lowSet (x : ℝ) := insert none ((heads (firstAbove x)).map asWave)
 def highSet (x : ℝ) := {i | x < frequency i}
 
-theorem exact_scale (l : ℕ) (i : Fin (2^l)) :
-    scale (some ⟨l,i⟩) = (2:ℝ)^(-((l:ℝ)^2)) := over_dyadic _
+theorem scale_eq (l : ℕ) (i : Fin (2^l)) :
+    scale (some ⟨l,i⟩) = (2:ℝ)^(-((l:ℝ)^2)) := overScale_eq_two_rpow _
 
 theorem freq_ge (i : Index) : 1 ≤ frequency i := by
   cases i with
@@ -43,23 +43,23 @@ theorem low_iff {x : ℝ} (hx : 1 ≤ x) (i : Index) : i ∈ lowSet x ↔ freque
   | none => simp [lowSet,frequency,hx,asWave]
   | some j =>
     have h : j.1 < firstAbove x ↔ waveFreq j ≤ x := by
-      refine ⟨below_upper,fun hu => ?_⟩
+      refine ⟨dyad_le,fun hu => ?_⟩
       by_contra! he
-      exact (above_upper x).not_ge ((dyad_mono he).trans hu)
+      exact (lt_dyad x).not_ge ((dyad_mono he).trans hu)
     change some j ∈ lowSet x ↔ waveFreq j ≤ x
     rw [lowSet,Finset.mem_insert,Finset.mem_map,← h]
     constructor
     · rintro (he|⟨k,hk,he⟩)
       · cases he
       have hh : k = j := Option.some.inj he
-      exact hh ▸ (mem_heads _ _).mp hk
-    exact fun hj => .inr ⟨j,(mem_heads _ _).mpr hj,rfl⟩
+      exact hh ▸ (mem_heads_iff_fst_lt _ _).mp hk
+    exact fun hj => .inr ⟨j,(mem_heads_iff_fst_lt _ _).mpr hj,rfl⟩
 
-theorem low_card {x : ℝ} (hx : 1 ≤ x) : ((lowSet x).card:ℝ) ≤ 2*x := by
+theorem card_lowSet_le_two_mul {x : ℝ} (hx : 1 ≤ x) : ((lowSet x).card:ℝ) ≤ 2*x := by
   have he : (lowSet x).card = 2^firstAbove x := by
     rw [lowSet,Finset.card_insert_of_notMem (by simp [asWave]),Finset.card_map,heads_card]
   rw [he,Nat.cast_pow,Nat.cast_ofNat]
-  exact above_factor hx
+  exact dyad_le_two_mul hx
 
 theorem prices_summable : Summable fun i => weakPrice 1 (frequency i) := by
   let F := fun i => ENNReal.ofReal (weakPrice 1 (frequency i))
@@ -101,7 +101,7 @@ theorem scale_floor {x : ℝ} (hl : 1 ≤ log x) (i : Index) (hi : frequency i �
       (pow_le_pow_left₀ (log_nonneg (wave_ge j)) he 2) (by positivity))),
       exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))⟩
 
-theorem scale_power (B : ℝ) :
+theorem eventually_abs_scale_le_frequency_rpow (B : ℝ) :
     ∀ᶠ x : ℝ in atTop, ∀ i, x < frequency i → |scale i| ≤ frequency i^(-B) := by
   filter_upwards [eventually_ge_atTop (1:ℝ),tendsto_log_atTop.eventually
     (eventually_ge_atTop (B*log 2))] with x hx hl

@@ -79,7 +79,9 @@ theorem meanRisk_add (hq : Measurable q) (hq' : Measurable q') (hC : 0 ≤ C) (h
 
 omit [InnerProductSpace ℝ V] in
 /-- The Lipschitz bound for the averages. -/
-theorem Design.lipschitz (h : Design P c D ρ) (hq : Measurable q) (hC : 0 ≤ C) (hb : ∀ᵐ z ∂P, |q z.2.2| ≤ C) {x y : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hy : y ∈ Ioc (0 : ℝ) 1) : |meanRisk P q x-meanRisk P q y| ≤ C*D*|x-y| := by
+theorem Design.abs_meanRisk_le_abs_sub (h : Design P c D ρ) (hq : Measurable q) (hC : 0 ≤ C)
+    (hb : ∀ᵐ z ∂P, |q z.2.2| ≤ C) {x y : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hy : y ∈ Ioc (0 : ℝ) 1) :
+      |meanRisk P q x-meanRisk P q y| ≤ C*D*|x-y| := by
   have step (s t : ℝ) (hs : 0 < s) (hst : s ≤ t) (ht : t ≤ 1) : |meanRisk P q s-meanRisk P q t| ≤ C*D*(t-s) := by
     have ms : MeasurableSet {z : ℝ × Bool × V | z.1 ∈ Ico s t} := measurable_fst measurableSet_Ico
     have i : Integrable (fun z : ℝ × Bool × V => {z : ℝ × Bool × V | z.1 ∈ Ico s t}.indicator (fun _ => C) z) P := (integrable_const C).indicator ms
@@ -107,12 +109,14 @@ theorem Design.lipschitz (h : Design P c D ρ) (hq : Measurable q) (hC : 0 ≤ C
 variable [BorelSpace V]
 
 omit [MeasurableSpace V] [BorelSpace V] in
-theorem weight_one (_ : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (v : V) : |link θ₀ z*inner ℝ v z| ≤ Real.exp (‖θ₀‖*c)*c*‖v‖ := by
+theorem weight_one_le (_ : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (v : V) : |link θ₀ z*inner ℝ v z| ≤
+    Real.exp (‖θ₀‖*c)*c*‖v‖ := by
   rw [abs_mul,abs_of_pos (link_pos _ _),mul_assoc,mul_comm c]
   exact mul_le_mul (link_le hz θ₀) ((abs_real_inner_le_norm v z).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg v))) (abs_nonneg _) (Real.exp_nonneg _)
 
 omit [MeasurableSpace V] [BorelSpace V] in
-theorem weight_two (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (u v : V) : |link θ₀ z*(inner ℝ u z*inner ℝ v z)| ≤ Real.exp (‖θ₀‖*c)*c^2*(‖u‖*‖v‖) := by
+theorem weight_two_le (hc : 0 ≤ c) {z : V} (hz : ‖z‖ ≤ c) (u v : V) :
+    |link θ₀ z*(inner ℝ u z*inner ℝ v z)| ≤ Real.exp (‖θ₀‖*c)*c^2*(‖u‖*‖v‖) := by
   have h (w : V) : |inner ℝ w z| ≤ ‖w‖*c := (abs_real_inner_le_norm w z).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg w))
   rw [abs_mul,abs_of_pos (link_pos _ _),abs_mul]
   refine (mul_le_mul (link_le hz θ₀) (mul_le_mul (h u) (h v) (abs_nonneg _) (by positivity)) (by positivity) (Real.exp_nonneg _)).trans (le_of_eq ?_)
@@ -148,8 +152,10 @@ theorem Design.smooth (h : Design P c D ρ) (θ₀ : V) : Smooth (population θ�
   have b₀ : ∀ᵐ z ∂P, |link θ₀ z.2.2| ≤ Real.exp (‖θ₀‖*c) := h.covariate.mono fun z hz => by
     rw [abs_of_pos (link_pos _ _)]
     exact link_le hz θ₀
-  have b₁ (v : V) : ∀ᵐ z ∂P, |link θ₀ z.2.2*inner ℝ v z.2.2| ≤ Real.exp (‖θ₀‖*c)*c*‖v‖ := h.covariate.mono fun z hz => weight_one hc hz v
-  have b₂ (u v : V) : ∀ᵐ z ∂P, |link θ₀ z.2.2*(inner ℝ u z.2.2*inner ℝ v z.2.2)| ≤ Real.exp (‖θ₀‖*c)*c^2*(‖u‖*‖v‖) := h.covariate.mono fun z hz => weight_two hc hz u v
+  have b₁ (v : V) : ∀ᵐ z ∂P, |link θ₀ z.2.2*inner ℝ v z.2.2| ≤ Real.exp (‖θ₀‖*c)*c*‖v‖ :=
+      h.covariate.mono fun z hz => weight_one_le hc hz v
+  have b₂ (u v : V) : ∀ᵐ z ∂P, |link θ₀ z.2.2*(inner ℝ u z.2.2*inner ℝ v z.2.2)| ≤
+      Real.exp (‖θ₀‖*c)*c^2*(‖u‖*‖v‖) := h.covariate.mono fun z hz => weight_two_le hc hz u v
   have addOne (u v : V) (x : ℝ) : (population θ₀ P).one (u+v) x = (population θ₀ P).one u x+(population θ₀ P).one v x := by
     have e := meanRisk_add (P := P) (C := Real.exp (‖θ₀‖*c)*c*(‖u‖+‖v‖)) (measurable_weight_one (θ₀ := θ₀) u) (measurable_weight_one (θ₀ := θ₀) v) (by positivity) ((b₁ u).mono fun z hz => hz.trans (mul_le_mul_of_nonneg_left (by linarith [norm_nonneg v]) (by positivity))) ((b₁ v).mono fun z hz => hz.trans (mul_le_mul_of_nonneg_left (by linarith [norm_nonneg u]) (by positivity))) x
     refine Eq.trans ?_ e
@@ -202,8 +208,13 @@ theorem Design.smooth (h : Design P c D ρ) (θ₀ : V) : Smooth (population θ�
       lower_pos := mul_pos (Real.exp_pos _) h.survivors_pos
       lower := fun x hx => ?_
       constant_nonneg := mul_nonneg k₀ hD
-      zero_lipschitz := fun x hx y hy => (h.lipschitz (measurable_link θ₀) he b₀ hx hy).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right k₁ hD) (abs_nonneg _))
-      one_lipschitz := fun v x hx y hy => (h.lipschitz (measurable_weight_one v) (by positivity) (b₁ v) hx hy).trans (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)) }
+      zero_lipschitz :=
+        fun x hx y hy => (h.abs_meanRisk_le_abs_sub (measurable_link θ₀) he b₀ hx hy).trans
+          (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right k₁ hD) (abs_nonneg _))
+      one_lipschitz :=
+        fun v x hx y hy =>
+          (h.abs_meanRisk_le_abs_sub (measurable_weight_one v) (by positivity) (b₁ v) hx hy).trans
+            (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)) }
   · have ms : MeasurableSet {z : ℝ × Bool × V | 1 ≤ z.1} := measurableSet_le measurable_const measurable_fst
     have i₁ : Integrable (fun z : ℝ × Bool × V => {z : ℝ × Bool × V | 1 ≤ z.1}.indicator (fun _ => Real.exp (-(‖θ₀‖*c))) z) P := (integrable_const _).indicator ms
     have k : ∫ z, {z : ℝ × Bool × V | 1 ≤ z.1}.indicator (fun _ => Real.exp (-(‖θ₀‖*c))) z ∂P ≤ meanRisk P (link θ₀) x := by

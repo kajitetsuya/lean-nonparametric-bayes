@@ -19,7 +19,7 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
     {S : Set (X → ℝ≥0)} {r C s : ℝ}
 
 /-- A deterministic entropy comparison. The factor s represents √n. -/
-theorem raw_to_padded_radius (hr : 0 < r) (hs : 0 < s) (hc : 0 ≤ C)
+theorem hBracketingIntegral_le_one (hr : 0 < r) (hs : 0 < s) (hc : 0 ≤ C)
     (h : rawBracketing μ r S ≤ ENNReal.ofReal (C*s*r^2)) :
     hBracketingIntegral μ (max r s⁻¹) S ≤
       ENNReal.ofReal ((1+C)*s*(max r s⁻¹)^2) := by
@@ -42,13 +42,13 @@ theorem raw_to_padded_radius (hr : 0 < r) (hs : 0 < s) (hc : 0 ≤ C)
 
 /-- If two members are separated at scale r, the rate floor is already
 bounded by a fixed multiple of r. -/
-theorem raw_rate_floor (hr : 0 < r) (hs : 0 < s)
+theorem raw_rate_floor_le (hr : 0 < r) (hs : 0 < s)
     (h : rawBracketing μ r S ≤ ENNReal.ofReal (C*s*r^2))
     {p q : X → ℝ≥0} (hp : p ∈ S) (hq : q ∈ S) (hc : 0 < C)
     (hd : ENNReal.ofReal r ≤ hdist μ p q) :
     max r s⁻¹ ≤ (1+2*C)*r := by
   have h1 := (ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ C*s*r^2)).mp
-    ((rawBracketing_lower hp hq hd).trans h)
+    ((ofReal_two_le_rawBracketing hp hq hd).trans h)
   have h2 : 1 ≤ 2*C*r*s := by
     apply le_of_mul_le_mul_right _ hr
     linarith
@@ -66,17 +66,18 @@ def RawSieveCondition (μ : Measure X) (F : ℕ → Set (X → ℝ≥0)) (δ : �
   ∃ C : ℝ, 0 < C ∧ ∃ N : ℕ, ∀ n ≥ N, 0 < δ n ∧
     rawBracketing μ (δ n) (F n) ≤ ENNReal.ofReal (C*Real.sqrt n*δ n^2)
 
-theorem RawSieveCondition.padded (h : RawSieveCondition μ F δ) : WholeSieveCondition μ F δ := by
+theorem RawSieveCondition.wholeSieveCondition_padded (h : RawSieveCondition μ F δ) :
+    WholeSieveCondition μ F δ := by
   obtain ⟨C,hC,N,hN⟩ := h
   refine ⟨1+C,by positivity,max N 1,?_⟩
   intro n hn
   have hp : 0 < n := (le_max_right _ _).trans hn
   obtain ⟨hr,he⟩ := hN n ((le_max_left _ _).trans hn)
-  exact raw_to_padded_radius hr (by positivity) hC.le he
+  exact hBracketingIntegral_le_one hr (by positivity) hC.le he
 
 /-- Remove the parametric floor without assuming a lower bound on δ.
 The estimator need not be measurable. -/
-theorem RawSieveCondition.remove_floor (h : RawSieveCondition μ F δ)
+theorem RawSieveCondition.oPStar_hdist (h : RawSieveCondition μ F δ)
     (hp : ∀ n, p ∈ F n) (hf : ∀ n ω, f n ω ∈ F n)
     (hr : OPStar Pr (fun n ω => hdist μ p (f n ω)) (rate δ)) :
     OPStar Pr (fun n ω => hdist μ p (f n ω)) δ := by
@@ -93,7 +94,7 @@ theorem RawSieveCondition.remove_floor (h : RawSieveCondition μ F δ)
   rw [one_mul] at hl
   have hh : ENNReal.ofReal (δ n) ≤ hdist μ p (f n ω) :=
     (ENNReal.ofReal_le_ofReal hl).trans (le_of_lt hw)
-  have hb := raw_rate_floor hd (by positivity) he (hp n) (hf n ω) hC hh
+  have hb := raw_rate_floor_le hd (by positivity) he (hp n) (hf n ω) hC hh
   have hu : K * rate δ n ≤ max 1 (K*(1+2*C)) * δ n := by
     refine (mul_le_mul_of_nonneg_left hb hK.le).trans ?_
     rw [← mul_assoc]

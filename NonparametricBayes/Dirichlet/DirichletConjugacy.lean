@@ -40,7 +40,7 @@ theorem countShape_cons (a : I → ℝ≥0) (j : I) (l : List I) :
 
 /-- Unnormalized integration against a categorical likelihood is a single
 positive finite constant times the updated Dirichlet expectation. -/
-theorem dirichlet_weighted_list (a : I → ℝ≥0) (l : List I)
+theorem exists_dirichlet_weighted_list (a : I → ℝ≥0) (l : List I)
     (ha : ∀ i ∈ l, 0 < a i) :
     ∃ c : ℝ≥0∞, c ∈ Ioo 0 ∞ ∧ ∀ h : (I → ℝ) → ℝ≥0∞, Measurable h →
       (∫⁻ p, h p * categoricalWeight l p ∂dirichletLaw a) =
@@ -70,7 +70,7 @@ theorem dirichlet_weighted_list (a : I → ℝ≥0) (l : List I)
     intro g hg
     let f := fun p => g p * categoricalWeight l p
     have hf : Measurable f := hg.mul (measurable_categoricalWeight l)
-    have he := dirichlet_weighted a j hj hf
+    have he := dirichlet_weighted_eq a j hj hf
     rw [countShape_cons]
     have he' : (fun p => g p * categoricalWeight (j :: l) p) =
         fun p => f p * ENNReal.ofReal (p j) := by
@@ -93,7 +93,7 @@ theorem weightedUpdate_dirichlet (a : I → ℝ≥0) (l : List I) (ha : ∀ i �
     (F : Measure (I → ℝ)) :
     weightedUpdate (dirichletLaw a) (categoricalWeight l) F =
       dirichletLaw (fun i => a i + l.count i) := by
-  obtain ⟨c,hc,h⟩ := dirichlet_weighted_list a l ha
+  obtain ⟨c,hc,h⟩ := exists_dirichlet_weighted_list a l ha
   have hz : (∫⁻ p, categoricalWeight l p ∂dirichletLaw a) = c := by
     simpa using h (fun _ => 1) measurable_const
   have hp : (∫⁻ p, categoricalWeight l p ∂dirichletLaw a) ∈ Ioo 0 ∞ := hz.symm ▸ hc

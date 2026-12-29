@@ -18,18 +18,18 @@ open scoped Topology
 
 variable {s : ℕ → ℝ} {a : ℝ}
 
-theorem quadratic_local (hs : Tendsto s atTop atTop) (h : ℝ) :
+theorem tendsto_quadratic_local (hs : Tendsto s atTop atTop) (h : ℝ) :
     Tendsto (fun n => s n*(h/s n)^2) atTop (𝓝 0) := by
   refine (tendsto_const_nhds (x := h^2) |>.div_atTop hs).congr' ?_
   filter_upwards [hs.eventually (eventually_gt_atTop 0)] with n hn
   field_simp
 
-theorem square_concentration {I : Type*} {l : Filter I} (u : I → ℝ) (y : I → ℝ)
+theorem shapeLimit_squarePosterior {I : Type*} {l : Filter I} (u : I → ℝ) (y : I → ℝ)
     (hu : Tendsto u l atTop) (ha : 0 < a) :
     shapeLimit l (fun i => squarePosterior (u i) a (y i)) u (fun _ => a) (fun _ => 0) 0 := by
   have he : centered 0 = diracProba 0 := Subtype.ext (gaussianReal_zero_var 0)
   rw [shapeLimit,he]
-  apply dirac_limit_of_concentration
+  apply tendsto_dirac_of_concentration
   intro U hU
   obtain ⟨ε,hε,hB⟩ := Metric.mem_nhds_iff.mp hU
   have ht := (tendsto_const_nhds (x := a)).div_atTop hu
@@ -47,7 +47,7 @@ theorem square_concentration {I : Type*} {l : Filter I} (u : I → ℝ) (y : I �
     exact (mul_le_mul_of_nonneg_left hz.2.le (by positivity : 0 ≤ u i*a)).trans_eq (by field_simp)
   exact hg.mono fun _ hz => notMem_compl_iff.mpr (hB hz)
 
-theorem square_median {I : Type*} {l : Filter I} (u : I → ℝ) (y : I → ℝ)
+theorem tendsto_scaled {I : Type*} {l : Filter I} (u : I → ℝ) (y : I → ℝ)
     (hu : Tendsto u l atTop) (ha : 0 < a) :
     Tendsto (fun i => scaled (u i) 0 (inverseCDF (squarePosterior (u i) a (y i)) (1/2)))
       l (𝓝 0) := by
@@ -55,20 +55,21 @@ theorem square_median {I : Type*} {l : Filter I} (u : I → ℝ) (y : I → ℝ)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ht ?_ ?_
   · filter_upwards [hu.eventually (eventually_gt_atTop 0)] with i hi
     rw [scaled,sub_zero]
-    exact (mul_pos hi (square_quantile hi ha _ (by constructor <;> norm_num)).1).le
+    exact (mul_pos hi (inverseCDF_mem_Ioc_zero hi ha _ (by constructor <;> norm_num)).1).le
   filter_upwards [hu.eventually (eventually_gt_atTop 0)] with i hi
   rw [scaled,sub_zero]
   exact (mul_le_mul_of_nonneg_left
-    (square_quantile hi ha _ (by constructor <;> norm_num)).2 hi.le).trans_eq (by
+    (inverseCDF_mem_Ioc_zero hi ha _ (by constructor <;> norm_num)).2 hi.le).trans_eq (by
       change u i*(u i)⁻¹^2 = (u i)⁻¹
       field_simp)
 
-theorem square_exclusion {u δ : ℝ} (hu : 0 < u) (ha : a ∈ Ioo (0:ℝ) 1)
+theorem zero_notMem_region_squarePosterior {u δ : ℝ} (hu : 0 < u) (ha : a ∈ Ioo (0:ℝ) 1)
     (hδ : δ ∈ Ioo (0:ℝ) 1) (y : ℝ) :
     0 ∉ region (squarePosterior u a y) a
       (inverseCDF (squarePosterior u a y) (1/2)) (δ/2) (1-δ/2) := by
-  have hx := (square_quantile hu ha.1 y (show (1/2:ℝ) ∈ Ioo (0:ℝ) 1 by constructor <;> norm_num)).1
-  have hz := (square_quantile hu ha.1 y (show δ/2 ∈ Ioo (0:ℝ) 1 from
+  have hx :=
+      (inverseCDF_mem_Ioc_zero hu ha.1 y (show (1/2:ℝ) ∈ Ioo (0:ℝ) 1 by constructor <;> norm_num)).1
+  have hz := (inverseCDF_mem_Ioc_zero hu ha.1 y (show δ/2 ∈ Ioo (0:ℝ) 1 from
     ⟨by linarith [hδ.1],by linarith [hδ.2]⟩)).1
   intro h
   have hh := h.1

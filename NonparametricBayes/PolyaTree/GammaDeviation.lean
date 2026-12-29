@@ -15,7 +15,7 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal
 namespace NonparametricBayes
 
-theorem gamma_log_bound {t : ℝ} (ht : t ≤ 1/2) :
+theorem gamma_log_le {t : ℝ} (ht : t ≤ 1/2) :
     -log (1-t) ≤ t+2*t^2 := by
   have hp : 0 < 1-t := by linarith
   rw [← log_inv]
@@ -23,15 +23,15 @@ theorem gamma_log_bound {t : ℝ} (ht : t ≤ 1/2) :
   rw [sub_le_iff_le_add,inv_le_iff_one_le_mul₀ hp]
   nlinarith [mul_nonneg (sq_nonneg t) (show 0 ≤ 1-2*t by linarith)]
 
-theorem gamma_cell_chernoff (a : ℝ≥0) {A t : ℝ} (ha : (a:ℝ) ≤ A) (ht : t ≤ 1/2) :
+theorem gamma_cell_chernoff_le (a : ℝ≥0) {A t : ℝ} (ha : (a:ℝ) ≤ A) (ht : t ≤ 1/2) :
     exp (-t*(a+4*A*t))*mgf id (gammaCell a) t ≤ exp (-2*A*t^2) := by
   have hp : 0 < 1-t := by linarith
-  rw [mgf_gammaCell a (by linarith : t < 1),rpow_def_of_pos hp,← exp_neg,← exp_add,
+  rw [mgf_gammaCell_eq a (by linarith : t < 1),rpow_def_of_pos hp,← exp_neg,← exp_add,
     exp_le_exp]
-  linarith [mul_le_mul_of_nonneg_left (gamma_log_bound ht) a.coe_nonneg,
+  linarith [mul_le_mul_of_nonneg_left (gamma_log_le ht) a.coe_nonneg,
     mul_le_mul_of_nonneg_right ha (sq_nonneg t)]
 
-theorem gamma_cell_deviation (a : ℝ≥0) {A t : ℝ} (ha : (a:ℝ) ≤ A)
+theorem measureReal_gammaCell_le (a : ℝ≥0) {A t : ℝ} (ha : (a:ℝ) ≤ A)
     (ht : 0 < t) (hu : t ≤ 1) :
     (gammaCell a).real {x | A*t ≤ |x-a|} ≤ 2*exp (-(A*t^2)/8) := by
   let u := t/4
@@ -39,10 +39,10 @@ theorem gamma_cell_deviation (a : ℝ≥0) {A t : ℝ} (ha : (a:ℝ) ≤ A)
   have h₀ : u ≤ 1/2 := by unfold u;linarith
   have h₁ := (measure_ge_le_exp_mul_mgf (μ := gammaCell a) (X := id)
     (a+4*A*u) hp.le (gammaCell_integrable_exp a (by linarith : u < 1))).trans
-      (gamma_cell_chernoff a ha h₀)
+      (gamma_cell_chernoff_le a ha h₀)
   have h₂ := (measure_le_le_exp_mul_mgf (μ := gammaCell a) (X := id)
     (a+4*A*(-u)) (neg_nonpos.mpr hp.le) (gammaCell_integrable_exp a (by linarith : -u < 1))).trans
-      (gamma_cell_chernoff a ha (by linarith))
+      (gamma_cell_chernoff_le a ha (by linarith))
   refine (measureReal_mono ?_).trans ((measureReal_union_le _ _).trans
     ((add_le_add h₁ h₂).trans_eq ?_))
   · intro x hx

@@ -36,7 +36,7 @@ theorem IsUnitDensity.integrable_charge (hp : IsUnitDensity μ p) (hδ : 0 < δ)
   rw [momentCharge,div_rpow (div_nonneg (hd x) hx) hδ.le]
   ring
 
-theorem momentCharge_factor {p v w : ℝ} (hp : 0 ≤ p) (hd : 0 ≤ δ)
+theorem momentCharge_factor_eq {p v w : ℝ} (hp : 0 ≤ p) (hd : 0 ≤ δ)
     (hv : 0 ≤ v) (hw : 0 ≤ w) :
     momentCharge p δ b a (v*w) = momentCharge p δ b a v * w^(b/a) := by
   unfold momentCharge
@@ -56,6 +56,6 @@ theorem IsUnitDensity.integrable_joint_charge [Fintype I] [SFinite ν]
   have hh := hp.integrable_charge he (hu i) (hi i)
   refine (hh.mul_prod (hj i)).congr ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hp.2.1] with w hw
-  exact (momentCharge_factor hw he.le (hu i _) (hv i _)).symm
+  exact (momentCharge_factor_eq hw he.le (hu i _) (hv i _)).symm
 
 end NonparametricBayes

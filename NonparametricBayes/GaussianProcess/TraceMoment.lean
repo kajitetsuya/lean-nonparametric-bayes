@@ -24,7 +24,7 @@ variable {Ω ι N : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbability
     {U : N → Ω → Matrix ι ι ℝ} {Y : Ω → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
     {t s R : ℝ} {k : ℕ}
 
-theorem trace_moment (ht : 0 < t) (hs : 0 ≤ s) (hr : 0 ≤ R)
+theorem integrable_high_and_integral_high_le_card (ht : 0 < t) (hs : 0 ≤ s) (hr : 0 ≤ R)
     (hS : (s • (1 : Matrix ι ι ℝ)-S).PosSemidef)
     (hy : ∀ᵐ x ∂μ, (Y x).IsHermitian)
     (he : ∀ x, Y x = ∑ i, (U i x-S))
@@ -47,7 +47,7 @@ theorem trace_moment (ht : 0 < t) (hs : 0 ≤ s) (hr : 0 ≤ R)
     refine integral_nonneg_of_ae (hy.mono fun x hx => ?_)
     change 0 ≤ high (Y x) k
     unfold high
-    simpa only [mul_add,mul_one] using even_trace_sum hx (k+1)
+    simpa only [mul_add,mul_one] using even_trace_sum_nonneg hx (k+1)
   have h₁ : (∫ x, high (Y x) k ∂μ) ≤ factor R k * (∫ x, C x ∂μ) := by
     rw [← integral_congr_ae (show W =ᵐ[μ] (fun x => high (Y x) k) from .of_forall hW')]
     unfold W C
@@ -56,11 +56,11 @@ theorem trace_moment (ht : 0 < t) (hs : 0 ≤ s) (hr : 0 ≤ R)
     exact Finset.sum_le_sum fun i _ => hb i
   have h₂ := integral_mono_ae (hC.const_mul (t^2))
     (((integrable_const T).add hh).const_mul a)
-    (hy.mono fun x hx => trace_envelope (U := fun i => U i x) hx ht (he x) hs hS k)
+    (hy.mono fun x hx => trace_envelope_le (U := fun i => U i x) hx ht (he x) hs hS k)
   simp only [Pi.add_apply] at h₂
   rw [integral_const_mul,integral_const_mul,integral_add (integrable_const T) hh,
     integral_const,probReal_univ,one_smul] at h₂
-  refine ⟨hh,close_moment hp (by positivity) (sq_pos_of_pos ht) ?_ ha⟩
+  refine ⟨hh,close_moment_le hp (by positivity) (sq_pos_of_pos ht) ?_ ha⟩
   have h₃ := mul_le_mul_of_nonneg_left h₂ (show 0 ≤ factor R k by unfold factor;positivity)
   change t^2 * (∫ x, high (Y x) k ∂μ) ≤ factor R k * a * (T+(∫ x, high (Y x) k ∂μ))
   linarith [mul_le_mul_of_nonneg_left h₁ (sq_nonneg t)]

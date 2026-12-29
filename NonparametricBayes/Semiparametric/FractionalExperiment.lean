@@ -27,12 +27,12 @@ def scalarKernel (ρ : Measure X) [IsProbabilityMeasure ρ] {w : Y → X → ℝ
     Kernel Y ℝ :=
   (updateKernel ρ (poweredWeights w a) (measurable_poweredWeights hw a) (Kernel.const Y ρ)).map ψ
 
-theorem scalarKernel_markov (ρ : Measure X) [IsProbabilityMeasure ρ] {w : Y → X → ℝ≥0∞}
+theorem isMarkovKernel_scalarKernel (ρ : Measure X) [IsProbabilityMeasure ρ] {w : Y → X → ℝ≥0∞}
     (hw : Measurable (Function.uncurry w)) (a : ℝ) {ψ : X → ℝ} (hf : Measurable ψ) :
     IsMarkovKernel (scalarKernel ρ hw a hf) :=
   Kernel.IsMarkovKernel.map _ hf
 
-attribute [instance] scalarKernel_markov
+attribute [instance] isMarkovKernel_scalarKernel
 
 theorem scalarKernel_apply (ρ : Measure X) [IsProbabilityMeasure ρ] {w : Y → X → ℝ≥0∞}
     (hw : Measurable (Function.uncurry w)) (a : ℝ) {ψ : X → ℝ} (hf : Measurable ψ)
@@ -40,7 +40,7 @@ theorem scalarKernel_apply (ρ : Measure X) [IsProbabilityMeasure ρ] {w : Y →
   rw [scalarKernel,Kernel.map_apply _ hf]
   rfl
 
-theorem scalar_law (ρ : Measure X) [IsProbabilityMeasure ρ] {w : Y → X → ℝ≥0∞}
+theorem scalar_law_eq (ρ : Measure X) [IsProbabilityMeasure ρ] {w : Y → X → ℝ≥0∞}
     (hw : Measurable (Function.uncurry w)) (a : ℝ) {ψ : X → ℝ} (hf : Measurable ψ)
     (y : Y) (s m : ℝ) :
     law (scalarKernel ρ hw a hf y) (scaled_measurable s m) =

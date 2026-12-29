@@ -17,7 +17,7 @@ namespace NonparametricBayes
 open Hellinger
 
 /-- Combine the power tangent at one with the exponential tangent at zero. -/
-theorem centered_tangent {k D u t : ℝ} (hk : 1 ≤ k) (hd : 0 < D) (ht : t ≤ u) (z : ℝ) :
+theorem centered_tangent_le {k D u t : ℝ} (hk : 1 ≤ k) (hd : 0 < D) (ht : t ≤ u) (z : ℝ) :
     1 + k/D ≤ |z-t|^k / D^k + (k/D * Real.exp (u+D)) * Real.exp (-z) := by
   have hl := one_add_mul_self_le_rpow_one_add
     (s := |z-t|/D - 1) (by linarith [div_nonneg (abs_nonneg (z-t)) hd.le]) hk
@@ -67,12 +67,13 @@ theorem evidence_full_moment_le {w : X → Θ → ℝ≥0∞}
     simp only [div_eq_mul_inv]
     rw [lintegral_mul_const _ hg]
     exact mul_le_mul' hv le_rfl
-  refine tangent_on_event (g := fun x => g x / ENNReal.ofReal (D^k))
+  refine tangent_on_event_le (g := fun x => g x / ENNReal.ofReal (D^k))
     (hg.div measurable_const) ?_ ENNReal.ofReal_ne_top hh E
-  filter_upwards [hV θ hθ, exp_neg_llr (finiteKL_ac hf), (K θ).rnDeriv_lt_top P] with x hx hℓ ht
+  filter_upwards [hV θ hθ, exp_neg_llr (absolutelyContinuous_finiteKL hf), (K θ).rnDeriv_lt_top P]
+      with x hx hℓ ht
   have he : w x θ = ENNReal.ofReal (Real.exp (-llr P (K θ) x)) := by
     rw [hx, show Real.exp (-llr P (K θ) x) = _ from hℓ, ENNReal.ofReal_toReal ht.ne]
-  have hs := ENNReal.ofReal_le_ofReal (centered_tangent hk hd hu (llr P (K θ) x))
+  have hs := ENNReal.ofReal_le_ofReal (centered_tangent_le hk hd hu (llr P (K θ) x))
   rw [ENNReal.ofReal_add zero_le_one hb, ENNReal.ofReal_one,
     ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_div_of_pos (by positivity : 0 < D^k),
     ENNReal.ofReal_mul' (Real.exp_pos _).le] at hs
@@ -80,7 +81,7 @@ theorem evidence_full_moment_le {w : X → Θ → ℝ≥0∞}
   exact hs
 
 /-- The strict failure event allows a zero-mass witness. -/
-theorem evidence_full_moment {w : X → Θ → ℝ≥0∞}
+theorem measure_lintegral_lt_le_of_moment {w : X → Θ → ℝ≥0∞}
     (hw : Measurable (Function.uncurry w)) {W : Set Θ} (hW : MeasurableSet W)
     (hV : ∀ θ ∈ W, (fun x => w x θ) =ᵐ[P] (K θ).rnDeriv P)
     {u D k : ℝ} (hd : 0 < D) (hk : 1 ≤ k) {v : ℝ≥0∞}

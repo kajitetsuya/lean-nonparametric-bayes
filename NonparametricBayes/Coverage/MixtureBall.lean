@@ -21,12 +21,12 @@ variable {X : Type*} [MeasurableSpace X] {Q : ℕ → Measure X}
 /-- The countable mixture of the measures `Q i` with weights `w i`. -/
 def mix (w : ℕ → ℝ≥0∞) (Q : ℕ → Measure X) := Measure.sum fun i => w i • Q i
 
-theorem mix_mass (hw : ∑' i, w i = 1) : IsProbabilityMeasure (mix w Q) := by
+theorem isProbabilityMeasure_mix_weights (hw : ∑' i, w i = 1) : IsProbabilityMeasure (mix w Q) := by
   constructor
   rw [mix,Measure.sum_apply _ MeasurableSet.univ]
   simpa [smul_apply] using hw
 
-theorem mix_bound (hw : ∑' i, w i = 1) {S : ℕ → Set X} {A : Set X}
+theorem measure_mix_le (hw : ∑' i, w i = 1) {S : ℕ → Set X} {A : Set X}
     (hA : MeasurableSet A) {G : Set ℕ} {u : ℝ≥0∞}
     (h : ∀ i ∈ G, Q i (A ∩ S i) ≤ u) :
     mix w Q A ≤ u + ∑' i, w i*(if i ∈ G then Q i (S i)ᶜ else 1) := by
@@ -47,16 +47,16 @@ theorem mix_bound (hw : ∑' i, w i = 1) {S : ℕ → Set X} {A : Set X}
   refine (tsum_le_tsum he).trans_eq ?_
   rw [tsum_add,ENNReal.tsum_mul_right,hw,one_mul]
 
-theorem retained_fraction {W S : Set X} {ρ : Measure X} (h : ρ W/2 ≤ ρ (W ∩ S)) :
+theorem retained_fraction_le {W S : Set X} {ρ : Measure X} (h : ρ W/2 ≤ ρ (W ∩ S)) :
     ρ W ≤ 2*ρ (W ∩ S) := by
   rw [mul_comm]
   exact (ENNReal.div_le_iff (by norm_num) (by norm_num)).mp h
 
-theorem mass_after_trimming {A W S : Set X} {ρ : Measure X} {v : ℝ}
+theorem mass_after_trimming_le {A W S : Set X} {ρ : Measure X} {v : ℝ}
     (h : ρ W/2 ≤ ρ (W ∩ S)) (ha : ρ A ≤ ENNReal.ofReal (exp v)*ρ W) :
     ρ A ≤ ENNReal.ofReal (exp (v + log 2))*ρ (W ∩ S) := by
   rw [exp_add,exp_log zero_lt_two,ENNReal.ofReal_mul (exp_pos _).le,
     ENNReal.ofReal_ofNat,mul_assoc]
-  exact ha.trans (mul_le_mul' le_rfl (retained_fraction h))
+  exact ha.trans (mul_le_mul' le_rfl (retained_fraction_le h))
 
 end NonparametricBayes.SieveCoverage

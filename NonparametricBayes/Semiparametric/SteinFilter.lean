@@ -54,7 +54,7 @@ theorem tendsto_one_filter (hN : ∀ᶠ n in L, 0 < N n) (h : ∀ n, ∀ᵐ x �
   refine tendsto_of_terms_filter (inv_pos.mpr hσ) ?_ h₀ h₁ h₂ h₃ hε
   filter_upwards [hN] with n hn
   filter_upwards [h n] with x hx
-  refine (hx.theorem_one (hn) hσ (ψ n x)).trans (le_of_eq ?_)
+  refine (hx.gap_posterior_gaussian_le (hn) hσ (ψ n x)).trans (le_of_eq ?_)
   rw [inv_pow]
   ring
 
@@ -68,7 +68,7 @@ theorem tendsto_corrected_filter (hN : ∀ᶠ n in L, 0 < N n) (h : ∀ n, ∀�
   refine tendsto_of_terms_filter (inv_pos.mpr hσ) ?_ h₀ h₁ h₂ h₃ hε
   filter_upwards [hN] with n hn
   filter_upwards [h n,hδ n] with x hx hx'
-  refine (hx.theorem_one_corrected hx' (hn) hσ (ψ n x)).trans (le_of_eq ?_)
+  refine (hx.gap_corrected_posterior_gaussian_le hx' (hn) hσ (ψ n x)).trans (le_of_eq ?_)
   rw [inv_pow]
   ring
 
@@ -82,7 +82,7 @@ theorem tendsto_gradient_filter (hN : ∀ᶠ n in L, 0 < N n) {G : ∀ n, X n �
   refine tendsto_of_terms_filter (inv_pos.mpr hσ) ?_ h₀ h₁ h₂ h₃ hε
   filter_upwards [hN] with n hn
   filter_upwards [h n,hV n] with x hx hx'
-  refine (hx.corollary_one hx' (hn) hσ (ψ n x)).trans (le_of_eq ?_)
+  refine (hx.gap_posterior_gaussian_le_of_isGradient hx' (hn) hσ (ψ n x)).trans (le_of_eq ?_)
   rw [inv_pow]
   ring
 

@@ -69,7 +69,7 @@ def inverseBranch (u : List A → A → ℝ) (x : ℕ → A) (m n : ℕ) :=
     ENNReal.ofReal (u (pathNode x i) (x i)))⁻¹
 
 omit [Nonempty A] in
-theorem inverseBranch_mean {r : ℕ → ℝ≥0} {m n : ℕ}
+theorem inverseBranch_mean_le {r : ℕ → ℝ≥0} {m n : ℕ}
     (hr : ∀ i ≥ m, 2 ≤ r i)
     {U : List A → Set (A → ℝ)} (hU : ∀ l, MeasurableSet (U l)) (x : ℕ → A) :
     let ν := treePrior (fun (l : List A) (_ : A) => r l.length)
@@ -83,16 +83,16 @@ theorem inverseBranch_mean {r : ℕ → ℝ≥0} {m n : ℕ}
     apply Finset.disjoint_right.mpr
     intro l hl
     obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hl
-    simpa only [shallowNodes,Set.Finite.mem_toFinset,mem_ofPred_eq,pathNode_length,not_lt]
+    simpa only [shallowNodes,Set.Finite.mem_toFinset,mem_ofPred_eq,length_pathNode_eq,not_lt]
       using (Finset.mem_Ico.mp hi).1
   let g := fun (l : List A) (b : A → ℝ) => ((Fintype.card A:ℝ≥0∞)*ENNReal.ofReal (b (x l.length)))⁻¹
   have hg (l) : Measurable (g l) := by unfold g;fun_prop
   have he := lintegral_product_off_box
     (fun l : List A => dirichletLaw (fun _ : A => r l.length)) hd hU hg
   unfold T at he
-  simp_rw [Finset.prod_image (pathNode_injective x).injOn,g,pathNode_length] at he
+  simp_rw [Finset.prod_image (pathNode_injective x).injOn,g,length_pathNode_eq] at he
   refine le_trans (le_of_eq he) (mul_le_mul' le_rfl ?_)
   rw [Real.exp_sum,ENNReal.ofReal_prod_of_nonneg (fun _ _ => (Real.exp_pos _).le)]
-  exact Finset.prod_le_prod fun i hi => symmetric_split_inverse _ (hr i (Finset.mem_Ico.mp hi).1)
+  exact Finset.prod_le_prod fun i hi => lintegral_dirichletLaw_le _ (hr i (Finset.mem_Ico.mp hi).1)
 
 end NonparametricBayes

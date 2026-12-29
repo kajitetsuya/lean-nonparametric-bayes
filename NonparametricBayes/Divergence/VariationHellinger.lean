@@ -27,7 +27,7 @@ theorem root_gap_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
   rw [abs_of_nonneg (sub_nonneg.mpr h)]
   nlinarith [mul_le_mul_of_nonneg_left (sqrt_le_sqrt h) (sqrt_nonneg y)]
 
-theorem variation_linear {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (t : ℝ) :
+theorem variation_linear_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (t : ℝ) :
     2*t*|x-y| ≤ (√x - √y)^2 + t^2*(2*(x+y) - (√x-√y)^2) := by
   have he : |x-y| = |√x - √y| * (√x + √y) := by
     rw [← abs_of_nonneg (add_nonneg (sqrt_nonneg x) (sqrt_nonneg y)), ← abs_mul,
@@ -51,7 +51,7 @@ theorem integrable_root_gap (P Q M : Measure X) [IsFiniteMeasure P] [IsFiniteMea
   rw [Real.norm_of_nonneg (sq_nonneg _)]
   exact root_gap_le ENNReal.toReal_nonneg ENNReal.toReal_nonneg
 
-theorem hellinger_real_reference (hp : P ≪ M) (hq : Q ≪ M) :
+theorem toReal_hellingerSq_eq (hp : P ≪ M) (hq : Q ≪ M) :
     (hellingerSq P Q).toReal =
       ∫ x, (√(P.rnDeriv M x).toReal - √(Q.rnDeriv M x).toReal)^2 ∂M := by
   rw [hellingerSq_reference hp hq, ← ofReal_integral_eq_lintegral_ofReal
@@ -67,12 +67,12 @@ theorem hellingerSq_le_etvDist (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMe
   have hj : Integrable (fun x => (Q.rnDeriv μ x).toReal) μ := Measure.integrable_toReal_rnDeriv
   have ha : Integrable (fun x => |(P.rnDeriv μ x).toReal - (Q.rnDeriv μ x).toReal|) μ :=
     (hi.sub hj).abs
-  rw [← ofReal_tvDist, tvDist_density hp hq, ofReal_integral_eq_lintegral_ofReal ha
+  rw [← ofReal_tvDist, tvDist_eq hp hq, ofReal_integral_eq_lintegral_ofReal ha
     (.of_forall fun _ => abs_nonneg _), hellingerSq_reference hp hq]
   exact lintegral_mono fun _ => ENNReal.ofReal_le_ofReal (root_gap_le
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
 
-theorem tvDist_linear (hp : P ≪ M) (hq : Q ≪ M) (t : ℝ) :
+theorem tvDist_linear_le (hp : P ≪ M) (hq : Q ≪ M) (t : ℝ) :
     2*t*tvDist P Q ≤ (hellingerSq P Q).toReal +
       t^2*(2*(P.real univ + Q.real univ) - (hellingerSq P Q).toReal) := by
   let p := fun x => (P.rnDeriv M x).toReal
@@ -86,12 +86,12 @@ theorem tvDist_linear (hp : P ≪ M) (hq : Q ≪ M) (t : ℝ) :
   have he : (∫ x, 2*t*|p x-q x| ∂M) ≤
       ∫ x, g x + t^2*(2*(p x+q x) - g x) ∂M :=
     integral_mono ((hi.sub hj).abs.const_mul _) (hg.add (ht.const_mul _))
-      (fun _ => variation_linear ENNReal.toReal_nonneg ENNReal.toReal_nonneg _)
+      (fun _ => variation_linear_le ENNReal.toReal_nonneg ENNReal.toReal_nonneg _)
   rw [integral_const_mul,integral_add hg (ht.const_mul _),integral_const_mul,
     integral_sub (show Integrable (fun x => 2*(p x+q x)) M from (hi.add hj).const_mul _) hg,integral_const_mul,integral_add hi hj] at he
   unfold p q at he
   rw [Measure.integral_toReal_rnDeriv hp,Measure.integral_toReal_rnDeriv hq] at he
-  rw [tvDist_density hp hq,hellinger_real_reference hp hq]
+  rw [tvDist_eq hp hq,toReal_hellingerSq_eq hp hq]
   exact he
 
 /-- The unequal-mass result includes zero measures, without dividing by
@@ -104,7 +104,7 @@ theorem tvDist_sq_le_hellinger_finite (P Q : Measure X)
   have hq : Q ≪ P + Q := Measure.AbsolutelyContinuous.rfl.add_right' _
   have he := discrim_le_zero (a := 2*(P.real univ + Q.real univ) - (hellingerSq P Q).toReal)
     (b := -2 * tvDist P Q) (c := (hellingerSq P Q).toReal) (fun x => by
-      linarith [tvDist_linear hp hq x])
+      linarith [tvDist_linear_le hp hq x])
   unfold discrim at he
   linarith
 

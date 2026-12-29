@@ -56,7 +56,7 @@ theorem mean_ratio_le_one (P : Measure X) [IsProbabilityMeasure P]
   exact Measure.lintegral_rnDeriv_le.trans (prob_le_one)
 
 /-- Finite priors yield finite evidence almost surely, without common domination. -/
-theorem evidence_ae_finite (P : Measure X) [IsProbabilityMeasure P]
+theorem ae_lintegral_ratio_lt_top (P : Measure X) [IsProbabilityMeasure P]
     (K : Kernel Θ X) [IsMarkovKernel K] (π : Measure Θ) [IsFiniteMeasure π] :
     ∀ᵐ x ∂P, (∫⁻ θ, ratio P K x θ ∂π) < ∞ := by
   apply ae_lt_top (measurable_ratio P K).lintegral_prod_right
@@ -68,7 +68,7 @@ theorem evidence_ae_finite (P : Measure X) [IsProbabilityMeasure P]
 composite test. All bounds are in terms of the actual experiment laws. The two
 parts of the witness mass are d for normalization and r for the failure bound.
 The parameterization can be nonidentifiable. Compare GV Theorem 8.9 and Lemma 8.21. -/
-theorem risk_of_moments (F : Kernel X Θ) [IsMarkovKernel F]
+theorem lintegral_measure_updateKernel_le_of_moments (F : Kernel X Θ) [IsMarkovKernel F]
     {A S W : Set Θ} (hA : MeasurableSet A) (hW : MeasurableSet W)
     {d r v α β : ℝ≥0∞} (hd : d ≠ 0) (hr : r ≠ 0) (hrt : r ≠ ∞)
     (hm : d + r ≤ π W) {u D k : ℝ} (hD : 0 < D) (hk : 0 < k)
@@ -84,14 +84,15 @@ theorem risk_of_moments (F : Kernel X Θ) [IsMarkovKernel F]
     exact Measure.withDensity_rnDeriv_le _ _
   have hz : ENNReal.ofReal (Real.exp (-(u+D))) * d ≠ 0 :=
     mul_ne_zero (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hd
-  apply (risk_le_of_testable F (measurable_ratio P K) (evidence_ae_finite P K π)
+  apply (risk_le_of_testable F (measurable_ratio P K) (ae_lintegral_ratio_lt_top P K π)
     hA hz hr hrt hm (fun θ _ => mean_ratio_le_one P K θ) hdom ht).trans
   refine add_le_add (add_le_add le_rfl (ENNReal.div_le_div_right ?_ r)) le_rfl
   rw [← setLIntegral_const]
   refine lintegral_mono_ae ?_
   filter_upwards [ae_restrict_mem hW] with θ hθ
   obtain ⟨hf, hu, hv⟩ := h θ hθ
-  apply le_trans _ ((likelihood_lower_tail hf hu hD hk).trans (ENNReal.div_le_div_right hv _))
+  apply le_trans _
+      ((measure_setOf_lt_le_centeredLogMoment hf hu hD hk).trans (ENNReal.div_le_div_right hv _))
   apply measure_mono_ae
   filter_upwards [ratio_ae P K θ] with x hx using fun hx' => lt_of_eq_of_lt hx.symm hx'
 

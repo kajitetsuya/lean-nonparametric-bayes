@@ -31,30 +31,32 @@ theorem projectedField_eq (a : ℕ → ℝ≥0) (k : ℕ) (y : TreeData n) (q : 
     projectedField k y q =
       posteriorField n (treeLawPosterior a n y) q + centeringGap a k y := by
   funext l
-  rw [Pi.add_apply,projectedField,posteriorField,treeLawPosterior_predictive,centeringGap]
+  rw [Pi.add_apply,projectedField,posteriorField,bind_treeLawPosterior_eq_meanPosteriorLaw,
+      centeringGap]
   ring
 
 theorem posteriorField_support {y : TreeData n}
     (hy : ∀ᵐ u ∂updatedTree (symmetricShapes a) n y, WeightedNull w (posteriorHaar a y u)) :
     ∀ᵐ q ∂treeLawPosterior a n y, WeightedNull w (posteriorField n (treeLawPosterior a n y) q) := by
-  refine weightedNull_transfer (treeLawMap_preserving a y)
+  refine weightedNull_transfer (measurePreserving_treeLawMap a y)
     (measurable_posteriorField n (treeLawPosterior a n y)) ?_
-  simp_rw [posteriorField_tree]
+  simp_rw [posteriorField_eq_posteriorHaar]
   exact hy
 
-theorem projectedSeparated_tree {y : TreeData n} {k : ℕ} {δ : ℝ} (hδ : 0 < δ)
+theorem projectedSeparated_tree_mem_multiscaleFailure {y : TreeData n} {k : ℕ} {δ : ℝ} (hδ : 0 < δ)
     (hw : ∀ l, 0 < w l)
     (hy : ∀ᵐ u ∂updatedTree (symmetricShapes a) n y, WeightedNull w (posteriorHaar a y u))
     (hg : GoodCenter w (δ/2) (centeringGap a k y))
     (h : projectedSeparated P w δ k y (treeLawPosterior a n y)) :
     y ∈ multiscaleFailure P a w (δ/2) n :=
-  fieldSeparated_tree hw hy (WeightedSeparated.translate hw
+  fieldSeparated_tree_mem_multiscaleFailure hw hy (WeightedSeparated.translate hw
     (measurable_posteriorField n (treeLawPosterior a n y)) (posteriorField_support hy)
     hg.1 (projectedField_eq a k y) hδ hg.2 h)
 
 variable [IsProbabilityMeasure P] {s : ℕ → ℝ} {b d c C A B : ℝ}
 
-theorem ProcessRegular.projected_bridge (h : ProcessRegular P a b d c C)
+theorem ProcessRegular.tendsto_measure_sampleLaw_setOf_projectedSeparated
+    (h : ProcessRegular P a b d c C)
     (hs : ShapeProfile a d A s)
     (hb : b ∈ Ioo (0:ℝ) 1) (hbd : b ≤ d) (hd : d ∈ Ioo (0:ℝ) 1)
     (hc : 0 < c) (hC : 0 ≤ C) (hB : 0 < B)
@@ -63,15 +65,15 @@ theorem ProcessRegular.projected_bridge (h : ProcessRegular P a b d c C)
     (hw : ∀ l, 0 < w l) (hr : WeightedNull w haarEnvelope) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun n => sampleLaw P n
       {y | projectedSeparated P w δ (L n) y (treeLawPosterior a n y)}) atTop (𝓝 0) := by
-  have ht := (h.centering_probability hs hb hbd hd hc hC hB hL hk hw hr (half_pos hδ)).add
-    (h.multiscale_bridge hb hd hc hC hw hr (half_pos hδ))
+  have ht := (h.tendsto_centering hs hb hbd hd hc hC hB hL hk hw hr (half_pos hδ)).add
+    (h.tendsto_measure_sampleLaw_multiscaleFailure hb hd hc hC hw hr (half_pos hδ))
   rw [zero_add] at ht
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ht (.of_forall fun _ => bot_le) ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   refine (measure_mono_ae ?_).trans (measure_union_le _ _)
   filter_upwards [(h.support_laws hb hd hc hC hw hr hn).1] with y hy he
   by_cases hg : GoodCenter w (δ/2) (centeringGap a (L n) y)
-  · exact Or.inr (projectedSeparated_tree hδ hw hy hg he)
+  · exact Or.inr (projectedSeparated_tree_mem_multiscaleFailure hδ hw hy hg he)
   exact Or.inl hg
 
 end NonparametricBayes

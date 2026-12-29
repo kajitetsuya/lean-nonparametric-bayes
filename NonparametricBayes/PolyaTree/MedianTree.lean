@@ -24,12 +24,12 @@ theorem median_mem {ν : Measure ℝ} [IsProbabilityMeasure ν] {p q : ℝ} (h :
     simpa [measureReal_def] using h₁
   constructor
   · by_contra hp
-    have h₁ := (inverseCDF_le ν hm _).mp (le_refl (inverseCDF ν (1/2)))
+    have h₁ := (inverseCDF_le_iff_le_cdf ν hm _).mp (le_refl (inverseCDF ν (1/2)))
     rw [cdf_eq_real] at h₁
     have h₂ : ν.real (Iic (inverseCDF ν (1/2))) ≤ ν.real (Icc p q)ᶜ :=
       measureReal_mono fun x hx hx₁ => absurd (hx₁.1.trans hx) hp
     linarith
-  · refine (inverseCDF_le ν hm _).mpr ?_
+  · refine (inverseCDF_le_iff_le_cdf ν hm _).mpr ?_
     rw [cdf_eq_real]
     have h₂ : ν.real (Icc p q) ≤ ν.real (Iic q) := measureReal_mono fun x hx => hx.2
     have h₃ := probReal_add_probReal_compl (μ := ν) (measurableSet_Icc (a := p) (b := q))
@@ -66,7 +66,8 @@ theorem splitMass_pos {t : List Bool → ℝ} (h : ∀ l, t l ∈ Ioo (0:ℝ) 1)
 variable {P : Measure (ℕ → Bool)} {K x : ℝ} {n J : ℕ} {Q : Measure Y} [IsProbabilityMeasure Q] {t : Y → List Bool → ℝ}
 
 /-- The medians are near when the splits are near with probability above one half. -/
-theorem median_near (ht : ∀ l, Measurable fun ω => t ω l) (h : Q {ω | ¬NearSplits P K x n J (t ω)} < 1/2) :
+theorem nearSplits_medianSplit (ht : ∀ l, Measurable fun ω => t ω l)
+    (h : Q {ω | ¬NearSplits P K x n J (t ω)} < 1/2) :
     NearSplits P K x n J (medianSplit Q t) := by
   intro l
   have hi : IsProbabilityMeasure (Q.map fun ω => t ω l) := (Measure.isProbabilityMeasure_map_iff (ht l).aemeasurable).mpr inferInstance
@@ -92,12 +93,13 @@ theorem median_near (ht : ∀ l, Measurable fun ω => t ω l) (h : Q {ω | ¬Nea
     exact le_antisymm h₁.2 h₁.1
 
 /-- The deepest nonzero coefficient is above the cutoff and not above a detectable split. -/
-theorem median_depth (ht : ∀ l, Measurable fun ω => t ω l) (h : Q {ω | ¬NearSplits P K x n J (t ω)} < 1/2)
+theorem length_le_medianDepth_and_medianDepth_lt (ht : ∀ l, Measurable fun ω => t ω l)
+    (h : Q {ω | ¬NearSplits P K x n J (t ω)} < 1/2)
     (hr : ∀ l : List Bool, l.length < J →
       K*√(2^l.length*x/n) < binaryTransition P l ∧ K*√(2^l.length*x/n) < 1-binaryTransition P l)
     {l : List Bool} (hl : l.length < J) (hd : K*√(2^l.length*x/n) < |binaryTransition P l-1/2|) :
     l.length ≤ medianDepth Q t ∧ medianDepth Q t < J := by
-  have ha := median_near ht h
+  have ha := nearSplits_medianSplit ht h
   have hu (j : List Bool) : medianSplit Q t j ∈ Ioo (0:ℝ) 1 := by
     have h₁ := ha j
     by_cases hj : j.length < J

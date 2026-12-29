@@ -54,7 +54,7 @@ theorem bandCosts_of_external (e : Θ → Θ → ℝ) (u : Y → Θ → ℝ) (ρ
 omit [MeasurableSpace Θ] in
 /-- A uniform open-ball hypothesis with slack covers the closed outer
 edge of each band. The multiplier 3/2 is inessential. -/
-theorem strictNet_band_of_local {u : Y → Θ → ℝ} {ξ : ℝ}
+theorem exists_strictNet_band_of_local {u : Y → Θ → ℝ} {ξ : ℝ}
     (hr : 0 < r) (hn : ∀ s > r, ∃ F : Finset Y, (F.card:ℝ) ≤ Real.exp v ∧
       StrictNet {x ∈ S | d x < 2*s} u (ξ*s/3) F)
     {j : ℕ} (hj : 1 ≤ j) :

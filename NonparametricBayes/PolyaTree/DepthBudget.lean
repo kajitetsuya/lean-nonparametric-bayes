@@ -36,7 +36,7 @@ theorem depthWidth_le (hb : 0 < b) (hu : b ≤ 1) (m l : ℕ) :
   · rename_i h
     exact ⟨pow_le_pow_of_le_one hb.le hu (le_of_not_gt h),le_rfl⟩
 
-theorem depthWidth_sum (hb : 0 < b) (hu : b < 1) (m N : ℕ) :
+theorem depthWidth_sum_le (hb : 0 < b) (hu : b < 1) (m N : ℕ) :
     ∑ l ∈ range N, depthWidth b m l ≤ b^m*(4+(1-b)⁻¹) := by
   have hs {x : ℝ} (hx : 0 ≤ x) (hy : x < 1) (k : ℕ) :
       ∑ i ∈ range k, x^i ≤ (1-x)⁻¹ := by
@@ -59,7 +59,7 @@ theorem depthWidth_sum (hb : 0 < b) (hu : b < 1) (m N : ℕ) :
       ← Finset.mul_sum]
     exact mul_le_mul_of_nonneg_left (hs hb.le hu N) (by positivity)
 
-theorem depthWidth_information (hb : 0 < b) (hc : 0 < c) (ha : 0 ≤ a) (hp : 0 ≤ p)
+theorem le_depthWidth_information (hb : 0 < b) (hc : 0 < c) (ha : 0 ≤ a) (hp : 0 ≤ p)
     (hl : c ≤ p*2^l) (hs : c*(l+1:ℝ) ≤ a*(b^l)^2)
     (hm : (m+1:ℝ)*2^m ≤ n*(b^m)^2) :
     c*(l+1:ℝ) ≤ (a+n*p)*(depthWidth b m l)^2 := by

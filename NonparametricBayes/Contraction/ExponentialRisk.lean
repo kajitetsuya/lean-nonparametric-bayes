@@ -20,7 +20,7 @@ open Hellinger
 /-- If the prior reserve is half the mass, the failure term is at most twice
 the average likelihood tail budget. The miss budget also allows an untested
 part of the alternative. -/
-theorem IsPosterior.risk_exp_product {ι Θ : Type*} [Fintype ι]
+theorem IsPosterior.risk_exp_product_le {ι Θ : Type*} [Fintype ι]
     {X : ι → Type*} [∀ i, MeasurableSpace (X i)] [MeasurableSpace Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ (∀ i, X i)]
     {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)]
@@ -46,7 +46,7 @@ theorem IsPosterior.risk_exp_product {ι Θ : Type*} [Fintype ι]
   let g := fun x => 1 - a x
   have hg : Measurable g := measurable_const.sub ha
   have hsplit : ∀ x, 1 ≤ a x + g x := fun x => (add_tsub_cancel_of_le (hle x)).ge
-  have hfail := evidence_exp_product q hW hK hw.le hδ hm t
+  have hfail := evidence_exp_product_le q hW hK hw.le hδ hm t
   have hf : Measure.pi P {x | (∫⁻ θ, ratio (Measure.pi P) K x θ ∂π) < d} ≤ u+u := by
     apply (ENNReal.mul_le_mul_iff_right hr hrt).mp
     apply hfail.trans
@@ -72,7 +72,7 @@ theorem IsPosterior.risk_exp_product {ι Θ : Type*} [Fintype ι]
   have hlast := mul_le_mul' (le_refl d⁻¹) hi
   rw [← mul_assoc, ENNReal.inv_mul_cancel hd hdt, one_mul] at hlast
   apply (hR.risk_le hA (measurable_ratio _ _).lintegral_prod_right
-    (predictive_lower _ _ _) ha hg hsplit hd hdt).trans
+    (withDensity_lintegral_ratio_le_bind _ _ _) ha hg hsplit hd hdt).trans
   apply (add_le_add (add_le_add hsize hf) hlast).trans
   change u + (u + u) + u ≤ 4 * u
   exact le_of_eq (by ring)

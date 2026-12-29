@@ -21,7 +21,7 @@ variable {X R L I : Type*} [Fintype I] [Nonempty I] [MeasurableSpace X]
   {μ : Measure X} [IsProbabilityMeasure μ] {G : Set X}
   {leaf : X → L} {f : X → ℝ} {H C t B : ℝ} {N : ℕ}
 
-theorem matched_approximation (a : R → I → ℝ) (m : R → I → ℕ)
+theorem exists_matched_approximation (a : R → I → ℝ) (m : R → I → ℕ)
     (parent : L → R) (coord : I → X → ℝ)
     (hH : 0 ≤ H) (hc : 1 ≤ C) (ha : ∀ r i, a r i ∈ Ioc (0:ℝ) 1)
     (hm : ∀ r, Counts (a r) N (m r)) (ht : ∀ r, t ≤ bandwidth (a r) N)
@@ -37,10 +37,10 @@ theorem matched_approximation (a : R → I → ℝ) (m : R → I → ℕ)
         ENNReal.ofReal (D^v) + ENNReal.ofReal ((2*B)^v)*μ Gᶜ := by
   have h := tree_oscillation a m (parent ∘ leaf) coord f (leaf := leaf)
     (fun _ _ _ _ he => congrArg parent he) hH hc ha hm ht hf hw
-  obtain ⟨z,hz,he,hi⟩ := h.bounded (μ := μ) hmG hb hB
-  exact ⟨z,hz,fun hh => zero_error (g := fun x => z (leaf x)) hh he,hi⟩
+  obtain ⟨z,hz,he,hi⟩ := h.exists_bounded (μ := μ) hmG hb hB
+  exact ⟨z,hz,fun hh => ae_zero_error_le (g := fun x => z (leaf x)) hh he,hi⟩
 
-theorem clamped_approximation (a : R → I → ℝ) (m : R → I → ℕ)
+theorem exists_abs_sub_le_widthCost_add (a : R → I → ℝ) (m : R → I → ℕ)
     (parent : L → R) (coord : I → X → ℝ) (lo hi : R → I → ℝ)
     (profile : R → (I → ℝ) → ℝ)
     (hH : 0 ≤ H) (hc : 1 ≤ C) (ha : ∀ r i, a r i ∈ Ioc (0:ℝ) 1)
@@ -71,6 +71,6 @@ theorem clamped_approximation (a : R → I → ℝ) (m : R → I → ℕ)
     unfold p
     rw [hr]
     exact (clamp_contraction _ _ _ _).trans (hw _ _ h i)
-  exact hg.projected hmG (fun x hx => (he x).1 hx) hb (fun x hx => (he x).2 hx)
+  exact hg.exists_projected hmG (fun x hx => (he x).1 hx) hb (fun x hx => (he x).2 hx)
 
 end NonparametricBayes.RegressionTree

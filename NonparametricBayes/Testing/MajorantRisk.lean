@@ -32,7 +32,7 @@ theorem majorants_convex (μ : Measure X) (hf : Convex ℝ F) :
 variable [IsFiniteMeasure μ]
 
 omit [IsFiniteMeasure μ] in
-theorem lower_clip_limit {g f : X → ℝ} (hg : Measurable g)
+theorem tendsto_clip {g f : X → ℝ} (hg : Measurable g)
     (hu : ∀ x, g x ∈ Icc (0:ℝ) 1) (hi : Integrable f μ) :
     Tendsto (fun n : ℕ => ∫ x, g x * max (f x) (-(n:ℝ)) ∂μ)
       atTop (𝓝 (∫ x, g x * f x ∂μ)) := by
@@ -50,7 +50,7 @@ theorem lower_clip_limit {g f : X → ℝ} (hg : Measurable g)
     with n hn
   rw [max_eq_left (by linarith : -(n:ℝ) ≤ f x)]
 
-theorem majorant_risk_test {δ : ℝ} (hf : Convex ℝ F)
+theorem exists_majorant_risk_test {δ : ℝ} (hf : Convex ℝ F)
     (hi : ∀ f ∈ F, Integrable f μ)
     (hb : ∀ f ∈ F, ∃ B : ℝ, ∀ᵐ x ∂μ, f x ≤ B)
     (hd : ∀ f ∈ F, δ ≤ ∫ x, max (f x) 0 ∂μ) :
@@ -61,11 +61,11 @@ theorem majorant_risk_test {δ : ℝ} (hf : Convex ℝ F)
     refine (hd f hf').trans (integral_mono_ae ((hi f hf').pos_part)
       ((l2_integrable u).pos_part) ?_)
     exact hu.mono fun _ hx => max_le_max hx le_rfl
-  obtain ⟨g,hg,hu,hw⟩ := risk_witness (majorants_convex μ hf) hh
+  obtain ⟨g,hg,hu,hw⟩ := exists_risk_witness (majorants_convex μ hf) hh
   refine ⟨g,hg,hu,?_⟩
   intro f hf'
   obtain ⟨B,hB⟩ := hb f hf'
-  refine ge_of_tendsto (lower_clip_limit hg hu (hi f hf')) (Eventually.of_forall fun n => ?_)
+  refine ge_of_tendsto (tendsto_clip hg hu (hi f hf')) (Eventually.of_forall fun n => ?_)
   let w := fun x => max (f x) (-(n:ℝ))
   have hmem : MemLp w 2 μ := by
     refine memLp_of_bounded (a := -(n:ℝ)) (b := max B (-(n:ℝ))) ?_

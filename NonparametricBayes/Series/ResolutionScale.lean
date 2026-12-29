@@ -42,7 +42,7 @@ theorem seriesBase_bounds (hJ : 3 ≤ J) (hn : 1 ≤ n) (hm : 1 ≤ M)
 theorem coefficientWidth_pos (h : 0 < U) (a c k : ℝ) :
     0 < coefficientWidth a c k U := by unfold coefficientWidth functionWidth;positivity
 
-theorem coefficientWidth_bound (hu : 1 ≤ U) (hj : (J:ℝ) ≤ U) (hk : 0 ≤ k)
+theorem rpow_le_functionWidth (hu : 1 ≤ U) (hj : (J:ℝ) ≤ U) (hk : 0 ≤ k)
     (a c : ℝ) :
     (J:ℝ)^k * (√(J:ℝ)*coefficientWidth a c k U) ≤ functionWidth a c U := by
   have hp := zero_lt_one.trans_le hu
@@ -56,7 +56,7 @@ theorem coefficientWidth_bound (hu : 1 ≤ U) (hj : (J:ℝ) ≤ U) (hk : 0 ≤ k
       rw [coefficientWidth,← mul_assoc,← mul_assoc,← rpow_add_one hp.ne',rpow_neg hp.le,
         mul_inv_cancel₀ (by positivity),one_mul]
 
-theorem functionWidth_power (ha : 0 < a) (hc : 0 ≤ c) (hn : 0 < n)
+theorem rpow_mul_functionWidth_le (ha : 0 < a) (hc : 0 ≤ c) (hn : 0 < n)
     (he : 0 < ε) (h₁ : (n:ℝ) ≤ U) (h₂ : n/ε ≤ U) :
     (n:ℝ)^c*(functionWidth a c U)^a ≤ ε/n := by
   have hn' : 0 < (n:ℝ) := by exact_mod_cast hn

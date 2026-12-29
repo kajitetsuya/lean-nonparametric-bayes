@@ -21,14 +21,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The nuisance parameter `x` shifted by `t - θ` in the direction `b`. -/
 def plus (θ : ℝ) (b : E) (t : ℝ) (x : E) := x+(t-θ) • b
 
-theorem shift_sign (θ t : ℝ) (b x : E) :
+theorem sub_smul_one_eq_plus (θ t : ℝ) (b x : E) :
     (t,x) - (t-θ) • ((1:ℝ),-b) = (θ,plus θ b t x) := by
   apply Prod.ext <;> simp [plus]
 
 variable [MeasurableSpace E] [MeasurableAdd₂ E] {M : Measure E} {S : Set E}
     {θ s t : ℝ} {b : E} {A : Set ℝ}
 
-theorem shift_image (hs : MeasurableSet S) (θ z : ℝ) (b : E) :
+theorem measurableSet_image_plus (hs : MeasurableSet S) (θ z : ℝ) (b : E) :
     MeasurableSet (plus θ b z '' S) :=
   (MeasurableEquiv.addRight ((z-θ) • b)).measurableSet_image.mpr hs
 
@@ -40,9 +40,9 @@ theorem shift_transport (hS : MeasurableSet S) {d : E → ℝ≥0∞} {z c : ℝ
   have he : S =ᵐ[M] plus θ b z ⁻¹' (plus θ b z '' S) :=
     .of_forall fun x => by rw [hi.preimage_image S]
   exact Transport.of_full (measurable_id.add measurable_const)
-    (shift_image hS _ _ _) hl he hd
+    (measurableSet_image_plus hS _ _ _) hl he hd
 
-theorem strict_transport (hS : MeasurableSet S)
+theorem uniformTransport_const_real (hS : MeasurableSet S)
     (h : ∀ z ∈ A, ∃ d : E → ℝ≥0∞, M.map (plus θ b z) = M.withDensity d ∧
       ∀ᵐ y ∂M.restrict (plus θ b z '' S), tilt (-(t*weight θ s z)) ≤ d y ∧
         d y ≤ tilt (t*weight θ s z)) :
@@ -55,7 +55,7 @@ theorem strict_transport (hS : MeasurableSet S)
   exact ⟨measurable_id.add measurable_const,shift_transport hS hl hd⟩
 
 /-- Scalar expansion for a translated Gaussian log density after substitution. -/
-theorem image_shift_log (d u v : ℝ) :
+theorem image_shift_log_eq (d u v : ℝ) :
     d*(u+d*v) - d^2*v/2 = d*u+d^2*v/2 := by ring
 
 end NonparametricBayes.LocalAsymptoticNormality

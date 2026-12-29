@@ -18,7 +18,7 @@ namespace NonparametricBayes.Exchangeable
 variable {S : Type*} [MeasurableSpace S] [StandardBorelSpace S]
 
 /-- Independent observations with a common law repeat only the atoms of this law. -/
-theorem repeated_atoms (P : Measure S) [IsProbabilityMeasure P] :
+theorem ae_measure_singleton_ne_zero (P : Measure S) [IsProbabilityMeasure P] :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ i j, i ≠ j → x i = x j → P {x i} ≠ 0 := by
   refine ae_all_iff.mpr fun i => ae_all_iff.mpr fun j => ?_
   by_cases hij : i = j
@@ -55,9 +55,10 @@ omit [StandardBorelSpace S] in
 theorem frequency_nonneg (N : ℕ) (x : ℕ → S) (s : S) : 0 ≤ (pointAverage N x : Measure S).real {s} := measureReal_nonneg
 
 /-- A point that is not repeated has frequency at most `1/(N+1)`. -/
-theorem frequency_unrepeated {x : ℕ → S} {s : S} (h : ∀ i j, i ≠ j → x i = x j → x i ≠ s) (N : ℕ) :
+theorem measureReal_pointAverage_le {x : ℕ → S} {s : S} (h : ∀ i j, i ≠ j → x i = x j → x i ≠ s)
+    (N : ℕ) :
     (pointAverage N x : Measure S).real {s} ≤ ((N+1 : ℕ) : ℝ)⁻¹ := by
-  rw [pointAverage_real (measurableSet_singleton s)]
+  rw [measureReal_pointAverage_eq_empirical (measurableSet_singleton s)]
   refine (mul_le_of_le_one_right (inv_nonneg.mpr (Nat.cast_nonneg _)) ?_)
   by_cases hs : ∃ i : Fin (N+1), x i = s
   · obtain ⟨i,hi⟩ := hs
@@ -71,7 +72,7 @@ theorem frequency_unrepeated {x : ℕ → S} {s : S} (h : ∀ i j, i ≠ j → x
     exact (indicator_of_notMem (s := ({s} : Set S)) (a := x i) (fun hi => hs ⟨i,hi⟩) fun _ => (1 : ℝ)).le
 
 /-- The frequencies of all points converge to their probabilities uniformly, almost surely. -/
-theorem uniform_frequencies (P : Measure S) [IsProbabilityMeasure P] :
+theorem ae_eventually_abs_measureReal_pointAverage_le (P : Measure S) [IsProbabilityMeasure P] :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ ε : ℝ, 0 < ε → ∀ᶠ N in atTop, ∀ s, abs ((pointAverage N x : Measure S).real {s}-P.real {s}) ≤ ε := by
   classical
   let A := {s : S | P {s} ≠ 0}
@@ -100,10 +101,13 @@ theorem uniform_frequencies (P : Measure S) [IsProbabilityMeasure P] :
   let q (n : ℕ) : ℝ := 1/((n : ℝ)+1)
   have hq (n : ℕ) : 0 < q n := Nat.one_div_pos_of_nat
   choose F hF' using fun n => hF (q n) (hq n)
-  have h₁ := ae_all_iff.mpr fun n => frequency_limit P (hA.measurableSet.diff (F n).measurableSet)
+  have h₁ :=
+      ae_all_iff.mpr fun n => ae_tendsto_measureReal_pointAverage P
+        (hA.measurableSet.diff (F n).measurableSet)
   have h₂ : ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ s ∈ A, Tendsto (fun N => (pointAverage N x : Measure S).real {s}) atTop (𝓝 (P.real {s})) :=
-    (ae_ball_iff hA).mpr fun s _ => frequency_limit P (measurableSet_singleton s)
-  filter_upwards [h₁,h₂,repeated_atoms P] with x h₁ h₂ h₃ ε hε
+    (ae_ball_iff hA).mpr fun s _ => ae_tendsto_measureReal_pointAverage P
+      (measurableSet_singleton s)
+  filter_upwards [h₁,h₂,ae_measure_singleton_ne_zero P] with x h₁ h₂ h₃ ε hε
   obtain ⟨n,hn⟩ := exists_nat_one_div_lt (half_pos hε)
   have hn' : q n < ε/2 := hn
   have h₄ : ∀ᶠ N in atTop, ∀ s ∈ (F n).filter (· ∈ A), abs ((pointAverage N x : Measure S).real {s}-P.real {s}) ≤ ε := by
@@ -125,13 +129,13 @@ theorem uniform_frequencies (P : Measure S) [IsProbabilityMeasure P] :
       exact abs_sub_le_iff.mpr ⟨by linarith [measureReal_nonneg (μ := P) (s := {s})],by linarith [frequency_nonneg N x s]⟩
   · have h₇ : P {s} = 0 := not_not.mp hs
     rw [measureReal_def P,h₇,ENNReal.toReal_zero,sub_zero,abs_of_nonneg (frequency_nonneg N x s)]
-    exact (frequency_unrepeated (fun i j hij he hi => h₃ i j hij he (hi ▸ h₇)) N).trans h₆.le
+    exact (measureReal_pointAverage_le (fun i j hij he hi => h₃ i j hij he (hi ▸ h₇)) N).trans h₆.le
 
 /-- The ranked frequencies converge to the ranked masses of the atoms, almost surely. -/
-theorem ranked_frequencies (P : Measure S) [IsProbabilityMeasure P] :
+theorem ae_tendsto_ranked (P : Measure S) [IsProbabilityMeasure P] :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), ∀ j, Tendsto (fun N => RankedMasses.ranked (fun s => (pointAverage N x : Measure S).real {s}) j) atTop
       (𝓝 (RankedMasses.ranked (fun s => P.real {s}) j)) := by
-  filter_upwards [uniform_frequencies P] with x hx j
+  filter_upwards [ae_eventually_abs_measureReal_pointAverage_le P] with x hx j
   exact RankedMasses.ranked_tendsto (C := 1) (fun _ _ => measureReal_nonneg) (fun _ _ => measureReal_le_one) (fun _ => measureReal_nonneg) (fun _ => measureReal_le_one) hx j
 
 end NonparametricBayes.Exchangeable

@@ -22,7 +22,7 @@ open UnseenBasis
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {X : Ω → ℝ} {v : ℝ}
 
-theorem fourth_lower (hv : 0 < v) (hm : Measurable X)
+theorem le_fourth (hv : 0 < v) (hm : Measurable X)
     (hi : Integrable (fun x => X x ^ 2) P)
     (hj : Integrable (fun x => X x ^ 4) P)
     (he : v ≤ ∫ x, X x ^ 2 ∂P)
@@ -44,15 +44,15 @@ theorem fourth_lower (hv : 0 < v) (hm : Measurable X)
   have h₃ : Integrable (fun x => X x^4+2*v^2) P := h₁
   rw [integral_const_mul,integral_add h₃ h₂] at hh
   rw [integral_add hj (integrable_const _),integral_const_mul,integral_const,probReal_univ,
-    one_smul,integral_const_mul,flag_mean P ha] at hh
+    one_smul,integral_const_mul,integral_flag_eq_measureReal P ha] at hh
   apply le_of_mul_le_mul_left _ (sq_pos_of_pos hv)
   change v^2 * (3/16) ≤ v^2 * P.real A
   linarith [mul_le_mul_of_nonneg_left he hv.le]
 
-theorem gaussian_quarter {w : ℝ≥0} (hw : 0 < w) :
+theorem le_gaussian_quarter {w : ℝ≥0} (hw : 0 < w) :
     3/16 ≤ (gaussianReal 0 w).real {x | (w:ℝ)/4 ≤ x^2} :=
-  fourth_lower (X := id) (by exact_mod_cast hw) measurable_id
+  le_fourth (X := id) (by exact_mod_cast hw) measurable_id
     (normal_pow_integrable _ _ 2) (normal_pow_integrable _ _ 4)
-    (normal_second w).ge (normal_fourth w).le
+    (normal_second_eq w).ge (normal_fourth_eq w).le
 
 end NonparametricBayes.RidgeRegression

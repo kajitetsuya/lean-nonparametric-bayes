@@ -24,28 +24,29 @@ def ShiftComparison (μ : Measure E) (t : ℝ) :=
   ∀ S : Set E, IsClosed S → Convex ℝ S → NegStable S →
     ∀ w, μ (shiftPreimage S w) ≤ ENNReal.ofReal (exp t)*μ S
 
-theorem reflectedPair_mass (hc : (∫ x, x ∂μ) = 0) {S : Set E}
+theorem measure_prod_reflectedPair_eq (hc : (∫ x, x ∂μ) = 0) {S : Set E}
     (hs : IsClosed S) (w : E) :
     (μ.prod μ) (reflectedPair S w) = μ (shiftPreimage S w)^2 := by
   have hm : MeasurePreserving (ContinuousLinearMap.rotation (Real.pi/4)) (μ.prod μ) (μ.prod μ) :=
     ⟨(ContinuousLinearMap.rotation (E := E) (Real.pi/4)).measurable,IsGaussian.map_rotation_eq_self hc _⟩
   rw [← hm.measure_preimage (reflectedPair_closed hs w).measurableSet.nullMeasurableSet,
-    reflectedPair_rotate,Measure.prod_prod,sq]
+    preimage_rotation_pi_eq_shiftPreimage,Measure.prod_prod,sq]
 
 theorem ShiftComparison.improve (h : ShiftComparison μ t) (hc : (∫ x, x ∂μ) = 0) :
     ShiftComparison μ (t/2) := by
   intro S hs hv hn w
   have he : μ (shiftPreimage S w)^2 ≤ ENNReal.ofReal (exp t)* μ S^2 := by
-    rw [← reflectedPair_mass hc hs]
+    rw [← measure_prod_reflectedPair_eq hc hs]
     have hz : (μ.prod μ) (reflectedPair S 0) = μ S^2 := by
-      rw [reflectedPair_mass hc hs,show shiftPreimage S 0 = S by ext; simp [shiftPreimage]]
+      rw [measure_prod_reflectedPair_eq hc hs,
+          show shiftPreimage S 0 = S by ext; simp [shiftPreimage]]
     rw [← hz,Measure.prod_apply_symm (reflectedPair_closed hs w).measurableSet,
       Measure.prod_apply_symm (reflectedPair_closed hs 0).measurableSet,
       ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_mono fun v => ?_
-    rw [reflectedPair_section,reflectedPair_section,smul_zero,
+    rw [preimage_reflectedPair_eq_shiftPreimage,preimage_reflectedPair_eq_shiftPreimage,smul_zero,
       show shiftPreimage (halfSection S v) 0 = halfSection S v by ext; simp [shiftPreimage]]
-    exact h _ (halfSection_closed hs v) (halfSection_convex hv v) (halfSection_neg hn v) _
+    exact h _ (halfSection_closed hs v) (halfSection_convex hv v) (negStable_halfSection hn v) _
   have hh : μ (shiftPreimage S w)^2 ≤ (ENNReal.ofReal (exp (t/2))*μ S)^2 := by
     rw [mul_pow,← ENNReal.ofReal_pow (exp_pos _).le,sq (exp _),← exp_add,add_halves]
     exact he

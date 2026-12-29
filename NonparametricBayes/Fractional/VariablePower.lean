@@ -31,7 +31,7 @@ theorem relative_pos (hs : 0 < σ) (hk : 0 < k) (b : ℝ) : 0 < relativeScale b 
 theorem penalty_pos (hs : 0 < σ) (hk : 0 < k) (hp : 0 < p) (b : ℝ) :
     0 < penalty b σ k p := div_pos (rpow_pos_of_pos (relative_pos hs hk _) _) hp
 
-theorem scaled_variance (hk : 0 < k) (hs : 0 < σ) (hp : 0 < p)
+theorem scaled_variance_le (hk : 0 < k) (hs : 0 < σ) (hp : 0 < p)
     (hr : 8 ≤ relativeScale b σ k ^ p) :
     σ^2*(64:ℝ)^(1/p) ≤ k^(-(2*b)-1) := by
   have hx := relative_pos hs hk b
@@ -50,7 +50,7 @@ theorem scaled_variance (hk : 0 < k) (hs : 0 < σ) (hp : 0 < p)
 def intervalPrice (L p n σ z : ℝ) :=
   log 4 + (1/p)*log 8 + log (√n) + log σ + (L+1)*z
 
-theorem variable_interval (hp : 0 < p) (hu : p ≤ 1) (hs : 0 < σ) (hk : 0 < k)
+theorem e_le (hp : 0 < p) (hu : p ≤ 1) (hs : 0 < σ) (hk : 0 < k)
     (hn : 0 < n) (hl : 1 ≤ L) {g : ℝ} (hg : |g| ≤ L*powerScale b k)
     (hw : 1/√n ≤ powerScale b k) :
     let w := 1/(√n*σ)
@@ -78,7 +78,7 @@ theorem variable_interval (hp : 0 < p) (hu : p ≤ 1) (hs : 0 < σ) (hk : 0 < k)
   rw [hi,law,withDensity_apply _ measurableSet_Icc,
     ← show volume (Icc (g/σ) (g/σ+w)) = ENNReal.ofReal w by rw [Real.volume_Icc,add_sub_cancel_left],
     ← setLIntegral_const]
-  refine setLIntegral_mono' measurableSet_Icc fun z hz => mul_le_mul' (law_center hp hu) ?_
+  refine setLIntegral_mono' measurableSet_Icc fun z hz => mul_le_mul' (ofReal_le_inv_Z hp hu) ?_
   have hh : |z| ≤ (L+1)*relativeScale b σ k := by
     rw [abs_le]
     have h₀ : 0 < w := by unfold w;positivity

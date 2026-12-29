@@ -29,7 +29,8 @@ theorem exchange_of_lt {m i : ℕ} (h : i < m) (y : ℕ → E) : exchange m y i 
   congrArg y (Equiv.swap_apply_of_ne_of_ne (by omega) (by omega))
 
 omit [MeasurableSpace E] in
-theorem tailMass_split (u : E → ℝ≥0∞) (y : ℕ → E) (m : ℕ) : tailMass u y m = u (y m)+tailMass u y (m+1) := by
+theorem tailMass_eq_add_tailMass (u : E → ℝ≥0∞) (y : ℕ → E) (m : ℕ) : tailMass u y m =
+    u (y m)+tailMass u y (m+1) := by
   unfold tailMass
   rw [tsum_eq_zero_add' CompleteLattice.summable,zero_add]
   exact congrArg _ (tsum_congr fun j => by rw [add_right_comm,add_assoc])
@@ -49,7 +50,8 @@ def SwapInvariant (μ : Measure (ℕ → E)) (u : E → ℝ≥0∞) : Prop :=
 
 variable {μ : Measure (ℕ → E)} {u : E → ℝ≥0∞}
 
-theorem next_bounded (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ y, tailMass u y 0 ∂μ ≠ ∞) {k : ℕ} {F : (ℕ → E) → E → ℝ≥0∞}
+theorem next_eq (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ y, tailMass u y 0 ∂μ ≠ ∞)
+    {k : ℕ} {F : (ℕ → E) → E → ℝ≥0∞}
     (hF : Measurable (Function.uncurry F)) (hi : ∀ m, k ≤ m → ∀ y a, F (exchange m y) a = F y a) {C : ℝ≥0∞} (hC : C ≠ ∞) (hb : ∀ y a, F y a ≤ C) :
     ∫⁻ y, ∑' j, u (y (j+k))*F y (y (j+k)) ∂μ = ∫⁻ y, tailMass u y k*F y (y k) ∂μ := by
   have hm (i : ℕ) : Measurable fun y : ℕ → E => F y (y i) := hF.comp (measurable_id.prodMk (measurable_pi_apply i))
@@ -70,7 +72,7 @@ theorem next_bounded (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ 
       exact lintegral_congr fun y => Finset.sum_range_succ _ _
     rw [h₁,h₂,add_assoc,← lintegral_add_right _ (ht _ _)]
     refine congrArg _ (lintegral_congr fun y => ?_)
-    rw [← add_mul,← tailMass_split]
+    rw [← add_mul,← tailMass_eq_add_tailMass]
   have hconst (n : ℕ) : A n+B n = ∫⁻ y, tailMass u y k*F y (y k) ∂μ := by
     induction n with
     | zero => simp [A,B]
@@ -99,7 +101,8 @@ theorem next_bounded (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ 
   exact tendsto_nhds_unique h (tendsto_const_nhds.congr fun n => (hconst n).symm)
 
 /-- The next pick. A sum over all entries from the position `k` on, weighted by the entries, equals the value at the position `k`, weighted by the mass that is left. The function can depend on the sequence if it does not change when later entries are exchanged. -/
-theorem next_pick (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ y, tailMass u y 0 ∂μ ≠ ∞) {k : ℕ} {F : (ℕ → E) → E → ℝ≥0∞}
+theorem next_pick_eq (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ y, tailMass u y 0 ∂μ ≠ ∞)
+    {k : ℕ} {F : (ℕ → E) → E → ℝ≥0∞}
     (hF : Measurable (Function.uncurry F)) (hi : ∀ m, k ≤ m → ∀ y a, F (exchange m y) a = F y a) :
     ∫⁻ y, ∑' j, u (y (j+k))*F y (y (j+k)) ∂μ = ∫⁻ y, tailMass u y k*F y (y k) ∂μ := by
   have hsup (a : ℝ≥0∞) : ⨆ n : ℕ, min a n = a := by
@@ -108,7 +111,7 @@ theorem next_pick (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ y, 
   have hm (i n : ℕ) : Measurable fun y : ℕ → E => min (F y (y i)) (n : ℝ≥0∞) :=
     (hF.comp (measurable_id.prodMk (measurable_pi_apply i))).min measurable_const
   have hum (i : ℕ) : Measurable fun y : ℕ → E => u (y i) := hu.comp (measurable_pi_apply i)
-  have h (n : ℕ) := next_bounded hs hu hf (F := fun y a => min (F y a) n) (hF.min measurable_const)
+  have h (n : ℕ) := next_eq hs hu hf (F := fun y a => min (F y a) n) (hF.min measurable_const)
     (fun m h y a => by rw [hi m h y a]) (ENNReal.natCast_ne_top n) fun _ _ => min_le_right _ _
   have hw (i n : ℕ) : Measurable fun y : ℕ → E => u (y i)*min (F y (y i)) (n : ℝ≥0∞) := (hum i).mul (hm i n)
   have ht (n : ℕ) : Measurable fun y : ℕ → E => tailMass u y k*min (F y (y k)) (n : ℝ≥0∞) := (measurable_tailMass hu k).mul (hm k n)
@@ -150,7 +153,8 @@ theorem measurable_pathWeight (hu : Measurable u) {n : ℕ} (c : Fin n → ℕ) 
     · exact measurable_const
 
 omit [MeasurableSpace E] in
-theorem tailMass_exchange (u : E → ℝ≥0∞) (y : ℕ → E) {k m : ℕ} (h : k ≤ m) : tailMass u (exchange m y) k = tailMass u y k := by
+theorem tailMass_exchange_eq (u : E → ℝ≥0∞) (y : ℕ → E) {k m : ℕ} (h : k ≤ m) :
+    tailMass u (exchange m y) k = tailMass u y k := by
   have h₁ (y : ℕ → E) : tailMass u y k = ∑' i : {i : ℕ // k ≤ i}, u (y i) := by
     let e : ℕ ≃ {i : ℕ // k ≤ i} := ⟨fun j => ⟨j+k,Nat.le_add_left k j⟩,fun i => i.1-k,fun j => Nat.add_sub_cancel j k,fun i => Subtype.ext (Nat.sub_add_cancel i.2)⟩
     exact e.tsum_eq fun i => u (y i)
@@ -161,17 +165,19 @@ theorem tailMass_exchange (u : E → ℝ≥0∞) (y : ℕ → E) {k m : ℕ} (h 
   exact ((Equiv.swap m (m+1)).subtypeEquiv h₂).tsum_eq fun i => u (y i)
 
 omit [MeasurableSpace E] in
-theorem pathWeight_exchange (u : E → ℝ≥0∞) (y : ℕ → E) {n : ℕ} (c : Fin n → ℕ) {m : ℕ} (h : height c ≤ m) :
+theorem pathWeight_exchange_eq (u : E → ℝ≥0∞) (y : ℕ → E) {n : ℕ} (c : Fin n → ℕ) {m : ℕ}
+    (h : height c ≤ m) :
     pathWeight u (exchange m y) c = pathWeight u y c := by
   induction n with
   | zero => rfl
   | succ n ih =>
     have h₁ : height (fun i : Fin n => c i.castSucc) ≤ m := (Finset.sup_le fun i _ => lt_height c i.castSucc).trans h
     unfold pathWeight
-    rw [ih _ h₁,tailMass_exchange u y h₁,exchange_of_lt ((lt_height c _).trans_le h)]
+    rw [ih _ h₁,tailMass_exchange_eq u y h₁,exchange_of_lt ((lt_height c _).trans_le h)]
 
 /-- Sampling from the weights and sampling in order of appearance give the same law, jointly with every function of the sequence that does not depend on the order of the entries. -/
-theorem sequential_picks (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫⁻ y, tailMass u y 0 ∂μ ≠ ∞) {n : ℕ} {F : (ℕ → E) → (Fin n → E) → ℝ≥0∞}
+theorem sequential_picks_eq (hs : SwapInvariant μ u) (hu : Measurable u)
+    (hf : ∫⁻ y, tailMass u y 0 ∂μ ≠ ∞) {n : ℕ} {F : (ℕ → E) → (Fin n → E) → ℝ≥0∞}
     (hF : Measurable (Function.uncurry F)) (hi : ∀ m y x, F (exchange m y) x = F y x) :
     ∑' J : Fin n → ℕ, ∫⁻ y, (∏ i, u (y (J i)))*F y (fun i => y (J i)) ∂μ = ∑' c : Fin n → ℕ, ∫⁻ y, pathWeight u y c*F y (fun i => y (c i)) ∂μ := by
   induction n with
@@ -254,10 +260,10 @@ theorem sequential_picks (hs : SwapInvariant μ u) (hu : Measurable u) (hf : ∫
       exact h₄.mul h₃
     have hGi (m : ℕ) (hm : k ≤ m) (y : ℕ → E) (a : E) : G (exchange m y) a = G y a := by
       unfold G
-      rw [pathWeight_exchange u y c hm,hi m y]
+      rw [pathWeight_exchange_eq u y c hm,hi m y]
       refine congrArg _ (congrArg _ (congrArg (fun x : Fin n → E => (Fin.snoc x a : Fin (n+1) → E)) (funext fun i => ?_)))
       exact exchange_of_lt ((lt_height c i).trans_le hm) y
-    have h₃ := next_pick hs hu hf hG hGi
+    have h₃ := next_pick_eq hs hu hf hG hGi
     have h₄ : ∫⁻ y, W k y ∂μ = ∫⁻ y, tailMass u y k*G y (y k) ∂μ := by
       refine lintegral_congr fun y => ?_
       simp only [W,G,lt_irrefl,ite_false,ite_true]

@@ -182,7 +182,7 @@ theorem hellingerSq_pos : 0 < hellingerSq uniformLaw linearLaw := by
   exact ENNReal.one_ne_top htop
 
 /-- The paper's smaller-exponent Hellinger multiplier is genuinely finite. -/
-theorem exists_half_tail_multiplier {q : ℝ} (hq : 1 < q) :
+theorem exists_tailPower_le_hellingerSq {q : ℝ} (hq : 1 < q) :
     ∃ M : ℝ≥0, tailPower uniformLaw linearLaw q (1 / 2) ≤
       (M : ℝ≥0∞) * hellingerSq uniformLaw linearLaw := by
   have hH0 := hellingerSq_pos.ne'
@@ -192,7 +192,7 @@ theorem exists_half_tail_multiplier {q : ℝ} (hq : 1 < q) :
     hellingerSq uniformLaw linearLaw).toNNReal, ?_⟩
   rw [ENNReal.coe_toNNReal hC.ne, ENNReal.div_mul_cancel hH0 hHtop]
 
-theorem no_one_tail_multiplier {q : ℝ} (hq : 1 < q) (M : ℝ≥0) :
+theorem not_tailPower_le_hellingerSq {q : ℝ} (hq : 1 < q) (M : ℝ≥0) :
     ¬ tailPower uniformLaw linearLaw q 1 ≤
       (M : ℝ≥0∞) * hellingerSq uniformLaw linearLaw := by
   intro h

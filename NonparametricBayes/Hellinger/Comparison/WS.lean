@@ -36,7 +36,7 @@ theorem tailMassCoeff_antitone {a q : ℝ} (ha : 1 < a) (haq : a ≤ q) :
   exact pow_le_pow_left₀ (cutoffGap_pos ha).le hg 2
 
 /-- The native WS cutoff has tail-mass coefficient at most the universal source one. -/
-theorem ws_native_tailMassCoeff_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+theorem tailMassCoeff_exp_inv_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     tailMassCoeff (Real.exp (1 / δ)) ≤ tailMassCoeff (Real.exp 1) := by
   apply tailMassCoeff_antitone (Real.one_lt_exp_iff.mpr zero_lt_one)
   exact Real.exp_le_exp.mpr ((one_le_div hδ).mpr hδ1)
@@ -137,7 +137,7 @@ theorem tailLogMoment_le_tailLogMoment_add_mass [IsFiniteMeasure μ] [IsFiniteMe
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
 /-- Quantitative WS moment bound on its native high-log tail, for all real `k>0`. -/
-theorem tailLogMoment_native_le_of_ws {δ k M : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
+theorem tailLogMoment_exp_inv_le_of_tailPower_le {δ k M : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
     (hk : 0 < k) (hM : 0 ≤ M)
     (hWS : tailPower μ ν (Real.exp (1 / δ)) δ ≤ ENNReal.ofReal M * hellingerSq μ ν) :
     tailLogMoment μ ν (Real.exp (1 / δ)) k ≤
@@ -159,13 +159,13 @@ theorem tailLogMoment_native_le_of_ws {δ k M : ℝ} (hδ : 0 < δ) (hδ1 : δ �
   rw [hratio] at hsmall
   have hJ : ENNReal.ofReal (interpolationCoeff (Real.exp (1 / δ))) ≤
       ENNReal.ofReal (tailMassCoeff (Real.exp 1)) :=
-    ENNReal.ofReal_le_ofReal (ws_native_tailMassCoeff_le hδ hδ1)
+    ENNReal.ofReal_le_ofReal (tailMassCoeff_exp_inv_le hδ hδ1)
   have hsmall' : tailPower μ ν (Real.exp (1 / δ)) (r * δ) ≤
       ENNReal.ofReal (tailMassCoeff (Real.exp 1)) * ENNReal.ofReal (M ^ r) *
         hellingerSq μ ν := by
     rw [← ENNReal.ofReal_rpow_of_nonneg hM hr.le]
     exact hsmall.trans (mul_le_mul' (mul_le_mul' hJ le_rfl) le_rfl)
-  have hscalar := ws_optimized_scalar hk hδ hM
+  have hscalar := ws_optimized_scalar_le hk hδ hM
   change (k / (Real.exp 1 * (r * δ))) ^ k * M ^ r ≤
     δ ^ (-k) * wsLogScale k M ^ k at hscalar
   have hD : 0 < tailMassCoeff (Real.exp 1) :=
@@ -215,7 +215,7 @@ theorem tailLogMoment_le_of_ws {q δ k M : ℝ} (hq : 1 < q) (hδ : 0 < δ)
         ENNReal.ofReal (δ ^ (-k) * tailMassCoeff q) * hellingerSq μ ν := hband
     _ ≤ ENNReal.ofReal (δ ^ (-k) * tailMassCoeff (Real.exp 1) * wsLogScale k M ^ k) *
         hellingerSq μ ν + ENNReal.ofReal (δ ^ (-k) * tailMassCoeff q) * hellingerSq μ ν :=
-      add_le_add (tailLogMoment_native_le_of_ws hδ hδ1 hk hM hWS) le_rfl
+      add_le_add (tailLogMoment_exp_inv_le_of_tailPower_le hδ hδ1 hk hM hWS) le_rfl
     _ = ENNReal.ofReal (δ ^ (-k) * tailMassCoeff (Real.exp 1) * wsLogScale k M ^ k +
         δ ^ (-k) * tailMassCoeff q) * hellingerSq μ ν := by
       rw [ENNReal.ofReal_add (by positivity) (mul_pos hpow (tailMassCoeff_pos hq)).le,
@@ -269,7 +269,7 @@ theorem logMoment_le_of_ws {q δ k M : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hδ1 : 
         (wsMomentCoeff_pos hq hδ hk0).le, add_mul]
 
 /-- One WS multiplier chosen before the family supplies one log-tail multiplier. -/
-theorem uniform_tailLogMoment_of_uniform_ws (μ : Measure α) [IsProbabilityMeasure μ]
+theorem uniformHellingerBound_tailLogMoment_of_uniform_ws (μ : Measure α) [IsProbabilityMeasure μ]
     (F : Set (Measure α)) (hF : ∀ ν ∈ F, IsProbabilityMeasure ν)
     {q δ k : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hk : 0 < k)
     (hWS : UniformHellingerBound μ F (fun ν ↦ tailPower μ ν (Real.exp (1 / δ)) δ)) :
@@ -283,7 +283,7 @@ theorem uniform_tailLogMoment_of_uniform_ws (μ : Measure α) [IsProbabilityMeas
 
 /-- Family WS implies one uniform Kullback–Leibler divergence multiplier, with no nonempty-family
 assumption. -/
-theorem uniform_kl_of_uniform_ws (μ : Measure α) [IsProbabilityMeasure μ]
+theorem uniformHellingerBound_kl_of_uniform_ws (μ : Measure α) [IsProbabilityMeasure μ]
     (F : Set (Measure α)) (hF : ∀ ν ∈ F, IsProbabilityMeasure ν)
     {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
     (hWS : UniformHellingerBound μ F (fun ν ↦ tailPower μ ν (Real.exp (1 / δ)) δ)) :
@@ -297,7 +297,7 @@ theorem uniform_kl_of_uniform_ws (μ : Measure α) [IsProbabilityMeasure μ]
   exact kl_le_of_ws hq hδ hδ1 M.val_nonneg (by simpa using hM ν hν)
 
 /-- Family WS implies one uniform real-order Kullback–Leibler variation multiplier. -/
-theorem uniform_logMoment_of_uniform_ws (μ : Measure α) [IsProbabilityMeasure μ]
+theorem uniformHellingerBound_logMoment_of_uniform_ws (μ : Measure α) [IsProbabilityMeasure μ]
     (F : Set (Measure α)) (hF : ∀ ν ∈ F, IsProbabilityMeasure ν)
     {q δ k : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hk : 2 ≤ k)
     (hWS : UniformHellingerBound μ F (fun ν ↦ tailPower μ ν (Real.exp (1 / δ)) δ)) :

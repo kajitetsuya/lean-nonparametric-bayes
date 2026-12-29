@@ -23,7 +23,9 @@ def clock (l₀ m : ℝ → ℝ) (t : ℝ) : ℝ := ∫ x in Ioc 0 t, l₀ x/m x
 def process {n : ℕ} (K : ℕ) (l₀ m : ℝ → ℝ) (d : Fin n → ℝ × Bool) (l : ℝ → ℝ) : LInf I := toLInf (path K l₀ m d l)
 
 /-- Laws whose masses differ by a sequence that tends to zero have the same equicontinuity. -/
-theorem equicontinuous_transfer {T : Type*} [PseudoMetricSpace T] {Ω : ℕ → Type*} [∀ j, MeasurableSpace (Ω j)] {μ μ' : ∀ j, Measure (Ω j)} {X : ∀ j, Ω j → LInf T} {r : ℕ → ℝ≥0∞} (hr : Tendsto r atTop (𝓝 0)) (h : ∀ j (E : Set (Ω j)), μ' j E ≤ μ j E+r j)
+theorem asymptoticallyEquicontinuous_transfer {T : Type*} [PseudoMetricSpace T] {Ω : ℕ → Type*}
+    [∀ j, MeasurableSpace (Ω j)] {μ μ' : ∀ j, Measure (Ω j)} {X : ∀ j, Ω j → LInf T} {r : ℕ → ℝ≥0∞}
+      (hr : Tendsto r atTop (𝓝 0)) (h : ∀ j (E : Set (Ω j)), μ' j E ≤ μ j E+r j)
     (he : AsymptoticallyEquicontinuous μ X atTop) : AsymptoticallyEquicontinuous μ' X atTop := by
   intro ε η hε hη
   obtain ⟨δ,hδ,hl⟩ := he ε (η/4) hε (by positivity)
@@ -35,7 +37,9 @@ theorem equicontinuous_transfer {T : Type*} [PseudoMetricSpace T] {Ω : ℕ → 
   ring
 
 /-- The weak limit of continuous paths has continuous paths. -/
-theorem limit_paths {T : Type*} [PseudoMetricSpace T] {Ω : ℕ → Type*} [∀ j, MeasurableSpace (Ω j)] {μ : ∀ j, Measure (Ω j)} [∀ j, IsProbabilityMeasure (μ j)] {X : ∀ j, Ω j → LInf T} {L : Measure (LInf T)} [IsProbabilityMeasure L] (h : WeakConv μ X atTop L)
+theorem exists_paths {T : Type*} [PseudoMetricSpace T] {Ω : ℕ → Type*} [∀ j, MeasurableSpace (Ω j)]
+    {μ : ∀ j, Measure (Ω j)} [∀ j, IsProbabilityMeasure (μ j)] {X : ∀ j, Ω j → LInf T}
+      {L : Measure (LInf T)} [IsProbabilityMeasure L] (h : WeakConv μ X atTop L)
     (hX : ∀ j ω, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∀ s t, dist s t < δ → |X j ω s-X j ω t| ≤ ε) : ∀ᵐ z ∂L, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∀ s t, dist s t < δ → |z s-z t| ≤ ε := by
   let F : Set (LInf T) := {z | ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∀ s t, dist s t < δ → |z s-z t| ≤ ε}
   have hF : IsClosed F := by
@@ -65,12 +69,14 @@ section fixed
 variable {n J : ℕ} {e : Fin n → ℝ × Bool} {l : ℝ → ℝ}
 
 /-- The path is a tent path. -/
-theorem path_tent (hn : 0 < n) (hs : IsStep J l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) (x : I) : path J l₀ m e l x = tentPath (value l₀ m e base l) (levels J l₀ m e l) J x := by
+theorem path_eq_tentPath (hn : 0 < n) (hs : IsStep J l) (hl : Integrable l unit)
+    (hl₀ : Integrable l₀ unit) (x : I) : path J l₀ m e l x =
+      tentPath (value l₀ m e base l) (levels J l₀ m e l) J x := by
   rw [path_eq hn hs hl hl₀,tentPath]
   refine congrArg (_+·) (Finset.sum_congr rfl fun k hk => ?_)
   unfold tentLevel
   refine Finset.sum_congr rfl fun w hw => ?_
-  have : w.length < J := (mem_binaryLevel.mp hw).trans_lt (Finset.mem_range.mp hk)
+  have : w.length < J := (mem_binaryLevel_iff_length_eq.mp hw).trans_lt (Finset.mem_range.mp hk)
   rw [levels,ite_eq_left this]
   rfl
 
@@ -81,12 +87,14 @@ theorem continuous_tentPath (a : ℝ) (z : List Bool → ℝ) (J : ℕ) : Contin
   exact (continuous_const.mul continuous_subtypeVal).add h
 
 theorem process_apply (hn : 0 < n) (hs : IsStep J l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) (x : I) : process J l₀ m e l x = tentPath (value l₀ m e base l) (levels J l₀ m e l) J x := by
-  have h₁ : path J l₀ m e l = tentPath (value l₀ m e base l) (levels J l₀ m e l) J := funext fun x => path_tent hn hs hl hl₀ x
+  have h₁ : path J l₀ m e l = tentPath (value l₀ m e base l) (levels J l₀ m e l) J :=
+      funext fun x => path_eq_tentPath hn hs hl hl₀ x
   rw [process,h₁]
   exact toLInf_apply (isCompact_range (continuous_tentPath _ _ _).norm).bddAbove x
 end fixed
 
-theorem summable_small (Q : ℝ) {η : ℝ} (hη : 0 < η) : ∃ J : ℕ, ∀ K, Q*∑ k ∈ Finset.Ico J K, √(k+1 : ℝ)/(√2)^k ≤ η := by
+theorem exists_summable_le (Q : ℝ) {η : ℝ} (hη : 0 < η) : ∃ J : ℕ, ∀ K, Q*∑ k ∈ Finset.Ico J K,
+    √(k+1 : ℝ)/(√2)^k ≤ η := by
   have h₁ := (tendsto_sum_nat_add fun k : ℕ => √(k+1 : ℝ)/(√2)^k).const_mul |Q|
   rw [mul_zero] at h₁
   obtain ⟨J,hJ⟩ := (h₁.eventually (ge_mem_nhds hη)).exists
@@ -104,7 +112,10 @@ variable (h : Scheme Pi lam A B K l₀ m c C M S ε ζ) (hd : Typical Pi lam A B
 include h hd
 
 /-- Equicontinuity under the restricted posterior laws. -/
-theorem local_equicontinuous : AsymptoticallyEquicontinuous (fun j => localLaw (Pi (N j)) (A (N j) ∩ B (N j)) unit (d j) (lam (N j))) (fun j θ => process (K (N j)) l₀ m (d j) (lam (N j) θ)) atTop := by
+theorem asymptoticallyEquicontinuous_localLaw :
+    AsymptoticallyEquicontinuous
+      (fun j => localLaw (Pi (N j)) (A (N j) ∩ B (N j)) unit (d j) (lam (N j)))
+        (fun j θ => process (K (N j)) l₀ m (d j) (lam (N j) θ)) atTop := by
   have hbase : Measurable base := measurable_one.indicator measurableSet_Ioc
   have hlev (j : ℕ) (w : List Bool) : Measurable fun θ => levels (K (N j)) l₀ m (d j) (lam (N j) θ) w := by
     unfold levels
@@ -124,13 +135,19 @@ theorem local_equicontinuous : AsymptoticallyEquicontinuous (fun j => localLaw (
   have hQ : 0 ≤ Q := by
     obtain ⟨j,hj,hj'⟩ := (hconst.and (eventually_near h hd)).exists
     linarith [hj'.constant_nonneg]
-  have hbias := bias_level h hd
+  have hbias := tendsto_biasRate_mul h hd
   have hK := h.depth.comp hd.size
-  refine equicontinuous (c := fun j θ => value l₀ m (d j) base (lam (N j) θ)) (z := fun j θ => levels (K (N j)) l₀ m (d j) (lam (N j) θ)) (K := fun j => K (N j)) (fun j θ x => process_apply (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true x)
-    (fun j => measurable_coefficient (h.measurable _) h.measurable_true hbase (d j) _) (fun j k => measurable_levelMax (X := fun w θ => levels (K (N j)) l₀ m (d j) (lam (N j) θ) w) (hlev j) k) (first_mean h hd) (fun k => ?_) fun η hη => ?_
+  refine asymptoticallyEquicontinuous_equicontinuous
+      (c := fun j θ => value l₀ m (d j) base (lam (N j) θ))
+        (z := fun j θ => levels (K (N j)) l₀ m (d j) (lam (N j) θ)) (K := fun j => K (N j))
+          (fun j θ x => process_apply (hd.size_pos j) (h.step _ θ) (h.integrable _ θ)
+            h.integrable_true x)
+    (fun j => measurable_coefficient (h.measurable _) h.measurable_true hbase (d j) _)
+      (fun j k => measurable_levelMax (X := fun w θ => levels (K (N j)) l₀ m (d j) (lam (N j) θ) w)
+        (hlev j) k) (exists_eventually_lintegral_localLaw_le h hd) (fun k => ?_) fun η hη => ?_
   · refine ⟨Q*√(k+1 : ℝ)+1*(√2)^k+2*(√2)^k*1,?_⟩
     filter_upwards [eventually_near h hd,hK.eventually_gt_atTop k,hconst,hbias.eventually (ge_mem_nhds one_pos),hd.error.eventually (ge_mem_nhds one_pos)] with j h₁ h₂ h₃ h₄ h₅
-    refine (h₁.level_mean h₂).trans (ENNReal.ofReal_le_ofReal ?_)
+    refine (h₁.level_mean_le h₂).trans (ENNReal.ofReal_le_ofReal ?_)
     have h₆ : biasRate (N j) (K (N j)) c C (ε (N j)) ≤ 1 := by
       refine le_trans (le_mul_of_one_le_right h₁.rate_bound_nonneg ?_) h₄
       have : 1 ≤ K (N j) := (Nat.zero_le k).trans_lt h₂
@@ -139,17 +156,20 @@ theorem local_equicontinuous : AsymptoticallyEquicontinuous (fun j => localLaw (
     have h₈ := mul_le_mul_of_nonneg_right h₆ (by positivity : (0 : ℝ) ≤ (√2)^k)
     have h₉ := mul_le_mul_of_nonneg_left h₅ (by positivity : (0 : ℝ) ≤ 2*(√2)^k)
     linarith
-  · obtain ⟨J,hJ⟩ := summable_small Q (by positivity : 0 < η/3)
+  · obtain ⟨J,hJ⟩ := exists_summable_le Q (by positivity : 0 < η/3)
     refine ⟨J,?_⟩
     filter_upwards [eventually_near h hd,hconst,hbias.eventually (ge_mem_nhds (by positivity : 0 < η/3)),hd.error.eventually (ge_mem_nhds (by positivity : 0 < η/3))] with j h₁ h₃ h₄ h₅
-    refine (h₁.levels_tail_mean J).trans (ENNReal.ofReal_le_ofReal ?_)
+    refine (h₁.levels_tail_mean_le J).trans (ENNReal.ofReal_le_ofReal ?_)
     have h₆ : 0 ≤ ∑ k ∈ Finset.Ico J (K (N j)), √(k+1 : ℝ)/(√2)^k := Finset.sum_nonneg fun k _ => by positivity
     have h₇ := (mul_le_mul_of_nonneg_right h₃ h₆).trans (hJ (K (N j)))
     linarith
 
 /-- Equicontinuity under the posterior laws. -/
-theorem posterior_equicontinuous : AsymptoticallyEquicontinuous (fun j => posterior (Pi (N j)) unit (d j) (lam (N j))) (fun j θ => process (K (N j)) l₀ m (d j) (lam (N j) θ)) atTop := by
-  refine equicontinuous_transfer (both_mass hd) (fun j E => ?_) (local_equicontinuous h hd)
+theorem asymptoticallyEquicontinuous_posterior :
+    AsymptoticallyEquicontinuous (fun j => posterior (Pi (N j)) unit (d j) (lam (N j)))
+      (fun j θ => process (K (N j)) l₀ m (d j) (lam (N j) θ)) atTop := by
+  refine asymptoticallyEquicontinuous_transfer (tendsto_both_mass hd) (fun j E => ?_)
+      (asymptoticallyEquicontinuous_localLaw h hd)
   let ν := localLaw (Pi (N j)) (A (N j) ∩ B (N j)) unit (d j) (lam (N j))
   refine (measure_mono (subset_toMeasurable ν E)).trans ((posterior_le ((h.measurable_close _).inter (h.measurable_uniform _)) (measurableSet_toMeasurable ν E)).trans ?_)
   change ν (toMeasurable ν E)+_ ≤ ν E+_
@@ -157,24 +177,29 @@ theorem posterior_equicontinuous : AsymptoticallyEquicontinuous (fun j => poster
 
 end
 
-theorem integrable_clock (h : Regular m c C) (hl₀ : Integrable l₀ unit) : IntegrableOn (fun x => l₀ x/m x) (Ioc 0 1) := by
+theorem integrableOn_Ioc_zero (h : Regular m c C) (hl₀ : Integrable l₀ unit) :
+    IntegrableOn (fun x => l₀ x/m x) (Ioc 0 1) := by
   have h₁ : Integrable (fun x => l₀ x*(base x/m x)) unit := by
     have hb : Measurable base := measurable_one.indicator measurableSet_Ioc
-    refine integrable_mul (B := 1*c⁻¹) hl₀ (hb.div h.measurable) (quotient_bound h (fun x hx => indicator_of_notMem hx _) fun x => ?_)
-    have := before_bound 1 x
+    refine integrable_mul (B := 1*c⁻¹) hl₀ (hb.div h.measurable)
+        (quotient_le h (fun x hx => indicator_of_notMem hx _) fun x => ?_)
+    have := abs_before_le_one 1 x
     exact this
   refine Integrable.congr h₁ ((ae_restrict_iff' measurableSet_Ioc).mpr (ae_of_all _ fun x hx => ?_))
   change l₀ x*((Ioc (0 : ℝ) 1).indicator 1 x/m x) = _
   rw [indicator_of_mem (s := Ioc (0 : ℝ) 1) hx,Pi.one_apply]
   ring
 
-theorem continuous_clock (h : Regular m c C) (hl₀ : Integrable l₀ unit) : ContinuousOn (clock l₀ m) (Icc 0 1) :=
-  intervalIntegral.continuousOn_primitive ((integrableOn_Icc_iff_integrableOn_Ioc).mpr (integrable_clock h hl₀))
+theorem continuousOn_clock (h : Regular m c C) (hl₀ : Integrable l₀ unit) :
+    ContinuousOn (clock l₀ m) (Icc 0 1) :=
+  intervalIntegral.continuousOn_primitive
+      ((integrableOn_Icc_iff_integrableOn_Ioc).mpr (integrableOn_Ioc_zero h hl₀))
 
 /-- The variance of a combination. -/
-theorem variance_combine (h : Regular m c C) (hl₀ : Integrable l₀ unit) {k : ℕ} (p : Fin k → ℕ × ℕ) (v : Fin k → ℝ) :
+theorem variance_eq_form (h : Regular m c C) (hl₀ : Integrable l₀ unit) {k : ℕ} (p : Fin k → ℕ × ℕ)
+    (v : Fin k → ℝ) :
     variance l₀ m (combine p v) = form (fun s t : I => clock l₀ m (min (s : ℝ) t)) (fun i => time (p i)) v := by
-  have hi := integrable_clock h hl₀
+  have hi := integrableOn_Ioc_zero h hl₀
   have e₁ (s : I) (x : ℝ) : l₀ x/m x*before s x = (Ioc (0 : ℝ) s).indicator (fun x => l₀ x/m x) x := by
     unfold before
     by_cases hx : x ∈ Ioc (0 : ℝ) s
@@ -205,13 +230,13 @@ variable (h : Scheme Pi lam A B K l₀ m c C M S ε ζ) (hd : Typical Pi lam A B
 include h hd
 
 /-- The characteristic functions at dyadic times, with rational coefficients. -/
-theorem dyadic_char {k : ℕ} (p : Fin k → ℕ × ℕ) (q : Fin k → ℚ) :
+theorem tendsto_pathChar {k : ℕ} (p : Fin k → ℕ × ℕ) (q : Fin k → ℚ) :
     Tendsto (pathChar (fun j => posterior (Pi (N j)) unit (d j) (lam (N j))) (fun j θ => process (K (N j)) l₀ m (d j) (lam (N j) θ)) (fun i => time (p i)) fun i => q i) atTop (𝓝 ((Real.exp (-(form (fun s t : I => clock l₀ m (min (s : ℝ) t)) (fun i => time (p i)) (fun i => q i)/2)) : ℝ) : ℂ)) := by
   let i : Index := ⟨k,p,q⟩
   let ψ : ℝ → ℝ := combine p fun a => q a
   obtain ⟨-,g⟩ := combination_limit h hd i
   change Tendsto (fun j => ∫ θ, Complex.exp ((coefficient unit (d j) l₀ ψ (direction (K (N j)) m ψ) (lam (N j) θ) : ℂ)*Complex.I) ∂localLaw (Pi (N j)) (A (N j)) unit (d j) (lam (N j))) atTop (𝓝 ((Real.exp (-(variance l₀ m ψ/2)) : ℝ) : ℂ)) at g
-  rw [show variance l₀ m ψ = _ from variance_combine h.regular h.integrable_true p _] at g
+  rw [show variance l₀ m ψ = _ from variance_eq_form h.regular h.integrable_true p _] at g
   let Y (j : ℕ) (θ : Θ (N j)) : ℝ := coefficient unit (d j) l₀ ψ (direction (K (N j)) m ψ) (lam (N j) θ)
   let r (j : ℕ) : ℝ := scoreAt unit l₀ (d j) (CenteringError.gap (K (N j)) m ψ)
   have hr : Tendsto r atTop (𝓝 0) := hd.gap i
@@ -230,8 +255,9 @@ theorem dyadic_char {k : ℕ} (p : Fin k → ℕ × ℕ) (q : Fin k → ℚ) :
     have s₂ : Tendsto (fun j => ∫ θ, Complex.exp ((Y j θ : ℂ)*Complex.I) ∂posterior (Pi (N j)) unit (d j) (lam (N j))-∫ θ, Complex.exp ((Y j θ : ℂ)*Complex.I) ∂localLaw (Pi (N j)) (A (N j)) unit (d j) (lam (N j))) atTop (𝓝 0) := by
       refine squeeze_zero_norm' ?_ s₁
       filter_upwards [hd.close_mass.eventually (gt_mem_nhds one_pos)] with j hj
-      have hp := posterior_isProbability h hd j
-      refine integral_local_close (h.measurable_close _) (evidence_ne_zero h j) (hd.finite j) (fun h₀ => ?_) (mf j).aestronglyMeasurable (hf j)
+      have hp := isProbabilityMeasure_posterior h hd j
+      refine integral_local_close_le (h.measurable_close _) (evidence_ne_zero h j) (hd.finite j)
+          (fun h₀ => ?_) (mf j).aestronglyMeasurable (hf j)
       rw [prob_compl_eq_one_sub (h.measurable_close _),h₀,tsub_zero] at hj
       exact lt_irrefl _ hj
     have s₃ := s₂.add g
@@ -245,25 +271,38 @@ theorem dyadic_char {k : ℕ} (p : Fin k → ℕ × ℕ) (q : Fin k → ℚ) :
   have g₃ := g₂.mul g₁
   rw [one_mul] at g₃
   refine g₃.congr' ?_
-  filter_upwards [combination_value h hd i,(h.depth.comp hd.size).eventually_ge_atTop (∑ a, (p a).1)] with j h₁ h₂
+  filter_upwards
+      [eventually_value_eq_coefficient h hd i,
+        (h.depth.comp hd.size).eventually_ge_atTop (∑ a, (p a).1)] with j h₁ h₂
   rw [pathChar,← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun θ => ?_)
   have hs (a : Fin k) : IsStep (K (N j)) (before (time (p a))) := (before_isStep (p a)).mono ((Finset.single_le_sum (f := fun a => (p a).1) (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)).trans h₂)
   have ib (f : ℝ → ℝ) (o : Option (List Bool)) (hi : Integrable f unit) : Integrable (fun x => f x*basis o x) unit := by
     cases o with
-    | none => exact hi.congr (mul_base f).symm
+    | none => exact hi.congr (base_ae_eq f).symm
     | some w => exact integrable_mul_haar hi w
   have iq (o : Option (List Bool)) : Integrable (fun x => l₀ x*(basis o x/m x)) unit := by
     cases o with
-    | none => exact integrable_mul (B := 1*c⁻¹) h.integrable_true ((measurable_one.indicator measurableSet_Ioc).div h.regular.measurable) (quotient_bound h.regular (fun x hx => indicator_of_notMem hx _) (before_bound 1))
-    | some w => exact integrable_mul h.integrable_true ((haar_isStep w).measurable.div h.regular.measurable) (quotient_bound h.regular (fun x hx => haar_zero w hx) (haar_bound w))
+    | none => exact integrable_mul (B := 1*c⁻¹) h.integrable_true
+                ((measurable_one.indicator measurableSet_Ioc).div h.regular.measurable)
+                  (quotient_le h.regular (fun x hx => indicator_of_notMem hx _)
+                    (abs_before_le_one 1))
+    | some w => exact integrable_mul h.integrable_true
+                  ((haar_isStep w).measurable.div h.regular.measurable)
+                    (quotient_le h.regular (fun x hx => haar_zero w hx) (abs_haar_le_sqrt w))
   have e₁ (a : Fin k) : process (K (N j)) l₀ m (d j) (lam (N j) θ) (time (p a)) = value l₀ m (d j) (before (time (p a))) (lam (N j) θ) := by
-    rw [process_apply (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true,← path_tent (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true]
-    exact path_value (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true (hs a) ib iq
+    rw [process_apply (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true,
+        ← path_eq_tentPath (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true]
+    exact path_eq_value (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true (hs a) ib
+        iq
   have mb (a : Fin k) : Measurable (before (time (p a))) := (before_isStep (p a)).measurable
   have e₂ : ∑ a, (q a : ℝ)*process (K (N j)) l₀ m (d j) (lam (N j) θ) (time (p a)) = Y j θ-r j := by
     simp only [e₁]
-    rw [← value_sum Finset.univ (fun a => (q a : ℝ)) (fun a => before (time (p a))) (fun a _ => integrable_mul ((h.integrable _ θ).sub h.integrable_true) (mb a) (before_bound _)) fun a _ => integrable_mul h.integrable_true ((mb a).div h.regular.measurable) (quotient_bound h.regular (fun x hx => before_zero _ hx) (before_bound _))]
+    rw [← value_sum Finset.univ (fun a => (q a : ℝ)) (fun a => before (time (p a)))
+        (fun a _ => integrable_mul ((h.integrable _ θ).sub h.integrable_true) (mb a)
+          (abs_before_le_one _)) fun a _ => integrable_mul h.integrable_true
+            ((mb a).div h.regular.measurable)
+              (quotient_le h.regular (fun x hx => before_zero _ hx) (abs_before_le_one _))]
     exact h₁ θ
   change Complex.exp ((-r j : ℝ)*Complex.I)*Complex.exp ((Y j θ : ℂ)*Complex.I) = Complex.exp (((∑ a, (q a : ℝ)*process (K (N j)) l₀ m (d j) (lam (N j) θ) (time (p a)) : ℝ) : ℂ)*Complex.I)
   rw [e₂,← Complex.exp_add]
@@ -273,7 +312,7 @@ theorem dyadic_char {k : ℕ} (p : Fin k → ℕ × ℕ) (q : Fin k → ℚ) :
 
 /-- The weak limit of the posterior law of the scaled and centered cumulative hazard. -/
 theorem sequence_limit : ∃ L : Measure (LInf I), HazardLimit.IsLimit (clock l₀ m) 0 1 L ∧ WeakConv (fun j => posterior (Pi (N j)) unit (d j) (lam (N j))) (fun j θ => process (K (N j)) l₀ m (d j) (lam (N j) θ)) atTop L := by
-  have hp := posterior_isProbability h hd
+  have hp := isProbabilityMeasure_posterior h hd
   have hbase : Measurable base := measurable_one.indicator measurableSet_Ioc
   have hX (j : ℕ) (θ : Θ (N j)) (x : I) := process_apply (m := m) (e := d j) (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true x
   have hm (j : ℕ) (x : I) : Measurable fun θ => process (K (N j)) l₀ m (d j) (lam (N j) θ) x := by
@@ -284,18 +323,23 @@ theorem sequence_limit : ∃ L : Measure (LInf I), HazardLimit.IsLimit (clock l�
     split_ifs
     · exact measurable_coefficient (h.measurable _) h.measurable_true (haar_isStep w).measurable (d j) _
     · exact measurable_const
-  have he := posterior_equicontinuous h hd
+  have he := asymptoticallyEquicontinuous_posterior h hd
   have hz (j : ℕ) (θ : Θ (N j)) : process (K (N j)) l₀ m (d j) (lam (N j) θ) 0 = 0 := by
-    rw [hX,← path_tent (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true,path]
+    rw [hX,← path_eq_tentPath (hd.size_pos j) (h.step _ θ) (h.integrable _ θ) h.integrable_true,
+        path]
     simp
   have hV : Continuous (Function.uncurry fun s t : I => clock l₀ m (min (s : ℝ) t)) := by
     have h₁ : Continuous fun p : I × I => min (p.1 : ℝ) p.2 := by fun_prop
-    exact (continuous_clock h.regular h.integrable_true).comp_continuous h₁ fun p => ⟨le_min p.1.2.1 p.2.2.1,(min_le_left _ _).trans p.1.2.2⟩
-  obtain ⟨L,hL,hK,hg,hw⟩ := path_limit (D := range time) (V := fun s t : I => clock l₀ m (min (s : ℝ) t)) isCompact_univ.totallyBounded hm dense_time hV (fun s t => by rw [min_comm]) he fun k s hs v => by
+    exact (continuousOn_clock h.regular h.integrable_true).comp_continuous h₁ fun p =>
+        ⟨le_min p.1.2.1 p.2.2.1,(min_le_left _ _).trans p.1.2.2⟩
+  obtain ⟨L,hL,hK,hg,hw⟩ :=
+      exists_isProbabilityMeasure (D := range time) (V := fun s t : I => clock l₀ m (min (s : ℝ) t))
+        isCompact_univ.totallyBounded hm denseRange_time hV (fun s t => by rw [min_comm]) he fun k s
+          hs v => by
     choose p hp' using hs
     obtain rfl : (fun i => time (p i)) = s := funext hp'
-    exact char_rational hm he hz (fun q => dyadic_char h hd p q) v
-  refine ⟨L,⟨hL,hK,hg,limit_paths hw fun j θ η hη => ?_⟩,hw⟩
+    exact tendsto_char_rational hm he hz (fun q => tendsto_pathChar h hd p q) v
+  refine ⟨L,⟨hL,hK,hg,exists_paths hw fun j θ η hη => ?_⟩,hw⟩
   have hu := CompactSpace.uniformContinuous_of_continuous (continuous_tentPath (value l₀ m (d j) base (lam (N j) θ)) (levels (K (N j)) l₀ m (d j) (lam (N j) θ)) (K (N j)))
   obtain ⟨δ',hδ,h₁⟩ := Metric.uniformContinuous_iff.mp hu η hη
   refine ⟨δ',hδ,fun s t hst => ?_⟩

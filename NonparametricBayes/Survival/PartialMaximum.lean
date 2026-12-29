@@ -37,10 +37,10 @@ variable {d Z} {β : E}
 
 theorem IsMaximum.score_eq_zero (h : IsMaximum d Z β) (v : E) : score d Z β v = 0 := by
   have h₁ := hasDerivAt_logPartial d Z β v 0
-  rw [line_zero] at h₁
+  rw [line_zero_eq] at h₁
   have h₂ : IsLocalMax (fun t : ℝ => logPartial d Z (β+t • v)) 0 := Eventually.of_forall fun t => by
     change logPartial d Z (β+t • v) ≤ logPartial d Z (β+(0 : ℝ) • v)
-    rw [line_zero]
+    rw [line_zero_eq]
     exact h _
   exact h₂.hasDerivAt_eq_zero h₁
 
@@ -57,7 +57,7 @@ theorem IsMaximum.unique {K : ℝ} (hK : 0 ≤ K) (hZ : ∀ i, ‖Z i‖ ≤ K) 
   have hv : β'-β ≠ 0 := sub_ne_zero.mpr hne
   have h₁ := hI _ hv
   have h₂ := logPartial_le d Z (β := β) (v := β'-β) (l := Real.exp (-(2*(K*(‖β₀-β‖+‖β'-β‖))))*info d Z β₀ (β'-β)) fun t ht => by
-    have k₁ := info_change d hZ (β+t • (β'-β)) β₀ (β'-β)
+    have k₁ := info_le_exp d hZ (β+t • (β'-β)) β₀ (β'-β)
     have k₂ : ‖β₀-(β+t • (β'-β))‖ ≤ ‖β₀-β‖+‖β'-β‖ := by
       rw [← sub_sub]
       refine (norm_sub_le _ _).trans (add_le_add le_rfl ?_)
@@ -95,7 +95,7 @@ variable [FiniteDimensional ℝ E] {d : ∀ n, Fin n → ℝ × Bool} {Z : ∀ n
 /-- For all large n there is a maximizer near β₀. -/
 theorem exists_maximum (hK : 0 ≤ K) (hZ : ∀ n i, ‖Z n i‖ ≤ K) (hI : ∀ v, Tendsto (fun n : ℕ => info (d n) (Z n) β₀ v/n) atTop (𝓝 (J v))) (hp : ∀ v, v ≠ 0 → 0 < J v)
     (hs : ∀ v, Tendsto (fun n : ℕ => score (d n) (Z n) β₀ v/n) atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ n : ℕ in atTop, ∃ β, ‖β-β₀‖ < ε ∧ IsMaximum (d n) (Z n) β := by
-  obtain ⟨c,hc,hfloor⟩ := information_floor hK hZ hI hp
+  obtain ⟨c,hc,hfloor⟩ := exists_eventually_sq_norm_le_info hK hZ hI hp
   let B := stdOrthonormalBasis ℝ E
   have h₁ : Tendsto (fun n : ℕ => ∑ i, |score (d n) (Z n) β₀ (B i)/n|) atTop (𝓝 0) := by
     have := tendsto_finsetSum Finset.univ fun i _ => (hs (B i)).abs
@@ -118,7 +118,7 @@ theorem exists_maximum (hK : 0 ≤ K) (hZ : ∀ n i, ‖Z n i‖ ≤ K) (hI : �
   have hβ₂ : ‖β-β₀‖ < ε := by
     refine hβ₁.lt_of_ne fun he => ?_
     have k₁ := logPartial_le (d n) (Z n) (β := β₀) (v := β-β₀) (l := Real.exp (-(2*(K*ε)))*(c*n*ε^2)) fun t ht => by
-      have g₁ := info_change (d n) (hZ n) (β₀+t • (β-β₀)) β₀ (β-β₀)
+      have g₁ := info_le_exp (d n) (hZ n) (β₀+t • (β-β₀)) β₀ (β-β₀)
       have g₂ : ‖β₀-(β₀+t • (β-β₀))‖ ≤ ε := by
         rw [sub_add_cancel_left,norm_neg,norm_smul,Real.norm_of_nonneg ht.1,he]
         exact mul_le_of_le_one_left hε.le ht.2
@@ -135,13 +135,15 @@ theorem exists_maximum (hK : 0 ≤ K) (hZ : ∀ n i, ‖Z n i‖ ≤ K) (hI : �
     linarith
   refine ⟨β,hβ₂,maximum_of_score fun v => ?_⟩
   have k₁ := hasDerivAt_logPartial (d n) (Z n) β v 0
-  rw [line_zero] at k₁
+  rw [line_zero_eq] at k₁
   have k₂ : IsLocalMax (fun t : ℝ => logPartial (d n) (Z n) (β+t • v)) 0 := by
     have k₃ : ContinuousAt (fun t : ℝ => β+t • v) 0 := by fun_prop
-    have k₄ : ∀ᶠ t : ℝ in 𝓝 0, β+t • v ∈ ball β₀ ε := k₃.eventually_mem (by rw [line_zero]; exact isOpen_ball.mem_nhds (by rwa [mem_ball,dist_eq_norm]))
+    have k₄ : ∀ᶠ t : ℝ in 𝓝 0, β+t • v ∈ ball β₀ ε :=
+        k₃.eventually_mem
+          (by rw [line_zero_eq]; exact isOpen_ball.mem_nhds (by rwa [mem_ball,dist_eq_norm]))
     filter_upwards [k₄] with t ht
     change logPartial (d n) (Z n) (β+t • v) ≤ logPartial (d n) (Z n) (β+(0 : ℝ) • v)
-    rw [line_zero]
+    rw [line_zero_eq]
     exact hmax (ball_subset_closedBall ht)
   exact k₂.hasDerivAt_eq_zero k₁
 
@@ -149,7 +151,7 @@ theorem exists_maximum (hK : 0 ≤ K) (hZ : ∀ n i, ‖Z n i‖ ≤ K) (hI : �
 theorem estimator_limit (hK : 0 ≤ K) (hZ : ∀ n i, ‖Z n i‖ ≤ K) (hI : ∀ v, Tendsto (fun n : ℕ => info (d n) (Z n) β₀ v/n) atTop (𝓝 (J v))) (hp : ∀ v, v ≠ 0 → 0 < J v)
     (hs : ∀ v, Tendsto (fun n : ℕ => score (d n) (Z n) β₀ v/n) atTop (𝓝 0)) :
     Tendsto (fun n => estimator (d n) (Z n)) atTop (𝓝 β₀) ∧ ∀ᶠ n : ℕ in atTop, ∀ β, IsMaximum (d n) (Z n) β ↔ β = estimator (d n) (Z n) := by
-  obtain ⟨c,hc,hfloor⟩ := information_floor hK hZ hI hp
+  obtain ⟨c,hc,hfloor⟩ := exists_eventually_sq_norm_le_info hK hZ hI hp
   have h₁ : ∀ᶠ n : ℕ in atTop, ∀ v, v ≠ 0 → 0 < info (d n) (Z n) β₀ v := by
     filter_upwards [hfloor,eventually_gt_atTop 0] with n hn hn₀ v hv
     have n₁ : (0 : ℝ) < n := by exact_mod_cast hn₀

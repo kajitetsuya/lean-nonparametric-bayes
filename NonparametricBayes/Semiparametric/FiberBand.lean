@@ -28,7 +28,7 @@ def FiberBounds (K : Kernel ℝ X) (Λ : Measure Y) (A : Set ℝ) (S : Set (ℝ 
     Transport (K z) (Prod.mk z ⁻¹' S) T Λ D b ∧
     ENNReal.ofReal (1-κ)*(∫⁻ y, g y ∂Λ) ≤ ∫⁻ y in D, g y ∂Λ
 
-theorem FiberBounds.scoreBand (h : FiberBounds K Λ A S L g θ s I G t κ)
+theorem FiberBounds.exists_scoreBand_integrated (h : FiberBounds K Λ A S L g θ s I G t κ)
     (hp : Flat p p₀ A (t/3)) (hg : Measurable g)
     (he : p₀ * (∫⁻ y, g y ∂Λ) ∈ Ioo 0 ⊤) :
     ∃ r : ℝ, 0 < r ∧ LocalAsymptoticNormality.scoreBand θ s I G t κ A (p * integrated K S L) r := by
@@ -39,7 +39,7 @@ theorem FiberBounds.scoreBand (h : FiberBounds K Λ A S L g θ s I G t κ)
   obtain ⟨T,D,a,b,hm,hb,hl,ht,hi⟩ := h z hz
   have ha : ENNReal.ofReal (z₀⁻¹).toReal * z₀ = 1 := by
     rw [ENNReal.ofReal_toReal hu,ENNReal.inv_mul_cancel he.1.ne' he.2.ne]
-  exact cancel_anchor ha (multiply_bounds (fiber_estimate hm hg hl ht hi) (hp z hz) hb)
+  exact cancel_anchor_bounds ha (multiply_bounds (fiber_estimate hm hg hl ht hi) (hp z hz) hb)
 
 theorem fiber_chart {π₀ : Measure ℝ} [IsFiniteMeasure π₀] [IsMarkovKernel K]
     {M : Measure (ℝ × X)} [IsProbabilityMeasure M] {c U : ℝ}
@@ -53,8 +53,8 @@ theorem fiber_chart {π₀ : Measure ℝ} [IsFiniteMeasure π₀] [IsMarkovKerne
     (hg : Measurable g) (h₀ : p₀ * (∫⁻ y, g y ∂Λ) ∈ Ioo 0 ⊤)
     (h : FiberBounds K Λ A S L g θ s I G t t) :
     Chart ((weightedUpdate (π₀ ⊗ₘ K) L M).map Prod.fst) θ s I G c U t := by
-  obtain ⟨r,hr,hb⟩ := h.scoreBand hf hg h₀
-  exact ⟨hs,hI,hu,A,_,r,_,hA,hr,retained_finite hA hS hL hp hπ he.2,ht,
-    weightedUpdate_capture hA hS hL hp hπ he hl,hb⟩
+  obtain ⟨r,hr,hb⟩ := h.exists_scoreBand_integrated hf hg h₀
+  exact ⟨hs,hI,hu,A,_,r,_,hA,hr,isFiniteMeasure_retained hA hS hL hp hπ he.2,ht,
+    captures_map_fst hA hS hL hp hπ he hl,hb⟩
 
 end NonparametricBayes.LocalAsymptoticNormality

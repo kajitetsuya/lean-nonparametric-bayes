@@ -35,7 +35,7 @@ def OuterBrackets (μ : Measure Ω) (α : Measure X) (D : Measure (ProbabilityMe
   ∀ ε : ℝ, 0 < ε → Tendsto (fun N => μ {ω | ∃ n ≥ N,
     ¬ Brackets α D (x n ω) f (Q n ω) b ε}) atTop (𝓝 0)
 
-theorem vanishing_tails {U : ℕ → Set Ω} (hm : ∀ n, MeasurableSet (U n))
+theorem tendsto_vanishing_tails {U : ℕ → Set Ω} (hm : ∀ n, MeasurableSet (U n))
     (he : ∀ᵐ ω ∂μ, ∀ᶠ n in atTop, ω ∉ U n) :
     Tendsto (fun k => μ {ω | ∃ n ≥ k, ω ∈ U n}) atTop (𝓝 0) := by
   let T := fun k => {ω | ∃ n ≥ k, ω ∈ U n}
@@ -57,7 +57,8 @@ theorem vanishing_tails {U : ℕ → Set Ω} (hm : ∀ n, MeasurableSet (U n))
     (fun i j hij ω ⟨n,hn,h⟩ => ⟨n,hij.trans hn,h⟩) ⟨0,measure_ne_top _ _⟩
   rwa [h₀] at h
 
-theorem JointAS.outer {x : ∀ n, Ω → Fin n → X} {Q : ℕ → Ω → Measure (ProbabilityMeasure X)}
+theorem JointAS.outerBrackets_outer {x : ∀ n, Ω → Fin n → X}
+    {Q : ℕ → Ω → Measure (ProbabilityMeasure X)}
     {f : I → X → ℝ} {b : GoalMean I} (h : IsDirichletProcess α D)
     (hj : JointAS μ α D x Q f b) : OuterBrackets μ α D x Q f b := by
   intro ε he
@@ -70,12 +71,12 @@ theorem JointAS.outer {x : ∀ n, Ω → Fin n → X} {Q : ℕ → Ω → Measur
         ∀ φ, LipschitzTest φ → Sandwich (posteriorSpace D (α.real univ) n)
           (fun u => φ (BridgeLimit.posterior (x n ω) i f (Q n ω) a u)) (b φ) ε := by
       refine ae_all_iff.mpr fun i => ae_all_iff.mpr fun a => ?_
-      have := space_probability h (Nat.zero_lt_of_lt i.isLt)
-      exact (ha n i a).sections.mono fun _ hh => hh ε he
+      have := isProbabilityMeasure_posteriorSpace h (Nat.zero_lt_of_lt i.isLt)
+      exact (ha n i a).ae_sandwich_sections.mono fun _ hh => hh ε he
     filter_upwards [hb] with ω hw hr i φ hφ a
     exact hw i a hr φ hφ
   let U := fun n => {ω | ENNReal.ofReal ε < r n ω}
-  have ht := vanishing_tails (μ := μ) (U := U)
+  have ht := tendsto_vanishing_tails (μ := μ) (U := U)
     (fun n => measurableSet_lt measurable_const (hm n))
     (hl.mono fun _ h' => h'.mono fun _ h'' => not_lt_of_ge h'')
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht

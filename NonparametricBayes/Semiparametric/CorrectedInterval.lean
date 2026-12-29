@@ -42,10 +42,10 @@ theorem efficient_interval (hv : 0 < v) (hδ : δ ∈ Ioo (0:ℝ) 1)
   have hq : 1-δ/2 ∈ Ioo (0:ℝ) 1 := ⟨by linarith,by linarith⟩
   have ht := correction_coverage (K := K) hv hp hq (by linarith) hs ha hm hc hP hZ he
   rw [show 1-δ/2-δ/2 = 1-δ by ring] at ht
-  exact ⟨ht,hP.length hv ((outer_row l P).eventually hs)
-    ((outer_row l P).eventually (ha.mono fun _ h => h.1)) hp (fun d => c d.1 d.2)⟩
+  exact ⟨ht,hP.tendsto_corrected_sub_corrected hv ((tendsto_outer_row l P).eventually hs)
+    ((tendsto_outer_row l P).eventually (ha.mono fun _ h => h.1)) hp (fun d => c d.1 d.2)⟩
 
-theorem median_correction (hv : 0 < v) (hδ : δ ∈ Ioo (0:ℝ) 1)
+theorem tendsto_measureReal_setOf_mem_region (hv : 0 < v) (hδ : δ ∈ Ioo (0:ℝ) 1)
     (hs : ∀ᶠ i in l, 0 < s i) {k : ℝ} (hk : 0 < k) (ha : ∀ᶠ i in l, a i ∈ Icc k 1)
     (hm : ∀ i, Measurable (m i))
     (hP : shapeLimit (outerLimit l P) (fun d => K d.1 d.2) (fun d => s d.1)
@@ -54,10 +54,10 @@ theorem median_correction (hv : 0 < v) (hδ : δ ∈ Ioo (0:ℝ) 1)
       (𝓝 (centered v))) :
     Tendsto (fun i => (P i).real {x | θ ∈ region (K i x) (a i)
       (inverseCDF (K i x) (1/2)) (δ/2) (1-δ/2)}) l (𝓝 (1-δ)) := by
-  have ht := hP.median hv ((outer_row l P).eventually hs) hk
-    ((outer_row l P).eventually (ha.mono fun _ h => h.1))
+  have ht := hP.tendsto_median hv ((tendsto_outer_row l P).eventually hs) hk
+    ((tendsto_outer_row l P).eventually (ha.mono fun _ h => h.1))
   exact (efficient_interval (K := K) (c := fun i x => inverseCDF (K i x) (1/2))
     hv hδ hs (ha.mono fun _ h => ⟨hk.trans_le h.1,h.2⟩) hm
-    (fun i => kernel_quantile (K i) (by constructor <;> norm_num)) hP hZ ht).1
+    (fun i => measurable_inverseCDF (K i) (by constructor <;> norm_num)) hP hZ ht).1
 
 end NonparametricBayes.FractionalPosterior

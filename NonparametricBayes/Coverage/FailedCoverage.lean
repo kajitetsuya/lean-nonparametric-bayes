@@ -37,20 +37,20 @@ theorem triangular_posterior (r : ℝ) {n : ℕ} (hn : 0 < n) :
 
 theorem power_failure {r t p : ℝ} (hr : r ∈ Ioo (1/2:ℝ) 1) (ht : t ≠ 0)
     (hp : p ∈ Ioo (0:ℝ) 1) : failure r t p := by
-  obtain ⟨z,hz,he⟩ := exact_nominal hp
+  obtain ⟨z,hz,he⟩ := exists_nominal_eq hp
   have hw : ∀ᶠ n in atTop, 0 < priorVar r n :=
     (eventually_gt_atTop 0).mono fun _ hn => priorVar_pos r hn
   have hv : ∀ᶠ n in atTop, 0 < noiseVar n :=
     (eventually_gt_atTop 0).mono fun _ hn => noiseVar_pos hn
-  have ha := shrinkage_limit hw (prior_ratio hr.2)
-  refine ⟨z,hz,?_,fun y => diameter_limit hz.le y ha noiseVar_limit,
-    coverage_failure ht z hw hv (prior_ratio hr.2) (shift_diverges hr.1)⟩
+  have ha := tendsto_shrinkage hw (tendsto_noiseVar_div_priorVar hr.2)
+  refine ⟨z,hz,?_,fun y => tendsto_diam_credible hz.le y ha tendsto_noiseVar,
+    coverage_failure ht z hw hv (tendsto_noiseVar_div_priorVar hr.2) (tendsto_factor hr.1)⟩
   intro Q _ hQ
-  refine ⟨fun _ hε => expected_consistency t ha noiseVar_limit hv
+  refine ⟨fun _ hε => expected_consistency t ha tendsto_noiseVar hv
     (Q := Q) (eventually_atTop.2 ⟨1,fun n hn => hQ n hn⟩) hε,?_⟩
   intro n hn
   rw [← he]
-  exact posterior_interval t z (priorVar_pos r hn) (noiseVar_pos hn) (hQ n hn)
+  exact ae_measure_credible_eq_nominal t z (priorVar_pos r hn) (noiseVar_pos hn) (hQ n hn)
 
 theorem consistency_without_coverage {t p : ℝ} (ht : t ≠ 0) (hp : p ∈ Ioo (0:ℝ) 1) :
     failure (3/4) t p :=

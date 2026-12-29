@@ -34,7 +34,7 @@ theorem Profile.level_sum (h : Profile s n a b R g f) (hg : Envelope s p M g)
         C*(9*M+1)*n^(-r)*(∑' j, dyad j^(-residual s p P)) := by
   let m := firstAbove (n^b)
   let F := fun l => ‖level ψ (f-g) l‖
-  have ht := h.tail hg hp hl hψ hn ha he
+  have ht := h.tail_le hg hp hl hψ hn ha he
   have hs := (dyad_summable he).mul_left (C*(9*M+1)*n^(-r))
   have hu : Summable (fun j => F (j+m)) := by
     refine hs.of_norm_bounded fun j => ?_
@@ -46,10 +46,10 @@ theorem Profile.level_sum (h : Profile s n a b R g f) (hg : Envelope s p M g)
   rw [← hx.sum_add_tsum_nat_add m]
   refine add_le_add ?_ ((hu.tsum_le_tsum ht hs).trans_eq tsum_mul_left)
   refine (Finset.sum_le_sum (fun i hi =>
-    h.head hg hp hl hψ (zero_lt_one.trans_le hn) hr ha (Finset.mem_range.mp hi))).trans_eq ?_
+    h.head_le hg hp hl hψ (zero_lt_one.trans_le hn) hr ha (Finset.mem_range.mp hi))).trans_eq ?_
   rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul]
 
-theorem Profile.loss (h : Profile s n a b R g f) (hg : Envelope s p M g)
+theorem Profile.norm_synth_le_lossConstant (h : Profile s n a b R g f) (hg : Envelope s p M g)
     (hp : 1 ≤ p) (hl : p ≤ P) (hψ : Synthesis ψ P C) (hn : 1 ≤ n) (hL : 1 ≤ log n)
     (hr : 0 ≤ R) (ha : Balanced s p P r a b) (he : 0 < residual s p P) :
     ‖synth ψ f-synth ψ g‖ ≤ lossConstant C M b (residual s p P) * log n * (1+R)*n^(-r) := by
@@ -58,7 +58,7 @@ theorem Profile.loss (h : Profile s n a b R g f) (hg : Envelope s p M g)
   have hx := zero_lt_one.trans_le hn
   have hb := ha.2.1.trans_le ha.2.2.1
   obtain ⟨hs,hu⟩ := h.level_sum hg hp hl hψ hn hr ha he
-  have ht := hψ.truth (by linarith : 0 < p) hl hg he
+  have ht := hψ.summable_level (by linarith : 0 < p) hl hg he
   have hf : Summable (level ψ f) := ((Summable.of_norm hs).add ht).congr fun l => by simp [level_sub]
   rw [synth,synth,add_sub_add_comm,← sub_smul,← hf.tsum_sub ht]
   simp_rw [← level_sub]
@@ -66,7 +66,7 @@ theorem Profile.loss (h : Profile s n a b R g f) (hg : Envelope s p M g)
     ((norm_tsum_le_tsum_norm hs).trans hu)).trans ?_)
   rw [norm_smul,Real.norm_eq_abs]
   have hm₀ : |f none-g none| *‖ψ none‖ ≤ C*log n*(1+R)*n^(-r) := by
-    have hz := ha.low hx (one_le_rpow hn ha.2.1.le)
+    have hz := ha.low_le hx (one_le_rpow hn ha.2.1.le)
     rw [sqrt_one,one_div] at hz
     refine (mul_le_mul h.1 hψ.2.1 (norm_nonneg _) (by positivity)).trans ?_
     rw [div_eq_mul_inv,mul_right_comm]

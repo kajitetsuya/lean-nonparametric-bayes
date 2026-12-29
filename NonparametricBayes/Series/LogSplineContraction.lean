@@ -28,7 +28,7 @@ theorem HolderTower.log_approximation {P : Measure ℝ} {p : ℝ → ℝ} {m : �
       ∃ A : ℝ, 0 ≤ A ∧ PolynomialError (Ico 0 1) (fun x => Real.log (p x)) m (m+β) A := by
   have hb (x : ℝ) (hx : x ∈ Icc (0:ℝ) 1) : exp (-L) ≤ p x :=
     (le_log_iff_exp_le (hp x hx).1).mp (abs_le.mp (hp x hx).2).1
-  obtain ⟨A,ha,ht⟩ := (h.log hβ.2 (exp_pos _) hb).taylor hβ.1
+  obtain ⟨A,ha,ht⟩ := (h.log hβ.2 (exp_pos _) hb).exists_polynomialError_Icc_zero hβ.1
   have hs : ∀ᵐ x ∂unitBase, x ∈ Icc (0:ℝ) 1 :=
     (ae_restrict_mem measurableSet_Ico).mono fun _ hx => Ico_subset_Icc_self hx
   refine ⟨⟨hm.log,hs.mono fun x hx => (hp x hx).2,0,by simpa using hl,?_⟩,

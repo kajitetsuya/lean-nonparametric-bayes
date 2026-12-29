@@ -35,7 +35,7 @@ theorem respects_add {Z : Set ℝ} {f g : ℝ → ℝ} (hf : respects Z f) (hg :
 
 def linearError (u s : ℝ) (h : ℝ → ℝ) (y : ℝ) := ENNReal.ofReal ((u+s*y-h y)^2)
 
-theorem interval_error {a w s : ℝ} (hw : 0 < w) (hs : 0 ≤ s)
+theorem le_interval_error {a w s : ℝ} (hw : 0 < w) (hs : 0 ≤ s)
     (u v : ℝ) (h : ℝ → ℝ) (he : ∀ y ∈ Ioo a (a+w), h y = v) :
     ENNReal.ofReal (s^2*w^3/64) ≤ ∫⁻ y in Ioo a (a+w), linearError u s h y := by
   have aux (b : ℝ) (hb : a ≤ b) (hc : b+w/4 ≤ a+w)
@@ -67,7 +67,7 @@ theorem gap_disjoint {c : ℝ} (hc : 0 < c) {i j : ℕ} (h : i < j) :
   exact Set.disjoint_left.mpr fun _ hi hj => by
     linarith [hi.2,hj.1,mul_le_mul_of_nonneg_right he hc.le]
 
-theorem gap_error {c s : ℝ} {N : ℕ} (hc : 0 < c) (hs : 0 ≤ s) (hN : N*c = 1)
+theorem le_gap_error {c s : ℝ} {N : ℕ} (hc : 0 < c) (hs : 0 ≤ s) (hN : N*c = 1)
     (u : ℝ) (h : ℝ → ℝ) (he : ∀ k < N, ∃ v, ∀ y ∈ gap c k, h y = v) :
     ENNReal.ofReal (s^2*c^2/512) ≤ ∫⁻ y in Icc (0:ℝ) 1, linearError u s h y := by
   have hi : (⋃ k ∈ Finset.range N, gap c k) ⊆ Icc 0 1 := by
@@ -94,6 +94,6 @@ theorem gap_error {c s : ℝ} {N : ℕ} (hc : 0 < c) (hs : 0 ≤ s) (hN : N*c = 
     unfold gap
     congr 1;ring
   rw [hh] at hv ⊢
-  exact interval_error (half_pos hc) hs u v h hv
+  exact le_interval_error (half_pos hc) hs u v h hv
 
 end NonparametricBayes.RegressionTree

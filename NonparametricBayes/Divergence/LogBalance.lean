@@ -25,22 +25,22 @@ theorem balanced_log_bounds (h : P ≪ Q) {d A b z : ℝ}
     kl P Q ≤ ENNReal.ofReal ((2+2*z)*d) ∧
     logMoment P Q 2 ≤ ENNReal.ofReal (((2+z)^2 + z^2)*d) := by
   have hp : 0 < z := by linarith
-  have h1 := tailLogMoment_balance h hm hp (by norm_num : (0:ℝ) ≤ 1) (by linarith) he
-  have h2 := tailLogMoment_balance h hm hp (by norm_num : (0:ℝ) ≤ 2) hb he
+  have h1 := tailLogMoment_balance_le h hm hp (by norm_num : (0:ℝ) ≤ 1) (by linarith) he
+  have h2 := tailLogMoment_balance_le h hm hp (by norm_num : (0:ℝ) ≤ 2) hb he
   rw [Real.rpow_one] at h1
   rw [Real.rpow_two] at h2
   constructor
-  · refine (kl_log_cutoff P Q hz).trans ((add_le_add
+  · refine (kl_le_two P Q hz).trans ((add_le_add
       (mul_le_mul_of_nonneg_left hh zero_le) h1).trans ?_)
     rw [← ENNReal.ofReal_mul (by positivity),← ENNReal.ofReal_add (by positivity) (by positivity)]
     exact le_of_eq (congrArg ENNReal.ofReal (by ring))
-  · refine (second_log_cutoff P Q hp.le).trans ((add_le_add
+  · refine (second_log_cutoff_le P Q hp.le).trans ((add_le_add
       (mul_le_mul_of_nonneg_left hh zero_le) h2).trans ?_)
     rw [← ENNReal.ofReal_mul (by positivity),← ENNReal.ofReal_add (by positivity) (by positivity),
       add_mul]
 
 /-- Translate finite corrected divergence to the signed likelihood integral. -/
-theorem llr_bound_of_kl_bound {u : ℝ} (hu : 0 ≤ u) (h : kl P Q ≤ ENNReal.ofReal u) :
+theorem integrable_llr_of_kl_bound {u : ℝ} (hu : 0 ≤ u) (h : kl P Q ≤ ENNReal.ofReal u) :
     Integrable (llr P Q) P ∧
     (∫ x, llr P Q x ∂P) ≤ u + P.real univ - Q.real univ := by
   obtain ⟨ha,hi⟩ := klDiv_ne_top_iff.mp (lt_of_le_of_lt h ENNReal.ofReal_lt_top).ne
@@ -77,7 +77,7 @@ theorem logarithmic_comparison (h : P ≪ Q) {r A b : ℝ}
     linarith
   obtain ⟨hk,hv⟩ := balanced_log_bounds h (sq_nonneg r) hh hm hz (by linarith : 2 ≤ b*z) hbal
   have hz' : 0 < z := by linarith
-  have hK := llr_bound_of_kl_bound (by positivity : 0 ≤ (2+2*z)*r^2) hk
+  have hK := integrable_llr_of_kl_bound (by positivity : 0 ≤ (2+2*z)*r^2) hk
   refine ⟨hK.1,hK.2.trans ?_,hv.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   · linarith [mul_le_mul_of_nonneg_right (show 2+2*z ≤ 4*D by
       unfold z D

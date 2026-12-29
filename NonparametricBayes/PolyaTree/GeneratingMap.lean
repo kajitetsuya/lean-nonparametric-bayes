@@ -22,7 +22,7 @@ variable {X Y : Type*} [mX : MeasurableSpace X] [mY : MeasurableSpace Y]
     {f : X → Y}
 
 omit [IsProbabilityMeasure P] [IsProbabilityMeasure Q] in
-theorem ac_of_generating_map (hf : Measurable f) (hg : mX = mY.comap f)
+theorem absolutelyContinuous_of_generating_map (hf : Measurable f) (hg : mX = mY.comap f)
     (ha : P.map f ≪ Q.map f) : P ≪ Q := by
   refine Measure.AbsolutelyContinuous.mk fun s hs hh => ?_
   obtain ⟨t,ht,rfl⟩ := (show MeasurableSet[mY.comap f] s from
@@ -30,7 +30,7 @@ theorem ac_of_generating_map (hf : Measurable f) (hg : mX = mY.comap f)
   rw [← Measure.map_apply hf ht]
   exact ha (by rw [Measure.map_apply hf ht];exact hh)
 
-theorem rnDeriv_generating_map (hf : Measurable f) (hg : mX = mY.comap f) (ha : P ≪ Q) :
+theorem rnDeriv_generating_map_ae_eq (hf : Measurable f) (hg : mX = mY.comap f) (ha : P ≪ Q) :
     P.rnDeriv Q =ᵐ[Q] fun x => (P.map f).rnDeriv (Q.map f) (f x) := by
   let r := (P.map f).rnDeriv (Q.map f)
   have hr : Measurable r := Measure.measurable_rnDeriv _ _
@@ -54,9 +54,10 @@ theorem kl_generating_map (hf : Measurable f) (hg : mX = mY.comap f) :
   · rw [kl,kl,klDiv_eq_lintegral_klFun_of_ac (ha.map hf),klDiv_eq_lintegral_klFun_of_ac ha,
       lintegral_map (by fun_prop) hf]
     refine lintegral_congr_ae ?_
-    filter_upwards [rnDeriv_generating_map hf hg ha] with x hx
+    filter_upwards [rnDeriv_generating_map_ae_eq hf hg ha] with x hx
     rw [hx]
-  rw [kl,kl,klDiv_of_not_ac ha,klDiv_of_not_ac (mt (ac_of_generating_map hf hg) ha)]
+  rw [kl,kl,klDiv_of_not_ac ha,
+      klDiv_of_not_ac (mt (absolutelyContinuous_of_generating_map hf hg) ha)]
 
 theorem logMoment_generating_map (hf : Measurable f) (hg : mX = mY.comap f) (k : ℝ) :
     logMoment (P.map f) (Q.map f) k = logMoment P Q k := by
@@ -64,8 +65,9 @@ theorem logMoment_generating_map (hf : Measurable f) (hg : mX = mY.comap f) (k :
   · rw [logMoment,logMoment,ite_eq_left (ha.map hf),ite_eq_left ha,
       lintegral_map (by fun_prop) hf]
     refine lintegral_congr_ae ?_
-    filter_upwards [ha.ae_le (rnDeriv_generating_map hf hg ha)] with x hx
+    filter_upwards [ha.ae_le (rnDeriv_generating_map_ae_eq hf hg ha)] with x hx
     simp only [llr_def,hx]
-  rw [logMoment,logMoment,ite_eq_right ha,ite_eq_right (mt (ac_of_generating_map hf hg) ha)]
+  rw [logMoment,logMoment,ite_eq_right ha,
+      ite_eq_right (mt (absolutelyContinuous_of_generating_map hf hg) ha)]
 
 end NonparametricBayes

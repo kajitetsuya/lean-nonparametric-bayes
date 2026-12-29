@@ -20,21 +20,22 @@ namespace NonparametricBayes.WhiteNoise
 open scoped Topology
 variable {J : Type*}
 
-theorem encode_coordinate (w : J → ℝ≥0) (x : J → ℝ) (i : J) :
+theorem encode_eq_indicator (w : J → ℝ≥0) (x : J → ℝ) (i : J) :
     encode w x i = {z | finiteEnergy w z}.indicator (fun z => √(w i:ℝ)*z i) x := by
   by_cases hx : finiteEnergy w x
   · rw [encode_apply hx,indicator_of_mem (show x ∈ {z | finiteEnergy w z} from hx)]
   rw [indicator_of_notMem (show x ∉ {z | finiteEnergy w z} from hx),encode,dite_eq_right hx]
   rfl
 
-theorem encode_strong [Countable J] (w : J → ℝ≥0) : StronglyMeasurable (encode w) := by
+theorem stronglyMeasurable_encode [Countable J] (w : J → ℝ≥0) : StronglyMeasurable (encode w) := by
   classical
   let F := fun s : Finset J => fun x => ∑ i ∈ s, lp.single 2 i (encode w x i) (E := fun _ => ℝ)
   have hm (s : Finset J) : StronglyMeasurable (F s) := by
     refine Finset.stronglyMeasurable_fun_sum _ fun i _ => ?_
     have h : Measurable (fun x => encode w x i) := by
-      simp_rw [encode_coordinate]
-      exact (measurable_const.mul (measurable_pi_apply i)).indicator (energy_measurable w)
+      simp_rw [encode_eq_indicator]
+      exact (measurable_const.mul (measurable_pi_apply i)).indicator
+          (measurableSet_setOf_finiteEnergy w)
     exact (lp.singleContinuousLinearMap ℝ (fun _ : J => ℝ) 2 i).continuous.stronglyMeasurable
       |>.comp_measurable h
   refine stronglyMeasurable_of_tendsto atTop hm (tendsto_pi_nhds.mpr fun x => ?_)
@@ -68,6 +69,6 @@ variable [Countable J] [MeasurableSpace (Space J)] [BorelSpace (Space J)]
 def encodedLaw (w : J → ℝ≥0) (P : Measure (J → ℝ)) [IsProbabilityMeasure P] :
     ProbabilityMeasure (Space J) :=
   ⟨P.map (encode w),(Measure.isProbabilityMeasure_map_iff
-    (encode_strong w).measurable.aemeasurable).mpr inferInstance⟩
+    (stronglyMeasurable_encode w).measurable.aemeasurable).mpr inferInstance⟩
 
 end NonparametricBayes.WhiteNoise

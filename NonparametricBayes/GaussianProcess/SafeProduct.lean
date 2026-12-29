@@ -43,7 +43,7 @@ theorem plain_measurable (hu : Measurable (Function.uncurry u)) (n : ℕ) :
   refine Measurable.ennreal_ofReal (Measurable.exp (Finset.measurable_fun_sum _ ?_))
   exact fun i _ => hu.comp (show Measurable (fun z : (Fin n → X) × Θ => (z.1 i,z.2)) by fun_prop)
 
-theorem padded_mean (hu : Measurable (Function.uncurry u)) (θ : Θ)
+theorem padded_mean_le (hu : Measurable (Function.uncurry u)) (θ : Θ)
     (h : (∫⁻ z, ENNReal.ofReal (exp (u z θ)) ∂P) ≤ 1)
     (hp : n*exp (-p) ≤ 1) :
     (∫⁻ x, padded n p u x θ ∂sampleLaw P n) ≤ ENNReal.ofReal (exp 1) := by
@@ -61,7 +61,7 @@ theorem padded_mean (hu : Measurable (Function.uncurry u)) (θ : Θ)
   rw [← ENNReal.ofReal_pow (exp_pos _).le,← exp_natCast_mul]
   exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr hp)
 
-theorem plain_mean (hu : Measurable (Function.uncurry u)) (θ : Θ) (n : ℕ)
+theorem plain_mean_le (hu : Measurable (Function.uncurry u)) (θ : Θ) (n : ℕ)
     (h : (∫⁻ z, ENNReal.ofReal (exp (u z θ)) ∂P) ≤ 1) :
     (∫⁻ x, plain n u x θ ∂sampleLaw P n) ≤ 1 := by
   have he : Measurable (fun z => ENNReal.ofReal (exp (u z θ))) :=
@@ -71,7 +71,7 @@ theorem plain_mean (hu : Measurable (Function.uncurry u)) (θ : Θ) (n : ℕ)
   exact Finset.prod_le_one fun _ _ => h
 
 omit [MeasurableSpace X] [MeasurableSpace Θ] in
-theorem padded_deletion (u : X → Θ → ℝ) (x : Fin n → X) (θ : Θ) (p : ℝ)
+theorem ofReal_le_padded (u : X → Θ → ℝ) (x : Fin n → X) (θ : Θ) (p : ℝ)
     (J : Finset (Fin n)) :
     ENNReal.ofReal (exp ((∑ i ∈ Jᶜ, u (x i) θ)-J.card*p)) ≤ padded n p u x θ := by
   have he : (∑ i ∈ Jᶜ, u (x i) θ)-J.card*p =

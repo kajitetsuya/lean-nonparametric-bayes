@@ -23,7 +23,7 @@ def overhead (β ν c E : ℝ) :=
 /-- The base rate times `(log n) ^ (p + 2)`. -/
 def radius (β ν p : ℝ) (n : ℕ) := (log n)^(p+2) * baseRate β ν n
 
-theorem budget_algebra {β ν c L E p : ℝ} (hl : 1 ≤ L) (he : 0 ≤ E)
+theorem sobolevCost_le_sq_rpow {β ν c L E p : ℝ} (hl : 1 ≤ L) (he : 0 ≤ E)
     (hp : 1 ≤ p) (hk : overhead β ν c E ≤ L^2) :
     sobolevCost β ν c L (headRadius p L) E + 2*L^2 ≤ (L^(p+2))^2 := by
   have h : 0 < L := by linarith
@@ -42,7 +42,7 @@ theorem budget_algebra {β ν c L E p : ℝ} (hl : 1 ≤ L) (he : 0 ≤ E)
   unfold headRadius at *
   linarith
 
-theorem base_budget {β ν c C E p : ℝ} {κ g : ℕ → ℝ} {n : ℕ}
+theorem base_budget_le {β ν c C E p : ℝ} {κ g : ℕ → ℝ} {n : ℕ}
     (hb : 0 < β) (hv : 0 ≤ ν) (hp : 1 ≤ p) (hn : 0 < n) (hl : 1 ≤ log n)
     (op : Diagonal freq κ ν c C) (hE : 0 ≤ E)
     (he : (∑' i, ENNReal.ofReal (frequencyWeight β i*(g i)^2)) ≤ ENNReal.ofReal E)
@@ -54,14 +54,14 @@ theorem base_budget {β ν c C E p : ℝ} {κ g : ℕ → ℝ} {n : ℕ}
   have hr : 0 ≤ headRadius p (log n) := by unfold headRadius;positivity
   have hd : 0 ≤ sobolevCost β ν c (log n) (headRadius p (log n)) E := by
     unfold sobolevCost;positivity
-  refine (add_le_add (base_cost_bound hb hv hn hl op hr hE he) le_rfl).trans ?_
+  refine (add_le_add (base_cost_le hb hv hn hl op hr hE he) le_rfl).trans ?_
   rw [← ENNReal.ofReal_ofNat,← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 2),
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [radius,mul_pow,← mul_assoc 2,← add_mul]
-  exact mul_le_mul_of_nonneg_right (budget_algebra hl hE hp hk) (sq_nonneg _)
+  exact mul_le_mul_of_nonneg_right (sobolevCost_le_sq_rpow hl hE hp hk) (sq_nonneg _)
 
-theorem spill_budget {β L r : ℝ} (hb : 0 < β) (hl : 0 < L) (hr : 0 < r)
+theorem spill_budget_le {β L r : ℝ} (hb : 0 < β) (hl : 0 < L) (hr : 0 < r)
     {w : ℝ≥0∞} (hw : w ≤ ENNReal.ofReal (r^2/(2*β))) :
     (ENNReal.ofReal (L^2*r^2))⁻¹*w ≤ ENNReal.ofReal (1/(2*β*L^2)) := by
   refine (mul_le_mul' le_rfl hw).trans_eq ?_
@@ -69,7 +69,7 @@ theorem spill_budget {β L r : ℝ} (hb : 0 < β) (hl : 0 < L) (hr : 0 < r)
   congr 1
   field_simp
 
-theorem low_budget {n j : ℕ} (hn : 0 < n) (hj : j ≤ n) :
+theorem low_budget_le {n j : ℕ} (hn : 0 < n) (hj : j ≤ n) :
     (j:ℝ≥0∞) * ENNReal.ofReal (exp (-(2*log n))) ≤ ENNReal.ofReal (1/(n:ℝ)) := by
   rw [← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   refine ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_right

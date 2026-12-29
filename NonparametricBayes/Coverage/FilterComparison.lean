@@ -36,36 +36,36 @@ theorem mild.odds_bounds (h : mild k p B) (hn : 0 < n) (a : ℝ) (i : ℕ) :
     (by positivity)) ?_
   exact le_of_eq (by ring)
 
-theorem mild.head (h : mild k p B) (hn : 0 < n) (ha : 0 ≤ a) {i : ℕ}
+theorem mild.one_le_multiplier (h : mild k p B) (hn : 0 < n) (ha : 0 ≤ a) {i : ℕ}
     (hi : freq i ≤ effective a p n) :
     1/(1+B) ≤ multiplier k n a i := by
   have hx := zero_lt_one.trans_le (freq_ge i)
   have hb := h.pos
-  have he := (rpow_le_rpow hx.le hi (zero_le_one.trans (degree_one ha h.1))).trans_eq
-    (dimension_power ha h.1 hn)
+  have he := (rpow_le_rpow hx.le hi (zero_le_one.trans (one_le_degree ha h.1))).trans_eq
+    (effective_rpow_eq ha h.1 hn)
   have hl : 1/B ≤ odds k n a i :=
     (div_le_div_of_nonneg_right ((one_le_div (by positivity)).mpr he) hb.le).trans
       (h.odds_bounds hn a i).1
-  have hu := odds_pos h.nonzero hn a i
-  rw [← shrink_eq h.nonzero hn,shrink,div_le_div_iff₀ (by positivity) (by positivity)]
+  have hu := odds_pos h.ne_zero hn a i
+  rw [← shrink_eq h.ne_zero hn,shrink,div_le_div_iff₀ (by positivity) (by positivity)]
   linarith [(div_le_iff₀ hb).mp hl]
 
-theorem mild.tail (h : mild k p B) (hn : 0 < n) (ha : 0 ≤ a) {i : ℕ}
+theorem mild.multiplier_le_effective (h : mild k p B) (hn : 0 < n) (ha : 0 ≤ a) {i : ℕ}
     (hi : effective a p n ≤ freq i) :
     multiplier k n a i ≤ B*(effective a p n/freq i) := by
   have he : 0 < effective a p n := by unfold effective;positivity
   have hx := zero_lt_one.trans_le (freq_ge i)
   have hl := rpow_le_self_of_le_one (div_nonneg he.le hx.le)
-    ((div_le_one hx).mpr hi) (degree_one ha h.1)
-  rw [div_rpow he.le hx.le,dimension_power ha h.1 hn] at hl
-  rw [← shrink_eq h.nonzero hn]
-  exact (shrink_range (odds_pos h.nonzero hn a i).le).2.2.trans
+    ((div_le_one hx).mpr hi) (one_le_degree ha h.1)
+  rw [div_rpow he.le hx.le,effective_rpow_eq ha h.1 hn] at hl
+  rw [← shrink_eq h.ne_zero hn]
+  exact (shrink_range (odds_pos h.ne_zero hn a i).le).2.2.trans
     ((h.odds_bounds hn a i).2.trans (mul_le_mul_of_nonneg_left hl h.pos.le))
 
-theorem mild.multiplier_bounds (h : mild k p B) (hn : 0 < n) (a : ℝ) (i : ℕ) :
+theorem mild.multiplier_mem_Ioc_zero (h : mild k p B) (hn : 0 < n) (a : ℝ) (i : ℕ) :
     multiplier k n a i ∈ Ioc (0:ℝ) 1 := by
-  rw [multiplier_eq h.nonzero hn]
-  have he := precision_pos h.nonzero a i
+  rw [multiplier_eq h.ne_zero hn]
+  have he := precision_pos h.ne_zero a i
   exact ⟨by positivity,(div_le_one (by positivity)).mpr (le_add_of_nonneg_right he.le)⟩
 
 end NonparametricBayes.AdaptiveCredibleBall

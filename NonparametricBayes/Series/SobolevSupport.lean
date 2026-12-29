@@ -17,11 +17,12 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability productPrior_prob data_markov product_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_dataLaw isMarkovKernel_productUpdate
 
 variable {β ν c C E : ℝ} {κ g : ℕ → ℝ} {s : ℕ → ℕ → ℝ}
 
-theorem sobolev_energy (hb : 0 < β)
+theorem seriesPower_ne_top_and_abs_le (hb : 0 < β)
     (hg : (∑' i, ENNReal.ofReal (frequencyWeight β i*(g i)^2)) ≤ ENNReal.ofReal E) :
     seriesPower 2 g ≠ ∞ ∧ ∀ i, |g i| ≤ |E|+1 := by
   have he (i) : ENNReal.ofReal (|g i|^(2:ℝ)) ≤ ENNReal.ofReal (frequencyWeight β i*(g i)^2) := by
@@ -36,21 +37,21 @@ theorem sobolev_energy (hb : 0 < β)
   rw [rpow_two,ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)] at h
   nlinarith [abs_nonneg E]
 
-theorem scale_energy {J : ℕ} (hj : 0 < J) (hb : 0 < β)
+theorem scale_energy_ne_top {J : ℕ} (hj : 0 < J) (hb : 0 < β)
     {w : ℕ → ℝ} (hw : ∀ i ≥ J, |w i| ≤ freq i ^ (-(1/2+β))) :
     seriesPower 2 w ≠ ∞ := by
   let U (i : ℕ) := if i ∈ Finset.range J then ENNReal.ofReal ((w i)^2) else 0
   have hu : (∑' i, U i) ≠ ∞ := by
     rw [tsum_eq_sum (s := Finset.range J) (fun i hi => by unfold U;rw [ite_eq_right hi])]
     exact ENNReal.sum_ne_top.mpr fun i _ => by unfold U;split <;> finiteness
-  have hh := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (high_energy_decay hb hj hw)
+  have hh := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (high_energy_decay_le hb hj hw)
   refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hu,hh⟩) ?_
   rw [highEnergy,← tsum_add]
   exact tsum_le_tsum fun i => by
     simp only [U,rpow_two,sq_abs]
     split <;> simp
 
-theorem inverse_versions (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν c C)
+theorem eventually_inverse_versions_ae_eq (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν c C)
     (hs : Fits freq s β) {H : Measure ℝ} [IsProbabilityMeasure H] (hH : moment H 2 ≠ ∞)
     (hg : seriesPower 2 g ≠ ∞)
     (R : ℕ → Kernel (ℕ → ℝ) (ℕ → ℝ)) [∀ n, IsMarkovKernel (R n)]
@@ -58,11 +59,12 @@ theorem inverse_versions (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν
       (dataLaw (sensitivity κ n)) (R n)) :
     ∀ᶠ n in atTop, R n =ᵐ[dataLaw (sensitivity κ n) g]
       productUpdate (productPrior H (s n)) (sensitivity κ n) := by
-  filter_upwards [hr,calibrated_tail hb hv op hs,eventually_gt_atTop (0:ℕ)] with n h hn hp
-  have he := scale_energy (cutoff_bounds hb hv hp).1 hb (w := s n) (fun i hi =>
-    (hn i (cut_high hi)).1)
-  have hh := op.control freq_ge hv n
-  exact product_versions _ _ h (prior_energy (by norm_num) le_rfl he hH hh)
-    (energy_finite (by norm_num) le_rfl hg hh)
+  filter_upwards [hr,eventually_calibrated_tail_le hb hv op hs,eventually_gt_atTop (0:ℕ)] with n h
+      hn hp
+  have he := scale_energy_ne_top (cutoff_bounds hb hv hp).1 hb (w := s n) (fun i hi =>
+    (hn i (effective_le_freq hi)).1)
+  have hh := op.abs_sensitivity_le_sqrt_mul freq_ge hv n
+  exact product_versions_ae_eq _ _ h (ae_energy_ne_top (by norm_num) le_rfl he hH hh)
+    (energy_ne_top (by norm_num) le_rfl hg hh)
 
 end NonparametricBayes.HeavyTailedSeries

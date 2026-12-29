@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem exponential_average_tail {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+theorem exponential_average_tail_le {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
     {A : Set Ω} (hA : MeasurableSet A) {m : ℕ} (hm : 0 < m)
     (w : ℕ → Ω → ℝ≥0∞) (hw : ∀ i, Measurable (w i)) (u v : ℝ)
     (hi : ∀ i, (∫⁻ p, w i p ∂ν) ≤ ENNReal.ofReal (exp v))
@@ -35,7 +35,7 @@ theorem exponential_average_tail {Ω : Type*} [MeasurableSpace Ω] {ν : Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-theorem arcWeight_lower (g : E → ℝ) (p : E × E) {T M : ℝ} (hx : g p.1 ≤ T)
+theorem le_arcWeight (g : E → ℝ) (p : E × E) {T M : ℝ} (hx : g p.1 ≤ T)
     (hy : T+M ≤ g p.2) {h a u : ℝ} {m : ℕ} (he : m*h = π/2)
     (ha : 0 ≤ a) (hc : 0 ≤ cos h) (hu : u ≤ a*((cos h)^m*(T+M)-T)) :
     ENNReal.ofReal (m * exp u) ≤ ∑ i ∈ Finset.range m, arcWeight g h (a*m*(cos h)^i) i p := by
@@ -46,11 +46,11 @@ theorem arcWeight_lower (g : E → ℝ) (p : E × E) {T M : ℝ} (hx : g p.1 ≤
   have hz : m*u ≤ ∑ i ∈ Finset.range m, z i := by
     unfold z
     simp_rw [mul_assoc (a*m)]
-    rw [← Finset.mul_sum,rotation_telescope,h₀,h₁,mul_comm a,mul_assoc]
+    rw [← Finset.mul_sum,rotation_telescope_eq,h₀,h₁,mul_comm a,mul_assoc]
     refine mul_le_mul_of_nonneg_left (hu.trans ?_) (Nat.cast_nonneg _)
     exact mul_le_mul_of_nonneg_left
       (sub_le_sub (mul_le_mul_of_nonneg_left hy (pow_nonneg hc _)) hx) ha
-  have hh := ENNReal.ofReal_le_ofReal (exp_sum_lower m z u hz)
+  have hh := ENNReal.ofReal_le_ofReal (le_exp_sum m z u hz)
   rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ => (exp_pos _).le)] at hh
   exact hh
 
@@ -59,18 +59,18 @@ variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
 /-- An exponential bound for arbitrary measurable scores admitting
 supporting affine functions of variance at most one. -/
-theorem gaussian_level_separation (hc : (∫ x, x ∂μ) = 0)
+theorem gaussian_level_separation_le (hc : (∫ x, x ∂μ) = 0)
     (hg : Measurable g) (hs : HasGaussianSupports μ g)
     {M T : ℝ} (hm : 0 < M) (ht : 0 ≤ T) :
     μ {x | g x ≤ T} * μ {x | T+M < g x} ≤ ENNReal.ofReal (exp (-(M^2/5))) := by
-  obtain ⟨m,h,hn,h₀,h₁,he,hu⟩ := rotation_budget hm ht
+  obtain ⟨m,h,hn,h₀,h₁,he,hu⟩ := exists_rotation_budget hm ht
   have hcos := cos_nonneg_of_mem_Icc (show h ∈ Icc (-(π/2)) (π/2)
     from ⟨by linarith [pi_pos],h₁⟩)
   let a := 2*M/5
   have ha : 0 < a := by unfold a;positivity
   have hi (i : ℕ) : (∫⁻ p, arcWeight g h (a*m*(cos h)^i) i p ∂μ.prod μ) ≤
       ENNReal.ofReal (exp (a^2*π^2/8)) := by
-    refine (arcWeight_bound hc hs hg (by positivity) h i).trans
+    refine (arcWeight_le hc hs hg (by positivity) h i).trans
       (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr ?_))
     have hle : a*m*(cos h)^i*h ≤ a*(π/2) := by
       rw [← he,← mul_assoc a]
@@ -79,11 +79,11 @@ theorem gaussian_level_separation (hc : (∫ x, x ∂μ) = 0)
     exact (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) hle 2)
       zero_le_two).trans_eq (by ring)
   rw [← Measure.prod_prod]
-  apply exponential_average_tail
+  apply exponential_average_tail_le
     ((measurableSet_le hg measurable_const).prod (measurableSet_lt measurable_const hg))
     hn _ (fun i => measurable_arcWeight hg _ _ i) _ _ hi
   intro p hp
-  apply arcWeight_lower g p hp.1 (le_of_lt hp.2) he ha.le hcos
+  apply le_arcWeight g p hp.1 (le_of_lt hp.2) he ha.le hcos
   rwa [add_comm T M]
 
 end NonparametricBayes

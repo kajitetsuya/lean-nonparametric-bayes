@@ -21,7 +21,7 @@ def blockPrice (ρ B A : ℝ) := 2*(1+B)^2*(2*ρ)^(1+2*A)
 
 variable {a p B ρ n N A x z : ℝ} {k t : Seq} {M : ℕ}
 
-theorem block_scalar (hr : 2 ≤ ρ) (hb : 1 ≤ B) (ha : 0 ≤ a) (hu : a ≤ A)
+theorem log_le_blockPrice (hr : 2 ≤ ρ) (hb : 1 ≤ B) (ha : 0 ≤ a) (hu : a ≤ A)
     (hN : 0 < N) (hx : 1 ≤ x) (hf : N ≤ 2*ρ*x) (hl : log N ≤ 2*log x)
     (hz : 1/(1+B) ≤ z) :
     N*log N ≤ blockPrice ρ B A*N^(-2*a)*(log x*x^(1+2*a)*z^2) := by
@@ -48,15 +48,15 @@ theorem block_scalar (hr : 2 ≤ ρ) (hb : 1 ≤ B) (ha : 0 ≤ a) (hu : a ≤ A
       le_mul_of_one_le_right (by positivity) he
     _ = _ := by unfold blockPrice;ring
 
-theorem block_charge (h : mild k p B) (hn : 0 < n) (ha : a ∈ Icc (0:ℝ) A)
+theorem sq_mul_effective_le_blockPrice (h : mild k p B) (hn : 0 < n) (ha : a ∈ Icc (0:ℝ) A)
     (hr : 2 ≤ ρ) (he : ready (effective a p n) ρ M)
     (t : Seq) {i : ℕ} (hi : i ∈ window ρ (start (effective a p n) ρ)) :
     t i^2*(effective a p n*log (effective a p n)) ≤
       blockPrice ρ B A*rateSq a p n * info k t n a i := by
   obtain ⟨h₁,h₂,h₃⟩ := ready_frequency hr he hi
-  have hu := block_scalar hr h.2.1 ha.1 ha.2
+  have hu := log_le_blockPrice hr h.2.1 ha.1 ha.2
     (show 0 < effective a p n by linarith [he.1]) (freq_ge i)
-    h₂ h₃ (h.head hn ha.1 h₁)
+    h₂ h₃ (h.one_le_multiplier hn ha.1 h₁)
   rw [info_eq h hn,rate_eq ha.1 h.1 hn]
   exact (mul_le_mul_of_nonneg_left hu (sq_nonneg (t i))).trans_eq (by ring)
 

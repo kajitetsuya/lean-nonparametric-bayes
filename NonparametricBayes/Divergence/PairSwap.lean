@@ -20,7 +20,7 @@ namespace NonparametricBayes
 variable {I Y Ω : Type*} [Fintype I] [MeasurableSpace Y] [MeasurableSpace Ω]
 
 /-- Reversing any prescribed pairs in a product leaves the law unchanged. -/
-theorem swap_pairs (P : I → Measure Y) [∀ i, IsProbabilityMeasure (P i)] (s : I → Bool) :
+theorem swap_pairs_eq (P : I → Measure Y) [∀ i, IsProbabilityMeasure (P i)] (s : I → Bool) :
     (Measure.pi (fun i => (P i).prod (P i))).map
         (fun z i => if s i then z i else (z i).swap) =
       Measure.pi (fun i => (P i).prod (P i)) := by

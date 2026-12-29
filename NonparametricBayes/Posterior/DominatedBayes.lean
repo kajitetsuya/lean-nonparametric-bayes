@@ -53,6 +53,6 @@ theorem IsPosterior.bayes_of_dominated [MeasurableSpace.CountableOrCountablyGene
           R x A = (∫⁻ θ in A, w x θ ∂π) / (∫⁻ θ, w x θ ∂π) := by
   obtain ⟨w,hw,h⟩ := exists_joint_density K ν
   have he := hd.mono (fun θ hθ => h θ hθ)
-  exact ⟨w,hw,he,hR.bayes_domain hw he⟩
+  exact ⟨w,hw,he,hR.exists_bayes_domain hw he⟩
 
 end NonparametricBayes

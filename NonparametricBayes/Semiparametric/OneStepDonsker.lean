@@ -19,7 +19,8 @@ open FractionalPosterior BridgeLimit
 variable {Z : Type*} [MeasurableSpace Z] {P : Measure Z} [IsProbabilityMeasure P]
 
 /-- The outer probability of a set of samples does not change on the space of infinite sequences. -/
-theorem outer_prefix (n : ℕ) (S : Set (Fin n → Z)) : canonLaw P ((fun ω (i : Fin n) => ω i) ⁻¹' S) = (Measure.pi fun _ : Fin n => P) S := by
+theorem measure_canonLaw_preimage_eq_measure_pi (n : ℕ) (S : Set (Fin n → Z)) :
+    canonLaw P ((fun ω (i : Fin n) => ω i) ⁻¹' S) = (Measure.pi fun _ : Fin n => P) S := by
   have h := (measurePreserving_seqInitTail P n).measure_preimage_equiv (S ×ˢ univ)
   rw [Measure.prod_prod,measure_univ,mul_one] at h
   rw [← h]
@@ -53,7 +54,9 @@ theorem influence_donsker (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f) 
     have hn₀ : (0:ℝ) < n := by positivity
     have hr : 0 < √(n:ℝ) := Real.sqrt_pos.mpr hn₀
     have hr₂ : √(n:ℝ)*√n = n := Real.mul_self_sqrt hn₀.le
-    have h₄ := BoundedMeans.coordinate_tail (P := P) (n := n) (Y := fun _ z => g z-ψ₀ z) (v := n*s^2) (fun _ => hl) (by
+    have h₄ :=
+        BoundedMeans.coordinate_tail_le (P := P) (n := n) (Y := fun _ z => g z-ψ₀ z) (v := n*s^2)
+          (fun _ => hl) (by
       rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
       refine mul_le_mul_of_nonneg_left ?_ hn₀.le
       have h := variance_le_expectation_sq (μ := P) hl.aestronglyMeasurable
@@ -63,7 +66,8 @@ theorem influence_donsker (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f) 
       field_simp
     rw [e₁] at h₄
     let A : Set (Fin n → Z) := {x | ∃ f ∈ F, ∃ g ∈ F, Var[f-g;P] < δ ∧ ε/2 < |empProc P (f-g) x|}
-    have h₅ : (Measure.pi fun _ : Fin n => P) A ≤ η/2 := (outer_prefix n A).symm.trans_le h₁
+    have h₅ : (Measure.pi fun _ : Fin n => P) A ≤ η/2 :=
+        (measure_canonLaw_preimage_eq_measure_pi n A).symm.trans_le h₁
     refine (measure_mono fun x hx => ?_).trans ((measure_union_le A _).trans ((add_le_add h₅ (h₄.trans hs₁)).trans_eq (ENNReal.add_halves η)))
     by_contra hc
     obtain ⟨hc₁,hc₂⟩ := not_or.mp hc
@@ -111,7 +115,8 @@ theorem influence_donsker (hd : IsDonsker P F) (hf : ∀ f ∈ F, Measurable f) 
 variable [∀ n, MeasurableSpace (Θ n)] {χ : ∀ n, Θ n → ℝ} {χ₀ : ℝ}
 
 /-- Theorem 1 of Yiu, Fong, Holmes, and Rousseau under Assumption 1 (a), (b), and (c). -/
-theorem one_step_donsker {G : ∀ p : Σ n : ℕ, Fin n → Z, Measure (Θ p.1)} [∀ p, IsProbabilityMeasure (G p)]
+theorem one_step_bernstein_von_mises_of_donsker {G : ∀ p : Σ n : ℕ, Fin n → Z, Measure (Θ p.1)}
+    [∀ p, IsProbabilityMeasure (G p)]
     {Q : (Σ n : ℕ, Fin n → Z) → Measure (ProbabilityMeasure Z)} [∀ p, IsProbabilityMeasure (Q p)]
     (hQ : ∀ᶠ p in outerLimit atTop (fun n => Measure.pi fun _ : Fin n => P), IsDirichletProcess (∑ i, Measure.dirac (p.2 i)) (Q p))
     (hχ : ∀ n, Measurable (χ n)) (hψ : ∀ n, Measurable (Function.uncurry (ψ n))) (hψ₁ : ∀ n, ∀ θ ∈ H n, MemLp (ψ n θ) 2 P)

@@ -19,7 +19,7 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem exponential_residual {t b : ℝ} {w u : ℝ≥0∞}
+theorem exponential_residual_le {t b : ℝ} {w u : ℝ≥0∞}
     (hw : layerDecay t ≤ w) (hu : u ≤ layerDecay (b*t)) :
     u ≤ ENNReal.ofReal (Real.exp (-((b-2)*t))) * w * layerDecay t := by
   apply hu.trans
@@ -28,7 +28,7 @@ theorem exponential_residual {t b : ℝ} {w u : ℝ≥0∞}
   rw [← ENNReal.ofReal_mul (Real.exp_pos _).le,← ENNReal.ofReal_mul (by positivity),
     ← Real.exp_add,← Real.exp_add,show -((b-2)*t)+ -t+ -t = -(b*t) by ring]
 
-theorem sieve_mass_charge {w : ℝ≥0∞} {t v c : ℝ}
+theorem sieve_mass_charge_le {w : ℝ≥0∞} {t v c : ℝ}
     (hw : layerDecay t ≤ w) (ht : t ≤ v) (hv : 0 ≤ v)
     (j : ℕ) (hj : 1 ≤ 3*c*(j:ℝ)^2) :
     1 ≤ w * ENNReal.ofReal (Real.exp (3*c*v*j^2)) := by
@@ -70,7 +70,7 @@ theorem contracts_global_sieve (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     refine rejects_of_kl_ratio hR hz (t := t) (W := W) hb' ?_
     filter_upwards [hw,hu,ht.eventually (eventually_ge_atTop 0)] with i hi hi' hti
     obtain ⟨hW,hp,hk⟩ := hi
-    exact ⟨hti,hW,(hh _).trans_le hp,hk,exponential_residual hp hi'⟩
+    exact ⟨hti,hW,(hh _).trans_le hp,hk,exponential_residual_le hp hi'⟩
   have hJ := (tendsto_pow_atTop (α := ℝ) (by decide : 2 ≠ 0)).comp tendsto_natCast_atTop_atTop
   obtain ⟨J,hj⟩ := eventually_atTop.1 ((hJ.const_mul_atTop (by positivity : 0 < 3*c)).eventually
     (eventually_ge_atTop 1))
@@ -81,7 +81,7 @@ theorem contracts_global_sieve (hR : ∀ i, IsPosterior (π i) (K i) (R i))
   obtain ⟨hW,hp,hk⟩ := hi
   refine ⟨W i,hW,(hh _).trans_le hp,fun θ hθ => ⟨(hk θ hθ).1,(hk θ hθ).2.trans hvi.2⟩,
     bandCosts_of_symmetric (fun j hj' => htest j ((le_max_left _ _).trans hj')) ?_⟩
-  exact fun j hj' => prob_le_one.trans (sieve_mass_charge hp hvi.2
+  exact fun j hj' => prob_le_one.trans (sieve_mass_charge_le hp hvi.2
     (zero_le_one.trans (hvi.1.trans hvi.2)) j (hj j ((le_max_right _ _).trans hj')))
 
 end NonparametricBayes

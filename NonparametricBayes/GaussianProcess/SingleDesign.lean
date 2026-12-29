@@ -21,16 +21,16 @@ namespace NonparametricBayes
 
 def designScale : Measure ℝ := volume.restrict (Icc 1 2)
 
-theorem designScale_probability : IsProbabilityMeasure designScale := by
+theorem isProbabilityMeasure_designScale : IsProbabilityMeasure designScale := by
   constructor
   norm_num [designScale,Real.volume_Icc]
 
-attribute [local instance] designScale_probability
+attribute [local instance] isProbabilityMeasure_designScale
 
-theorem designScale_bounds : ∀ᵐ s ∂designScale, s ∈ Icc 1 2 :=
+theorem ae_designScale_mem_Icc : ∀ᵐ s ∂designScale, s ∈ Icc 1 2 :=
   ae_restrict_mem measurableSet_Icc
 
-theorem designScale_truth : (3/2:ℝ) ∈ designScale.support := by
+theorem two_mem_support_designScale : (3/2:ℝ) ∈ designScale.support := by
   rw [Measure.mem_support_iff_forall]
   intro S hs
   rw [designScale]
@@ -44,7 +44,7 @@ theorem designScale_truth : (3/2:ℝ) ∈ designScale.support := by
 
 def signalDesign (z : ℝ) (i : ℕ) := if i = 0 then z else 0
 
-theorem signalDesign_empirical (n : ℕ) (z : ℝ) :
+theorem signalDesign_empirical_eq (n : ℕ) (z : ℝ) :
     √((∑ i ∈ Finset.range (n+1), (signalDesign z i)^2) / ((n:ℝ)+1)) =
       |z| / √((n:ℝ)+1) := by
   rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr (Nat.succ_pos _))]
@@ -54,11 +54,11 @@ theorem signalDesign_empirical (n : ℕ) (z : ℝ) :
 
 def singleNoise (n : ℕ) := normalProduct (fun _ : Fin n => 0) (fun _ => 1)
 
-theorem singleNoise_probability (n : ℕ) : IsProbabilityMeasure (singleNoise n) := by
+theorem isProbabilityMeasure_singleNoise (n : ℕ) : IsProbabilityMeasure (singleNoise n) := by
   unfold singleNoise
   infer_instance
 
-attribute [local instance] singleNoise_probability
+attribute [local instance] isProbabilityMeasure_singleNoise
 
 def designDraw (n : ℕ) (p : ℝ × ℝ) :=
   Prod.map (fun u : ℝ => p.2*u+p.1) (fun x : Fin n → ℝ => fun i => p.2*x i)
@@ -83,7 +83,7 @@ def singleExperiment (n : ℕ) : Kernel (ℝ × ℝ) (ℝ × (Fin n → ℝ)) wh
 /-- The variance `s ^ 2`. -/
 def fixedNoiseVariance (s : ℝ) : ℝ≥0 := ⟨s^2,sq_nonneg _⟩
 
-theorem singleExperiment_law (n : ℕ) (z s : ℝ) :
+theorem singleExperiment_eq (n : ℕ) (z s : ℝ) :
     singleExperiment n (z,s) = (gaussianReal z (fixedNoiseVariance s)).prod
       (normalProduct (fun _ : Fin n => 0) (fun _ => fixedNoiseVariance s)) := by
   let f := fun u : ℝ => s*u+z
@@ -104,23 +104,23 @@ theorem singleExperiment_law (n : ℕ) (z s : ℝ) :
   rw [Measure.pi_map_pi (f := g) (fun i => (show Measurable (g i) by unfold g;fun_prop).aemeasurable)]
   simp_rw [hg]
 
-theorem singleExperiment_markov (n : ℕ) : IsMarkovKernel (singleExperiment n) := by
+theorem isMarkovKernel_singleExperiment (n : ℕ) : IsMarkovKernel (singleExperiment n) := by
   constructor
   rintro ⟨z,s⟩
-  rw [singleExperiment_law]
+  rw [singleExperiment_eq]
   infer_instance
 
-attribute [local instance] singleExperiment_markov
+attribute [local instance] isMarkovKernel_singleExperiment
 
 /-- The prior on the mean and the scale: a standard normal mean and an independent uniform scale
 on `[1, 2]`. -/
 def designPrior := (gaussianReal 0 1).prod designScale
 
-theorem designPrior_probability : IsProbabilityMeasure designPrior := by
+theorem isProbabilityMeasure_designPrior : IsProbabilityMeasure designPrior := by
   unfold designPrior
   infer_instance
 
-attribute [local instance] designPrior_probability
+attribute [local instance] isProbabilityMeasure_designPrior
 
 /-- The sampling law with mean zero and scale `3/2`. -/
 def designTruth (n : ℕ) := singleExperiment n (0,3/2)
@@ -130,9 +130,9 @@ theorem designObservation_exists (n : ℕ) :
       IsPosterior designPrior (singleExperiment n) R :=
   ⟨posterior _ _,inferInstance,isPosterior_canonical⟩
 
-theorem design_dominated (n : ℕ) :
+theorem absolutelyContinuous_designTruth (n : ℕ) :
     designTruth n ≪ singleExperiment n ∘ₘ designPrior := by
-  apply ac_predictive_of_mass
+  apply absolutelyContinuous_bind_of_mass
   have h : designPrior (univ ×ˢ Icc 1 2) = 1 := by
     rw [designPrior,Measure.prod_prod,measure_univ,one_mul,designScale,
       Measure.restrict_apply_self]
@@ -143,7 +143,8 @@ theorem design_dominated (n : ℕ) :
   have hv : fixedNoiseVariance s ≠ 0 := NNReal.coe_ne_zero.mp (sq_pos_of_pos hp).ne'
   have hu : fixedNoiseVariance (3/2) ≠ 0 :=
     NNReal.coe_ne_zero.mp (sq_pos_of_pos (by norm_num : (0:ℝ) < 3/2)).ne'
-  rw [mem_ofPred_eq,designTruth,singleExperiment_law,singleExperiment_law]
-  exact (normal_ac _ _ hu hv).prod (ac_pi fun _ => normal_ac _ _ hu hv)
+  rw [mem_ofPred_eq,designTruth,singleExperiment_eq,singleExperiment_eq]
+  exact (absolutelyContinuous_gaussianReal _ _ hu hv).prod
+      (absolutelyContinuous_pi fun _ => absolutelyContinuous_gaussianReal _ _ hu hv)
 
 end NonparametricBayes

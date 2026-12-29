@@ -15,7 +15,7 @@ open MeasureTheory Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem shell_decay_pow (K ε : ℝ) (j : ℕ) :
+theorem shell_decay_pow_eq (K ε : ℝ) (j : ℕ) :
     ENNReal.ofReal (Real.exp (-K * ε^2)) ^ (j^2) =
       ENNReal.ofReal (Real.exp (-K * (j*ε)^2)) := by
   rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
@@ -55,11 +55,11 @@ theorem local_entropy_test {Θ X Y : Type*} [MeasurableSpace X]
       (a * ρ^((k+1)^2)) (b * ρ^((k+1)^2)) := by
     intro x hx
     obtain ⟨φ,hm,hb,ha,hβ⟩ := hl (k+1) (Nat.succ_pos k) x hx.1 (by simpa using hx.2.1)
-    rw [show ρ^((k+1)^2) = _ from shell_decay_pow K ε (k+1)]
+    rw [show ρ^((k+1)^2) = _ from shell_decay_pow_eq K ε (k+1)]
     exact ⟨φ,hm,hb,ha,fun z hz => hβ z ⟨hz.1.1,hz.2⟩⟩
-  obtain ⟨φ,hm,hb,ha,hβ⟩ := shell_test_of_external he hr r t ht hn hh
+  obtain ⟨φ,hm,hb,ha,hβ⟩ := exists_shell_test_of_external he hr r t ht hn hh
   exact ⟨φ,hm,hb,ha,fun j hj θ hs hd => (hβ j hj θ hs hd).trans_eq
-    (congrArg (b * ·) (shell_decay_pow K ε j))⟩
+    (congrArg (b * ·) (shell_decay_pow_eq K ε j))⟩
 
 variable {Θ : Type*} {S : Set Θ} {d : Θ → Θ → ℝ} {r : ℝ}
 

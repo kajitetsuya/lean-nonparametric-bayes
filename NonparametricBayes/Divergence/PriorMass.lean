@@ -52,7 +52,7 @@ theorem centeredLogMoment_two_eq (h : FiniteKL μ ν) :
 /-- The order-two variation does not increase under centering. -/
 theorem centeredLogMoment_two_le (h : FiniteKL μ ν) :
     centeredLogMoment μ ν 2 h ≤ logMoment μ ν 2 := by
-  rw [centeredLogMoment_two_eq, logMoment_of_ac (finiteKL_ac h)]
+  rw [centeredLogMoment_two_eq, logMoment_of_ac (absolutelyContinuous_finiteKL h)]
   simp only [Real.rpow_two, sq_abs]
   have hm := (measurable_llr μ ν).aestronglyMeasurable (μ := μ)
   by_cases htop : (∫⁻ x, ENNReal.ofReal (llr μ ν x ^ 2) ∂μ) = ∞
@@ -87,7 +87,7 @@ theorem inKLRegion_of_tail {c : ℝ} (hc : 1 < c) {r t u v : ℝ≥0∞}
 
 /-- Outer mass comparison for arbitrary sets. For an evidence proof retain a measurable
 witness as in the following result, since a lower bound on outer mass alone is insufficient. -/
-theorem priorMass_klRegion {Θ : Type*} [MeasurableSpace Θ] (π : Measure Θ)
+theorem le_priorMass_klRegion {Θ : Type*} [MeasurableSpace Θ] (π : Measure Θ)
     (p : Θ → Measure X) [∀ θ, IsProbabilityMeasure (p θ)]
     {W : Set Θ} {c : ℝ} (hc : 1 < c) {r t u v m : ℝ≥0∞} (hm : m ≤ π W)
     (hh : ∀ θ ∈ W, hellingerSq μ (p θ) ≤ r)

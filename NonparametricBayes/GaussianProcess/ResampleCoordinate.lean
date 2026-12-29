@@ -25,7 +25,7 @@ def replacement (X : Type*) [MeasurableSpace X] {n : ℕ} (i : Fin n) :
     ((MeasurableEquiv.piCongrLeft (fun _ : Fin (n+1) => X) (Equiv.swap 0 i.succ)).trans
       (prependEquiv X n).symm)
 
-theorem replacement_preserving (P : Measure X) [IsProbabilityMeasure P] (i : Fin n) :
+theorem measurePreserving_replacement (P : Measure X) [IsProbabilityMeasure P] (i : Fin n) :
     MeasurePreserving (replacement X i)
       ((Measure.pi fun _ : Fin n => P).prod P) ((Measure.pi fun _ : Fin n => P).prod P) := by
   have h : MeasurePreserving (prependEquiv X n).symm

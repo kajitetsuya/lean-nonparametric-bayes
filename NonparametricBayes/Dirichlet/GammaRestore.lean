@@ -26,15 +26,15 @@ theorem measurable_restoreMass : Measurable (restoreMass (I := I)) := by
   fun_prop
 
 /-- An independent gamma total restores mutually independent components. -/
-theorem dirichlet_restoreMass (a : I → ℝ≥0) :
+theorem map_restoreMass_eq_pi_gammaCell (a : I → ℝ≥0) :
     ((dirichletLaw a).prod (gammaCell (∑ i, a i))).map restoreMass =
       Measure.pi (fun i => gammaCell (a i)) := by
   let P := fun i => gammaCell (a i)
   let s := fun y : I → ℝ => ∑ i, y i
   have hs : Measurable s := by unfold s; fun_prop
-  have he := (proportions_indep_total a).map_prod_eq_prod_map_map
+  have he := (indepFun_proportions a).map_prod_eq_prod_map_map
     measurable_proportions.aemeasurable hs.aemeasurable
-  rw [dirichletLaw, ← gammaCell_sum, ← he,
+  rw [dirichletLaw, ← map_sum_eq_gammaCell, ← he,
     Measure.map_map measurable_restoreMass (measurable_proportions.prodMk hs)]
   have h : ∀ᵐ y ∂Measure.pi P, ∀ i, 0 ≤ y i ∧ (0 < y i ↔ 0 < a i) :=
     ae_all_iff.mpr fun i => (Measure.quasiMeasurePreserving_eval P i).ae (gammaCell_support _)
@@ -52,7 +52,7 @@ theorem dirichlet_restoreMass (a : I → ℝ≥0) :
 def insertMass [DecidableEq I] {A : Type*} [AddCommMonoid A] (j : I)
     (z : (I → A) × A) (i : I) : A := z.1 i + if i = j then z.2 else 0
 
-theorem insertMass_group [DecidableEq I] {A : Type*} [AddCommMonoid A] (j : I)
+theorem groupMass_eq_insertMass [DecidableEq I] {A : Type*} [AddCommMonoid A] (j : I)
     (y : Option I → A) :
     groupMass (fun i => i.getD j) y = insertMass j (fun i => y (some i), y none) := by
   funext i
@@ -78,9 +78,10 @@ theorem gammaCell_insertMass [DecidableEq I] (a : I → ℝ≥0) (j : I) (b : �
   have he : ((Measure.pi fun i => gammaCell (a i)).prod (gammaCell b)).map e =
       Measure.pi (fun i => gammaCell (c i)) :=
     Measure.pi_map_piOptionEquivProd (β := fun _ : Option I => ℝ) (fun i => gammaCell (c i))
-  have ha : groupMass f c = insertMass j (a,b) := insertMass_group j c
+  have ha : groupMass f c = insertMass j (a,b) := groupMass_eq_insertMass j c
   have hg : groupMass (A := ℝ) f ∘ e = insertMass j :=
-    funext fun z => insertMass_group j (e z)
-  rw [← ha, ← gammaCell_groupMass, ← he, Measure.map_map (measurable_groupMass f) e.measurable, hg]
+    funext fun z => groupMass_eq_insertMass j (e z)
+  rw [← ha, ← map_groupMass_eq_pi_gammaCell, ← he,
+      Measure.map_map (measurable_groupMass f) e.measurable, hg]
 
 end NonparametricBayes

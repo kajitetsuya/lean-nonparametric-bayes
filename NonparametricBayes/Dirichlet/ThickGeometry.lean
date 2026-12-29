@@ -56,7 +56,7 @@ theorem proportions_mem_thickRegion {x y : I → ℝ} (hx : ∀ i, 0 ≤ x i)
     have hu : ∑ j, y j ≤ 3/2 := by linarith
     linarith [mul_le_mul_of_nonneg_left hu hd.le, hx i, (hy i).1]
 
-theorem thickRegion_floor_obstruction {a : I → ℝ≥0} (ha : ∃ i, 0 < a i)
+theorem measure_dirichletLaw_thickRegion_eq_zero {a : I → ℝ≥0} (ha : ∃ i, 0 < a i)
     (x : I → ℝ) {ε δ : ℝ} (hk : 1 < Fintype.card I * (δ/2)) :
     dirichletLaw a (thickRegion x ε δ) = 0 := by
   apply measure_mono_null _ (ae_iff.mp (dirichletLaw_onFace ha))

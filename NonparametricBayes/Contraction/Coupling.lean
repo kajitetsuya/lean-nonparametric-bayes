@@ -16,7 +16,7 @@ namespace NonparametricBayes
 
 /-- Any finite list of distinct observations of an i.i.d. sequence has the
 i.i.d. product law. There is no condition on overlaps *between* such lists. -/
-theorem sample_preserving {X : Type*} [MeasurableSpace X] (P : Measure X)
+theorem measurePreserving_sample {X : Type*} [MeasurableSpace X] (P : Measure X)
     [IsProbabilityMeasure P] {n : ℕ} {g : Fin n → ℕ} (hg : Function.Injective g) :
     MeasurePreserving (fun ω : ℕ → X => fun i => ω (g i))
       (Measure.infinitePi fun _ => P) (sampleLaw P n) := by
@@ -36,11 +36,11 @@ theorem sample_preserving {X : Type*} [MeasurableSpace X] (P : Measure X)
   exact (measurePreserving_eval_infinitePi _ (g i)).map_eq
 
 /-- The usual prefix coupling on the canonical infinite sequence space. -/
-theorem prefix_preserving {X : Type*} [MeasurableSpace X] (P : Measure X)
+theorem measurePreserving_prefix {X : Type*} [MeasurableSpace X] (P : Measure X)
     [IsProbabilityMeasure P] (n : ℕ) :
     MeasurePreserving (fun ω : ℕ → X => fun i : Fin n => ω i)
       (Measure.infinitePi fun _ => P) (sampleLaw P n) :=
-  sample_preserving P Fin.val_injective
+  measurePreserving_sample P Fin.val_injective
 
 /-- Eventual summability criterion. Finitely many uncontrolled rows can be
 absorbed since each posterior has mass one. -/

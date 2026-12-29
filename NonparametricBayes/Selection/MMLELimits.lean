@@ -41,7 +41,7 @@ def IsMarginalMaximizer (prior : ∀ i, Λ i → Measure (Θ i))
     (w : ∀ i, X i → Θ i → ℝ≥0∞) (best : ∀ i, X i → Λ i) :=
   ∀ i x a, marginal (prior i) (w i) a x ≤ marginal (prior i) (w i) (best i x) x
 
-theorem mmle_locates (hsel : IsMarginalMaximizer prior w best)
+theorem tendsto_mmle_locates (hsel : IsMarginalMaximizer prior w best)
     (ht : Tendsto t l atTop)
     (hw : ∀ᶠ i in l, Measurable (Function.uncurry (w i)))
     (hW : ∀ᶠ i in l, ∃ (a : Λ i) (v : ℝ), 24*v ≤ t i ∧
@@ -49,16 +49,17 @@ theorem mmle_locates (hsel : IsMarginalMaximizer prior w best)
     (hD : ∀ᶠ i in l, EvidenceMesh (P i) (marginal (prior i) (w i)) (D i)ᶜ (t i)) :
     Tendsto (fun i => P i {x | best i x ∉ D i}) l (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (mesh_cost_zero ht) (.of_forall fun _ => bot_le) ?_
+    (tendsto_ofReal_add_layerDecay ht) (.of_forall fun _ => bot_le) ?_
   filter_upwards [hw,hW,hD,ht.eventually (eventually_gt_atTop 0)] with i hi he hd hu
   obtain ⟨a,v,hv,h⟩ := he
-  have h₁ := hd.locate (best := best i) (anchor := marginal (prior i) (w i) a) hu.le
+  have h₁ := hd.locate_le (best := best i) (anchor := marginal (prior i) (w i) a) hu.le
     (fun x hx => hx.trans (hsel i x a))
   refine h₁.trans (add_le_add ?_ le_rfl)
   exact (measure_mono fun _ hx => lt_of_lt_of_le hx
-    (transport_decay_mono (by linarith : t i/8 ≤ t i/4))).trans (h.lower hi hu hv)
+    (transport_decay_mono (by linarith : t i/8 ≤ t i/4))).trans
+      (h.measure_marginal_lt_layerDecay_le hi hu hv)
 
-theorem mmle_posterior (hsel : IsMarginalMaximizer prior w best)
+theorem tendsto_mmle_posterior (hsel : IsMarginalMaximizer prior w best)
     (ht : Tendsto t l atTop)
     (hw : ∀ᶠ i in l, Measurable (Function.uncurry (w i)))
     (hW : ∀ᶠ i in l, ∃ (a : Λ i) (v : ℝ), 24*v ≤ t i ∧
@@ -72,21 +73,22 @@ theorem mmle_posterior (hsel : IsMarginalMaximizer prior w best)
     Tendsto (fun i => ∫⁻ x, weightedUpdate (prior i (best i x)) (w i x) (F i x) (B i) ∂P i)
       l (𝓝 0) := by
   let q := fun i x => weightedUpdate (prior i (best i x)) (w i x) (F i x) (B i)
-  have hd := (mesh_decay_zero ht (by norm_num : (0:ℝ) < 8)).add
-    (hl.add (mesh_cost_zero ht))
+  have hd := (tendsto_layerDecay ht (by norm_num : (0:ℝ) < 8)).add
+    (hl.add (tendsto_ofReal_add_layerDecay ht))
   rw [zero_add,zero_add] at hd
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hd
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [hw,hW,hb,hD,hf,ht.eventually (eventually_gt_atTop 0)]
     with i hi he hB hmesh hF hu
   obtain ⟨a,v,hv,h⟩ := he
-  have h₁ := hmesh.posterior_tail (q := q i) (best := best i)
+  have h₁ := hmesh.posterior_tail_le (q := q i) (best := best i)
     (Z := fun x => marginal (prior i) (w i) (best i x) x) hu.le
     (fun x _ => weighted_update_le _ _ hB (hF x))
-  refine (at_most_tail_plus (P := P i) (q := q i) (fun _ => prob_le_one) _).trans
+  refine (at_most_tail_plus_le (P := P i) (q := q i) (fun _ => prob_le_one) _).trans
     (add_le_add le_rfl (h₁.trans ?_))
   rw [add_assoc]
   exact add_le_add le_rfl (add_le_add
-    ((measure_mono fun x hx => lt_of_le_of_lt (hsel i x a) hx).trans (h.lower hi hu hv)) le_rfl)
+    ((measure_mono fun x hx => lt_of_le_of_lt (hsel i x a) hx).trans
+      (h.measure_marginal_lt_layerDecay_le hi hu hv)) le_rfl)
 
 end NonparametricBayes

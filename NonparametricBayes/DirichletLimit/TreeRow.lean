@@ -23,13 +23,14 @@ def Coupled (P : Measure Ω) (p : Ω → Fin n → ℝ) (g : Ω → Rank n → �
   Measurable E ∧ (∀ᵐ ω ∂P, Controlled (p ω) (g ω) (E ω)) ∧
   (∫⁻ ω, mg (E ω) ∂P) ≤ ENNReal.ofReal (exp b)
 
-theorem split_probability (hn : 0 < n) : IsProbabilityMeasure (splitLaw n) := by
+theorem isProbabilityMeasure_splitLaw (hn : 0 < n) : IsProbabilityMeasure (splitLaw n) := by
   have := isProbabilityMeasureBeta (by positivity : 0 < ((n:ℝ≥0):ℝ))
     (by positivity : 0 < ((n:ℝ≥0):ℝ))
   unfold splitLaw
   infer_instance
 
-theorem split_fst (hn : 0 < n) : MeasurePreserving Prod.fst (splitLaw n) (betaMeasure n n) := by
+theorem measurePreserving_split_fst (hn : 0 < n) :
+    MeasurePreserving Prod.fst (splitLaw n) (betaMeasure n n) := by
   have := isProbabilityMeasureBeta (by positivity : 0 < (n:ℝ)) (by positivity : 0 < (n:ℝ))
   unfold splitLaw
   rw [NNReal.coe_natCast]
@@ -38,9 +39,11 @@ theorem split_fst (hn : 0 < n) : MeasurePreserving Prod.fst (splitLaw n) (betaMe
 theorem join_centered (hn : 0 < n) (hg : Centered P g (grid n)) :
     Centered ((P.prod P).prod (splitLaw n))
       (fun w => joinedBridge (g w.1.1) (g w.1.2) w.2) (grid (n+n)) := by
-  have := split_probability hn
+  have := isProbabilityMeasure_splitLaw hn
   have h₁ := (hg.reindex leftRank).add (hg.reindex rightRank)
-  have h₂ := centered_scalar normal_measurable (normal_law (show 0 < (n:ℝ≥0) by positivity))
+  have h₂ :=
+      centered_scalar normal_measurable
+        (map_normal_eq_gaussianReal_zero (show 0 < (n:ℝ≥0) by positivity))
     (tent (n := n))
   exact (h₁.add h₂).congr (fun _ _ => rfl) (grid_add hn)
 
@@ -52,35 +55,35 @@ theorem join_measurable (hg : Measurable g) :
     ((measurable_pi_apply (rightRank k)).comp (hg.comp measurable_fst.snd))).add
       (measurable_const.mul (normal_measurable.comp measurable_snd))
 
-theorem join_preserving (hn : 0 < n) (hp : MeasurePreserving p P (uniformLaw n)) :
+theorem measurePreserving_joinMass (hn : 0 < n) (hp : MeasurePreserving p P (uniformLaw n)) :
     MeasurePreserving (fun w => joinMass ((p w.1.1,p w.1.2),w.2.1))
       ((P.prod P).prod (splitLaw n)) (uniformLaw (n+n)) := by
   have := isProbabilityMeasureBeta (by positivity : 0 < (n:ℝ)) (by positivity : 0 < (n:ℝ))
-  have := split_probability hn
+  have := isProbabilityMeasure_splitLaw hn
   have hj : MeasurePreserving joinMass
       (((uniformLaw n).prod (uniformLaw n)).prod (betaMeasure n n))
-      (uniformLaw (n+n)) := ⟨joinMass_measurable,join_law hn hn⟩
-  exact hj.comp ((hp.prod hp).prod (split_fst hn))
+      (uniformLaw (n+n)) := ⟨joinMass_measurable,map_joinMass_eq_uniformLaw hn hn⟩
+  exact hj.comp ((hp.prod hp).prod (measurePreserving_split_fst hn))
 
 theorem Coupled.double (hn : 0 < n) (h : Coupled P p g E b) :
     Coupled ((P.prod P).prod (splitLaw n))
       (fun w => joinMass ((p w.1.1,p w.1.2),w.2.1))
       (fun w => joinedBridge (g w.1.1) (g w.1.2) w.2)
       (fun w => joinedCost n (E w.1.1) (E w.1.2) w.2) (b+5) := by
-  have := split_probability hn
+  have := isProbabilityMeasure_splitLaw hn
   obtain ⟨hp,hg,hc,hm,ht,he⟩ := h
-  refine ⟨join_preserving hn hp,join_measurable hg,join_centered hn hc,?_,?_,
-    joined_moment hn hm he⟩
+  refine ⟨measurePreserving_joinMass hn hp,join_measurable hg,join_centered hn hc,?_,?_,
+    joined_moment_le hn hm he⟩
   · exact ((energy_measurable _).comp measurable_snd).add
       ((hm.comp measurable_fst.fst).max (hm.comp measurable_fst.snd))
   have hx := hp.quasiMeasurePreserving.ae (uniform_support hn)
-  have hs := (split_fst hn).quasiMeasurePreserving.ae (betaMeasure_support _ _)
+  have hs := (measurePreserving_split_fst hn).quasiMeasurePreserving.ae (betaMeasure_support _ _)
   have hj : ∀ᵐ z ∂P.prod P, (Controlled (p z.1) (g z.1) (E z.1) ∧
       OnFace (fun _ => 1) (p z.1)) ∧ Controlled (p z.2) (g z.2) (E z.2) :=
     (Measure.quasiMeasurePreserving_fst.ae (ht.and hx)).and
       (Measure.quasiMeasurePreserving_snd.ae ht)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hj,
     Measure.quasiMeasurePreserving_snd.ae hs] with w hw hz
-  exact join_control hn hw.1.2.1 hz hw.1.1 hw.2
+  exact controlled_joinMass hn hw.1.2.1 hz hw.1.1 hw.2
 
 end NonparametricBayes.KieferCoupling

@@ -23,8 +23,9 @@ def processSup (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G] (P
 def firstMean (s : StickParameters) (G : Measure S) [IsProbabilityMeasure G] (F : S → ℝ) : ℝ≥0∞ :=
   ∫⁻ z : ℝ × ProbabilityMeasure S, ‖z.1*(2*(cutMean F F z.2+∫ x, F x ∂G))‖ₑ ∂(gammaCell (s.concentration+s.discount).toNNReal).prod ((withConcentration s (s.concentration+s.discount)).law G)
 
-theorem Envelope.first_bound (hf : Envelope F f G) (P : ProbabilityMeasure S) (t u : T) : abs (cutMean F (f t) P-cutMean F (f u) P-meanGap G f t u) ≤ 2*(cutMean F F P+∫ x, F x ∂G) := by
-  have h₁ (t : T) := abs_cutMean_le (hf.bound t) P
+theorem Envelope.abs_cutMean_le (hf : Envelope F f G) (P : ProbabilityMeasure S) (t u : T) :
+    abs (cutMean F (f t) P-cutMean F (f u) P-meanGap G f t u) ≤ 2*(cutMean F F P+∫ x, F x ∂G) := by
+  have h₁ (t : T) := SpeciesSampling.abs_cutMean_le (hf.bound t) P
   have h₂ (t : T) : abs (∫ x, f t x ∂G) ≤ ∫ x, F x ∂G := norm_integral_le_of_norm_le (f := f t) (hf.square.integrable one_le_two) (ae_of_all _ (hf.bound t))
   have a₁ := abs_le.mp (h₁ t)
   have a₂ := abs_le.mp (h₁ u)
@@ -35,7 +36,8 @@ theorem Envelope.first_bound (hf : Envelope F f G) (P : ProbabilityMeasure S) (t
   constructor <;> linarith [a₁.1,a₁.2,a₂.1,a₂.2,a₃.1,a₃.2,a₄.1,a₄.2]
 
 /-- The outer probability of a large difference for close functions, for one number of observations. -/
-theorem deviation_bound [StandardBorelSpace S] (hf : Envelope F f G) {n : ℕ} (hn : 0 < n) {δ ε U₁ U₂ : ℝ}
+theorem deviation_le [StandardBorelSpace S] (hf : Envelope F f G) {n : ℕ} (hn : 0 < n)
+    {δ ε U₁ U₂ : ℝ}
     (h₁ : ∀ t u, Close s G P₀ F f δ t u → abs (∫ x, f t x ∂P₀-∫ x, f u x ∂P₀-centerGap s G F f ω n t u) ≤ U₁)
     (h₂ : ∀ t u, Close s G P₀ F f δ t u → abs (meanGap G f t u-centerGap s G F f ω n t u) ≤ U₂) :
     ENNReal.ofReal (√(n : ℝ)*ε)*rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤
@@ -60,10 +62,10 @@ theorem deviation_bound [StandardBorelSpace S] (hf : Envelope F f G) {n : ℕ} (
   have m₃ : Measurable A₃ := measurable_measurableCover _ _
   have m₄ : Measurable A₄ := by unfold A₄; fun_prop
   have m₅ : Measurable A₅ := by unfold A₅; fun_prop
-  have q₁ := point_weights s G ω n
-  have q₂ := first_process s G ω hK
-  have q₃ := other_processes s G ω n
-  have q₅ := process_weights s G ω n
+  have q₁ := measurePreserving_point_weights s G ω n
+  have q₂ := measurePreserving_rowLaw s G ω hK
+  have q₃ := measurePreserving_other_processes s G ω n
+  have q₅ := measurePreserving_process_weights s G ω n
   let r₁ (x : Fin (size ω n) → ℝ × ProbabilityMeasure S) (i : Fin n) := (x (pointIndex ω n i)).1
   let r₂ (x : Fin (size ω n) → ℝ × ProbabilityMeasure S) := x (processIndex ω n ⟨0,hK⟩)
   let r₃ (x : Fin (size ω n) → ℝ × ProbabilityMeasure S) := (fun j : Fin (K-1) => (x (processIndex ω n ⟨j+1,by omega⟩)).2,fun j : Fin (K-1) => (x (processIndex ω n ⟨j+1,by omega⟩)).1)
@@ -79,9 +81,9 @@ theorem deviation_bound [StandardBorelSpace S] (hf : Envelope F f G) {n : ℕ} (
     rw [lintegral_add_right _ c₅,lintegral_add_right _ c₄,lintegral_add_right _ c₃,lintegral_add_right _ c₂,lintegral_const_mul (ENNReal.ofReal U₁) (show Measurable fun x => A₄ (r₁ x) from m₄.comp q₁.measurable),lintegral_const_mul (ENNReal.ofReal U₂) (show Measurable fun x => A₅ (r₅ x) from m₅.comp q₅.measurable)]
   have h₃ : rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤ μ {x | ENNReal.ofReal (√(n : ℝ)*ε) ≤ M x} := by
     refine measure_mono_ae ?_
-    filter_upwards [point_values s G ω n] with x hx hx'
+    filter_upwards [ae_snd_eq_pointMass s G ω n] with x hx hx'
     obtain ⟨t,u,h₄,h₅⟩ := hx'
-    have h₆ := difference_split (P₀ := P₀) (s := s) hf hn hx t u
+    have h₆ := sqrt_mul_scaledSum_eq (P₀ := P₀) (s := s) hf hn hx t u
     change ENNReal.ofReal (√(n : ℝ)*ε) ≤ M x
     refine (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left h₅.le hn'.le)).trans ?_
     rw [← abs_of_pos hn',← abs_mul,h₆,← Real.eNorm_eq_ofReal_abs]
@@ -91,7 +93,7 @@ theorem deviation_bound [StandardBorelSpace S] (hf : Envelope F f G) {n : ℕ} (
       rw [eNorm_mul,eNorm_mul]
       refine mul_le_mul_right ?_ _
       rw [Real.eNorm_eq_ofReal_abs,Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal ((hf.first_bound _ t u).trans (le_abs_self _))
+      exact ENNReal.ofReal_le_ofReal ((hf.abs_cutMean_le _ t u).trans (le_abs_self _))
     · refine le_trans ?_ (le_measurableCover ν (processSup s G P₀ F f δ (K-1)) (r₃ x))
       exact le_iSup (fun p : {p : T × T // Close s G P₀ F f δ p.1 p.2} => ‖∑ i, (r₃ x).2 i*(cutMean F (f p.1.1) ((r₃ x).1 i)-cutMean F (f p.1.2) ((r₃ x).1 i)-(∫ x, f p.1.1 x ∂G-∫ x, f p.1.2 x ∂G))‖ₑ) ⟨(t,u),h₄⟩
     · rw [eNorm_mul,Real.eNorm_eq_ofReal_abs]
@@ -107,45 +109,55 @@ theorem deviation_bound [StandardBorelSpace S] (hf : Envelope F f G) {n : ℕ} (
   · exact (q₂.lintegral_comp m₂).le
   · refine (q₃.lintegral_comp m₃).trans_le ?_
     rw [outerLIntegral_eq_lintegral_measurableCover]
-  · refine (q₁.lintegral_comp m₄).trans_le ((gamma_deviation a).trans (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)))
+  · refine (q₁.lintegral_comp m₄).trans_le
+      ((lintegral_pi_gammaCell_le a).trans (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)))
     refine (Finset.sum_le_sum fun i _ => (show (a i : ℝ) ≤ 1 by exact_mod_cast point_shape_le s n i)).trans ?_
     simp
-  · exact (q₅.lintegral_comp m₅).trans_le ((gamma_deviation b).trans (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt (process_total s hn).2)))
+  · exact (q₅.lintegral_comp m₅).trans_le
+      ((lintegral_pi_gammaCell_le b).trans
+        (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt (sum_nonneg_and_sum_le s hn).2)))
 
-theorem Envelope.mean_bound (hf : Envelope F f G) (t u : T) : abs (meanGap G f t u) ≤ 2*∫ x, F x ∂G := by
+theorem Envelope.abs_meanGap_le (hf : Envelope F f G) (t u : T) : abs (meanGap G f t u) ≤ 2*∫ x,
+    F x ∂G := by
   have h₂ (t : T) : abs (∫ x, f t x ∂G) ≤ ∫ x, F x ∂G := norm_integral_le_of_norm_le (f := f t) (hf.square.integrable one_le_two) (ae_of_all _ (hf.bound t))
   exact (abs_sub _ _).trans ((add_le_add (h₂ t) (h₂ u)).trans_eq (two_mul _).symm)
 
 /-- A uniform bound for the differences of the means. -/
-theorem Envelope.uniform_gap (hf : Envelope F f G) (P₀ : Measure S) {δ : ℝ} (hδ : 0 < δ) : ∃ g : ℝ, 0 ≤ g ∧ g ≤ 2*∫ x, F x ∂G ∧ √s.discount*g ≤ δ ∧ ∀ t u, Close s G P₀ F f δ t u → abs (meanGap G f t u) ≤ g := by
+theorem Envelope.exists_uniform_gap (hf : Envelope F f G) (P₀ : Measure S) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ g : ℝ, 0 ≤ g ∧ g ≤ 2*∫ x, F x ∂G ∧ √s.discount*g ≤ δ ∧ ∀ t u, Close s G P₀ F f δ t u →
+      abs (meanGap G f t u) ≤ g := by
   have h₀ : 0 ≤ 2*∫ x, F x ∂G := mul_nonneg (by norm_num) (integral_nonneg hf.nonneg)
   rcases (Real.sqrt_nonneg s.discount).eq_or_lt with h | h
-  · refine ⟨_,h₀,le_rfl,?_,fun t u _ => hf.mean_bound t u⟩
+  · refine ⟨_,h₀,le_rfl,?_,fun t u _ => hf.abs_meanGap_le t u⟩
     rw [← h,zero_mul]
     exact hδ.le
-  · refine ⟨min (2*∫ x, F x ∂G) (δ/√s.discount),le_min h₀ (by positivity),min_le_left _ _,?_,fun t u h₁ => le_min (hf.mean_bound t u) ?_⟩
+  · refine ⟨min (2*∫ x, F x ∂G) (δ/√s.discount),le_min h₀ (by positivity),min_le_left _ _,?_,
+      fun t u h₁ => le_min (hf.abs_meanGap_le t u) ?_⟩
     · exact (mul_le_mul_of_nonneg_left (min_le_right _ _) h.le).trans_eq (mul_div_cancel₀ _ h.ne')
     · rw [le_div_iff₀' h]
-      exact (hf.mean_gap t u).trans h₁.2.le
+      exact (hf.sqrt_discount_le_processGap t u).trans h₁.2.le
 
-theorem ofReal_parts {z e a b u v r : ℝ} (hz : 0 ≤ z) (he : 0 ≤ e) (ha : 0 ≤ a) (hb : 0 ≤ b) (hu : 0 ≤ u) (hv : 0 ≤ v) (hr : 0 ≤ r) :
+theorem ofReal_parts_eq {z e a b u v r : ℝ} (hz : 0 ≤ z) (he : 0 ≤ e) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hu : 0 ≤ u) (hv : 0 ≤ v) (hr : 0 ≤ r) :
     ENNReal.ofReal (z*e+a+(b+z*e)+u*z+v*r) = ENNReal.ofReal z*ENNReal.ofReal e+ENNReal.ofReal a+(ENNReal.ofReal b+ENNReal.ofReal z*ENNReal.ofReal e)+ENNReal.ofReal u*ENNReal.ofReal z+ENNReal.ofReal v*ENNReal.ofReal r := by
   rw [ENNReal.ofReal_add (by positivity) (by positivity),ENNReal.ofReal_add (by positivity) (by positivity),ENNReal.ofReal_add (by positivity) (by positivity),ENNReal.ofReal_add (by positivity) (by positivity),ENNReal.ofReal_add (by positivity) (by positivity),
     ENNReal.ofReal_mul hz,ENNReal.ofReal_mul hu,ENNReal.ofReal_mul hv]
 
 /-- Along a uniform data sequence, the oscillation is small in outer probability. -/
-theorem UniformPath.oscillation [StandardBorelSpace S] [IsProbabilityMeasure P₀] (hf : Envelope F f G) (hF : MemLp F 2 P₀) (hd : ProcessDonsker s G F f) (h : UniformPath P₀ f ω) {ε κ : ℝ} (hε : 0 < ε) (hκ : 0 < κ) :
+theorem UniformPath.exists_eventually_measure_rowLaw_le [StandardBorelSpace S]
+    [IsProbabilityMeasure P₀] (hf : Envelope F f G) (hF : MemLp F 2 P₀)
+      (hd : ProcessDonsker s G F f) (h : UniformPath P₀ f ω) {ε κ : ℝ} (hε : 0 < ε) (hκ : 0 < κ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ᶠ n in atTop, rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤ ENNReal.ofReal κ := by
   let e := ε*κ/20
   have he : 0 < e := by positivity
   obtain ⟨δ₁,hδ₁,h₁⟩ := h.weights e he
-  obtain ⟨δ₂,hδ₂,B,hB,h₂⟩ := process_small hf hd P₀ he
+  obtain ⟨δ₂,hδ₂,B,hB,h₂⟩ := exists_process hf hd P₀ he
   let δ := min e (min δ₁ δ₂)
   have hδ : 0 < δ := lt_min he (lt_min hδ₁ hδ₂)
   have d₀ : δ ≤ e := min_le_left _ _
   have d₁ : δ ≤ δ₁ := (min_le_right _ _).trans (min_le_left _ _)
   have d₂ : δ ≤ δ₂ := (min_le_right _ _).trans (min_le_right _ _)
-  obtain ⟨g,hg,hg₁,hg₂,hg₃⟩ := hf.uniform_gap (s := s) P₀ hδ
+  obtain ⟨g,hg,hg₁,hg₂,hg₃⟩ := hf.exists_uniform_gap (s := s) P₀ hδ
   let I := ∫ x, F x ∂G
   let m := abs s.concentration
   let c := (firstMean s G F).toReal+B.toReal
@@ -189,12 +201,12 @@ theorem UniformPath.oscillation [StandardBorelSpace S] [IsProbabilityMeasure P�
     unfold q
     change 2*_+2*(abs (meanGap G f t u)*(m/n+s.discount)) ≤ _
     linarith
-  have h₇ := deviation_bound (s := s) (P₀ := P₀) (ω := ω) (ε := ε) (U₁ := δ+q n) (U₂ := g+q n) hf hn
+  have h₇ := deviation_le (s := s) (P₀ := P₀) (ω := ω) (ε := ε) (U₁ := δ+q n) (U₂ := g+q n) hf hn
     (fun t u hc => (abs_sub _ _).trans (add_le_add (h₅ t u hc).1 (h₆ t u hc))) (fun t u hc => (abs_sub _ _).trans (add_le_add (hg₃ t u hc) (h₆ t u hc)))
   have h₈ : ∫⁻ x, supSum (pointValue P₀ f ω δ n) (fun i => x i-1) ∂(Measure.pi fun _ : Fin n => gammaCell 1) ≤ ENNReal.ofReal √n*ENNReal.ofReal e :=
     (lintegral_mono fun x => iSup_le fun p => le_iSup (fun p : {p : T × T // pointGap P₀ f p.1 p.2 < δ₁} => ‖∑ i, (x i-1)*pointValue P₀ f ω δ₁ n p i‖ₑ) ⟨p.1,p.2.trans_le d₁⟩).trans k₁
   have h₉ := h₂ δ d₂ (distinctCount (prefixSample n ω)-1)
-  have hC : firstMean s G F ≠ ⊤ := first_finite hf _ _
+  have hC : firstMean s G F ≠ ⊤ := lintegral_prod_gammaCell_ne_top hf _ _
   have hK : √((distinctCount (prefixSample n ω)-1 : ℕ) : ℝ) ≤ √(n : ℝ) := by
     refine Real.sqrt_le_sqrt ?_
     have hK₁ := distinctSum_abs_le (fun _ => (1 : ℝ)) ω n
@@ -213,7 +225,10 @@ theorem UniformPath.oscillation [StandardBorelSpace S] [IsProbabilityMeasure P�
   have hR : ENNReal.ofReal (z*ε)*rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤
       ENNReal.ofReal (z*e+(firstMean s G F).toReal+(B.toReal+z*e)+(δ+q n)*z+(g+q n)*(√m+z*√s.discount)) := by
     refine h₇.trans ?_
-    rw [ofReal_parts hz.le he.le ENNReal.toReal_nonneg ENNReal.toReal_nonneg (add_nonneg hδ.le (hq n)) (add_nonneg hg (hq n)) (show 0 ≤ √m+z*√s.discount by positivity),ENNReal.ofReal_toReal hC,ENNReal.ofReal_toReal hB]
+    rw [ofReal_parts_eq hz.le he.le ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+        (add_nonneg hδ.le (hq n)) (add_nonneg hg (hq n))
+          (show 0 ≤ √m+z*√s.discount by positivity),ENNReal.ofReal_toReal hC,ENNReal.ofReal_toReal
+            hB]
     exact add_le_add (add_le_add (add_le_add (add_le_add h₈ le_rfl) (h₉.trans (add_le_add le_rfl (mul_le_mul_left (ENNReal.ofReal_le_ofReal hK) _)))) le_rfl) (mul_le_mul_right (ENNReal.ofReal_le_ofReal hr) _)
   have hS : z*e+(firstMean s G F).toReal+(B.toReal+z*e)+(δ+q n)*z+(g+q n)*(√m+z*√s.discount) ≤ z*(ε*κ) := by
     have l₁ : z*(2*e+c*z⁻¹+(δ+q n)+((g+q n)*(√m*z⁻¹)+(δ+q n))) = 2*(z*e)+c+(δ+q n)*z+(g+q n)*√m+z*(δ+q n) := by

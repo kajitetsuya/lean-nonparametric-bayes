@@ -21,7 +21,7 @@ theorem existsUnique_dirichlet_finite (β : Measure I) [IsFiniteMeasure β] (hb 
   have ha : ∃ i, 0 < a i := by
     by_contra! hz
     have he : ∑ i, a i = 0 := Finset.sum_eq_zero fun i _ => le_antisymm (hz i) bot_le
-    have ht : ((∑ i, a i : ℝ≥0) : ℝ≥0∞) = β univ := partitionShape_total measurable_id β
+    have ht : ((∑ i, a i : ℝ≥0) : ℝ≥0∞) = β univ := partitionShape_total_eq measurable_id β
     rw [he, ENNReal.coe_zero] at ht
     exact hb ht.symm
   apply existsUnique_dirichlet_atomic id a ha

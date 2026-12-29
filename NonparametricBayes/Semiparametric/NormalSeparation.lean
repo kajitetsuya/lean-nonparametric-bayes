@@ -19,7 +19,7 @@ open scoped Topology
 
 variable {v w : ℝ≥0}
 
-theorem overlap_cap (m l : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
+theorem normalOverlap_le (m l : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
     normalOverlap m l v w ≤ (4*((v:ℝ)+w))/(4*((v:ℝ)+w)+(m-l)^2) := by
   have h₀ : 0 < (v:ℝ)+w := by positivity
   have he : √(2*√(v:ℝ)*√(w:ℝ)/((v:ℝ)+w)) ≤ 1 := by
@@ -34,7 +34,7 @@ theorem overlap_cap (m l : ℝ) (hv : v ≠ 0) (hw : w ≠ 0) :
   rw [mul_add,mul_div_cancel₀ _ (by positivity : 4*((v:ℝ)+w) ≠ 0)] at ht
   linarith
 
-theorem separated_tv {J : Type*} {l : Filter J} {m u : J → ℝ} {v w : J → ℝ≥0}
+theorem tendsto_tvDist_gaussianReal {J : Type*} {l : Filter J} {m u : J → ℝ} {v w : J → ℝ≥0}
     {a b : ℝ} (hm : Tendsto m l (𝓝 a)) (hu : Tendsto u l (𝓝 b)) (hab : a ≠ b)
     (hv : Tendsto (fun j => (v j:ℝ)) l (𝓝 0)) (hw : Tendsto (fun j => (w j:ℝ)) l (𝓝 0))
     (hp : ∀ᶠ j in l, v j ≠ 0 ∧ w j ≠ 0) :
@@ -49,13 +49,13 @@ theorem separated_tv {J : Type*} {l : Filter J} {m u : J → ℝ} {v w : J → �
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hl tendsto_const_nhds ?_ ?_
   · filter_upwards [hp] with j hj
     have ht := (variation_affinity (gaussianReal (m j) (v j)) (gaussianReal (u j) (w j))).2
-    rw [normal_affinity _ _ hj.1 hj.2] at ht
+    rw [affinity_eq_normalOverlap _ _ hj.1 hj.2] at ht
     have hb : normalOverlap (m j) (u j) (v j) (w j) ≤ B j :=
-      overlap_cap _ _ hj.1 hj.2
+      normalOverlap_le _ _ hj.1 hj.2
     linarith
   exact .of_forall fun j => tvDist_le_add.trans_eq (by rw [probReal_univ,probReal_univ];norm_num)
 
-theorem variance_separation (m l : ℝ) (hv : v ≠ 0) (hw : w ≠ 0)
+theorem one_div_le_tvDist_gaussianReal (m l : ℝ) (hv : v ≠ 0) (hw : w ≠ 0)
     (h : 2*(v:ℝ) ≤ w) :
     1/25 ≤ tvDist (gaussianReal m v) (gaussianReal l w) := by
   have he : √(2*√(v:ℝ)*√(w:ℝ)/((v:ℝ)+w)) ≤ 49/50 := by
@@ -65,7 +65,7 @@ theorem variance_separation (m l : ℝ) (hv : v ≠ 0) (hw : w ≠ 0)
   have hf : exp (-((m-l)^2)/(4*((v:ℝ)+w))) ≤ 1 :=
     exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by positivity))
   have ht := (variation_affinity (gaussianReal m v) (gaussianReal l w)).2
-  rw [normal_affinity _ _ hv hw,normalOverlap] at ht
+  rw [affinity_eq_normalOverlap _ _ hv hw,normalOverlap] at ht
   linarith [mul_le_mul he hf (exp_pos _).le (by norm_num)]
 
 end NonparametricBayes.LocalAsymptoticNormality

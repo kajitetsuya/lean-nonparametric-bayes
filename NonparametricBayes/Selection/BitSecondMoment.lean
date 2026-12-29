@@ -19,32 +19,32 @@ namespace NonparametricBayes.BitModel
 def hitFlag (n i : ℕ) := (hit n i).indicator (1 : (Fin n → Point) → ℝ≥0∞)
 
 theorem measurable_hitFlag (n i : ℕ) : Measurable (hitFlag n i) :=
-  measurable_const.indicator (measurable_hit n i)
+  measurable_const.indicator (measurableSet_hit n i)
 
-theorem hits_mean (n : ℕ) : (∫⁻ x, hits n x ∂sampleLaw base n) = 1 := by
+theorem hits_mean_eq_one (n : ℕ) : (∫⁻ x, hits n x ∂sampleLaw base n) = 1 := by
   have he (i) : (∫⁻ x, hitFlag n i x ∂sampleLaw base n) = ((2:ℝ≥0∞)^n)⁻¹ := by
-    rw [hitFlag,lintegral_indicator_one (measurable_hit _ _),hit_mass]
+    rw [hitFlag,lintegral_indicator_one (measurableSet_hit _ _),hit_mass_eq]
   change (∫⁻ x, ∑ i ∈ columns n, hitFlag n i x ∂sampleLaw base n) = _
   rw [lintegral_finsetSum _ (fun i _ => measurable_hitFlag _ _)]
   simp_rw [he]
   rw [sum_const,nsmul_eq_mul,columns,card_range,Nat.cast_pow,Nat.cast_ofNat,
     ENNReal.mul_inv_cancel (by positivity) (by finiteness)]
 
-theorem flag_second (n i j : ℕ) :
+theorem flag_second_le (n i j : ℕ) :
     (∫⁻ x, hitFlag n i x*hitFlag n j x ∂sampleLaw base n) ≤
       (if i = j then ((2:ℝ≥0∞)^n)⁻¹ else 0) + ((2:ℝ≥0∞)^n)⁻¹*((2:ℝ≥0∞)^n)⁻¹ := by
   have he (x) : hitFlag n i x*hitFlag n j x =
       (hit n i ∩ hit n j).indicator (1 : (Fin n → Point) → ℝ≥0∞) x := by
     by_cases hi : x ∈ hit n i <;> by_cases hj : x ∈ hit n j <;> simp [hitFlag,hi,hj]
   simp_rw [he]
-  rw [lintegral_indicator_one ((measurable_hit _ _).inter (measurable_hit _ _))]
+  rw [lintegral_indicator_one ((measurableSet_hit _ _).inter (measurableSet_hit _ _))]
   by_cases h : i = j
   · subst j
-    rw [inter_self,hit_mass,ite_eq_left rfl]
+    rw [inter_self,hit_mass_eq,ite_eq_left rfl]
     exact le_self_add
-  rw [hit_pair n h,ite_eq_right h,zero_add]
+  rw [hit_pair_eq n h,ite_eq_right h,zero_add]
 
-theorem hits_second (n : ℕ) : (∫⁻ x, (hits n x)^2 ∂sampleLaw base n) ≤ 2 := by
+theorem hits_second_le (n : ℕ) : (∫⁻ x, (hits n x)^2 ∂sampleLaw base n) ≤ 2 := by
   let p := ((2:ℝ≥0∞)^n)⁻¹
   have he : (∑ _i ∈ columns n, p) = 1 := by
     rw [sum_const,nsmul_eq_mul,columns,card_range,Nat.cast_pow,Nat.cast_ofNat]
@@ -55,7 +55,7 @@ theorem hits_second (n : ℕ) : (∫⁻ x, (hits n x)^2 ∂sampleLaw base n) ≤
       Finset.mul_sum _ _ _
     simp_rw [hr]
     rw [lintegral_finsetSum (f := fun j x => hitFlag n i x * hitFlag n j x) _ (fun j _ => (measurable_hitFlag _ _).mul (measurable_hitFlag _ _))]
-    refine (sum_le_sum (fun j _ => flag_second n i j)).trans_eq ?_
+    refine (sum_le_sum (fun j _ => flag_second_le n i j)).trans_eq ?_
     change (∑ j ∈ columns n, ((if i = j then p else 0) + p*p)) = _
     rw [sum_add_distrib,← Finset.mul_sum,he,mul_one]
     simp [hi]

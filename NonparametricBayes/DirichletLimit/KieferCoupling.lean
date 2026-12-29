@@ -20,7 +20,7 @@ theorem posterior_kiefer (α : Measure ℝ) [IsFiniteMeasure α] :
       (K : UnitTime × ℝ≥0 → Ω → ℝ) (F : Generator Ω),
       IsProbabilityMeasure P ∧ Approximates α P K F ∧ CouplingLaw α P K F := by
   obtain ⟨Ω,m,P,K,hP,hK⟩ := exists_continuousKiefer
-  obtain ⟨Ω',m',Q,W,F,hQ,h⟩ := posterior_simulation hK α
+  obtain ⟨Ω',m',Q,W,F,hQ,h⟩ := exists_posterior_simulation hK α
   exact ⟨Ω',m',Q,W,F,hQ,h,h.coupling_law⟩
 
 end NonparametricBayes.DirichletDonsker

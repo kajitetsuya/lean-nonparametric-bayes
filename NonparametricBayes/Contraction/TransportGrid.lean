@@ -55,7 +55,8 @@ theorem excess_comm {u w : κ → ℝ≥0∞} (hu : ∑ j, u j = 1) (hw : ∑ j,
   exact (ENNReal.add_left_inj h₃).mp (h₁.trans h₂.symm)
 
 /-- The transport distance of two laws on the same points is bounded by their total variation distance. -/
-theorem transport_atoms {c : Y → Y → ℝ≥0∞} (hm : Measurable (Function.uncurry c)) (hc : ∀ y, c y y = 0) {C : ℝ≥0∞} (hC : ∀ x y, c x y ≤ C) {p : ℝ} (hp : 0 < p)
+theorem transport_le {c : Y → Y → ℝ≥0∞} (hm : Measurable (Function.uncurry c)) (hc : ∀ y, c y y = 0)
+    {C : ℝ≥0∞} (hC : ∀ x y, c x y ≤ C) {p : ℝ} (hp : 0 < p)
     (a : κ → Y) {u w : κ → ℝ≥0∞} (hu : ∑ j, u j = 1) (hw : ∑ j, w j = 1) : transport p c (atoms a u) (atoms a w) ≤ (C^p*excess u w)^(1/p) := by
   have ht := excess_comm hu hw
   have h1 : excess u w ≤ 1 := hu ▸ Finset.sum_le_sum fun j _ => tsub_le_self
@@ -72,7 +73,7 @@ theorem transport_atoms {c : Y → Y → ℝ≥0∞} (hm : Measurable (Function.
     · rw [smul_smul,ENNReal.inv_mul_cancel h₀ (h1.trans_lt ENNReal.one_lt_top).ne,one_smul]
   let γ : Measure (Y × Y) := atoms (fun j => (a j,a j)) (fun j => min (u j) (w j))+(excess u w)⁻¹ • ν.prod ν'
   have m : Measurable fun z : Y × Y => c z.1 z.2^p := (ENNReal.continuous_rpow_const (y := p)).measurable.comp hm
-  refine (transport_le γ ?_ ?_).trans (ENNReal.rpow_le_rpow ?_ (by positivity))
+  refine (TransportDistance.transport_le γ ?_ ?_).trans (ENNReal.rpow_le_rpow ?_ (by positivity))
   · rw [Measure.map_add _ _ measurable_fst,atoms_map measurable_fst,Measure.map_smul,Measure.map_fst_prod,hν',cancel ν hν,atoms_add]
     · exact congrArg (atoms a) (funext fun j => by rw [add_comm]; exact tsub_add_min)
     · exact measurable_fst.aemeasurable
@@ -105,7 +106,7 @@ def _root_.NonparametricBayes.TransportDistance.Grid.cells (G : Grid X κ r) (μ
 variable (G : Grid X κ r)
 
 omit [Fintype κ] in
-theorem edist_round (x : X) : edist x (G.round x) ≤ r := G.small _ _ (G.inside x).symm
+theorem edist_round_le (x : X) : edist x (G.round x) ≤ r := G.small _ _ (G.inside x).symm
 
 theorem measurable_round : Measurable G.round := by
   intro s _
@@ -140,19 +141,25 @@ theorem map_round (μ : Measure X) : μ.map G.round = atoms G.point (G.cells μ)
 variable [OpensMeasurableSpace X] [SecondCountableTopology X]
 
 omit [Fintype κ] in
-theorem map_const_edist {f : X → X} (hf : Measurable f) (h : ∀ x, edist x (f x) ≤ r) (hp : 0 < p) (μ : Measure X) [IsProbabilityMeasure μ] : wasserstein p μ (μ.map f) ≤ r := by
-  have h₁ := transport_map (p := p) (P := μ) (S := id) (T := f) measurable_id hf (measurable_edist (α := X))
+theorem map_const_edist_le {f : X → X} (hf : Measurable f) (h : ∀ x, edist x (f x) ≤ r) (hp : 0 < p)
+    (μ : Measure X) [IsProbabilityMeasure μ] : wasserstein p μ (μ.map f) ≤ r := by
+  have h₁ :=
+      transport_le_lintegral_rpow (p := p) (P := μ) (S := id) (T := f) measurable_id hf
+        (measurable_edist (α := X))
   rw [Measure.map_id] at h₁
-  refine h₁.trans (le_trans ?_ (root_const (μ := μ) hp r).le)
+  refine h₁.trans (le_trans ?_ (root_const_eq (μ := μ) hp r).le)
   exact ENNReal.rpow_le_rpow (lintegral_mono fun x => ENNReal.rpow_le_rpow (h x) hp.le) (by positivity)
 
 /-- Rounding moves a law by at most the size of the cells. -/
-theorem wasserstein_round (hp : 0 < p) (μ : Measure X) [IsProbabilityMeasure μ] : wasserstein p μ (μ.map G.round) ≤ r := map_const_edist (measurable_round G) (edist_round G) hp μ
+theorem wasserstein_round_le (hp : 0 < p) (μ : Measure X) [IsProbabilityMeasure μ] :
+    wasserstein p μ (μ.map G.round) ≤ r :=
+      map_const_edist_le (measurable_round G) (edist_round_le G) hp μ
 
-theorem wasserstein_cells {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hp : 0 < p) (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+theorem wasserstein_cells_le {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hp : 0 < p)
+    (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     wasserstein p (μ.map G.round) (ν.map G.round) ≤ (C^p*excess (G.cells μ) (G.cells ν))^(1/p) := by
   rw [map_round,map_round]
-  exact transport_atoms measurable_edist edist_self hC hp _ (cells_sum G μ) (cells_sum G ν)
+  exact transport_le measurable_edist edist_self hC hp _ (cells_sum G μ) (cells_sum G ν)
 
 end grid
 
@@ -171,7 +178,8 @@ variable {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurable
 /-- The weight vectors. -/
 abbrev Weight (κ : Type*) [Fintype κ] : Type _ := ({u : κ → ℝ≥0∞ | ∑ j, u j = 1} : Set (κ → ℝ≥0∞))
 
-instance atoms_probability (a : κ → X) (u : Weight κ) : IsProbabilityMeasure (atoms a u.1) := ⟨(atoms_univ a u.1).trans u.2⟩
+instance isProbabilityMeasure_atoms (a : κ → X) (u : Weight κ) :
+    IsProbabilityMeasure (atoms a u.1) := ⟨(atoms_univ a u.1).trans u.2⟩
 
 theorem tendsto_excess {C : ℝ≥0∞} (hC : C ≠ ⊤) (hp : 0 < p) (u : Weight κ) : Tendsto (fun v : Weight κ => (C^p*excess v.1 u.1)^(1/p)) (𝓝 u) (𝓝 0) := by
   have hu (j : κ) : u.1 j ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top ((Finset.single_le_sum (f := u.1) (fun _ _ => zero_le) (Finset.mem_univ j)).trans_eq u.2)
@@ -194,7 +202,8 @@ theorem continuous_atoms (h : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (h
   have hg : Tendsto (fun y : Weight κ × Weight κ => (C^p*excess y.1.1 z.1.1)^(1/p)+(C^p*excess y.2.1 z.2.1)^(1/p)) (𝓝 z) (𝓝 0) := by
     have h₁ := ((tendsto_excess hC' hp₀ z.1).comp (continuous_fst.tendsto z)).add ((tendsto_excess hC' hp₀ z.2).comp (continuous_snd.tendsto z))
     rwa [add_zero] at h₁
-  have near (u v : Weight κ) : wasserstein p (atoms a u.1) (atoms a v.1) ≤ (C^p*excess u.1 v.1)^(1/p) := transport_atoms measurable_edist edist_self hC hp₀ a u.2 v.2
+  have near (u v : Weight κ) : wasserstein p (atoms a u.1) (atoms a v.1) ≤
+      (C^p*excess u.1 v.1)^(1/p) := transport_le measurable_edist edist_self hC hp₀ a u.2 v.2
   have near' (u v : Weight κ) : wasserstein p (atoms a u.1) (atoms a v.1) ≤ (C^p*excess v.1 u.1)^(1/p) := (near u v).trans_eq (by rw [excess_comm u.2 v.2])
   refine tendsto_of_near hg (fun y => ?_) fun y => ?_
   · calc _ ≤ wasserstein p (atoms a y.1.1) (atoms a z.1.1)+(wasserstein p (atoms a z.1.1) (atoms a z.2.1)+wasserstein p (atoms a z.2.1) (atoms a y.2.1)) :=
@@ -235,8 +244,8 @@ theorem measurable_wasserstein (h : TotallyBounded (univ : Set X)) {C : ℝ≥0�
     simpa only [add_zero] using h₁.add h₁
   have i₁ (k : ℕ) : IsProbabilityMeasure ((z.1 : Measure X).map (G k).round) := (Measure.isProbabilityMeasure_map_iff (measurable_round (G k)).aemeasurable).mpr inferInstance
   have i₂ (k : ℕ) : IsProbabilityMeasure ((z.2 : Measure X).map (G k).round) := (Measure.isProbabilityMeasure_map_iff (measurable_round (G k)).aemeasurable).mpr inferInstance
-  have a₁ (k : ℕ) := wasserstein_round (G k) hp₀ (z.1 : Measure X)
-  have a₂ (k : ℕ) := wasserstein_round (G k) hp₀ (z.2 : Measure X)
+  have a₁ (k : ℕ) := wasserstein_round_le (G k) hp₀ (z.1 : Measure X)
+  have a₂ (k : ℕ) := wasserstein_round_le (G k) hp₀ (z.2 : Measure X)
   refine tendsto_of_near hg (fun k => ?_) fun k => ?_
   · calc _ ≤ wasserstein p ((z.1 : Measure X).map (G k).round) (z.1 : Measure X)+(wasserstein p (z.1 : Measure X) (z.2 : Measure X)+wasserstein p (z.2 : Measure X) ((z.2 : Measure X).map (G k).round)) :=
           (wasserstein_triangle h hp _ _ _).trans (add_le_add le_rfl (wasserstein_triangle h hp _ _ _))

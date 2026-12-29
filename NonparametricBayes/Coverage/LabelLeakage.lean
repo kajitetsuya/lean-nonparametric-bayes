@@ -25,14 +25,14 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 def portion (ρ : Measure X) (w : Y → X → ℝ≥0∞) (A : Set X) (y : Y) :=
   ∫⁻ x in A, w y x ∂ρ
 
-theorem portion_mean {j : ℕ} (hm : Measurable (Function.uncurry (w j)))
+theorem lintegral_portion_le_measure {j : ℕ} (hm : Measurable (Function.uncurry (w j)))
     (he : ∀ x ∈ A j, (∫⁻ y, w j y x ∂P) ≤ 1) (ha : MeasurableSet (A j)) :
     (∫⁻ y, portion (ρ j) (w j) (A j) y ∂P) ≤ ρ j (A j) := by
   unfold portion
   rw [lintegral_lintegral_swap hm.aemeasurable]
   exact (setLIntegral_mono' ha he).trans_eq (by rw [setLIntegral_const,one_mul])
 
-theorem search_cost {S : Finset ℕ} {b : ℝ≥0∞}
+theorem search_cost_le {S : Finset ℕ} {b : ℝ≥0∞}
     (hb : b ∈ Ioo (0:ℝ≥0∞) ∞)
     (hm : ∀ j ∈ S, Measurable (Function.uncurry (w j)))
     (he : ∀ j ∈ S, ∀ x ∈ A j, (∫⁻ y, w j y x ∂P) ≤ 1)
@@ -44,7 +44,7 @@ theorem search_cost {S : Finset ℕ} {b : ℝ≥0∞}
     have hu : Measurable (portion (ρ j) (w j) (A j)) := (hm j hj).lintegral_prod_right
     refine (meas_ge_le_lintegral_div (μ := P) hu.aemeasurable hb.1.ne' hb.2.ne).trans ?_
     rw [div_eq_mul_inv,div_eq_mul_inv]
-    exact mul_le_mul' (portion_mean (hm j hj) (he j hj) (ha j hj)) le_rfl
+    exact mul_le_mul' (lintegral_portion_le_measure (hm j hj) (he j hj) (ha j hj)) le_rfl
   have hs : {y | ∃ j ∈ S, b ≤ portion (ρ j) (w j) (A j) y} = ⋃ j ∈ S, B j := by
     ext y;simp [B]
   rw [hs,div_eq_mul_inv,Finset.sum_mul]

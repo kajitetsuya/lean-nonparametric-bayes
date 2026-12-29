@@ -16,23 +16,25 @@ open scoped ENNReal NNReal Topology
 namespace NonparametricBayes
 open FractionalPosterior
 
-attribute [local instance] normalRows_probability
+attribute [local instance] isProbabilityMeasure_normalRows
 
 /-- The Haar coefficients of the bridge have no atoms when the cells have positive mass. -/
-theorem bridge_atomless {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] (hP : ∀ l, 0 < binaryMass P l) (l : List Bool) (x : ℝ) :
+theorem measure_normalRows_eq_zero {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
+    (hP : ∀ l, 0 < binaryMass P l) (l : List Bool) (x : ℝ) :
     normalRows (List Bool) {z | bridgeHaar P z l = x} = 0 := by
   let k := l.length
   let w := fun j : List Bool => if j = false::l then (√2)^k else if j = true::l then -(√2)^k else 0
   have hs : 0 < (√2)^k := by positivity
   have hw (q : List Bool → ℝ) : ∑ j ∈ binaryLevel (k+1), w j*q j = haarMass q l := by
-    rw [sum_binaryLevel_succ,Finset.sum_eq_single_of_mem l (mem_binaryLevel.mpr rfl)]
+    rw [sum_binaryLevel_succ,Finset.sum_eq_single_of_mem l (mem_binaryLevel_iff_length_eq.mpr rfl)]
     · simp [w,haarMass,k]
       ring
     · intro j _ hj
       simp [w,hj]
   have hv : 0 < levelVariance P (k+1) w := by
     have e₁ : ∑ j ∈ binaryLevel (k+1), binaryMass P j*w j^2 = ((√2)^k)^2*(binaryMass P (false::l)+binaryMass P (true::l)) := by
-      rw [sum_binaryLevel_succ,Finset.sum_eq_single_of_mem l (mem_binaryLevel.mpr rfl)]
+      rw [sum_binaryLevel_succ,
+          Finset.sum_eq_single_of_mem l (mem_binaryLevel_iff_length_eq.mpr rfl)]
       · simp [w]
         ring
       · intro j _ hj
@@ -53,7 +55,7 @@ theorem bridge_atomless {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] (h
     have : IsProbabilityMeasure ((normalRows (List Bool)).map fun z => bridgeHaar P z l) :=
       (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).mpr inferInstance
     refine Measure.ext_of_charFun (funext fun t => ?_)
-    have h₁ := bridge_contrasts_charFun P (k+1) w t
+    have h₁ := bridge_contrasts_charFun_eq P (k+1) w t
     simp_rw [hw] at h₁
     change charFun ((normalRows (List Bool)).map fun z => haarMass (bridgeMass P z) l) t = _
     rw [h₁,charFun_gaussianReal]
@@ -68,7 +70,8 @@ theorem bridge_atomless {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] (h
 
 variable {v : ℕ → ℝ} {α c C : ℝ} {L : ℕ → ℕ}
 
-theorem BridgeGaps.null (hv : ∀ k, 0 < v k) (hB : BridgeGaps v α c C) {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
+theorem BridgeGaps.ae_weightedNull_bridgeHaar (hv : ∀ k, 0 < v k) (hB : BridgeGaps v α c C)
+    {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
     (hP : RegularPathTruth P α c C) :
     ∀ᵐ z ∂normalRows (List Bool), WeightedNull (fun l : List Bool => v l.length) (bridgeHaar P z) := by
   have h₁ (k : ℕ) : ∀ᵐ z ∂normalRows (List Bool), ∃ N : ℕ, ∀ l : List Bool, N ≤ l.length → |bridgeHaar P z l| ≤ 1/(k+1:ℝ)*v l.length := by
@@ -81,12 +84,13 @@ theorem BridgeGaps.null (hv : ∀ k, 0 < v k) (hB : BridgeGaps v α c C) {P : Me
       ((hN P hP).trans (ENNReal.ofReal_le_ofReal (min_le_left _ _)))) hδ₁
     exact mul_le_mul_of_nonneg_right (min_le_right _ _) (hv _).le
   filter_upwards [ae_all_iff.mpr h₁] with s hs
-  exact null_of_deep (fun l => hv _) hs
+  exact weightedNull_null_of_deep (fun l => hv _) hs
 
 /-- The norm of a weighted null sequence is attained unless it is zero. -/
-theorem weightedNorm_attained {r x : List Bool → ℝ} (hr : ∀ l, 0 < r l) (hx : WeightedNull r x) :
+theorem exists_abs_eq_weightedNorm_mul {r x : List Bool → ℝ} (hr : ∀ l, 0 < r l)
+    (hx : WeightedNull r x) :
     ∃ l, |x l| = weightedNorm r x*r l := by
-  have hb := hx.bounded hr
+  have hb := hx.bddAbove_range_abs_div hr
   by_cases h₀ : ∀ l, x l = 0
   · refine ⟨[],?_⟩
     have h : weightedNorm r x = 0 := by simp [weightedNorm,h₀]
@@ -114,7 +118,8 @@ theorem weightedNorm_attained {r x : List Bool → ℝ} (hr : ∀ l, 0 < r l) (h
     rw [h,div_mul_cancel₀ _ (hr m).ne']
 
 /-- The norm of the bridge has no atoms. -/
-theorem norm_atomless (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C) {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
+theorem measure_law_singleton_eq_zero (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C)
+    {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
     (hP : RegularPathTruth P α c C) (ρ : ℝ) :
     (law (normalRows (List Bool)) (measurable_bridgeNorm (v := v) P) : Measure ℝ) {ρ} = 0 := by
   have hp (l : List Bool) : 0 < binaryMass P l := pos_of_mul_pos_left (hc.trans_le (hP l).1.1) (by positivity)
@@ -122,11 +127,12 @@ theorem norm_atomless (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c
   change (normalRows (List Bool)).map _ {ρ} = 0
   rw [Measure.map_apply (measurable_bridgeNorm P) (measurableSet_singleton ρ)]
   have h₁ : normalRows (List Bool) (⋃ l : List Bool, {z | bridgeHaar P z l = ρ*v l.length} ∪ {z | bridgeHaar P z l = -(ρ*v l.length)}) = 0 :=
-    measure_iUnion_null fun l => measure_union_null (bridge_atomless hp l _) (bridge_atomless hp l _)
+    measure_iUnion_null fun l => measure_union_null (measure_normalRows_eq_zero hp l _)
+      (measure_normalRows_eq_zero hp l _)
   refine measure_mono_null_ae ?_ h₁
-  filter_upwards [hB.null hv hP] with z hz hz₁
+  filter_upwards [hB.ae_weightedNull_bridgeHaar hv hP] with z hz hz₁
   have hz₂ : weightedNorm (fun l : List Bool => v l.length) (bridgeHaar P z) = ρ := hz₁
-  obtain ⟨l,hl⟩ := weightedNorm_attained hr hz
+  obtain ⟨l,hl⟩ := exists_abs_eq_weightedNorm_mul hr hz
   rw [hz₂] at hl
   refine mem_iUnion.mpr ⟨l,?_⟩
   rcases abs_choice (bridgeHaar P z l) with h | h
@@ -137,13 +143,15 @@ theorem norm_atomless (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c
 def bridgeCDF (v : ℕ → ℝ) (P : Measure (ℕ → Bool)) (ρ : ℝ) : ℝ :=
   (normalRows (List Bool)).real {z | weightedNorm (fun l : List Bool => v l.length) (bridgeHaar P z) ≤ ρ}
 
-theorem law_cdf {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {f : Ω → ℝ} (hf : Measurable f) (x : ℝ) :
+theorem cdf_law_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {f : Ω → ℝ} (hf : Measurable f) (x : ℝ) :
     cdf (law P hf : Measure ℝ) x = P.real {ω | f ω ≤ x} := by
   rw [cdf_eq_real]
   exact map_measureReal_apply hf measurableSet_Iic
 
 /-- The distribution function of the bridge norm has a uniform modulus over the class. -/
-theorem bridge_modulus (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C) {η : ℝ} (hη : 0 < η) :
+theorem exists_bridge_modulus (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C) {η : ℝ}
+    (hη : 0 < η) :
     ∃ δ > (0:ℝ), δ ≤ 1 ∧ ∀ (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P], RegularPathTruth P α c C →
       ∀ ρ, bridgeCDF v P (ρ+δ) ≤ bridgeCDF v P ρ+η := by
   by_contra hn
@@ -151,9 +159,9 @@ theorem bridge_modulus (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α 
   have hd (k : ℕ) : (0:ℝ) < 1/(k+1:ℝ) := by positivity
   have hd₁ (k : ℕ) : 1/(k+1:ℝ) ≤ 1 := (div_le_one (by positivity)).mpr (by linarith [k.cast_nonneg (α := ℝ)])
   choose P hP hP₁ ρ hρ using fun k : ℕ => hn (1/(k+1:ℝ)) (hd k) (hd₁ k)
-  obtain ⟨Q,hQ,hQ₁,φ,hφ,hl⟩ := class_compact hc hP hP₁
+  obtain ⟨Q,hQ,hQ₁,φ,hφ,hl⟩ := exists_class_compact hc hP hP₁
   have hi (n : ℕ) : IsProbabilityMeasure (P (φ n)) := hP _
-  have h₁ := bridge_norm_limit (P := fun n => P (φ n)) hv hc hB (fun n => hP₁ _) hQ₁ hl
+  have h₁ := tendsto_bridge_norm (P := fun n => P (φ n)) hv hc hB (fun n => hP₁ _) hQ₁ hl
   have hm := measurable_bridgeNorm (v := v)
   have hs (n : ℕ) : Measurable fun z => weightedNorm (fun l : List Bool => v l.length) (bridgeHaar (P (φ n)) z)-1/((φ n:ℕ)+1:ℝ) :=
     (hm _).sub_const _
@@ -164,7 +172,7 @@ theorem bridge_modulus (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α 
     rw [sub_self,abs_zero] at hz
     exact lt_asymm hε hz
   have h₂ : Tendsto (fun n => law (normalRows (List Bool)) (hs n)) atTop (𝓝 (law (normalRows (List Bool)) (hm Q))) := by
-    refine weak_approximation (S := fun _ => normalRows (List Bool)) hs (hm Q) fun ε hε =>
+    refine tendsto_weak_approximation (S := fun _ => normalRows (List Bool)) hs (hm Q) fun ε hε =>
       ⟨fun n z => weightedNorm (fun l : List Bool => v l.length) (bridgeHaar (P (φ n)) z),fun n => hm _,_,hm Q,h₁,?_,h₀ ε hε⟩
     have h₃ := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ.tendsto_atTop
     filter_upwards [h₃.eventually (gt_mem_nhds hε)] with n hn
@@ -176,11 +184,13 @@ theorem bridge_modulus (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α 
       exact lt_asymm hz hn
     rw [he,measure_empty]
     exact zero_le
-  have hq := norm_atomless hv hc hB hQ₁
-  obtain ⟨n,h₃,h₄⟩ := ((uniform_cdf h₁ hq (ε := η/4) (by positivity)).and (uniform_cdf h₂ hq (ε := η/4) (by positivity))).exists
+  have hq := measure_law_singleton_eq_zero hv hc hB hQ₁
+  obtain ⟨n,h₃,h₄⟩ :=
+      ((eventually_abs_cdf_le h₁ hq (ε := η/4) (by positivity)).and
+        (eventually_abs_cdf_le h₂ hq (ε := η/4) (by positivity))).exists
   have h₅ := h₃ (ρ (φ n))
   have h₆ := h₄ (ρ (φ n))
-  rw [law_cdf,law_cdf] at h₅ h₆
+  rw [cdf_law_eq,cdf_law_eq] at h₅ h₆
   have h₇ : (normalRows (List Bool)).real {z | weightedNorm (fun l : List Bool => v l.length) (bridgeHaar (P (φ n)) z)-1/((φ n:ℕ)+1:ℝ) ≤
       ρ (φ n)} = bridgeCDF v (P (φ n)) (ρ (φ n)+1/((φ n:ℕ)+1:ℝ)) := by
     refine congrArg _ (Set.ext fun z => ?_)
@@ -192,7 +202,8 @@ theorem bridge_modulus (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α 
   linarith [abs_le.mp h₅,abs_le.mp h₆,(abs_le.mp h₅).1,(abs_le.mp h₆).2]
 
 /-- The distribution function of the norm of the sampling error is uniformly close to that of the bridge. -/
-theorem sample_uniform (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C) (hS : SampleGaps v L α c C)
+theorem eventually_sample_uniform_le (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C)
+    (hS : SampleGaps v L α c C)
     (hL : Tendsto L atTop atTop) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ n : ℕ in atTop, ∀ (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P], RegularPathTruth P α c C → ∀ ρ,
       |(sampleLaw P n).real {y | weightedNorm (fun l : List Bool => v l.length) (sampleHaar P y (L n)) ≤ ρ}-bridgeCDF v P ρ| ≤ η := by
@@ -201,9 +212,9 @@ theorem sample_uniform (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α 
   obtain ⟨ψ,hψ,hψ₁⟩ := extraction_of_frequently_atTop hn
   push Not at hψ₁
   choose P hP hP₁ ρ hρ using hψ₁
-  obtain ⟨Q,hQ,hQ₁,φ,hφ,hl⟩ := class_compact hc hP hP₁
+  obtain ⟨Q,hQ,hQ₁,φ,hφ,hl⟩ := exists_class_compact hc hP hP₁
   have hi (n : ℕ) : IsProbabilityMeasure (P (φ n)) := hP _
-  have h₁ := bridge_norm_limit (P := fun n => P (φ n)) hv hc hB (fun n => hP₁ _) hQ₁ hl
+  have h₁ := tendsto_bridge_norm (P := fun n => P (φ n)) hv hc hB (fun n => hP₁ _) hQ₁ hl
   let θ := fun j => ψ (φ j)
   have hθ : StrictMono θ := hψ.comp hφ
   let R := Function.extend θ (fun j => P (φ j)) fun _ => Q
@@ -224,13 +235,13 @@ theorem sample_uniform (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α 
       rw [hθ.injective.extend_apply,hR]
     · have he : R n = Q := Function.extend_apply' _ _ _ h
       rw [Function.extend_apply' _ _ _ h,he]
-  have h₂ := sample_norm_limit hv hB hS hL (fun n => (hR₁ n).2) hQ₁ hR₃
-  have hq := norm_atomless hv hc hB hQ₁
-  obtain ⟨n,h₃,h₄⟩ := ((uniform_cdf h₁ hq (ε := η/4) (by positivity)).and
-    (hθ.tendsto_atTop.eventually (uniform_cdf h₂ hq (ε := η/4) (by positivity)))).exists
+  have h₂ := tendsto_sample_norm hv hB hS hL (fun n => (hR₁ n).2) hQ₁ hR₃
+  have hq := measure_law_singleton_eq_zero hv hc hB hQ₁
+  obtain ⟨n,h₃,h₄⟩ := ((eventually_abs_cdf_le h₁ hq (ε := η/4) (by positivity)).and
+    (hθ.tendsto_atTop.eventually (eventually_abs_cdf_le h₂ hq (ε := η/4) (by positivity)))).exists
   have h₅ := h₃ (ρ (φ n))
   have h₆ := h₄ (ρ (φ n))
-  rw [law_cdf,law_cdf] at h₅ h₆
+  rw [cdf_law_eq,cdf_law_eq] at h₅ h₆
   have h₇ : (sampleLaw (R (θ n)) (θ n)).real {y | weightedNorm (fun l : List Bool => v l.length) (sampleHaar (R (θ n)) y (L (θ n))) ≤ ρ (φ n)} =
       (sampleLaw (P (φ n)) (θ n)).real {y | weightedNorm (fun l : List Bool => v l.length) (sampleHaar (P (φ n)) y (L (θ n))) ≤ ρ (φ n)} := by
     rw [hR]
@@ -242,7 +253,8 @@ theorem sample_uniform (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α 
   rcases lt_abs.mp h₈ with h | h <;> linarith [h₉.1,h₉.2,h₁₀.1,h₁₀.2]
 
 /-- If no test separates a law from the bridge, the distribution functions of the norms are uniformly close. -/
-theorem separated_uniform (hv : ∀ k, 0 < v k) {P : Measure (ℕ → Bool)} {V : Type*} [MeasurableSpace V] {Q : Measure V}
+theorem separated_uniform_le (hv : ∀ k, 0 < v k) {P : Measure (ℕ → Bool)} {V : Type*}
+    [MeasurableSpace V] {Q : Measure V}
     [IsProbabilityMeasure Q] {Y : V → List Bool → ℝ} (hY : ∀ l, Measurable fun x => Y x l) {ε δ η : ℝ} (hδ : 0 < δ) (hδ₁ : δ ≤ 1)
     (hm : ∀ ρ, bridgeCDF v P (ρ+δ) ≤ bridgeCDF v P ρ+η)
     (h : ¬WeightedSeparated (fun l : List Bool => v l.length) ε Q Y (normalRows (List Bool)) (bridgeHaar P)) (ρ : ℝ) :

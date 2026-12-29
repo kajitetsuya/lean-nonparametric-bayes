@@ -27,7 +27,7 @@ open scoped ENNReal NNReal Topology
 namespace NonparametricBayes.Hellinger.Comparison
 
 /-- Exact square-root gap at the native CM cutoff. -/
-theorem cutoffGap_cmCutoff {a : ℝ} (ha : 1 ≤ a) :
+theorem cutoffGap_eq_inv_two {a : ℝ} (ha : 1 ≤ a) :
     cutoffGap (cmCutoff a) = (2 * a + 1)⁻¹ := by
   have ha0 : 0 < a := lt_of_lt_of_le zero_lt_one ha
   have hbase : 0 < 1 + 1 / (2 * a) := by positivity
@@ -39,10 +39,10 @@ theorem cutoffGap_cmCutoff {a : ℝ} (ha : 1 ≤ a) :
   ring
 
 /-- The general tail-mass coefficient is exactly the printed native CM constant. -/
-theorem tailMassCoeff_cmCutoff {a : ℝ} (ha : 1 ≤ a) :
+theorem tailMassCoeff_eq_sq_two {a : ℝ} (ha : 1 ≤ a) :
     tailMassCoeff (cmCutoff a) = (2 * a + 1) ^ 2 := by
   unfold tailMassCoeff
-  rw [cutoffGap_cmCutoff ha, ← inv_pow, inv_inv]
+  rw [cutoffGap_eq_inv_two ha, ← inv_pow, inv_inv]
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ ν : Measure α}
 
@@ -84,7 +84,7 @@ theorem cm_event_mass_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hμν : μ ≪ ν) {a : ℝ} (ha : 1 ≤ a) :
     μ (closedTailEvent μ ν (cmCutoff a)) ≤
       ENNReal.ofReal ((2 * a + 1) ^ 2) * hellingerSq μ ν := by
-  simpa only [tailMassCoeff_cmCutoff ha] using
+  simpa only [tailMassCoeff_eq_sq_two ha] using
     (closedTailEvent_mass_le_tailMassCoeff_mul_hellingerSq hμν (one_lt_cmCutoff ha))
 
 /-- The conditional mean times event probability is the closed tail moment.
@@ -198,7 +198,7 @@ theorem tailPower_four_le_of_conditionalMoment_le [IsProbabilityMeasure μ]
     (hCM : conditionalMoment μ ν ≤ ENNReal.ofReal M) :
     tailPower μ ν 4 1 ≤ ENNReal.ofReal ((2 * M + 1) ^ 2) * hellingerSq μ ν := by
   have hcmfin : conditionalMoment μ ν < ∞ := hCM.trans_lt ENNReal.ofReal_lt_top
-  have hμν := ac_of_conditionalMoment_lt_top hcmfin
+  have hμν := absolutelyContinuous_of_conditionalMoment_lt_top hcmfin
   have hcont : Continuous (fun R : ℝ ↦
       ENNReal.ofReal ((2 * R + 1) ^ 2) * hellingerSq μ ν) := by
     apply (ENNReal.continuous_mul_const (hellingerSq_ne_top μ ν)).comp
@@ -251,7 +251,7 @@ theorem tailPower_le_of_conditionalMoment_le [IsProbabilityMeasure μ]
 
 /-- A single finite CM bound chosen before the family yields a single finite
 Hellinger multiplier, including an empty family. -/
-theorem uniform_tailPower_of_uniform_conditionalMoment (μ : Measure α)
+theorem uniformHellingerBound_tailPower_of_uniform_conditionalMoment (μ : Measure α)
     [IsProbabilityMeasure μ] (F : Set (Measure α))
     (hF : ∀ ν ∈ F, IsProbabilityMeasure ν) {q δ : ℝ}
     (hq : 1 < q) (hδ : 0 < δ) (hδ1 : δ ≤ 1)

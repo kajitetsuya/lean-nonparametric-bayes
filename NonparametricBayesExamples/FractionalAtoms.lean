@@ -32,10 +32,10 @@ theorem point_transform {p β : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) (hb : β ∈ Ioo
     rw [coin_true hu]; exact (ENNReal.ofReal_pos.mpr hp.1).ne'
   have hf : coin p {false} ≠ 0 := by
     rw [coin_false hu]; exact (ENNReal.ofReal_pos.mpr (sub_pos.mpr hp.2)).ne'
-  have ha := finiteKL_ac (point_finiteKL ht)
-  have h := power_transform (coin p) (Measure.dirac true) hb
-  rw [lintegral_fintype,Fintype.sum_bool,rnDeriv_at_atom ha ht (measure_ne_top _ _),
-    rnDeriv_at_atom ha hf (measure_ne_top _ _),coin_true hu,coin_false hu] at h
+  have ha := absolutelyContinuous_finiteKL (point_finiteKL ht)
+  have h := lintegral_eq_ofReal_hellingerTransform (coin p) (Measure.dirac true) hb
+  rw [lintegral_fintype,Fintype.sum_bool,rnDeriv_at_atom_eq ha ht (measure_ne_top _ _),
+    rnDeriv_at_atom_eq ha hf (measure_ne_top _ _),coin_true hu,coin_false hu] at h
   simp only [Measure.dirac_apply_of_mem (mem_singleton true),Measure.dirac_apply,indicator_apply,
     mem_singleton_iff,Bool.true_eq_false,ite_false,ENNReal.zero_div,ENNReal.toReal_zero,
     Real.zero_rpow hb.1.ne', ENNReal.ofReal_zero,zero_mul,add_zero,one_div,

@@ -28,7 +28,8 @@ theorem sumNorm_eq (H : T → X → ℝ) {n : ℕ} (hn : 0 < n) (z : Fin n → X
   rw [Real.eNorm_eq_ofReal_abs,Real.eNorm_eq_ofReal_abs,← ENNReal.ofReal_mul h₀.le,abs_mul,abs_of_pos (inv_pos.mpr h₀),mul_inv_cancel_left₀ h₀.ne']
 
 omit [MeasurableSpace X] in
-theorem row_lt (H : T → X → ℝ) {n : ℕ} (hn : 0 < n) (z : Fin n → X) (c : ℝ≥0∞) : c < rowNorm H n z ↔ ENNReal.ofReal √(n : ℝ)*c < sumNorm H n z := by
+theorem lt_rowNorm_iff_ofReal_sqrt_mul_lt_sumNorm (H : T → X → ℝ) {n : ℕ} (hn : 0 < n)
+    (z : Fin n → X) (c : ℝ≥0∞) : c < rowNorm H n z ↔ ENNReal.ofReal √(n : ℝ)*c < sumNorm H n z := by
   have h₀ : 0 < √(n : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hn)
   rw [sumNorm_eq H hn]
   exact (ENNReal.mul_lt_mul_iff_right (ENNReal.ofReal_pos.mpr h₀).ne' ENNReal.ofReal_ne_top).symm
@@ -37,7 +38,8 @@ theorem row_lt (H : T → X → ℝ) {n : ℕ} (hn : 0 < n) (z : Fin n → X) (c
 def blockSum (H : T → X → ℝ) (K m : ℕ) (i : ℕ) (y : Fin K → Fin m → X) (t : T) : ℝ := if h : 1 ≤ i ∧ i ≤ K then ∑ j, H t (y ⟨i-1,by omega⟩ j) else 0
 
 omit [MeasurableSpace X] in
-theorem blockSum_depends (H : T → X → ℝ) (K m i : ℕ) : DependsOn (blockSum H K m i) {c : Fin K | (c : ℕ)+1 = i} := by
+theorem dependsOn_blockSum (H : T → X → ℝ) (K m i : ℕ) :
+    DependsOn (blockSum H K m i) {c : Fin K | (c : ℕ)+1 = i} := by
   intro x y h
   funext t
   unfold blockSum
@@ -55,7 +57,9 @@ abbrev blockLaw (P : Measure X) (K m : ℕ) : Measure (Fin K → Fin m → X) :=
 /-- The observations in some consecutive blocks. -/
 def chunk {K m k l : ℕ} (h : k+l ≤ K) (y : Fin K → Fin m → X) (r : Fin (l*m)) : X := y ⟨k+(finProdFinEquiv.symm r).1,by omega⟩ (finProdFinEquiv.symm r).2
 
-theorem chunk_law {K m k l : ℕ} (h : k+l ≤ K) : MeasurePreserving (chunk (X := X) (m := m) h) (blockLaw P K m) (Measure.pi fun _ : Fin (l*m) => P) := by
+theorem measurePreserving_chunk {K m k l : ℕ} (h : k+l ≤ K) :
+    MeasurePreserving (chunk (X := X) (m := m) h) (blockLaw P K m)
+      (Measure.pi fun _ : Fin (l*m) => P) := by
   have hm : Measurable (chunk (X := X) (m := m) h) := Measurable.of_eval fun r => (measurable_pi_apply _).comp (measurable_pi_apply _)
   refine ⟨hm,?_⟩
   have h₁ : blockLaw P K m = (Measure.infinitePi fun _ : Fin K × Fin m => P).map (MeasurableEquiv.curry (Fin K) (Fin m) X) := by
@@ -73,7 +77,7 @@ theorem chunk_law {K m k l : ℕ} (h : k+l ≤ K) : MeasurePreserving (chunk (X 
   exact Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : Fin K × Fin m => P) he
 
 omit [MeasurableSpace X] in
-theorem block_total (H : T → X → ℝ) {K m k l : ℕ} (h : k+l ≤ K) (y : Fin K → Fin m → X) (t : T) :
+theorem block_total_eq (H : T → X → ℝ) {K m k l : ℕ} (h : k+l ≤ K) (y : Fin K → Fin m → X) (t : T) :
     (∑ i ∈ Finset.Ioc k (k+l), blockSum H K m i y) t = ∑ r, H t (chunk h y r) := by
   have h₁ : Finset.Ioc k (k+l) = Finset.Ico (k+1) (k+l+1) := by ext i; simp only [Finset.mem_Ioc,Finset.mem_Ico]; omega
   rw [h₁,Finset.sum_Ico_eq_sum_range,show k+l+1-(k+1) = l by omega,Finset.sum_range,Finset.sum_apply,← Equiv.sum_comp finProdFinEquiv,Fintype.sum_prod_type]
@@ -87,13 +91,14 @@ theorem block_total (H : T → X → ℝ) {K m k l : ℕ} (h : k+l ≤ K) (y : F
   rw [h₃]
 
 /-- The outer tail of the sum over some blocks. -/
-theorem chunk_tail (H : T → X → ℝ) {K m k n : ℕ} (hkn : k ≤ n) (hn : n ≤ K) (c : ℝ≥0∞) :
+theorem measure_blockLaw_le (H : T → X → ℝ) {K m k n : ℕ} (hkn : k ≤ n) (hn : n ≤ K) (c : ℝ≥0∞) :
     blockLaw P K m {y | c < supNorm (∑ i ∈ Finset.Ioc k n, blockSum H K m i y)} ≤ (Measure.pi fun _ : Fin ((n-k)*m) => P) {z | c < sumNorm H _ z} := by
   obtain ⟨l,rfl⟩ := Nat.exists_eq_add_of_le hkn
-  have h₁ := chunk_law (m := m) P hn
+  have h₁ := measurePreserving_chunk (m := m) P hn
   have h₂ : {y : Fin K → Fin m → X | c < supNorm (∑ i ∈ Finset.Ioc k (k+l), blockSum H K m i y)} = chunk hn ⁻¹' {z | c < sumNorm H (l*m) z} := by
     ext y
-    have h₃ : (∑ i ∈ Finset.Ioc k (k+l), blockSum H K m i y) = fun t => ∑ r, H t (chunk hn y r) := funext fun t => block_total H hn y t
+    have h₃ : (∑ i ∈ Finset.Ioc k (k+l), blockSum H K m i y) = fun t => ∑ r, H t (chunk hn y r) :=
+        funext fun t => block_total_eq H hn y t
     change c < supNorm _ ↔ c < supNorm _
     rw [h₃]
   rw [h₂]
@@ -103,7 +108,9 @@ theorem chunk_tail (H : T → X → ℝ) {K m k n : ℕ} (hkn : k ≤ n) (hn : n
   rw [h₁.measure_preimage (measurableSet_toMeasurable _ _).nullMeasurableSet,measure_toMeasurable]
 
 /-- The first coordinates of a product measure do not lower the outer measure. -/
-theorem coordinate_measure {Y : Type*} [MeasurableSpace Y] (Q : Measure Y) [IsProbabilityMeasure Q] {K : ℕ} (i : Fin K) (E : Set Y) : (Measure.infinitePi fun _ : Fin K => Q) {y | y i ∈ E} = Q E := by
+theorem measure_infinitePi_eq_measure {Y : Type*} [MeasurableSpace Y] (Q : Measure Y)
+    [IsProbabilityMeasure Q] {K : ℕ} (i : Fin K) (E : Set Y) :
+      (Measure.infinitePi fun _ : Fin K => Q) {y | y i ∈ E} = Q E := by
   obtain ⟨k,rfl⟩ : ∃ k, K = k+1 := ⟨K-1,by have := i.2; omega⟩
   rw [Measure.infinitePi_eq_pi]
   have h := measurePreserving_piFinSuccAbove (fun _ : Fin (k+1) => Q) i
@@ -114,7 +121,9 @@ theorem coordinate_measure {Y : Type*} [MeasurableSpace Y] (Q : Measure Y) [IsPr
   rw [h₁,h.measure_preimage_equiv,Measure.prod_prod,measure_univ,mul_one]
 
 /-- The outer probability that one of K independent points is in a set. -/
-theorem union_measure {Y : Type*} [MeasurableSpace Y] (Q : Measure Y) [IsProbabilityMeasure Q] (K : ℕ) (E : Set Y) : 1-(1-Q E)^K ≤ (Measure.infinitePi fun _ : Fin K => Q) {y | ∃ i, y i ∈ E} := by
+theorem le_union_measure {Y : Type*} [MeasurableSpace Y] (Q : Measure Y) [IsProbabilityMeasure Q]
+    (K : ℕ) (E : Set Y) : 1-(1-Q E)^K ≤
+      (Measure.infinitePi fun _ : Fin K => Q) {y | ∃ i, y i ∈ E} := by
   classical
   set M := toMeasurable Q E
   have hM : MeasurableSet M := measurableSet_toMeasurable _ _
@@ -141,7 +150,7 @@ theorem union_measure {Y : Type*} [MeasurableSpace Y] (Q : Measure Y) [IsProbabi
       · exact subset_rfl
     · unfold B
       split_ifs with hj
-      · rw [coordinate_measure,coordinate_measure,measure_toMeasurable]
+      · rw [measure_infinitePi_eq_measure,measure_infinitePi_eq_measure,measure_toMeasurable]
       · rfl
   refine le_trans (le_of_eq ?_) h₂
   have h₃ : {y : Fin K → Y | ∃ i, y i ∈ M} = (univ.pi fun _ : Fin K => Mᶜ)ᶜ := by
@@ -156,7 +165,9 @@ theorem root_mul_le {K m l : ℕ} (hl : l ≤ K) : ENNReal.ofReal √((l*m : ℕ
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast hl) (Nat.cast_nonneg _)
 
 /-- The outer tail of the scaled sums has order two, uniformly in the sample size. No envelope is needed. -/
-theorem uniform_tail (H : T → X → ℝ) {x : ℝ≥0∞} {N : ℕ} (hN : 0 < N) (h : ∀ m ≥ N, (Measure.pi fun _ : Fin m => P) {z | x < rowNorm H m z} ≤ 1/4) {m : ℕ} (hm : N ≤ m) {K : ℕ} (hK : 0 < K) :
+theorem uniform_tail_le (H : T → X → ℝ) {x : ℝ≥0∞} {N : ℕ} (hN : 0 < N)
+    (h : ∀ m ≥ N, (Measure.pi fun _ : Fin m => P) {z | x < rowNorm H m z} ≤ 1/4) {m : ℕ}
+      (hm : N ≤ m) {K : ℕ} (hK : 0 < K) :
     (Measure.pi fun _ : Fin m => P) {z | 4*(ENNReal.ofReal √(K : ℝ)*x) < rowNorm H m z} ≤ (2*(K : ℝ≥0∞))⁻¹ := by
   have hm₀ : 0 < m := hN.trans_le hm
   set μ := blockLaw P K m
@@ -170,13 +181,17 @@ theorem uniform_tail (H : T → X → ℝ) {x : ℝ≥0∞} {N : ℕ} (hN : 0 < 
         exact not_lt_zero hy'
       rw [this,measure_empty]
       exact zero_le
-    refine (chunk_tail P H hk hn c).trans ?_
+    refine (measure_blockLaw_le P H hk hn c).trans ?_
     have hl : 1 ≤ n-k := by omega
     have hL : N ≤ (n-k)*m := hm.trans (Nat.le_mul_of_pos_left m hl)
     refine (measure_mono fun z hz => ?_).trans (h _ hL)
-    refine (row_lt H (hN.trans_le hL) z x).mpr (lt_of_le_of_lt ?_ hz)
+    refine (lt_rowNorm_iff_ofReal_sqrt_mul_lt_sumNorm H (hN.trans_le hL) z x).mpr
+        (lt_of_le_of_lt ?_ hz)
     exact mul_le_mul_left (root_mul_le (by omega)) _
-  have h₂ := ottaviani_outer (P := fun _ : Fin K => Measure.pi fun _ : Fin m => P) (N := supNorm) (X := blockSum H K m) (block := fun c : Fin K => (c : ℕ)+1) isNormLike_supNorm (fun i => blockSum_depends H K m i) K c c
+  have h₂ :=
+      ottaviani_outer (P := fun _ : Fin K => Measure.pi fun _ : Fin m => P) (N := supNorm)
+        (X := blockSum H K m) (block := fun c : Fin K => (c : ℕ)+1) isNormLike_supNorm
+          (fun i => dependsOn_blockSum H K m i) K c c
   have h₃ : (Finset.Icc 1 K).sup (fun k => μ {y | c < supNorm (partialSum (blockSum H K m) K y-partialSum (blockSum H K m) k y)}) ≤ 1/4 := by
     refine Finset.sup_le fun k hk => ?_
     have hk' := (Finset.mem_Icc.mp hk).2
@@ -192,7 +207,7 @@ theorem uniform_tail (H : T → X → ℝ) {x : ℝ≥0∞} {N : ℕ} (hN : 0 < 
   have h₆ : μ {y | ∃ i, y i ∈ {z | 4*(ENNReal.ofReal √(K : ℝ)*x) < rowNorm H m z}} ≤ μ {y | c+c < maxSum supNorm (blockSum H K m) K y} := by
     refine measure_mono fun y hy => ?_
     obtain ⟨i,hi⟩ := hy
-    have h₇ := (row_lt H hm₀ (y i) _).mp hi
+    have h₇ := (lt_rowNorm_iff_ofReal_sqrt_mul_lt_sumNorm H hm₀ (y i) _).mp hi
     have h₈ : sumNorm H m (y i) = supNorm (partialSum (blockSum H K m) (i+1) y-partialSum (blockSum H K m) i y) := by
       rw [partialSum_sub (blockSum H K m) (Nat.le_succ _) y]
       have h₉ : Finset.Ioc (i : ℕ) ((i : ℕ)+1) = {(i : ℕ)+1} := by ext j; simp only [Finset.mem_Ioc,Finset.mem_singleton]; omega
@@ -216,7 +231,9 @@ theorem uniform_tail (H : T → X → ℝ) {x : ℝ≥0∞} {N : ℕ} (hN : 0 < 
     refine (isNormLike_supNorm.sub_le _ _).trans ((add_le_add (h₁₁ _ i.2) (h₁₁ _ i.2.le)).trans (le_of_eq ?_))
     unfold c
     ring
-  have h₇ := (union_measure (Measure.pi fun _ : Fin m => P) K {z | 4*(ENNReal.ofReal √(K : ℝ)*x) < rowNorm H m z}).trans h₆
+  have h₇ :=
+      (le_union_measure (Measure.pi fun _ : Fin m => P) K
+        {z | 4*(ENNReal.ofReal √(K : ℝ)*x) < rowNorm H m z}).trans h₆
   change 1-(1-p)^K ≤ _ at h₇
   have hp : p ≤ 1 := prob_le_one
   have hp' : p ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hp
@@ -291,7 +308,7 @@ theorem mean_le (H : T → X → ℝ) {x : ℝ≥0∞} (hx : x ≠ 0) (hx' : x �
       rw [indicator_of_mem h₇]
     · exact zero_le
   have h₂ (j : ℕ) : μ (E j) ≤ (2*(((j+1)^2 : ℕ) : ℝ≥0∞))⁻¹ := by
-    have h₃ := uniform_tail P H hN h hm (K := (j+1)^2) (by positivity)
+    have h₃ := uniform_tail_le P H hN h hm (K := (j+1)^2) (by positivity)
     have h₄ : ENNReal.ofReal √(((j+1)^2 : ℕ) : ℝ) = ((j+1 : ℕ) : ℝ≥0∞) := by
       rw [Nat.cast_pow,Real.sqrt_sq (Nat.cast_nonneg _),ENNReal.ofReal_natCast]
     rw [h₄,measure_lt_eq_measure_lt_measurableCover] at h₃

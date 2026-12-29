@@ -31,7 +31,7 @@ theorem tilted_power_le {z t b k : ℝ} (hz : 0 < z) (ht : z ≤ t)
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
 
 /-- The integral on the right may be infinite. -/
-theorem tailLogMoment_tilt (h : P ≪ Q) {z b k : ℝ} (hz : 0 < z)
+theorem tailLogMoment_tilt_le (h : P ≪ Q) {z b k : ℝ} (hz : 0 < z)
     (hk : 0 ≤ k) (hb : k ≤ b*z) :
     tailLogMoment P Q (exp z) k ≤ ENNReal.ofReal (z^k * exp (-(b*z))) *
       ∫⁻ x, ENNReal.ofReal (exp (b * llr P Q x)) ∂P := by
@@ -43,11 +43,11 @@ theorem tailLogMoment_tilt (h : P ≪ Q) {z b k : ℝ} (hz : 0 < z)
   simp only [← ENNReal.ofReal_mul (show 0 ≤ z^k * exp (-(b*z)) by positivity)]
   exact ENNReal.ofReal_le_ofReal (tilted_power_le hz hx.le hk hb)
 
-theorem tailLogMoment_balance (h : P ≪ Q) {A d z b k : ℝ}
+theorem tailLogMoment_balance_le (h : P ≪ Q) {A d z b k : ℝ}
     (hm : (∫⁻ x, ENNReal.ofReal (exp (b * llr P Q x)) ∂P) ≤ ENNReal.ofReal A)
     (hz : 0 < z) (hk : 0 ≤ k) (hb : k ≤ b*z) (he : exp (-(b*z)) * A ≤ d) :
     tailLogMoment P Q (exp z) k ≤ ENNReal.ofReal (z^k * d) := by
-  refine (tailLogMoment_tilt h hz hk hb).trans ?_
+  refine (tailLogMoment_tilt_le h hz hk hb).trans ?_
   refine (mul_le_mul_of_nonneg_left hm zero_le).trans ?_
   rw [← ENNReal.ofReal_mul (by positivity),mul_assoc]
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left he (by positivity))

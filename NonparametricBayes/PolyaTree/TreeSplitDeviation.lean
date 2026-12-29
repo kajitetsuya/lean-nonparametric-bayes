@@ -27,12 +27,12 @@ def shrinkSplit (a : ℕ → ℝ≥0) (n : ℕ) (P : Measure (ℕ → Bool)) (l 
 def averagedTree (P : Measure (ℕ → Bool)) (a : ℕ → ℝ≥0) (n : ℕ) :=
   updatedTree (symmetricShapes a) n ∘ₘ sampleLaw P n
 
-theorem averagedTree_probability (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+theorem isProbabilityMeasure_averagedTree (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
     (a : ℕ → ℝ≥0) (n : ℕ) : IsProbabilityMeasure (averagedTree P a n) := by
   unfold averagedTree
   infer_instance
 
-theorem updated_node_deviation (ha : ∀ j, 0 < a j) (y : TreeData n)
+theorem measureReal_updatedTree_le_exp (ha : ∀ j, 0 < a j) (y : TreeData n)
     (l : List Bool) {t : ℝ} (ht : 0 < t) :
     (updatedTree (symmetricShapes a) n y).real
       {z | t < |z l false-((a l.length:ℝ)+visits y (false::l))/(2*(a l.length:ℝ)+visits y l)|} ≤
@@ -41,14 +41,14 @@ theorem updated_node_deviation (ha : ∀ j, 0 < a j) (y : TreeData n)
   have hb : 0 < ∑ i, b i := by
     have he : 0 < (a l.length:ℝ) := by exact_mod_cast ha _
     have hv : 0 < ((∑ i, b i : ℝ≥0):ℝ) := by
-      rw [show ((∑ i, b i : ℝ≥0):ℝ) = _ from updatedSplit_total a y l]
+      rw [show ((∑ i, b i : ℝ≥0):ℝ) = _ from updatedSplit_total_eq a y l]
       linarith [visits_nonneg y l]
     exact_mod_cast hv
-  have hx := dirichlet_deviation b false hb ht
+  have hx := measureReal_dirichletLaw_le_exp b false hb ht
   have he : ((∑ i, b i : ℝ≥0):ℝ) = 2*(a l.length:ℝ)+visits y l :=
-    updatedSplit_total a y l
+    updatedSplit_total_eq a y l
   have hi : (b false:ℝ) = (a l.length:ℝ)+visits y (false::l) := by
-    simp only [b,updatedSplit,NNReal.coe_add,NNReal.coe_natCast,routed_count]
+    simp only [b,updatedSplit,NNReal.coe_add,NNReal.coe_natCast,count_routedLabels_eq_visits]
   rw [he,hi,neg_mul] at hx
   let S := {p : Bool → ℝ | t < |p false-((a l.length:ℝ)+visits y (false::l))/
       (2*(a l.length:ℝ)+visits y l)|}
@@ -59,7 +59,7 @@ theorem updated_node_deviation (ha : ∀ j, 0 < a j) (y : TreeData n)
     treePrior,Measure.infinitePi_map_eval]
   exact hx
 
-theorem averaged_split_deviation (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+theorem measureReal_averagedTree_le_exp (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
     (n : ℕ) (ha : ∀ j, 0 < a j) (l : List Bool) {t : ℝ} (ht : 0 < t) (hu : t ≤ 1) :
     (averagedTree P a n).real {z | 2*t < |z l false-shrinkSplit a n P l|} ≤
       8*exp (-(expectedShape a n P l*t^2)/256) := by
@@ -67,10 +67,10 @@ theorem averaged_split_deviation (P : Measure (ℕ → Bool)) [IsProbabilityMeas
   have hs : binaryCell (false::l) ⊆ binaryCell l := by
     rw [binaryCell_cons]
     exact inter_subset_left
-  exact split_ratio_tail (P := P) (n := n) (measurableSet_binaryCell l)
+  exact split_ratio_tail_le (P := P) (n := n) (measurableSet_binaryCell l)
     (measurableSet_binaryCell _) hs (updatedTree (symmetricShapes a) n)
     (f := fun z => z l false) (by fun_prop)
     (a := (a l.length:ℝ)) (b := 2*(a l.length:ℝ)) (A := expectedShape a n P l)
-    rfl (by positivity) ⟨hp.le,by linarith⟩ ht hu fun y => updated_node_deviation ha y l ht
+    rfl (by positivity) ⟨hp.le,by linarith⟩ ht hu fun y => measureReal_updatedTree_le_exp ha y l ht
 
 end NonparametricBayes

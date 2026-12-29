@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Filter Set
 open scoped unitInterval NNReal Topology
 namespace NonparametricBayes
 
-theorem BinaryFlow.level_limit {q u : List Bool → ℝ} (hq : BinaryFlow q u)
+theorem BinaryFlow.exists_tendsto_levelIntegral {q u : List Bool → ℝ} (hq : BinaryFlow q u)
     {M : ℝ} (hm : ∀ l, 2^l.length*q l ≤ M) (x : I) :
     ∃ v, Tendsto (fun j => levelIntegral q j x) atTop (𝓝 v) := by
   have hi : Summable (fun j => tentLevel (haarMass q) j x) := by
@@ -25,7 +25,7 @@ theorem BinaryFlow.level_limit {q u : List Bool → ℝ} (hq : BinaryFlow q u)
       ((summable_geometric_of_lt_one (by norm_num : 0 ≤ (2:ℝ)⁻¹) (by norm_num)).mul_left M) ?_
     intro j
     let l := pathNode (dyadicCode x) j
-    have hl : l.length = j := pathNode_length _ _
+    have hl : l.length = j := length_pathNode_eq _ _
     obtain ⟨hp,ht,_⟩ := hq.2 l
     have he : |1-2*u l| ≤ 1 := abs_le.mpr ⟨by linarith [ht.2],by linarith [ht.1]⟩
     have hh := hm l
@@ -37,7 +37,7 @@ theorem BinaryFlow.level_limit {q u : List Bool → ℝ} (hq : BinaryFlow q u)
     refine (mul_le_of_le_one_right (by positivity) (dyadicTent_le _ _)).trans
       (le_trans ?_ hu)
     change |haarMass q l|/(2*(√2)^j) ≤ q l
-    rw [haarMass_flow hq,hl,div_le_iff₀ (by positivity)]
+    rw [haarMass_flow_eq hq,hl,div_le_iff₀ (by positivity)]
     linarith [mul_le_of_le_one_right (show 0 ≤ (√2)^j*q l by positivity) he,
       show 0 ≤ (√2)^j*q l by positivity]
   refine ⟨q []*(x:ℝ)+∑' j, tentLevel (haarMass q) j x,?_⟩
@@ -54,17 +54,17 @@ def twoGridCost (b d e c C A F H : ℝ) (k m : ℕ) :=
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
     {a f : ℕ → ℝ≥0} {n k m : ℕ} {b d e c C A F H : ℝ}
 
-theorem twoGridCost_zero (hd : d ∈ Ioo (0:ℝ) 1) (he : e ∈ Ioo (0:ℝ) 1)
+theorem tendsto_twoGridCost (hd : d ∈ Ioo (0:ℝ) 1) (he : e ∈ Ioo (0:ℝ) 1)
     (hbd : b < √2*d) (hbe : b < √2*e) (hf : 1 < √2*e)
     (c C A F H : ℝ) {L J : ℕ → ℕ} (hl : Tendsto L atTop atTop) (hj : Tendsto J atTop atTop) :
     Tendsto (fun n => twoGridCost b d e c C A F H (L n) (J n)) atTop (𝓝 0) := by
-  have ht := ((((cdfApproxCost_zero hd hbd d c C A H).comp hl).add
-    ((cdfApproxCost_zero hd hbd e c C F H).comp hl)).add
-    ((cdfApproxCost_zero he hbe e c C F H).comp hj)).add
-    ((cdfCellCost_zero he hf hbe c C F H).comp hj)
+  have ht := ((((tendsto_cdfApproxCost hd hbd d c C A H).comp hl).add
+    ((tendsto_cdfApproxCost hd hbd e c C F H).comp hl)).add
+    ((tendsto_cdfApproxCost he hbe e c C F H).comp hj)).add
+    ((tendsto_cdfCellCost he hf hbe c C F H).comp hj)
   simpa only [add_zero,twoGridCost,Function.comp_def] using ht
 
-theorem two_grid_cdf {x : Fin n → I}
+theorem sqrt_le_twoGridCost {x : Fin n → I}
     (hu : CenteredSplits P a n H (posteriorSplit a (sampleCode dyadicCode n x)))
     (hz : CenteredSplits P f n H (posteriorSplit f (sampleCode dyadicCode n x)))
     (h : ProcessRegular P a b d c C) (hg : ProcessRegular P f b e c C)
@@ -77,12 +77,13 @@ theorem two_grid_cdf {x : Fin n → I}
       (binaryMass (meanPosteriorLaw a (sampleCode dyadicCode n x))) j t) atTop (𝓝 v)) :
     √(n:ℝ)*|v-empiricalCdf x t| ≤ twoGridCost b d e c C A F H k m := by
   let y := sampleCode dyadicCode n x
-  have hq := meanPosteriorLaw_flow (hg.positive_shape hc) y
-  obtain ⟨v',hv'⟩ := hq.level_limit (hz.scaled_flow hq hg hb he hc hC hh hn) t
-  have h₁ := hu.cdf_approx h ha hb hd hd hbd hc hC hA hh hn hk hv
-  have h₂ := hz.cdf_approx hg hfd hb he hd hbd hc hC hF hh hn hk hv'
-  have h₃ := hz.cdf_approx hg hfe hb he he hbe hc hC hF hh hn hm hv'
-  have h₄ := hz.cdf_remainder hg hfe hb he hc hC hF hh hn hm t
+  have hq := binaryFlow_meanPosteriorLaw (hg.positive_shape hc) y
+  obtain ⟨v',hv'⟩ :=
+      hq.exists_tendsto_levelIntegral (hz.two_pow_mul_le_meanScale hq hg hb he hc hC hh hn) t
+  have h₁ := hu.sqrt_le_cdfApproxCost h ha hb hd hd hbd hc hC hA hh hn hk hv
+  have h₂ := hz.sqrt_le_cdfApproxCost hg hfd hb he hd hbd hc hC hF hh hn hk hv'
+  have h₃ := hz.sqrt_le_cdfApproxCost hg hfe hb he he hbe hc hC hF hh hn hm hv'
+  have h₄ := hz.sqrt_le_cdfCellCost hg hfe hb he hc hC hF hh hn hm t
   have ht : |v-empiricalCdf x t| ≤ |v-empiricalRamp y (k+1) t| +
       |v'-empiricalRamp y (k+1) t| + |v'-empiricalRamp y (m+1) t| +
       |empiricalRamp y (m+1) t-empiricalCdf x t| := by

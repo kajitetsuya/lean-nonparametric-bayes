@@ -23,7 +23,7 @@ def stableCap (A : ℕ → ℝ) :=
 /-- The search cap `C * √(log n)`. -/
 def smoothCap (C : ℝ) (n : ℕ) := C*√(log (n:ℝ))
 
-theorem sqrt_log_change {t : ℝ} (ht : 0 < t) :
+theorem tendsto_sqrt_log_change {t : ℝ} (ht : 0 < t) :
     Tendsto (fun n : ℕ => √(log (⌊t*n⌋₊:ℝ))-√(log (n:ℝ))) atTop (𝓝 0) := by
   have hx := tendsto_natCast_atTop_atTop (R := ℝ)
   have hu := ((tendsto_nat_floor_mul_div_atTop ht.le).comp hx).log ht.ne'
@@ -41,14 +41,14 @@ theorem sqrt_log_change {t : ℝ} (ht : 0 < t) :
   simp only [Function.comp_apply,log_div (zero_lt_one.trans hn).ne' (zero_lt_one.trans hn').ne']
   rw [div_eq_iff (by positivity),mul_comm (_ - _),← sq_sub_sq,sq_sqrt hl.le,sq_sqrt hr.le]
 
-theorem smooth_stable (C : ℝ) : stableCap (smoothCap C) := by
+theorem stableCap_smoothCap (C : ℝ) : stableCap (smoothCap C) := by
   intro t ht
   simp_rw [smoothCap,← mul_sub]
-  simpa using (sqrt_log_change ht).const_mul C
+  simpa using (tendsto_sqrt_log_change ht).const_mul C
 
 variable {B p ρ L C u : ℝ} {A : ℕ → ℝ} {k : Seq}
 
-theorem inflation_slow (hr : 2 ≤ ρ) (hb : 1 ≤ B) (hl : 0 ≤ L)
+theorem tendsto_inflation_div_inflation (hr : 2 ≤ ρ) (hb : 1 ≤ B) (hl : 0 ≤ L)
     (p : ℝ) (h : stableCap A) (t : ℝ) (ht : 0 < t) :
     Tendsto (fun n : ℕ => inflation p B ρ L (A ⌊t*n⌋₊) / inflation p B ρ L (A n))
       atTop (𝓝 1) := by
@@ -63,7 +63,7 @@ theorem polishedTail_coverage_slowInflation (h : mild k p B) (hr : 2 ≤ ρ) (hl
     (hc : 0 < C) (ha : allowed atTop Nat.cast A C) (M : ℕ) :
     Tendsto (fun j : ℕ => missRisk k ρ L M j (A j) u (inflation p B ρ L (smoothCap C j)))
       atTop (𝓝 0) := by
-  refine polished_limit h hr hl hp hc tendsto_natCast_atTop_atTop ha ?_ M
+  refine tendsto_missRisk h hr hl hp hc tendsto_natCast_atTop_atTop ha ?_ M
   filter_upwards [ha] with j hj
   refine (inflation_ge hr h.2.1 hj.1 hl p).trans ?_
   exact mul_le_mul_of_nonneg_left (rpow_le_rpow_of_exponent_le (by linarith) hj.2)

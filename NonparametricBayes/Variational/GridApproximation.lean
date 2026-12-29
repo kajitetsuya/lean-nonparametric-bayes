@@ -17,8 +17,9 @@ open MeasureTheory ProbabilityTheory InformationTheory Real Set Filter
 open scoped NNReal ENNReal Topology
 namespace NonparametricBayes.SpikeSlabGrid
 
-attribute [local instance] design_probability truth_probability coeffLaw_probability
-  pathComponent_probability pathPrior_probability
+attribute [local instance] isProbabilityMeasure_design isProbabilityMeasure_nullSampling
+    isProbabilityMeasure_coeffLaw
+  isProbabilityMeasure_pathComponent isProbabilityMeasure_pathPrior
 
 def comparator (n : ℕ) := proposal n (special (stage n))
 
@@ -26,30 +27,31 @@ def componentPrior (n : ℕ) := pathComponent (special (stage n)) (fun _ => 1)
 
 def hierarchy (n : ℕ) := pathPrior (stage n)
 
-theorem comparator_probability (n : ℕ) : IsProbabilityMeasure (comparator n) := by
+theorem isProbabilityMeasure_comparator (n : ℕ) : IsProbabilityMeasure (comparator n) := by
   unfold comparator proposal
   infer_instance
 
-theorem componentPrior_probability (n : ℕ) : IsProbabilityMeasure (componentPrior n) := by
+theorem isProbabilityMeasure_componentPrior (n : ℕ) : IsProbabilityMeasure (componentPrior n) := by
   unfold componentPrior
   infer_instance
 
-theorem hierarchy_probability (n : ℕ) : IsProbabilityMeasure (hierarchy n) := by
+theorem isProbabilityMeasure_hierarchy (n : ℕ) : IsProbabilityMeasure (hierarchy n) := by
   unfold hierarchy
   infer_instance
 
-attribute [local instance] comparator_probability componentPrior_probability hierarchy_probability
+attribute [local instance] isProbabilityMeasure_comparator isProbabilityMeasure_componentPrior
+    isProbabilityMeasure_hierarchy
 
 variable {n : ℕ}
 
-theorem comparator_hierarchy_value (d : Data n) (hn : 1 ≤ n) :
+theorem le_comparator_hierarchy (d : Data n) (hn : 1 ≤ n) :
     (↑(-price n) : EReal) ≤ variationalValue (comparator n)
       ((hierarchy n).withDensity (likelihood d)) := by
   change _ ≤ gridValue d (special (stage n)) (proposalVariance n (special (stage n)))
-  rw [gridValue_eq d _ (proposalVariance_ne _ _),proposalVariance_special,EReal.coe_le_coe_iff]
-  linarith [price_bound d hn]
+  rw [gridValue_eq d _ (proposalVariance_ne _ _),proposalVariance_eq_shrink,EReal.coe_le_coe_iff]
+  linarith [dataCost_le_price d hn]
 
-theorem comparator_component_value (d : Data n) (hn : 1 ≤ n) :
+theorem le_comparator_component (d : Data n) (hn : 1 ≤ n) :
     (↑(-price n) : EReal) ≤ variationalValue (comparator n)
       ((componentPrior n).withDensity (likelihood d)) := by
   let S := special (stage n)
@@ -58,10 +60,10 @@ theorem comparator_component_value (d : Data n) (hn : 1 ≤ n) :
   obtain ⟨hk,he⟩ := component_kl S hv
   obtain ⟨hi,hj⟩ := logSample_mean d S v
   have hm : Measurable (logSample d) := (logSample_measurable n).comp measurable_prodMk_left
-  have hh := variationalValue_logWeight _ _ hk hm hi (sample_normalizer _ d).2
+  have hh := variationalValue_logWeight_eq _ _ hk hm hi (lintegral_likelihood_mem_Ioo_zero _ d).2
   rw [he,hj] at hh
   unfold comparator proposal
-  rw [proposalVariance_special]
+  rw [proposalVariance_eq_shrink]
   refine le_trans (b := variationalValue (pathComponent S v)
     ((componentPrior n).withDensity (likelihood d))) ?_ le_rfl
   refine le_trans ?_ hh.symm.le
@@ -69,26 +71,26 @@ theorem comparator_component_value (d : Data n) (hn : 1 ≤ n) :
   have hp : 0 ≤ log (Fintype.card (Label (stage n))) :=
     log_nonneg (by exact_mod_cast grid_card_pos (stage n))
   unfold S v
-  linarith [price_bound d hn]
+  linarith [dataCost_le_price d hn]
 
 def approximationRatio (base : ℕ → Measure Path) [∀ j, IsProbabilityMeasure (base j)] (n : ℕ) :=
-  (∫⁻ d, klDiv (comparator n) (gridPosterior (base n) n d) ∂truth n) /
+  (∫⁻ d, klDiv (comparator n) (gridPosterior (base n) n d) ∂nullSampling n) /
     ENNReal.ofReal (information n)
 
-theorem approximationRatio_zero (base : ℕ → Measure Path)
+theorem tendsto_approximationRatio (base : ℕ → Measure Path)
     [∀ j, IsProbabilityMeasure (base j)]
     (h : ∀ n, ∀ d : Data n, 1 ≤ n → (↑(-price n) : EReal) ≤
       variationalValue (comparator n) ((base n).withDensity (likelihood d))) :
     Tendsto (approximationRatio base) atTop (𝓝 0) := by
-  have hz := ENNReal.tendsto_ofReal price_negligible
+  have hz := ENNReal.tendsto_ofReal tendsto_one_add_price
   rw [ENNReal.ofReal_zero] at hz
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hz
     (.of_forall fun _ => bot_le) ?_
-  filter_upwards [eventually_ge_atTop 1,information_diverges.eventually (eventually_gt_atTop 0)]
+  filter_upwards [eventually_ge_atTop 1,tendsto_information.eventually (eventually_gt_atTop 0)]
     with n hn ht
-  have he := integrated_update_price (P := truth n) (prior := base n)
-    (measurable_likelihood n) (ae_of_all _ fun f => (sample_mean_one n f).le)
-    (ae_of_all _ (sample_normalizer _)) (fun _ => comparator n) (price_pos n).le
+  have he := lintegral_klDiv_weightedUpdate_le (P := nullSampling n) (prior := base n)
+    (measurable_likelihood n) (ae_of_all _ fun f => (sample_mean_one_eq_one n f).le)
+    (ae_of_all _ (lintegral_likelihood_mem_Ioo_zero _)) (fun _ => comparator n) (price_pos n).le
     (ae_of_all _ fun d => h n d hn)
   rw [ENNReal.ofReal_div_of_pos ht,ENNReal.ofReal_add zero_le_one (price_pos n).le,
     ENNReal.ofReal_one]
@@ -97,7 +99,7 @@ theorem approximationRatio_zero (base : ℕ → Measure Path)
 theorem comparator_condition :
     Tendsto (approximationRatio componentPrior) atTop (𝓝 0) ∧
     Tendsto (approximationRatio hierarchy) atTop (𝓝 0) :=
-  ⟨approximationRatio_zero _ (fun _ => comparator_component_value),
-    approximationRatio_zero _ (fun _ => comparator_hierarchy_value)⟩
+  ⟨tendsto_approximationRatio _ (fun _ => le_comparator_component),
+    tendsto_approximationRatio _ (fun _ => le_comparator_hierarchy)⟩
 
 end NonparametricBayes.SpikeSlabGrid

@@ -28,7 +28,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
 /-- Exponential-test form of Schwartz consistency, GV (2017), pp. 138–140.
 A test need only be supplied eventually and the alternative may change with n. -/
-theorem ae_rejects_of_tests (hR : ∀ n, IsPosterior π (K n) (R n))
+theorem ae_tendsto_rejects_of_tests (hR : ∀ n, IsPosterior π (K n) (R n))
     (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     (hk : ∀ n θ, K n θ = sampleLaw (q θ) n) (hs : HasKLSupport P q π)
     (A : ℕ → Set Θ) (ha : ∀ n, MeasurableSet (A n))
@@ -61,10 +61,10 @@ theorem ae_rejects_of_tests (hR : ∀ n, IsPosterior π (K n) (R n))
     simpa only [ENNReal.ofReal_toReal (hf _)] using hh
   refine extended_schwartz hR q hW hw (fun n θ _ => hk n θ) (half_lt_self hc) hkl A ha
     a b hb (fun n x => (add_tsub_cancel_of_le (hle n x)).ge) ?_ ?_
-  · refine ae_rejects_of_summable (f := fun n ω => a n (prefixSample n ω))
-      (fun n => ((hmeas n).comp (prefix_preserving P n).measurable).aemeasurable) ?_
+  · refine ae_tendsto_rejects_of_summable (f := fun n ω => a n (prefixSample n ω))
+      (fun n => ((hmeas n).comp (measurePreserving_prefix P n).measurable).aemeasurable) ?_
     refine ne_top_of_le_ne_top hsum (tsum_le_tsum fun n => ?_)
-    exact ((prefix_preserving P n).lintegral_comp (hmeas n)).le.trans (hsize n)
+    exact ((measurePreserving_prefix P n).lintegral_comp (hmeas n)).le.trans (hsize n)
   · intro n
     calc
       _ ≤ ∫⁻ _θ in A n, ENNReal.ofReal (Real.exp (-(n*c))) ∂π := by
@@ -91,7 +91,7 @@ theorem consistent_of_tests {I : Type*} [Countable I]
       Tendsto (fun n => R n (prefixSample n ω) (U i)ᶜ) atTop (𝓝 0) := by
     refine ae_all_iff.mpr fun i => ?_
     obtain ⟨c,hc,h⟩ := ht i
-    exact ae_rejects_of_tests hR q hk hs (fun _ => (U i)ᶜ) (fun _ => (hu i).compl) hc h
+    exact ae_tendsto_rejects_of_tests hR q hk hs (fun _ => (U i)ᶜ) (fun _ => (hu i).compl) hc h
   filter_upwards [hu'] with ω hω
   rintro V ⟨i,hi⟩
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hω i)

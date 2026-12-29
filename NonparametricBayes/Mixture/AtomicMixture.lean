@@ -31,7 +31,9 @@ structure Series (P : Measure E) (w : I → ℝ) (θ : I → E) : Prop where
 variable {P : Measure E} {w : I → ℝ} {θ : I → E}
 
 omit [Countable I] in
-theorem Series.probability (h : Series P w θ) : IsProbabilityMeasure P := ⟨by rw [h.eq,atomicSeries_univ,← ENNReal.ofReal_tsum_of_nonneg h.nonneg h.total.summable,h.total.tsum_eq,ENNReal.ofReal_one]⟩
+theorem Series.isProbabilityMeasure_probability (h : Series P w θ) : IsProbabilityMeasure P :=
+    ⟨by rw [h.eq,atomicSeries_univ,← ENNReal.ofReal_tsum_of_nonneg h.nonneg h.total.summable,
+      h.total.tsum_eq,ENNReal.ofReal_one]⟩
 
 theorem Series.ae [MeasurableSingletonClass E] (h : Series P w θ) {p : E → Prop} (hp : ∀ i, p (θ i)) : ∀ᵐ x ∂P, p x := by
   rw [h.eq,atomicSeries,Measure.ae_sum_iff]
@@ -39,7 +41,7 @@ theorem Series.ae [MeasurableSingletonClass E] (h : Series P w θ) {p : E → Pr
 
 /-- The integral of a function that is bounded on the atoms. -/
 theorem Series.hasSum [MeasurableSingletonClass E] (h : Series P w θ) {g : E → ℝ} (hg : Measurable g) {B : ℝ} (hB : ∀ i, abs (g (θ i)) ≤ B) : HasSum (fun i => w i*g (θ i)) (∫ x, g x ∂P) := by
-  have := h.probability
+  have := h.isProbabilityMeasure_probability
   have h₁ : Integrable g P := Integrable.of_bound hg.aestronglyMeasurable B (h.ae hB)
   have h₂ : Integrable g (Measure.sum fun i => ENNReal.ofReal (w i) • Measure.dirac (θ i)) := by
     rw [h.eq,atomicSeries] at h₁
@@ -50,7 +52,8 @@ theorem Series.hasSum [MeasurableSingletonClass E] (h : Series P w θ) {g : E �
   rw [integral_smul_measure,integral_dirac,ENNReal.toReal_ofReal (h.nonneg i),smul_eq_mul]
 
 /-- The difference of the integrals of one function under a countable and a finite mixing measure. -/
-theorem integral_close [MeasurableSingletonClass E] {K : ℕ} {w : ℕ → ℝ} {θ : ℕ → E} (h : Series P w θ) {Q : Measure E} {z : Fin K → ℝ} {a : Fin K → E} (h' : Series Q z a)
+theorem integral_close_le [MeasurableSingletonClass E] {K : ℕ} {w : ℕ → ℝ} {θ : ℕ → E}
+    (h : Series P w θ) {Q : Measure E} {z : Fin K → ℝ} {a : Fin K → E} (h' : Series Q z a)
     {g : E → ℝ} (hg : Measurable g) {u L s : ℝ} (h₀ : ∀ i, 0 ≤ g (θ i)) (hu : ∀ i, g (θ i) ≤ u) (hd : ∀ k : Fin K, abs (g (θ k)-g (a k)) ≤ L*s)
     (hw : ∀ k : Fin K, abs (w k-z k) ≤ s) (ht : 1-∑ k : Fin K, w k ≤ s) (hs : 0 ≤ s) : abs (∫ x, g x ∂P-∫ x, g x ∂Q) ≤ s*((K+1)*u+L) := by
   have hu₀ : 0 ≤ u := (h₀ 0).trans (hu 0)
@@ -144,8 +147,8 @@ theorem ratio_bound (h : Envelope ρ f Θ l u L) {K : ℕ} {P Q : Measure E} {w 
     Q ∗ (DensityRatio.law ρ f) ≪ P ∗ (DensityRatio.law ρ f) ∧
       ∫⁻ x, (Q ∗ (DensityRatio.law ρ f)).rnDeriv (P ∗ (DensityRatio.law ρ f)) x ∂(Q ∗ (DensityRatio.law ρ f)) ≤ ENNReal.ofReal (1+s^2*((K+1)^2*∫ x, (u x+L x)^2/l x ∂ρ)) := by
   have := FiniteDimensional.proper ℝ E
-  have p₁ := hP.probability
-  have p₂ := hQ.probability
+  have p₁ := hP.isProbabilityMeasure_probability
+  have p₂ := hQ.isProbabilityMeasure_probability
   have hm (x : E) : Measurable fun θ => f (x-θ) := h.measurable.comp (measurable_const.sub measurable_id)
   have ub {R : Measure E} (hR : ∀ᵐ θ ∂R, θ ∈ Θ) (x : E) : ∀ᵐ θ ∂R, f (x-θ) ≤ u x := hR.mono fun θ hθ => h.upper x θ hθ
   have a₁ : ∀ᵐ θ ∂P, θ ∈ Θ := hP.ae hθ
@@ -170,7 +173,8 @@ theorem ratio_bound (h : Envelope ρ f Θ l u L) {K : ℕ} {P Q : Measure E} {w 
       exact ENNReal.one_lt_top
     · rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hn) h₁.aestronglyMeasurable,hc hR,ENNReal.toReal_one]
   have hsq (x : E) : (density f Q x-density f P x)^2 ≤ s^2*((K+1)^2*((u x+L x)^2/l x))*density f P x := by
-    have h₁ : abs (density f P x-density f Q x) ≤ s*((K+1)*u x+L x) := integral_close hP hQ (hm x) (fun i => h.nonneg _) (fun i => h.upper x _ (hθ i))
+    have h₁ : abs (density f P x-density f Q x) ≤ s*((K+1)*u x+L x) :=
+        integral_close_le hP hQ (hm x) (fun i => h.nonneg _) (fun i => h.upper x _ (hθ i))
       (fun k => (h.lipschitz x _ (hθ k) _ (ha k)).trans (mul_le_mul_of_nonneg_left (hd k) (h.lipschitz_nonneg x))) hw ht hs
     have h₂ : 0 ≤ u x := (h.nonneg _).trans (h.upper x _ (hθ 0))
     have h₃ : abs (density f P x-density f Q x) ≤ s*((K+1)*(u x+L x)) := h₁.trans (mul_le_mul_of_nonneg_left (by nlinarith [h.lipschitz_nonneg x,(Nat.cast_nonneg K : (0 : ℝ) ≤ K)]) hs)
@@ -181,7 +185,8 @@ theorem ratio_bound (h : Envelope ρ f Θ l u L) {K : ℕ} {P Q : Measure E} {w 
       _ ≤ _ := mul_le_mul_of_nonneg_left (hl x) (by positivity)
   rw [conv_eq h.measurable h.nonneg (ub a₁),conv_eq h.measurable h.nonneg (ub a₂)]
   have hp := fun x => (h.pos x).trans_le (hl x)
-  refine ⟨DensityRatio.law_ac (measurable_density h.measurable P) (measurable_density h.measurable Q) hp,?_⟩
+  refine ⟨DensityRatio.absolutelyContinuous_law (measurable_density h.measurable P)
+      (measurable_density h.measurable Q) hp,?_⟩
   have h₁ := DensityRatio.mean_le (measurable_density h.measurable P) (measurable_density h.measurable Q) hp hn (hj a₁).1 (hj a₂).1 (hj a₁).2 (hj a₂).2 (h.integrable.const_mul ((K+1 : ℝ)^2)) hsq
   rwa [integral_const_mul] at h₁
 

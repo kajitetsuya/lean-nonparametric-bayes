@@ -88,7 +88,7 @@ theorem sq_sub_one_eq_sqrt_factor {x : ℝ} (hx : 0 ≤ x) :
   nlinarith [Real.sq_sqrt hx]
 
 /-- The regular-region comparison with the selected exact cutoff coefficient. -/
-theorem bernstein_density_regular_upper {c δ x : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
+theorem bernstein_density_regular_le {c δ x : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
     (hx : 0 < x) (hxc : x ≤ c) :
     x * bernsteinKernel δ (Real.log x) ≤
       bernsteinUpperCoeff c δ * (Real.sqrt x - 1) ^ 2 := by
@@ -146,7 +146,8 @@ theorem bernsteinLowerCoeff_mul_exp_le_bernsteinKernel {c δ t : ℝ}
     _ ≤ _ := expSymmKernel_mul_le_bernsteinKernel δ t
 
 /-- The forward-density lower Bernstein bound, including zero density and the strict cutoff. -/
-theorem bernstein_density_lower {c δ x : ℝ} (hc : 1 < c) (hδ : 0 < δ)
+theorem bernsteinLowerCoeff_mul_powerTailDensityKernel_le_bernsteinKernel {c δ x : ℝ} (hc : 1 < c)
+    (hδ : 0 < δ)
     (_hδ1 : δ ≤ 1) (hx : 0 ≤ x) :
     bernsteinLowerCoeff c δ * powerTailDensityKernel c δ x ≤
       x * bernsteinKernel δ (Real.log x) := by
@@ -163,7 +164,7 @@ theorem bernstein_density_lower {c δ x : ℝ} (hc : 1 < c) (hδ : 0 < δ)
       exact mul_nonneg hx (bernsteinKernel_nonneg _ _)
 
 /-- The forward-density upper Bernstein bound with the exact selected cutoff coefficient. -/
-theorem bernstein_density_upper {c δ x : ℝ} (hc : 1 < c) (hδ : 0 < δ)
+theorem bernstein_density_le {c δ x : ℝ} (hc : 1 < c) (hδ : 0 < δ)
     (hδ1 : δ ≤ 1) (hx : 0 ≤ x) :
     x * bernsteinKernel δ (Real.log x) ≤
       bernsteinUpperCoeff c δ * (Real.sqrt x - 1) ^ 2 +
@@ -185,7 +186,7 @@ theorem bernstein_density_upper {c δ x : ℝ} (hc : 1 < c) (hδ : 0 < δ)
     · have hc0 : 0 < c := lt_trans (by norm_num) hc
       have hxc : x ≤ c := (Real.log_le_log_iff hxpos hc0).mp (le_of_not_gt htail)
       simpa only [powerTailDensityKernel, ite_eq_right htail, mul_zero, add_zero] using
-        bernstein_density_regular_upper hδ.le hδ1 hxpos hxc
+        bernstein_density_regular_le hδ.le hδ1 hxpos hxc
 
 /-- A primitive for the Kullback–Leibler variation bounds: the even exponential kernel dominates the
 square. -/

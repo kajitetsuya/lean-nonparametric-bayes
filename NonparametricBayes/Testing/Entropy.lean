@@ -75,6 +75,6 @@ theorem contracts_of_test_covers {ι : Type*} {l : Filter ι} {X Θ : ι → Typ
   refine contracts_of_budget_bound hr A hA hsub hα ht hb ?_
   filter_upwards [ht.eventually (eventually_gt_atTop 0), hprior, hm, hs, hc, hsize, hmiss]
     with i hti hi hwi hsi hci h₁ h₂
-  exact (hR i).risk_of_budgets (hA i) hi.1 hti hi.2 hwi hsi (hci.testable h₁ h₂)
+  exact (hR i).risk_le_of_budgets (hA i) hi.1 hti hi.2 hwi hsi (hci.testable h₁ h₂)
 
 end NonparametricBayes

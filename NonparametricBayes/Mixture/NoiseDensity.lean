@@ -21,7 +21,7 @@ variable {X : Type*} [MeasurableSpace X] [AddCommGroup X]
 
 def noiseDensity (μ Q : Measure X) (x y : X) := (Q.rnDeriv μ (x-y)).toReal
 
-theorem noiseDensity_smoothing [MeasurableNeg X] [SigmaFinite μ] [IsProbabilityMeasure Q]
+theorem smoothingDensity_noiseDensity [MeasurableNeg X] [SigmaFinite μ] [IsProbabilityMeasure Q]
     [Measure.IsNegInvariant μ] [Measure.IsAddLeftInvariant μ] (h : Q ≪ μ) :
     SmoothingDensity μ (noiseDensity μ Q) := by
   have hm := (Measure.measurable_rnDeriv Q μ).ennreal_toReal
@@ -34,7 +34,7 @@ theorem noiseDensity_smoothing [MeasurableNeg X] [SigmaFinite μ] [IsProbability
   exact (integral_sub_left_eq_self (fun y => (Q.rnDeriv μ y).toReal) μ x).trans
     ((Measure.integral_toReal_rnDeriv h).trans probReal_univ)
 
-theorem smoothProfile_noise [SigmaFinite μ] [IsProbabilityMeasure Q]
+theorem smoothProfile_eq_integral [SigmaFinite μ] [IsProbabilityMeasure Q]
     [Measure.IsAddRightInvariant μ] (h : Q ≪ μ) (f : X → ℝ) (y : X) :
     smoothProfile μ (noiseDensity μ Q) f y = ∫ z, f (y+z) ∂Q := by
   have he := integral_add_right_eq_self (μ := μ)
@@ -52,6 +52,7 @@ theorem smoothProfile_noise_map [SigmaFinite μ] [Measure.IsAddRightInvariant μ
     ⟨by rw [Measure.map_apply ha MeasurableSet.univ,preimage_univ,measure_univ]⟩
   funext y
   have hm : Measurable (fun z => p (y+z)) := hp.comp (measurable_const.add measurable_id)
-  exact (smoothProfile_noise h p y).trans (integral_map ha.aemeasurable hm.aestronglyMeasurable)
+  exact (smoothProfile_eq_integral h p y).trans
+      (integral_map ha.aemeasurable hm.aestronglyMeasurable)
 
 end NonparametricBayes

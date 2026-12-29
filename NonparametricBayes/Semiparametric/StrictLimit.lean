@@ -73,6 +73,6 @@ theorem strict_bernstein_von_mises
     rw [Kernel.const_apply,hu]
     exact hx z hz
   intro t ht'
-  exact (htransport t ht').mono fun j hj => strict_transport (hS j) hj
+  exact (htransport t ht').mono fun j hj => uniformTransport_const_real (hS j) hj
 
 end NonparametricBayes.LocalAsymptoticNormality

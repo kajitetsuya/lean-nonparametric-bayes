@@ -42,12 +42,12 @@ theorem separation_triangle (E : Set Point) (n b : ℝ) (x y z : Point) :
     separation E n b x z ≤ separation E n b x y + separation E n b y z :=
   abs_sub_le _ _ _
 
-theorem anchor_distance {E : Set Point} {n : ℝ}
+theorem separation_eq_offset {E : Set Point} {n : ℝ}
     (h : ∀ x, ((0,x) : Point) ∉ E) (b : ℝ) :
     separation E n b origin (center n) = offset n := by
   simp [separation,project,origin,center,h,stretch,offset]
 
-theorem band_distance {E : Set Point} {n b : ℝ} (hn : 0 < n) (hb : 0 ≤ b)
+theorem lt_separation_and_separation_le {E : Set Point} {n b : ℝ} (hn : 0 < n) (hb : 0 ≤ b)
     (h : ∀ x, ((0,x) : Point) ∉ E) {z : Point} (hz : z ∈ E) (hx : z.2 ∈ Ioo (0:ℝ) 1) :
     b < separation E n b z (center n) ∧ separation E n b z (center n) ≤ b+1/n^2 := by
   have he : separation E n b z (center n) = |b+z.2/n^2| := by
@@ -60,7 +60,7 @@ theorem band_distance {E : Set Point} {n b : ℝ} (hn : 0 < n) (hb : 0 ≤ b)
   exact ⟨lt_add_of_pos_right _ hp,add_le_add le_rfl
     (div_le_div_of_nonneg_right hx.2.le (sq_nonneg _))⟩
 
-theorem inflation_too_small (L : ℝ) :
+theorem eventually_sqrt_lt_offset (L : ℝ) :
     ∀ᶠ n : ℝ in atTop, L*√(log n)*(1/n^2) < offset n := by
   filter_upwards [eventually_gt_atTop (max 1 L)] with n hn
   obtain ⟨h₁,h₂⟩ := max_lt_iff.mp hn

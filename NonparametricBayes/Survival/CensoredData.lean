@@ -24,12 +24,16 @@ variable {S : Type u} {Y : Type v} [MeasurableSpace S] [MeasurableSpace Y]
 def Fresh {J : Type*} {n : ℕ} (τ : J → S) (d : Fin n → S × Bool) (i : Fin n) : Prop := (d i).2 = true ∧ (∀ k, τ k ≠ (d i).1) ∧ ∀ j < i, ¬((d j).2 = true ∧ (d j).1 = (d i).1)
 
 omit [MeasurableSpace S] in
-theorem fresh_zero {K n : ℕ} (τ : Fin K → S) (x : S × Bool) (d : Fin n → S × Bool) : Fresh τ (Fin.cons (α := fun _ => S × Bool) x d : Fin (n+1) → S × Bool) 0 ↔ x.2 = true ∧ ∀ k, τ k ≠ x.1 := by
+theorem fresh_zero_iff {K n : ℕ} (τ : Fin K → S) (x : S × Bool) (d : Fin n → S × Bool) :
+    Fresh τ (Fin.cons (α := fun _ => S × Bool) x d : Fin (n+1) → S × Bool) 0 ↔ x.2 = true ∧ ∀ k,
+      τ k ≠ x.1 := by
   simp only [Fresh,Fin.cons_zero]
   exact ⟨fun h => ⟨h.1,h.2.1⟩,fun h => ⟨h.1,h.2,fun j hj => (Fin.not_lt_zero j hj).elim⟩⟩
 
 omit [MeasurableSpace S] in
-theorem fresh_succ {K n : ℕ} (τ : Fin K → S) (x : S × Bool) (d : Fin n → S × Bool) (i : Fin n) : Fresh τ (Fin.cons (α := fun _ => S × Bool) x d : Fin (n+1) → S × Bool) i.succ ↔ Fresh τ d i ∧ ¬(x.2 = true ∧ x.1 = (d i).1) := by
+theorem fresh_succ_iff {K n : ℕ} (τ : Fin K → S) (x : S × Bool) (d : Fin n → S × Bool) (i : Fin n) :
+    Fresh τ (Fin.cons (α := fun _ => S × Bool) x d : Fin (n+1) → S × Bool) i.succ ↔ Fresh τ d i ∧
+      ¬(x.2 = true ∧ x.1 = (d i).1) := by
   simp only [Fresh,Fin.cons_succ]
   refine ⟨fun h => ⟨⟨h.1,h.2.1,fun j hj => ?_⟩,?_⟩,fun h => ⟨h.1.1,h.1.2.1,fun j => ?_⟩⟩
   · have h₁ := h.2.2 j.succ (Fin.succ_lt_succ_iff.mpr hj)
@@ -42,20 +46,29 @@ theorem fresh_succ {K n : ℕ} (τ : Fin K → S) (x : S × Bool) (d : Fin n →
 
 omit [MeasurableSpace S] in
 /-- A censored observation does not change the fresh failures. -/
-theorem fresh_censored {K n : ℕ} (τ : Fin K → S) (x : S) (d : Fin n → S × Bool) (i : Fin n) : Fresh τ (Fin.cons (α := fun _ => S × Bool) (x,false) d : Fin (n+1) → S × Bool) i.succ ↔ Fresh τ d i := by
-  rw [fresh_succ]
+theorem fresh_cons_false_iff_fresh {K n : ℕ} (τ : Fin K → S) (x : S) (d : Fin n → S × Bool)
+    (i : Fin n) :
+      Fresh τ (Fin.cons (α := fun _ => S × Bool) (x,false) d : Fin (n+1) → S × Bool) i.succ ↔
+        Fresh τ d i := by
+  rw [fresh_succ_iff]
   simp
 
 omit [MeasurableSpace S] in
 /-- A failure at a known time does not change the fresh failures. -/
-theorem fresh_known {K n : ℕ} (τ : Fin K → S) (k : Fin K) (d : Fin n → S × Bool) (i : Fin n) : Fresh τ (Fin.cons (α := fun _ => S × Bool) (τ k,true) d : Fin (n+1) → S × Bool) i.succ ↔ Fresh τ d i := by
-  rw [fresh_succ]
+theorem fresh_cons_true_iff_fresh {K n : ℕ} (τ : Fin K → S) (k : Fin K) (d : Fin n → S × Bool)
+    (i : Fin n) :
+      Fresh τ (Fin.cons (α := fun _ => S × Bool) (τ k,true) d : Fin (n+1) → S × Bool) i.succ ↔
+        Fresh τ d i := by
+  rw [fresh_succ_iff]
   exact ⟨fun h => h.1,fun h => ⟨h,fun h' => h.2.1 k h'.2⟩⟩
 
 omit [MeasurableSpace S] in
 /-- After a failure at a new time, this time is known. -/
-theorem fresh_new {K n : ℕ} (τ : Fin K → S) (x : S) (d : Fin n → S × Bool) (i : Fin n) : Fresh τ (Fin.cons (α := fun _ => S × Bool) (x,true) d : Fin (n+1) → S × Bool) i.succ ↔ Fresh (Fin.snoc (α := fun _ => S) τ x : Fin (K+1) → S) d i := by
-  rw [fresh_succ]
+theorem fresh_cons_true_iff_fresh_snoc {K n : ℕ} (τ : Fin K → S) (x : S) (d : Fin n → S × Bool)
+    (i : Fin n) :
+      Fresh τ (Fin.cons (α := fun _ => S × Bool) (x,true) d : Fin (n+1) → S × Bool) i.succ ↔
+        Fresh (Fin.snoc (α := fun _ => S) τ x : Fin (K+1) → S) d i := by
+  rw [fresh_succ_iff]
   simp only [Fresh,Fin.forall_fin_succ',Fin.snoc_castSucc,Fin.snoc_last,true_and]
   exact ⟨fun h => ⟨h.1.1,⟨h.1.2.1,h.2⟩,h.1.2.2⟩,fun h => ⟨⟨h.1,h.2.1.1,h.2.2⟩,h.2.1.2⟩⟩
 
@@ -72,11 +85,15 @@ theorem hit_cons {n : ℕ} (b : Fin (n+1) → S × Y → ℝ≥0∞) (x : S × B
   simp only [Fin.cons_zero,Fin.cons_succ]
 
 omit [MeasurableSpace S] [MeasurableSpace Y] in
-theorem hit_other {n : ℕ} (b : Fin (n+1) → S × Y → ℝ≥0∞) (x : S × Bool) (d : Fin n → S × Bool) (z : S × Y) (h : ¬(x.2 = true ∧ x.1 = z.1)) : hit b (Fin.cons (α := fun _ => S × Bool) x d) z = hit (fun i => b i.succ) d z := by
+theorem hit_other_eq {n : ℕ} (b : Fin (n+1) → S × Y → ℝ≥0∞) (x : S × Bool) (d : Fin n → S × Bool)
+    (z : S × Y) (h : ¬(x.2 = true ∧ x.1 = z.1)) : hit b (Fin.cons (α := fun _ => S × Bool) x d) z =
+      hit (fun i => b i.succ) d z := by
   rw [hit_cons,ite_eq_right h,one_mul]
 
 omit [MeasurableSpace S] [MeasurableSpace Y] in
-theorem hit_same {n : ℕ} (b : Fin (n+1) → S × Y → ℝ≥0∞) (d : Fin n → S × Bool) (z : S × Y) : hit b (Fin.cons (α := fun _ => S × Bool) (z.1,true) d) z = b 0 z*hit (fun i => b i.succ) d z := by
+theorem hit_same_eq {n : ℕ} (b : Fin (n+1) → S × Y → ℝ≥0∞) (d : Fin n → S × Bool) (z : S × Y) :
+    hit b (Fin.cons (α := fun _ => S × Bool) (z.1,true) d) z =
+      b 0 z*hit (fun i => b i.succ) d z := by
   rw [hit_cons,ite_eq_left ⟨rfl,rfl⟩]
 
 theorem measurable_hit [MeasurableEq S] {n : ℕ} {b : Fin n → S × Y → ℝ≥0∞} (hb : ∀ i, Measurable (b i)) : Measurable fun p : (Fin n → S × Bool) × (S × Y) => hit b p.1 p.2 := by
@@ -119,15 +136,17 @@ def reference (α : Measure S) : ∀ {n : ℕ} (_ : Fin n → S) (K : ℕ), Kern
     (knownStep K (C 0) ⊗ₖ (reference α (fun i : Fin n => C i.succ) K).comap Prod.fst measurable_fst).map (fun p => Fin.cons (α := fun _ => S × Bool) p.1 p.2)+
       (Kernel.const _ α ⊗ₖ (reference α (fun i : Fin n => C i.succ) (K+1)).comap (fun p : (Fin K → S) × S => Fin.snoc (α := fun _ => S) p.1 p.2) (measurable_snoc K)).map (fun p => Fin.cons (α := fun _ => S × Bool) (p.1,true) p.2)
 
-theorem reference_sFinite (α : Measure S) [SFinite α] : ∀ {n : ℕ} (C : Fin n → S) (K : ℕ), IsSFiniteKernel (reference α C K)
+theorem isSFiniteKernel_reference (α : Measure S) [SFinite α] : ∀ {n : ℕ} (C : Fin n → S) (K : ℕ),
+    IsSFiniteKernel (reference α C K)
   | 0, _, _ => by unfold reference; infer_instance
   | n+1, C, K => by
-    have := reference_sFinite α (fun i : Fin n => C i.succ) K
-    have := reference_sFinite α (fun i : Fin n => C i.succ) (K+1)
+    have := isSFiniteKernel_reference α (fun i : Fin n => C i.succ) K
+    have := isSFiniteKernel_reference α (fun i : Fin n => C i.succ) (K+1)
     unfold reference
     infer_instance
 
-instance (α : Measure S) [SFinite α] {n : ℕ} (C : Fin n → S) (K : ℕ) : IsSFiniteKernel (reference α C K) := reference_sFinite α C K
+instance (α : Measure S) [SFinite α] {n : ℕ} (C : Fin n → S) (K : ℕ) :
+    IsSFiniteKernel (reference α C K) := isSFiniteKernel_reference α C K
 
 theorem lintegral_reference_zero (α : Measure S) (C : Fin 0 → S) {K : ℕ} (τ : Fin K → S) (f : (Fin 0 → S × Bool) → ℝ≥0∞) : ∫⁻ d, f d ∂reference α C K τ = f Fin.elim0 := by
   rw [reference,Kernel.const_apply]

@@ -31,13 +31,14 @@ theorem measurable_corrected {Θ : Type*} [MeasurableSpace Θ] {χ : Θ → ℝ}
     (h.stronglyMeasurable.integral_kernel_prod_right (κ := (sampleOnce Z).comap Prod.snd measurable_snd)).measurable
 
 /-- For one influence function, the scaled errors of its mean and of the mean of the limit function under the Bayesian bootstrap are close. -/
-theorem difference_tail {n : ℕ} (hn : 0 < n) {x : Fin n → Z} {Q : Measure (ProbabilityMeasure Z)} [IsProbabilityMeasure Q]
+theorem difference_tail_le {n : ℕ} (hn : 0 < n) {x : Fin n → Z} {Q : Measure (ProbabilityMeasure Z)}
+    [IsProbabilityMeasure Q]
     (hQ : IsDirichletProcess (∑ j, Measure.dirac (x j)) Q) {f g : Z → ℝ} (hf : Measurable f) (hg : Measurable g) {ε : ℝ} (hε : 0 < ε) :
     Q {q | ε ≤ |√n*(atMeasure f q-empirical f x)-√n*(atMeasure g q-empirical g x)|} ≤ ENNReal.ofReal (empirical (fun z => (f z-g z)^2) x/ε^2) := by
   have he : Q = bayesianBootstrap x ⟨0,hn⟩ := hQ.unique (isDirichletProcess_bootstrap _ _)
   have h₁ := draw_integrable hQ (counts_integrable x hf)
   have h₂ := draw_integrable hQ (counts_integrable x hg)
-  have h := bootstrap_tail x ⟨0,hn⟩ (hf.sub hg) hε
+  have h := measure_bayesianBootstrap_le x ⟨0,hn⟩ (hf.sub hg) hε
   rw [← he] at h
   refine (measure_mono_ae ?_).trans h
   filter_upwards [h₁,h₂] with q h₁ h₂ hq
@@ -54,7 +55,8 @@ variable {I : Type*} {l : Filter I} {Θ : I → Type*} [∀ i, MeasurableSpace (
   {χ : ∀ i, Θ i → ℝ} {ψ : ∀ i, Θ i → Z → ℝ} {ψ₀ : Z → ℝ} {H : ∀ i, Set (Θ i)} {c : I → ℝ}
 
 /-- The one-step posterior is asymptotically normal along a filter of samples. -/
-theorem one_step_filter (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichletProcess (∑ j, Measure.dirac (x i j)) (Q i))
+theorem tendsto_one_step_filter (hN : Tendsto N l atTop)
+    (hQ : ∀ᶠ i in l, IsDirichletProcess (∑ j, Measure.dirac (x i j)) (Q i))
     (hχ : ∀ i, Measurable (χ i)) (hψ : ∀ i, Measurable (Function.uncurry (ψ i))) (hψ₀ : Measurable ψ₀) (hH : ∀ i, MeasurableSet (H i))
     (hmass : Tendsto (fun i => G i (H i)) l (𝓝 1))
     (hbias : ∀ ε, 0 < ε → ∀ᶠ i in l, ∀ θ ∈ H i, |√(N i)*(χ i θ+empirical (ψ i θ) (x i)-c i)| ≤ ε)
@@ -63,10 +65,10 @@ theorem one_step_filter (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichle
     Tendsto (fun i => law ((G i).prod (Q i)) (((measurable_corrected (hχ i) (hψ i)).sub_const (c i)).const_mul √(N i))) l (𝓝 (centered v)) := by
   have hm₀ (i : I) : Measurable fun q => √(N i)*(atMeasure ψ₀ q-empirical ψ₀ (x i)) := ((measurable_atMeasure hψ₀).sub_const _).const_mul _
   have hx : Tendsto (fun i => law ((G i).prod (Q i)) ((hm₀ i).comp measurable_snd)) l (𝓝 (centered v)) := by
-    refine (bootstrap_normal hN hQ hψ₀ hmax hv).congr fun i => Subtype.ext ?_
+    refine (tendsto_bootstrap_normal hN hQ hψ₀ hmax hv).congr fun i => Subtype.ext ?_
     change (Q i).map _ = ((G i).prod (Q i)).map _
     rw [← Measure.map_map (hm₀ i) measurable_snd,Measure.map_snd_prod,measure_univ,one_smul]
-  refine law_of_close _ _ (fun ε hε => ?_) hx
+  refine tendsto_law_of_close _ _ (fun ε hε => ?_) hx
   have hc : Tendsto (fun i => G i (H i)ᶜ) l (𝓝 0) := by
     have h := ENNReal.Tendsto.sub tendsto_const_nhds hmass (Or.inl ENNReal.one_ne_top)
     rw [tsub_self] at h
@@ -88,7 +90,9 @@ theorem one_step_filter (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichle
   rw [Measure.prod_apply hS]
   have h₅ (θ : Θ i) : Q i (Prod.mk θ ⁻¹' {p | ε ≤ |Y p-X p|}) ≤ δ/2+(H i)ᶜ.indicator 1 θ := by
     by_cases hθ : θ ∈ H i
-    · refine le_trans ((measure_mono fun q hq => ?_).trans ((difference_tail hn h₁ ((hψ i).comp measurable_prodMk_left) hψ₀ (half_pos hε)).trans
+    · refine le_trans
+        ((measure_mono fun q hq => ?_).trans
+          ((difference_tail_le hn h₁ ((hψ i).comp measurable_prodMk_left) hψ₀ (half_pos hε)).trans
         ((ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right (h₃ θ hθ) (sq_nonneg _))).trans k₂))) le_self_add
       have h₆ : ε ≤ |Y (θ,q)-X (θ,q)| := hq
       have e : Y (θ,q)-X (θ,q) = √(N i)*(χ i θ+empirical (ψ i θ) (x i)-c i)+

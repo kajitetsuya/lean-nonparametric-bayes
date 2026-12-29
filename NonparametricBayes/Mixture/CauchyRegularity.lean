@@ -23,32 +23,32 @@ def cauchyProfile : ℝ → ℝ := cauchyPDFReal 0 1
 
 def cauchySlope (x : ℝ) := -2*x/(x^2+1)
 
-theorem cauchyProfile_eval (x : ℝ) : cauchyProfile x = π⁻¹/(x^2+1) := by
+theorem cauchyProfile_eq (x : ℝ) : cauchyProfile x = π⁻¹/(x^2+1) := by
   simp [cauchyProfile,cauchyPDFReal,div_eq_mul_inv]
 
 theorem cauchyProfile_pos (x : ℝ) : 0 < cauchyProfile x :=
   cauchyPDF_pos 0 one_ne_zero x
 
-theorem cauchyProfile_unit : IsUnitDensity volume cauchyProfile :=
+theorem isUnitDensity_cauchyProfile : IsUnitDensity volume cauchyProfile :=
   ⟨measurable_cauchyPDFReal _ _,ae_of_all _ fun x => (cauchyProfile_pos x).le,
     integrable_cauchyPDFReal 0,integral_cauchyPDFReal_eq_one 0 one_ne_zero⟩
 
-theorem cauchySlope_bound (x : ℝ) : |cauchySlope x| ≤ 1 := by
+theorem abs_cauchySlope_le_one (x : ℝ) : |cauchySlope x| ≤ 1 := by
   rw [cauchySlope,abs_div,abs_of_pos (by positivity : 0 < x^2+1),
     div_le_iff₀ (by positivity),abs_le]
   constructor <;> nlinarith [sq_nonneg (x-1),sq_nonneg (x+1)]
 
-theorem cauchyProfile_derivative (x : ℝ) :
+theorem hasDerivAt_cauchyProfile (x : ℝ) :
     HasDerivAt cauchyProfile (cauchyProfile x*cauchySlope x) x := by
   have h := ((((hasDerivAt_id' x).fun_pow 2).add_const 1).inv
     (by positivity : x^2+1 ≠ 0)).const_mul π⁻¹
-  rw [show cauchyProfile = (fun x : ℝ => π⁻¹/(x^2+1)) from funext cauchyProfile_eval]
+  rw [show cauchyProfile = (fun x : ℝ => π⁻¹/(x^2+1)) from funext cauchyProfile_eq]
   simp only [div_eq_mul_inv,cauchySlope]
   convert h using 1
   push_cast
   field_simp
 
-theorem cauchySlope_sub (x z : ℝ) : |cauchySlope z-cauchySlope x| ≤ 2*|z-x| := by
+theorem abs_cauchySlope_le (x z : ℝ) : |cauchySlope z-cauchySlope x| ≤ 2*|z-x| := by
   have he : cauchySlope z-cauchySlope x =
       2*(z-x)*((x*z-1)/((x^2+1)*(z^2+1))) := by
     unfold cauchySlope
@@ -62,11 +62,11 @@ theorem cauchySlope_sub (x z : ℝ) : |cauchySlope z-cauchySlope x| ≤ 2*|z-x| 
   exact mul_le_of_le_one_right (by positivity)
     ((div_le_one (by positivity)).mpr hh)
 
-theorem cauchyProfile_sub (x y : ℝ) :
+theorem abs_cauchyProfile_le_cauchyProfile (x y : ℝ) :
     |cauchyProfile (x+y)-cauchyProfile x| ≤ cauchyProfile x*|y| *(1+|y|) := by
   let z := x+y
   have he : cauchyProfile z-cauchyProfile x = cauchyProfile x*y*((-2*z+y)/(z^2+1)) := by
-    rw [cauchyProfile_eval,cauchyProfile_eval]
+    rw [cauchyProfile_eq,cauchyProfile_eq]
     unfold z
     field_simp
     ring
@@ -80,31 +80,32 @@ theorem cauchyProfile_sub (x y : ℝ) :
   rw [he,abs_mul,abs_mul,abs_of_pos (cauchyProfile_pos x)]
   exact mul_le_mul_of_nonneg_left hh (mul_nonneg (cauchyProfile_pos _).le (abs_nonneg _))
 
-theorem cauchyProfile_smooth (x y : ℝ) :
+theorem abs_deriv_cauchyProfile_le_cauchyProfile (x y : ℝ) :
     |deriv cauchyProfile (x+y)-deriv cauchyProfile x| ≤
       4*cauchyProfile x*exp (y^2)*|y| := by
   have hp := cauchyProfile_pos x
   have he : 3+|y| ≤ 4*exp (y^2) := by
     nlinarith [Real.add_one_le_exp (y^2),sq_abs y,sq_nonneg (2*|y|-1)]
-  rw [(cauchyProfile_derivative _).deriv,(cauchyProfile_derivative _).deriv,
+  rw [(hasDerivAt_cauchyProfile _).deriv,(hasDerivAt_cauchyProfile _).deriv,
     show cauchyProfile (x+y)*cauchySlope (x+y)-cauchyProfile x*cauchySlope x =
       (cauchyProfile (x+y)-cauchyProfile x)*cauchySlope (x+y)+
       cauchyProfile x*(cauchySlope (x+y)-cauchySlope x) by ring]
   refine (abs_add_le _ _).trans ?_
   rw [abs_mul,abs_mul,abs_of_pos hp]
-  have ht := cauchySlope_sub x (x+y)
+  have ht := abs_cauchySlope_le x (x+y)
   rw [add_sub_cancel_left] at ht
-  refine (add_le_add (mul_le_mul (cauchyProfile_sub x y) (cauchySlope_bound (x+y))
+  refine (add_le_add
+      (mul_le_mul (abs_cauchyProfile_le_cauchyProfile x y) (abs_cauchySlope_le_one (x+y))
     (abs_nonneg _) (by positivity)) (mul_le_mul_of_nonneg_left ht hp.le)).trans ?_
   linarith [mul_le_mul_of_nonneg_left he (mul_nonneg hp.le (abs_nonneg y))]
 
-theorem cauchyProfile_moments :
+theorem integrable_sq_cauchyProfile_div_cauchyProfile :
     Integrable (fun x => (4*cauchyProfile x/cauchyProfile x)^2+
       (|deriv cauchyProfile x|/cauchyProfile x)^4) (profileLaw volume cauchyProfile) := by
-  have hi := cauchyProfile_unit.probability
+  have hi := isUnitDensity_cauchyProfile.isProbabilityMeasure_profileLaw
   have he (x : ℝ) : (4*cauchyProfile x/cauchyProfile x)^2+
       (|deriv cauchyProfile x|/cauchyProfile x)^4 = 16+|cauchySlope x|^4 := by
-    rw [(cauchyProfile_derivative _).deriv,abs_mul,abs_of_pos (cauchyProfile_pos _),
+    rw [(hasDerivAt_cauchyProfile _).deriv,abs_mul,abs_of_pos (cauchyProfile_pos _),
       mul_div_cancel_right₀ _ (cauchyProfile_pos x).ne',mul_div_cancel_left₀ _ (cauchyProfile_pos x).ne']
     norm_num
   simp_rw [he]
@@ -112,7 +113,7 @@ theorem cauchyProfile_moments :
   apply Integrable.of_bound hm.aestronglyMeasurable 17
   refine ae_of_all _ fun x => ?_
   rw [Real.norm_eq_abs,abs_of_nonneg (by positivity)]
-  have ht := pow_le_pow_left₀ (abs_nonneg _) (cauchySlope_bound x) 4
+  have ht := pow_le_pow_left₀ (abs_nonneg _) (abs_cauchySlope_le_one x) 4
   norm_num at ht
   linarith
 

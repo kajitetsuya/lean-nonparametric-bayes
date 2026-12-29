@@ -49,7 +49,7 @@ theorem lintegral_sigma_pi {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measurab
 
 /-- A coordinatewise change of reference produces the full product law.
 No reverse domination is required. -/
-theorem pi_withDensity_sigma {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measurable (f i))
+theorem pi_withDensity_sigma_eq {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measurable (f i))
     (hd : ∀ i, (Q i).withDensity (f i) = P i) :
     (Measure.pi Q).withDensity (fun x => ∏ i, f i (x i)) = Measure.pi P := by
   classical
@@ -78,14 +78,14 @@ theorem pi_withDensity_sigma {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measur
 /-- Radon–Nikodym representation of a product of absolutely continuous laws. -/
 theorem pi_density_eq_sigma (h : ∀ i, P i ≪ Q i) :
     (Measure.pi Q).withDensity (fun x => ∏ i, (P i).rnDeriv (Q i) (x i)) = Measure.pi P :=
-  pi_withDensity_sigma (fun i => Measure.measurable_rnDeriv (P i) (Q i))
+  pi_withDensity_sigma_eq (fun i => Measure.measurable_rnDeriv (P i) (Q i))
     (fun i => Measure.withDensity_rnDeriv_eq _ _ (h i))
 
-theorem ac_pi_sigma (h : ∀ i, P i ≪ Q i) : Measure.pi P ≪ Measure.pi Q := by
+theorem absolutelyContinuous_pi_sigma (h : ∀ i, P i ≪ Q i) : Measure.pi P ≪ Measure.pi Q := by
   rw [← pi_density_eq_sigma h]
   exact withDensity_absolutelyContinuous _ _
 
-theorem rnDeriv_pi_sigma (h : ∀ i, P i ≪ Q i) :
+theorem rnDeriv_pi_sigma_ae_eq (h : ∀ i, P i ≪ Q i) :
     (Measure.pi P).rnDeriv (Measure.pi Q) =ᵐ[Measure.pi Q]
       fun x => ∏ i, (P i).rnDeriv (Q i) (x i) := by
   rw [← pi_density_eq_sigma h]

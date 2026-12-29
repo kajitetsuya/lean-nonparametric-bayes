@@ -21,7 +21,7 @@ variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P
 
 def eventCount (E : Set X) (y : Fin n → X) : ℝ := ∑ i, E.indicator (1 : X → ℝ) (y i)
 
-theorem event_mgf (P : Measure X) [IsProbabilityMeasure P] (hE : MeasurableSet E)
+theorem mgf_eventCount_eq (P : Measure X) [IsProbabilityMeasure P] (hE : MeasurableSet E)
     (n : ℕ) (s : ℝ) :
     mgf (eventCount E) (sampleLaw P n) s = (1+(exp s-1)*P.real E)^n := by
   let f := fun x => exp (s*E.indicator (1 : X → ℝ) x)
@@ -42,7 +42,7 @@ theorem event_exp_integrable (P : Measure X) [IsProbabilityMeasure P]
     Integrable (fun x => exp (s*eventCount E x)) (sampleLaw P n) := by
   by_contra hh
   have he := mgf_undef (X := eventCount E) (μ := sampleLaw P n) (t := s) hh
-  rw [event_mgf P hE] at he
+  rw [mgf_eventCount_eq P hE] at he
   have hp : P.real E ≤ 1 := measureReal_le_one
   have hn : 0 ≤ P.real E := measureReal_nonneg
   have ht : 0 < 1+(exp s-1)*P.real E := by
@@ -51,7 +51,7 @@ theorem event_exp_integrable (P : Measure X) [IsProbabilityMeasure P]
     linarith [mul_pos (exp_pos s) h]
   exact (pow_pos ht n).ne' he
 
-theorem event_chernoff (hE : MeasurableSet E) {A s : ℝ} (ha : n*P.real E ≤ A)
+theorem event_chernoff_le (hE : MeasurableSet E) {A s : ℝ} (ha : n*P.real E ≤ A)
     (hs : |s| ≤ 1) :
     exp (-s*(n*P.real E+4*A*s))*mgf (eventCount E) (sampleLaw P n) s ≤ exp (-2*A*s^2) := by
   have he : exp s-1 ≤ s+2*s^2 := by
@@ -61,7 +61,7 @@ theorem event_chernoff (hE : MeasurableSet E) {A s : ℝ} (ha : n*P.real E ≤ A
   have hn : 0 ≤ P.real E := measureReal_nonneg
   have hp : 0 ≤ 1+(exp s-1)*P.real E := by
     linarith [(show P.real E ≤ 1 from measureReal_le_one),mul_nonneg (exp_pos s).le hn]
-  rw [event_mgf P hE]
+  rw [mgf_eventCount_eq P hE]
   refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hp
     (show 1+(exp s-1)*P.real E ≤ exp ((exp s-1)*P.real E) by
       rw [add_comm];exact add_one_le_exp _) n) (exp_pos _).le).trans ?_
@@ -69,17 +69,17 @@ theorem event_chernoff (hE : MeasurableSet E) {A s : ℝ} (ha : n*P.real E ≤ A
   linarith [mul_le_mul_of_nonneg_right he (mul_nonneg (Nat.cast_nonneg n) hn),
     mul_le_mul_of_nonneg_right ha (sq_nonneg s)]
 
-theorem event_count_deviation (hE : MeasurableSet E) {A t : ℝ}
+theorem event_count_deviation_le (hE : MeasurableSet E) {A t : ℝ}
     (ha : n*P.real E ≤ A) (ht : 0 < t) (hu : t ≤ 1) :
     (sampleLaw P n).real {x | A*t ≤ |eventCount E x-n*P.real E|} ≤ 2*exp (-(A*t^2)/8) := by
   let s := t/4
   have hs : 0 < s := by unfold s;positivity
   have hs₁ : |s| ≤ 1 := by rw [abs_of_pos hs];unfold s;linarith
   have h₁ := (measure_ge_le_exp_mul_mgf (X := eventCount E) (n*P.real E+4*A*s)
-    hs.le (event_exp_integrable P hE n s)).trans (event_chernoff hE ha hs₁)
+    hs.le (event_exp_integrable P hE n s)).trans (event_chernoff_le hE ha hs₁)
   have h₂ := (measure_le_le_exp_mul_mgf (X := eventCount E) (n*P.real E+4*A*(-s))
     (neg_nonpos.mpr hs.le) (event_exp_integrable P hE n (-s))).trans
-      (event_chernoff hE ha (by rwa [abs_neg]))
+      (event_chernoff_le hE ha (by rwa [abs_neg]))
   refine (measureReal_mono ?_).trans ((measureReal_union_le _ _).trans
     ((add_le_add h₁ h₂).trans_eq ?_))
   · intro y hy

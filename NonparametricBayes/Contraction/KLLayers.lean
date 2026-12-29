@@ -21,7 +21,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsFiniteMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
 
-theorem IsPosterior.risk_layers_kl (hR : IsPosterior π K R) {A W : Set Θ}
+theorem IsPosterior.risk_layers_kl_le (hR : IsPosterior π K R) {A W : Set Θ}
     (hA : MeasurableSet A) (hW : MeasurableSet W) (hw : 0 < π W)
     {v t : ℝ} (ht : 0 < t)
     (hm : ∀ θ ∈ W, FiniteKL P (K θ) ∧ (kl P (K θ)).toReal ≤ v)
@@ -35,14 +35,14 @@ theorem IsPosterior.risk_layers_kl (hR : IsPosterior π K R) {A W : Set Θ}
   let z := ENNReal.ofReal (Real.exp (-(t+t))) * ENNReal.ofReal ((π W).toReal / 2)
   have hz : z ≠ 0 := mul_ne_zero (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
     (ENNReal.ofReal_pos.mpr (half_pos (ENNReal.toReal_pos hw.ne' (measure_ne_top _ _)))).ne'
-  have he := hR.risk_geometric hA MeasurableSet.empty (measurable_ratio P K).lintegral_prod_right
-    (predictive_lower P K π) hz (by unfold z; finiteness) U hU
-    (hc.trans subset_union_right) htest (fun k => layer_size ht (hN k))
-    (fun k => layer_miss ht (measure_ne_top _ _) (hp k))
+  have he := hR.risk_geometric_le hA MeasurableSet.empty (measurable_ratio P K).lintegral_prod_right
+    (withDensity_lintegral_ratio_le_bind P K π) hz (by unfold z; finiteness) U hU
+    (hc.trans subset_union_right) htest (fun k => layer_size_le ht (hN k))
+    (fun k => layer_miss_le ht (measure_ne_top _ _) (hp k))
   rw [measure_empty, mul_zero, zero_add] at he
   refine he.trans (add_le_add (add_le_add le_rfl ?_) le_rfl)
   rw [ENNReal.ofReal_div_of_pos (add_pos ht ht)]
-  apply le_trans _ (evidence_full_kl (π := π) (measurable_ratio P K) hW
+  apply le_trans _ (measure_lintegral_lt_le_of_kl (π := π) (measurable_ratio P K) hW
     (fun θ _ => ratio_ae _ _ θ) (add_pos ht ht) hm)
   apply measure_mono
   intro x hx
@@ -52,7 +52,7 @@ theorem IsPosterior.risk_layers_kl (hR : IsPosterior π K R) {A W : Set Θ}
   exact mul_le_mul' le_rfl ((ENNReal.ofReal_le_ofReal
     (half_le_self ENNReal.toReal_nonneg)).trans ENNReal.ofReal_toReal_le)
 
-theorem layerScale_kl_error {ι : Type*} {l : Filter ι}
+theorem tendsto_layerScale_kl_error {ι : Type*} {l : Filter ι}
     {c b : ℝ} (hc : 0 < c) (hb : 0 < b) {m : ι → ℕ} (hm : Tendsto m l atTop)
     {v : ι → ℝ} (hv : ∀ᶠ i in l, b ≤ v i) :
     Tendsto (fun i => ENNReal.ofReal ((v i+1) /

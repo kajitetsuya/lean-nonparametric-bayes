@@ -56,7 +56,7 @@ theorem IsDirichletProcess.posterior_iid (h : IsDirichletProcess α D) (n : ℕ)
     let e := prependEquiv X n
     have he (p : ProbabilityMeasure X) :
         sampleIID X (n+1) p = ((sampleIID X n ×ₖ sampleOnce X) p).map e :=
-      finiteExperiment_prepend (fun _ => sampleOnce X) p
+      finiteExperiment_eq_map_prependEquiv (fun _ => sampleOnce X) p
     refine ⟨S.comap e.symm e.symm.measurable, inferInstance, hS.reindex e he, fun y => ?_⟩
     let z := fun i : Fin n => y i.succ
     have hh := (hD z).add_observation (y 0)

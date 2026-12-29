@@ -16,7 +16,7 @@ variable {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
 
 /-- On a positive atom the density is the ratio of masses, even if the first
 law has a singular part away from the atom (used here in the dominated case). -/
-theorem rnDeriv_at_atom {P Q : Measure X} [IsFiniteMeasure P] [SigmaFinite Q]
+theorem rnDeriv_at_atom_eq {P Q : Measure X} [IsFiniteMeasure P] [SigmaFinite Q]
     (h : P ≪ Q) {x : X} (hp : Q {x} ≠ 0) (ht : Q {x} ≠ ∞) :
     P.rnDeriv Q x = P {x} / Q {x} := by
   have he := Measure.setLIntegral_rnDeriv' h (measurableSet_singleton x)
@@ -25,7 +25,7 @@ theorem rnDeriv_at_atom {P Q : Measure X} [IsFiniteMeasure P] [SigmaFinite Q]
 
 omit [MeasurableSingletonClass X] in
 /-- Counting measure dominates any measure on a discrete space. -/
-theorem ac_count (P : Measure X) : P ≪ Measure.count := by
+theorem absolutelyContinuous_count (P : Measure X) : P ≪ Measure.count := by
   intro s hs
   rw [Measure.count_eq_zero_iff.mp hs, measure_empty]
 
@@ -33,10 +33,11 @@ theorem ac_count (P : Measure X) : P ≪ Measure.count := by
 theorem hellingerSq_finite [Fintype X] (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
     hellingerSq P Q = ∑ x : X, ENNReal.ofReal
       ((Real.sqrt (P {x}).toReal - Real.sqrt (Q {x}).toReal)^2) := by
-  rw [hellingerSq_reference (ac_count P) (ac_count Q), lintegral_fintype]
+  rw [hellingerSq_reference (absolutelyContinuous_count P) (absolutelyContinuous_count Q),
+      lintegral_fintype]
   refine Finset.sum_congr rfl fun x _ => ?_
-  rw [rnDeriv_at_atom (ac_count P) (by simp) (by simp),
-    rnDeriv_at_atom (ac_count Q) (by simp) (by simp), Measure.count_singleton,
+  rw [rnDeriv_at_atom_eq (absolutelyContinuous_count P) (by simp) (by simp),
+    rnDeriv_at_atom_eq (absolutelyContinuous_count Q) (by simp) (by simp), Measure.count_singleton,
     div_one, div_one, mul_one]
 
 /-- A lower mass bound for each candidate cell implies that a fixed cutoff
@@ -58,7 +59,7 @@ theorem tailLogMoment_eq_zero_of_atoms (P Q : Measure X) [IsProbabilityMeasure P
     apply Set.eq_empty_iff_forall_notMem.mpr
     intro x hx
     change Real.log a⁻¹ < Real.log (P.rnDeriv Q x).toReal at hx
-    rw [rnDeriv_at_atom hac (hn x) (measure_ne_top _ _), ENNReal.toReal_div] at hx
+    rw [rnDeriv_at_atom_eq hac (hn x) (measure_ne_top _ _), ENNReal.toReal_div] at hx
     have hle : (P {x}).toReal / (Q {x}).toReal ≤ a⁻¹ := by
       rw [← one_div]
       have hu : (P {x}).toReal ≤ 1 := by

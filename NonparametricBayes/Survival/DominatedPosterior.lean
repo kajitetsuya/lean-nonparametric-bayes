@@ -34,7 +34,9 @@ theorem lintegral_mixture (Pi : Measure Θ) [SFinite Pi] {k : X × Θ → ℝ≥
   rw [Kernel.lintegral_map _ measurable_snd _ hf,Kernel.lintegral_compProd _ _ _ h]
 
 /-- A mixture at a function of the data is a mixture with the substituted density and kernel. -/
-theorem mixture_comap {X' : Type*} [MeasurableSpace X'] (Pi : Measure Θ) [SFinite Pi] {k : X × Θ → ℝ≥0∞} (hk : Measurable k) (θ₀ : Θ) (L : Kernel (X × Θ) P) [IsMarkovKernel L] {g : X' → X} (hg : Measurable g) (hk' : Measurable fun p : X' × Θ => k (g p.1,p.2)) :
+theorem comap_mixture_eq_mixture {X' : Type*} [MeasurableSpace X'] (Pi : Measure Θ) [SFinite Pi]
+    {k : X × Θ → ℝ≥0∞} (hk : Measurable k) (θ₀ : Θ) (L : Kernel (X × Θ) P) [IsMarkovKernel L]
+      {g : X' → X} (hg : Measurable g) (hk' : Measurable fun p : X' × Θ => k (g p.1,p.2)) :
     (mixture Pi hk θ₀ L).comap g hg = mixture Pi hk' θ₀ (L.comap (fun p : X' × Θ => (g p.1,p.2)) ((hg.comp measurable_fst).prodMk measurable_snd)) := by
   ext1 x
   refine Measure.ext_of_lintegral _ fun f hf => ?_

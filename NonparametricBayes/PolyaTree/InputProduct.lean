@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Filter Set
 open scoped NNReal Topology
 namespace NonparametricBayes
 
-theorem source_compProd {X Y U V : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+theorem measurePreserving_prod {X Y U V : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     [MeasurableSpace U] [MeasurableSpace V] {P : Measure X} {Q : Measure Y} [SFinite Q]
     {ν : Measure U} [SFinite ν] {κ : Kernel Y V} [IsSFiniteKernel κ]
     {f : X → Y} {g : Y → U → V} (hf : MeasurePreserving f P Q)
@@ -34,26 +34,28 @@ theorem source_compProd {X Y U V : Type*} [MeasurableSpace X] [MeasurableSpace Y
     (measurable_prodMk_left hs)]
   rfl
 
-abbrev TreeSource := (ℕ → ℕ → Bool) × SplitSource
+abbrev TreeInput := (ℕ → ℕ → Bool) × SplitInput
 
-def treeSourceLaw (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] (a : ℕ → ℝ≥0) :=
-  (Measure.infinitePi (fun _ : ℕ => P)).prod (splitSourceLaw a)
+def treeInputLaw (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] (a : ℕ → ℝ≥0) :=
+  (Measure.infinitePi (fun _ : ℕ => P)).prod (splitInputLaw a)
 
-attribute [local instance] splitSource_probability
+attribute [local instance] isProbabilityMeasure_splitInputLaw
 
-theorem treeSource_probability (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] (a : ℕ → ℝ≥0) :
-    IsProbabilityMeasure (treeSourceLaw P a) := by
-  unfold treeSourceLaw
+theorem isProbabilityMeasure_treeInputLaw (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+    (a : ℕ → ℝ≥0) :
+    IsProbabilityMeasure (treeInputLaw P a) := by
+  unfold treeInputLaw
   infer_instance
 
-def treeRealization (n : ℕ) (z : TreeSource) :=
+def treeRealization (n : ℕ) (z : TreeInput) :=
   (prefixSample n z.1,coupledSplits (prefixSample n z.1) z.2)
 
-theorem treeRealization_law (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
+theorem measurePreserving_treeRealization (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P]
     (a : ℕ → ℝ≥0) (n : ℕ) :
-    MeasurePreserving (treeRealization n) (treeSourceLaw P a)
+    MeasurePreserving (treeRealization n) (treeInputLaw P a)
       (sampleLaw P n ⊗ₘ updatedTree (symmetricShapes a) n) :=
-  source_compProd (prefix_preserving P n) (measurable_coupledSplits n) (coupledSplits_law a)
+  measurePreserving_prod (measurePreserving_prefix P n) (measurable_coupledSplits n)
+      (map_coupledSplits_eq_updatedTree a)
 
 theorem measurable_posteriorHaar (a : ℕ → ℝ≥0) (n : ℕ) (l : List Bool) :
     Measurable (fun w : TreeData n × SplitArray => posteriorHaar a w.1 w.2 l) := by

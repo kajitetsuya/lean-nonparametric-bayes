@@ -23,10 +23,10 @@ theorem variance_pos (hs : 0 < s) : 0 < variance s :=
 
 def observation (s x : ℝ) := gaussianReal x (variance s)
 
-theorem identifiable (s : ℝ) : Function.Injective (observation s) :=
+theorem observation_injective (s : ℝ) : Function.Injective (observation s) :=
   fun _ _ h => (gaussianReal_ext_iff.mp h).1
 
-theorem score_standard (hs : 0 < s) :
+theorem map_observation_eq_gaussianReal_zero (hs : 0 < s) :
     (observation s 0).map (fun y => s*y) = gaussianReal 0 1 := by
   rw [observation,gaussianReal_map_const_mul,mul_zero]
   congr 1
@@ -34,7 +34,7 @@ theorem score_standard (hs : 0 < s) :
   change s^2*(s⁻¹)^2 = _
   rw [← mul_pow,mul_inv_cancel₀ hs.ne',one_pow,NNReal.coe_one]
 
-theorem square_derivative : HasDerivAt (fun x : ℝ => x^2) 0 0 := by
+theorem hasDerivAt_sq : HasDerivAt (fun x : ℝ => x^2) 0 0 := by
   simpa using! (hasDerivAt_id' (0:ℝ)).pow 2
 
 def normalWeight (s y x : ℝ) := gaussianPDF x (variance s) y
@@ -43,7 +43,7 @@ theorem normal_weight_measurable (s : ℝ) : Measurable (Function.uncurry (norma
   measurable_uncurry_gaussianPDF.comp
     (measurable_snd.prodMk (measurable_const.prodMk measurable_fst))
 
-theorem gaussian_evidence (hs : 0 < s) (ha : 0 < a) (y : ℝ)
+theorem gaussian_evidence_mem_Ioo (hs : 0 < s) (ha : 0 < a) (y : ℝ)
     (P : Measure ℝ) [IsProbabilityMeasure P] :
     (∫⁻ x, weight (normalWeight s y) a x ∂P) ∈ Ioo (0:ℝ≥0∞) ∞ := by
   have hv := (variance_pos hs).ne'

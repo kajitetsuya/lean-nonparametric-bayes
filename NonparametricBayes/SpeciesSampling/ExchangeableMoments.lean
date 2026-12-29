@@ -22,7 +22,7 @@ variable {S : Type*} [MeasurableSpace S]
 def IsExchangeable (μ : Measure (ℕ → S)) : Prop :=
   ∀ (n : ℕ) (σ : Equiv.Perm (Fin n)), (μ.map (prefixSample n)).map (fun x => x ∘ σ) = μ.map (prefixSample n)
 
-theorem exists_extension {n N : ℕ} (i : Fin n → Fin N) (hi : Function.Injective i) (h : n ≤ N) :
+theorem exists_castLE_eq {n N : ℕ} (i : Fin n → Fin N) (hi : Function.Injective i) (h : n ≤ N) :
     ∃ σ : Equiv.Perm (Fin N), ∀ j, σ (Fin.castLE h j) = i j := by
   let e : {x // x ∈ range (Fin.castLE h)} ≃ {x // x ∈ range i} :=
     (Equiv.ofInjective _ (Fin.castLE_injective h)).symm.trans (Equiv.ofInjective _ hi)
@@ -44,23 +44,25 @@ theorem permuted_integral {μ : Measure (ℕ → S)} (hμ : IsExchangeable μ) {
   rw [hμ N σ] at h₃
   exact h₁.symm.trans (h₃.symm.trans h₂)
 
-theorem distinct_moments {μ : Measure (ℕ → S)} (hμ : IsExchangeable μ) {n N : ℕ} {f : Fin n → S → ℝ} (hf : ∀ j, Measurable (f j))
+theorem distinct_moments_eq {μ : Measure (ℕ → S)} (hμ : IsExchangeable μ) {n N : ℕ}
+    {f : Fin n → S → ℝ} (hf : ∀ j, Measurable (f j))
     {i : Fin n → Fin N} (hi : Function.Injective i) : ∫ x, ∏ j, f j (x (i j)) ∂μ = ∫ x, ∏ j, f j (x j) ∂μ := by
   have h : n ≤ N := by simpa only [Fintype.card_fin] using Fintype.card_le_of_injective i hi
-  obtain ⟨σ,hσ⟩ := exists_extension i hi h
+  obtain ⟨σ,hσ⟩ := exists_castLE_eq i hi h
   have h₁ := permuted_integral hμ σ (g := fun y => ∏ j, f j (y (Fin.castLE h j)))
     (Finset.measurable_fun_prod _ fun j _ => (hf j).comp (measurable_pi_apply _))
   simp only [hσ] at h₁
   exact h₁
 
 omit [MeasurableSpace S] in
-theorem product_averages {n N : ℕ} (f : Fin n → S → ℝ) (x : Fin N → S) :
+theorem product_averages_eq {n N : ℕ} (f : Fin n → S → ℝ) (x : Fin N → S) :
     ∏ j, BridgeLimit.empirical (f j) x = ((N : ℝ)^n)⁻¹*∑ i : Fin n → Fin N, ∏ j, f j (x (i j)) := by
   simp only [BridgeLimit.empirical]
   rw [Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin,inv_pow,Finset.prod_univ_sum,Fintype.piFinset_univ]
 
 /-- The product moments of averages over a prefix differ from the product moments of separate coordinates by at most `2*C^n` times the fraction of index vectors with a repetition. -/
-theorem average_moments {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (hμ : IsExchangeable μ) {n N : ℕ} (hN : 0 < N) {f : Fin n → S → ℝ} (hf : ∀ j, Measurable (f j))
+theorem average_moments_le {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (hμ : IsExchangeable μ)
+    {n N : ℕ} (hN : 0 < N) {f : Fin n → S → ℝ} (hf : ∀ j, Measurable (f j))
     {C : ℝ} (hC : ∀ j s, abs (f j s) ≤ C) :
     abs (∫ x, ∏ j, BridgeLimit.empirical (f j) (prefixSample N x) ∂μ - ∫ x, ∏ j, f j (x j) ∂μ) ≤ 2*C^n*(1-(N.descFactorial n : ℝ)/(N : ℝ)^n) := by
   classical
@@ -77,7 +79,7 @@ theorem average_moments {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (h�
     have h := norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ (hb i))
     rwa [probReal_univ,mul_one] at h
   have h₁ : ∫ x, ∏ j, BridgeLimit.empirical (f j) (prefixSample N x) ∂μ = ((N : ℝ)^n)⁻¹*∑ i, d i := by
-    simp only [product_averages]
+    simp only [product_averages_eq]
     rw [integral_const_mul]
     congr 1
     exact integral_finsetSum _ fun i _ => hm fun j => i j
@@ -86,7 +88,7 @@ theorem average_moments {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (h�
     field_simp
   have h₃ (i : Fin n → Fin N) : abs (d i-c) ≤ if Function.Injective i then 0 else 2*C^n := by
     split_ifs with hi
-    · rw [show d i = c from distinct_moments hμ hf hi,sub_self,abs_zero]
+    · rw [show d i = c from distinct_moments_eq hμ hf hi,sub_self,abs_zero]
     · refine (abs_sub _ _).trans ?_
       have h₄ := hc fun j => i j
       have h₅ := hc fun j => j
@@ -112,7 +114,8 @@ theorem average_moments {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (h�
       exact (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ => h₃ i).trans_eq h₄)
     _ = _ := by field_simp
 
-theorem descending_ratio (n : ℕ) : Tendsto (fun N : ℕ => (N.descFactorial n : ℝ)/(N : ℝ)^n) atTop (𝓝 1) := by
+theorem tendsto_descFactorial_div_pow (n : ℕ) :
+    Tendsto (fun N : ℕ => (N.descFactorial n : ℝ)/(N : ℝ)^n) atTop (𝓝 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -127,13 +130,14 @@ theorem descending_ratio (n : ℕ) : Tendsto (fun N : ℕ => (N.descFactorial n 
     field_simp
 
 /-- The product moments of averages over long prefixes converge to the product moments of separate coordinates. -/
-theorem average_limit {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (hμ : IsExchangeable μ) {n : ℕ} {f : Fin n → S → ℝ} (hf : ∀ j, Measurable (f j))
+theorem tendsto_average {μ : Measure (ℕ → S)} [IsProbabilityMeasure μ] (hμ : IsExchangeable μ)
+    {n : ℕ} {f : Fin n → S → ℝ} (hf : ∀ j, Measurable (f j))
     {C : ℝ} (hC : ∀ j s, abs (f j s) ≤ C) :
     Tendsto (fun N : ℕ => ∫ x, ∏ j, BridgeLimit.empirical (f j) (prefixSample N x) ∂μ) atTop (𝓝 (∫ x, ∏ j, f j (x j) ∂μ)) := by
-  have h := ((descending_ratio n).const_sub 1).const_mul (2*C^n)
+  have h := ((tendsto_descFactorial_div_pow n).const_sub 1).const_mul (2*C^n)
   rw [sub_self,mul_zero] at h
   refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ h)
   filter_upwards [eventually_gt_atTop 0] with N hN
-  exact average_moments hμ hN hf hC
+  exact average_moments_le hμ hN hf hC
 
 end NonparametricBayes.Exchangeable

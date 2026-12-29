@@ -35,7 +35,7 @@ include h
 theorem integrable_mixed (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (u : V) : Integrable (fun x => l₀ x*(b x*(M.one u x/M.zero x))) unit :=
   integrable_unit hl₀ (hb.mul (h.measurable_quotient u)) (C := B*(C*‖u‖*m⁻¹)) fun x hx => by
     rw [abs_mul]
-    exact mul_le_mul (hB x) (h.one_quotient u hx) (abs_nonneg _) ((abs_nonneg _).trans (hB x))
+    exact mul_le_mul (hB x) (h.one_quotient_le u hx) (abs_nonneg _) ((abs_nonneg _).trans (hB x))
 
 theorem mixed_vector_add (hl₀ : Integrable l₀ unit) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (u v : V) : mixed l₀ M b (u+v) = mixed l₀ M b u+mixed l₀ M b v := by
   rw [mixed,mixed,mixed,← integral_add (integrable_mixed h hl₀ hb hB u) (integrable_mixed h hl₀ hb hB v)]
@@ -52,7 +52,9 @@ theorem mixed_vector_smul (r : ℝ) (u : V) : mixed l₀ M b (r • u) = r*mixed
   ring
 
 /-- The equation of the vector part. -/
-theorem leastVector_spec [FiniteDimensional ℝ V] (hl₀ : Integrable l₀ unit) (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (w u : V) : efficient l₀ M u (leastVector l₀ M w b) = inner ℝ w u-mixed l₀ M b u := by
+theorem efficient_eq_inner [FiniteDimensional ℝ V] (hl₀ : Integrable l₀ unit) (hκ : 0 < κ)
+    (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (w u : V) :
+      efficient l₀ M u (leastVector l₀ M w b) = inner ℝ w u-mixed l₀ M b u := by
   let f : V →ₗ[ℝ] ℝ := ⟨⟨fun u => inner ℝ w u-mixed l₀ M b u,fun u v => by
     change (inner ℝ w (u+v) : ℝ)-mixed l₀ M b (u+v) = inner ℝ w u-mixed l₀ M b u+(inner ℝ w v-mixed l₀ M b v)
     rw [inner_add_right,mixed_vector_add h hl₀ hb hB]
@@ -60,7 +62,8 @@ theorem leastVector_spec [FiniteDimensional ℝ V] (hl₀ : Integrable l₀ unit
     change (inner ℝ w (r • u) : ℝ)-mixed l₀ M b (r • u) = r*(inner ℝ w u-mixed l₀ M b u)
     rw [real_inner_smul_right,mixed_vector_smul h]
     ring⟩
-  have he : ∃ a, ∀ u, efficient l₀ M u a = inner ℝ w u-mixed l₀ M b u := exists_vector h hl₀ hκ hI f
+  have he : ∃ a, ∀ u, efficient l₀ M u a = inner ℝ w u-mixed l₀ M b u :=
+      exists_efficient_eq h hl₀ hκ hI f
   rw [leastVector,dite_eq_left he]
   exact he.choose_spec u
 
@@ -86,10 +89,13 @@ theorem vector_unique (hl₀ : Integrable l₀ unit) (hκ : 0 < κ) (hI : ∀ a,
   exact sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp (le_antisymm h₁ (sq_nonneg _))))
 
 /-- Two functionals with the same vector have close directions if the functions are close in L₁. -/
-theorem vector_close (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (hb' : Measurable b') (hB' : ∀ x, |b' x| ≤ B')
+theorem vector_close_le (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x)
+    (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a)
+      (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (hb' : Measurable b') (hB' : ∀ x, |b' x| ≤ B')
     (ha : ∀ u, efficient l₀ M u a = inner ℝ w u-mixed l₀ M b u) (ha' : ∀ u, efficient l₀ M u a' = inner ℝ w u-mixed l₀ M b' u) : ‖a-a'‖ ≤ F*C*m⁻¹/κ*∫ x, |b x-b' x| ∂unit := by
   have hd (x : ℝ) : |b x-b' x| ≤ B+B' := (abs_sub _ _).trans (add_le_add (hB x) (hB' x))
-  refine vector_bound (b := fun x => b x-b' x) h hp₀ hF hκ hI (Integrable.of_bound (hb.sub hb').aestronglyMeasurable (B+B') (ae_of_all _ hd)) fun u => ?_
+  refine vector_le (b := fun x => b x-b' x) h hp₀ hF hκ hI
+      (Integrable.of_bound (hb.sub hb').aestronglyMeasurable (B+B') (ae_of_all _ hd)) fun u => ?_
   rw [efficient_sub h hl₀,ha,ha',mixed_sub h hl₀ hb hB hb' hB']
   ring
 
@@ -99,25 +105,30 @@ theorem integral_unit_le {f : ℝ → ℝ} {q : ℝ} (hf : ∀ x ∈ Ioc (0 : �
   have e : unit.real univ = 1 := by simp [unit]
   rwa [e,mul_one] at k
 
-theorem efficient_abs (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (u a : V) : |efficient l₀ M u a| ≤ F*(C+C*C*m⁻¹)*(‖u‖*‖a‖) := by
+theorem abs_efficient_le (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (u a : V) :
+    |efficient l₀ M u a| ≤ F*(C+C*C*m⁻¹)*(‖u‖*‖a‖) := by
   have hF₀ : 0 ≤ F := (hp₀ 1).trans (hF 1 ⟨one_pos,le_rfl⟩)
   refine integral_unit_le fun x hx => ?_
   rw [abs_mul,abs_of_nonneg (hp₀ x)]
   have k : |M.two u a x-M.one u x*(M.one a x/M.zero x)| ≤ C*(‖u‖*‖a‖)+C*‖u‖*(C*‖a‖*m⁻¹) := by
     refine (abs_sub _ _).trans (add_le_add (h.two_le u a x) ?_)
     rw [abs_mul]
-    exact mul_le_mul (h.one_le u x) (h.one_quotient a hx) (abs_nonneg _) (mul_nonneg h.bound_nonneg (norm_nonneg u))
+    exact mul_le_mul (h.one_le u x) (h.one_quotient_le a hx) (abs_nonneg _)
+        (mul_nonneg h.bound_nonneg (norm_nonneg u))
   refine (mul_le_mul (hF x hx) k (abs_nonneg _) hF₀).trans (le_of_eq ?_)
   ring
 
 /-- The covariances of two functionals with the same vector and a third functional are close. -/
-theorem covariance_close (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) {x x' y : Index V} (mx : Measurable x.2.1) (hB : ∀ t, |x.2.1 t| ≤ B) (mx' : Measurable x'.2.1) (hB' : ∀ t, |x'.2.1 t| ≤ B) (my : Measurable y.2.1) {D : ℝ} (hD : ∀ t, |y.2.1 t| ≤ D) :
+theorem abs_covariance_le (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x)
+    (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) {x x' y : Index V} (mx : Measurable x.2.1)
+      (hB : ∀ t, |x.2.1 t| ≤ B) (mx' : Measurable x'.2.1) (hB' : ∀ t, |x'.2.1 t| ≤ B)
+        (my : Measurable y.2.1) {D : ℝ} (hD : ∀ t, |y.2.1 t| ≤ D) :
     |covariance l₀ M x y-covariance l₀ M x' y| ≤ F*(C+C*C*m⁻¹)*(‖x.2.2-x'.2.2‖*‖y.2.2‖)+F*(D*m⁻¹)*∫ t, |x.2.1 t-x'.2.1 t| ∂unit := by
   have hF₀ : 0 ≤ F := (hp₀ 1).trans (hF 1 ⟨one_pos,le_rfl⟩)
   have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have i {f : ℝ → ℝ} (hf : Measurable f) (hf' : ∀ t, |f t| ≤ B) : Integrable (fun t => l₀ t*(f t*(y.2.1 t/M.zero t))) unit := by
     refine integrable_unit hl₀ (hf.mul (my.div h.zero_measurable)) (C := B*(D*m⁻¹)) fun t ht => ?_
-    have p := h.inv_bound ht
+    have p := h.inv_zero_pos_and_inv_zero_le_inv ht
     rw [abs_mul,div_eq_mul_inv,abs_mul,abs_of_pos p.1]
     exact mul_le_mul (hf' t) (mul_le_mul (hD t) p.2 p.1.le hD₀) (mul_nonneg (abs_nonneg _) p.1.le) ((abs_nonneg _).trans (hf' t))
   have e₁ : efficient l₀ M x.2.2 y.2.2-efficient l₀ M x'.2.2 y.2.2 = efficient l₀ M (x.2.2-x'.2.2) y.2.2 := by
@@ -126,16 +137,19 @@ theorem covariance_close (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l�
     rw [← integral_sub (i mx hB) (i mx' hB'),← integral_const_mul]
     have hi : Integrable (fun t => |x.2.1 t-x'.2.1 t|) unit := (Integrable.of_bound (mx.sub mx').aestronglyMeasurable (B+B) (ae_of_all _ fun t => (abs_sub _ _).trans (add_le_add (hB t) (hB' t)))).abs
     refine norm_integral_le_of_norm_le (f := fun t => l₀ t*(x.2.1 t*(y.2.1 t/M.zero t))-l₀ t*(x'.2.1 t*(y.2.1 t/M.zero t))) (hi.const_mul _) (ae_unit fun t ht => ?_)
-    have p := h.inv_bound ht
+    have p := h.inv_zero_pos_and_inv_zero_le_inv ht
     rw [show l₀ t*(x.2.1 t*(y.2.1 t/M.zero t))-l₀ t*(x'.2.1 t*(y.2.1 t/M.zero t)) = l₀ t*(y.2.1 t*(M.zero t)⁻¹)*(x.2.1 t-x'.2.1 t) by ring,Real.norm_eq_abs,abs_mul,abs_mul,abs_mul,abs_of_nonneg (hp₀ t),abs_of_pos p.1]
     exact mul_le_mul_of_nonneg_right (mul_le_mul (hF t ht) (mul_le_mul (hD t) p.2 p.1.le hD₀) (mul_nonneg (abs_nonneg _) p.1.le) hF₀) (abs_nonneg _)
   rw [covariance,covariance,add_sub_add_comm,e₁]
-  exact (abs_add_le _ _).trans (add_le_add (efficient_abs h hp₀ hF _ _) e₂)
+  exact (abs_add_le _ _).trans (add_le_add (abs_efficient_le h hp₀ hF _ _) e₂)
 
 /-- Every bounded function gives an admissible functional for the rate zero. -/
 theorem admissible_zero (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (ha : ∀ u, efficient l₀ M u a = inner ℝ w u-mixed l₀ M b u) (K : ℕ → ℕ) : Admissible K l₀ M (fun _ => 0) w b a := by
   have hs : 0 ≤ size C m B a := size_nonneg h.bound_nonneg h.lower_pos ((abs_nonneg _).trans (hB 0))
-  refine ⟨hb,⟨B,hB⟩,ha,⟨fun _ => size C m B a+size C m B a,fun _ => add_nonneg hs hs,fun n x hx => (abs_sub _ _).trans (add_le_add (projection_size h hb hB x) (slope_size h hB hx)),?_⟩⟩
+  refine ⟨hb,⟨B,hB⟩,ha,
+      ⟨fun _ => size C m B a+size C m B a,fun _ => add_nonneg hs hs,
+        fun n x hx => (abs_sub _ _).trans
+          (add_le_add (abs_projection_le_size h hb hB x) (abs_slope_le_size h hB hx)),?_⟩⟩
   simp only [mul_zero,zero_mul]
   exact tendsto_const_nhds
 
@@ -156,11 +170,12 @@ theorem admissible_step {K : ℕ → ℕ} {ε : ℕ → ℝ} (hK : Tendsto K atT
     · exact add_nonneg hs hs
   · dsimp only
     split_ifs with hn
-    · refine (h.projection_error (hb.mono hn) hx).trans ?_
+    · refine (h.projection_error_le (hb.mono hn) hx).trans ?_
       have := hB x
       change _ ≤ ((B+C*‖a‖)*(L/m^2)+L*‖a‖*m⁻¹)*((2 : ℝ)^(K n))⁻¹
       gcongr
-    · exact (abs_sub _ _).trans (add_le_add (projection_size h hb.measurable hB x) (slope_size h hB hx))
+    · exact (abs_sub _ _).trans
+        (add_le_add (abs_projection_le_size h hb.measurable hB x) (abs_slope_le_size h hB hx))
   · have t := hc.mul_const R
     rw [zero_mul] at t
     refine t.congr' ?_
@@ -176,7 +191,7 @@ theorem element_sum {ι : Type*} (s : Finset ι) (q : ι → ℝ) (w : ι → V)
     element l₀ M (∑ i ∈ s, q i • w i) (fun x => ∑ i ∈ s, q i*b i x) = ∑ i ∈ s, q i • element l₀ M (w i) (b i) := by
   have ha (i : ι) : Admissible (fun _ => 0) l₀ M (fun _ => 0) (element l₀ M (w i) (b i)).1 (element l₀ M (w i) (b i)).2.1 (element l₀ M (w i) (b i)).2.2 := by
     obtain ⟨B,hB⟩ := hB i
-    exact admissible_zero h (hb i) hB (leastVector_spec h hl₀ hκ hI (hb i) hB (w i)) _
+    exact admissible_zero h (hb i) hB (efficient_eq_inner h hl₀ hκ hI (hb i) hB (w i)) _
   have hs := admissible_sum h hl₀ s q (x := fun i => element l₀ M (w i) (b i)) ha
   have e₁ : (∑ i ∈ s, q i • element l₀ M (w i) (b i)).1 = ∑ i ∈ s, q i • w i := by
     rw [Prod.fst_sum]
@@ -194,19 +209,23 @@ theorem element_sum {ι : Type*} (s : Finset ι) (q : ι → ℝ) (w : ι → V)
   refine Prod.ext e₁.symm (Prod.ext e₂.symm ?_)
   change leastVector l₀ M (∑ i ∈ s, q i • w i) (fun x => ∑ i ∈ s, q i*b i x) = _
   refine vector_unique h hl₀ hκ hI fun u => ?_
-  rw [leastVector_spec h hl₀ hκ hI hm hB',hq]
+  rw [efficient_eq_inner h hl₀ hκ hI hm hB',hq]
 
 /-- The vector of a function is bounded by the integral of the function. -/
-theorem leastVector_bound (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (hi : ∫ x, |b x| ∂unit ≤ 1) : ‖leastVector l₀ M 0 b‖ ≤ F*C*m⁻¹/κ := by
+theorem norm_leastVector_le_inv_div (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F)
+    (hb : Measurable b) (hB : ∀ x, |b x| ≤ B) (hi : ∫ x, |b x| ∂unit ≤ 1) : ‖leastVector l₀ M 0 b‖ ≤
+      F*C*m⁻¹/κ := by
   have hF₀ : 0 ≤ F := (hp₀ 1).trans (hF 1 ⟨one_pos,le_rfl⟩)
   have hC := h.bound_nonneg
   have hm := h.lower_pos
-  refine (vector_bound (b := b) h hp₀ hF hκ hI (Integrable.of_bound hb.aestronglyMeasurable B (ae_of_all _ hB)) fun u => ?_).trans (mul_le_of_le_one_right (by positivity) hi)
-  rw [leastVector_spec h hl₀ hκ hI hb hB,inner_zero_left,zero_sub]
+  refine (vector_le (b := b) h hp₀ hF hκ hI
+      (Integrable.of_bound hb.aestronglyMeasurable B (ae_of_all _ hB)) fun u => ?_).trans
+        (mul_le_of_le_one_right (by positivity) hi)
+  rw [efficient_eq_inner h hl₀ hκ hI hb hB,inner_zero_left,zero_sub]
 end
 
 /-- The distance of two indicators in L₁. -/
-theorem before_distance (s t : I) : ∫ x, |before s x-before t x| ∂unit ≤ |(s : ℝ)-t| := by
+theorem before_distance_le (s t : I) : ∫ x, |before s x-before t x| ∂unit ≤ |(s : ℝ)-t| := by
   have key (s t : I) (hst : (s : ℝ) ≤ t) : ∫ x, |before s x-before t x| ∂unit ≤ |(s : ℝ)-t| := by
     have e : (fun x => |before s x-before t x|) = (Ioc (s : ℝ) t).indicator 1 := by
       funext x
@@ -230,8 +249,9 @@ theorem before_distance (s t : I) : ∫ x, |before s x-before t x| ∂unit ≤ |
     rw [abs_sub_comm]
     exact key t s h
 
-theorem before_mass (s : I) : ∫ x, |before s x| ∂unit ≤ 1 := by
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const (1 : ℝ)) (ae_of_all _ (before_bound s))).trans (le_of_eq ?_)
+theorem before_mass_le (s : I) : ∫ x, |before s x| ∂unit ≤ 1 := by
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const (1 : ℝ))
+      (ae_of_all _ (abs_before_le_one s))).trans (le_of_eq ?_)
   simp [unit]
 
 end NonparametricBayes.CoxEfficient

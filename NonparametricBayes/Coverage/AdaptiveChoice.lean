@@ -25,7 +25,7 @@ def maximizes (k : Seq) (n A : ℝ) (y : Seq) (a : ℝ) :=
 
 theorem score_nonneg (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (hy : regularData k n y)
     (hm : maximizes k n A y a) (ha : 0 < a) : 0 ≤ score k n y a := by
-  have ht := (score_deriv hk hn hy ha).tendsto_slope.mono_left (nhdsLT_le_nhdsNE a)
+  have ht := (hasDerivAt_objectiveValue hk hn hy ha).tendsto_slope.mono_left (nhdsLT_le_nhdsNE a)
   refine ge_of_tendsto ht ?_
   filter_upwards [self_mem_nhdsWithin,mem_nhdsWithin_of_mem_nhds (lt_mem_nhds ha)]
     with x hx hx'
@@ -38,10 +38,10 @@ theorem maximum_ge (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (hy : regularData k n y)
     (h : ∀ x ∈ Ioo (0:ℝ) b, 0 < score k n y x) : b ≤ a := by
   have hu : StrictMonoOn (objectiveValue k n y) (Icc 0 b) := by
     refine strictMonoOn_of_deriv_pos (convex_Icc _ _)
-      ((objective_continuous hk hn hy).mono Icc_subset_Ici_self) ?_
+      ((continuousOn_objectiveValue hk hn hy).mono Icc_subset_Ici_self) ?_
     rw [interior_Icc]
     intro x hx
-    rw [(score_deriv hk hn hy hx.1).deriv]
+    rw [(hasDerivAt_objectiveValue hk hn hy hx.1).deriv]
     exact h x hx
   by_contra! he
   exact (hm.2 b hb).not_gt (hu ⟨hm.1.1,he.le⟩ ⟨hb.1,le_rfl⟩ he)
@@ -49,7 +49,7 @@ theorem maximum_ge (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (hy : regularData k n y)
 def finiteObjective (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (A : ℝ)
     (N : ℕ) (y : Seq) : C(Icc (0:ℝ) A,ℝ) :=
   ⟨fun a => prefixSum (criterion k n y a) N,
-    (continuous_iff_continuousAt.mpr fun x => (partial_deriv hk hn y N x).continuousAt).comp
+    (continuous_iff_continuousAt.mpr fun x => (hasDerivAt_prefixSum hk hn y N x).continuousAt).comp
       continuous_subtypeVal⟩
 
 theorem finite_continuous (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (A : ℝ) (N : ℕ) :
@@ -61,7 +61,7 @@ theorem finite_continuous (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (A : ℝ) (N : �
   have hu (z : Seq × Icc (0:ℝ) A) : 0 < 1+odds k n z.2 i :=
     add_pos one_pos (odds_pos hk hn _ _)
   have ho : Continuous (fun z : Seq × Icc (0:ℝ) A => odds k n z.2 i) :=
-    (continuous_iff_continuousAt.mpr fun x => (odds_deriv k n x i).continuousAt).comp
+    (continuous_iff_continuousAt.mpr fun x => (hasDerivAt_odds k n x i).continuousAt).comp
       (continuous_subtypeVal.comp continuous_snd)
   exact ((ho.div (continuous_const.add ho) (fun z => (hu z).ne')).mul
     (continuous_const.mul (((continuous_apply i).comp continuous_fst).pow 2)) |>.sub
@@ -74,8 +74,9 @@ theorem selector_exists (hk : ∀ i, k i ≠ 0) (hn : 0 < n) (hA : 0 ≤ A) :
   let F := finiteObjective hk hn A
   refine ⟨chooseMax F,chooseMax_measurable (finite_continuous hk hn A),chooseMax_mem F,
     fun y hy => ⟨chooseMax_mem F y,?_⟩⟩
-  have ht := (value_uniform hn hy).mono (show Icc (0:ℝ) A ⊆ Ici 0 from Icc_subset_Ici_self)
-  exact chooseMax_spec (F := F) (y := y) (g := objectiveValue k n y)
+  have ht :=
+      (tendstoUniformlyOn_uniform hn hy).mono (show Icc (0:ℝ) A ⊆ Ici 0 from Icc_subset_Ici_self)
+  exact le_chooseMax (F := F) (y := y) (g := objectiveValue k n y)
     (tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.mp ht)
 
 end NonparametricBayes.AdaptiveCredibleBall

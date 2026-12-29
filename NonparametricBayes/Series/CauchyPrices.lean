@@ -19,14 +19,14 @@ namespace NonparametricBayes.HeavyTailedSeries
 
 abbrev cauchy := cauchyMeasure 0 1
 
-theorem cauchy_weak : WeakTail cauchy 2 := by
+theorem weakTail_cauchy : WeakTail cauchy 2 := by
   refine ⟨by norm_num,fun x hx => ?_⟩
   let r : ℝ≥0 := ⟨x,hx.le⟩
   have hr : r ≠ 0 := NNReal.coe_ne_zero.mp hx.ne'
   rw [cauchy,cauchyMeasure_of_scale_ne_zero 0 one_ne_zero,
-    withDensity_apply _ (exceed_measurable x)]
+    withDensity_apply _ (measurableSet_exceed x)]
   refine le_trans (b := ∫⁻ y in exceed x, ENNReal.ofReal (2/x)*cauchyPDF 0 r y)
-    (setLIntegral_mono' (exceed_measurable x) fun y hy => ?_) ?_
+    (setLIntegral_mono' (measurableSet_exceed x) fun y hy => ?_) ?_
   · have he : x < |y| := hy
     have hu : x^2 ≤ y^2 := by nlinarith [pow_le_pow_left₀ hx.le he.le 2,sq_abs y]
     rw [cauchyPDF,cauchyPDF,← ENNReal.ofReal_mul (by positivity)]
@@ -38,7 +38,7 @@ theorem cauchy_weak : WeakTail cauchy 2 := by
   exact (mul_le_mul' le_rfl ((setLIntegral_le_lintegral _ _).trans_eq
     (lintegral_cauchyPDF_eq_one _ hr))).trans_eq (mul_one _)
 
-theorem cauchy_interval {x w B : ℝ} (hw : 0 < w) (hb : |x|+w ≤ B) :
+theorem le_cauchy_interval {x w B : ℝ} (hw : 0 < w) (hb : |x|+w ≤ B) :
     ENNReal.ofReal (π⁻¹/(1+B)^2*w) ≤ cauchy (Icc x (x+w)) := by
   have hp : 0 < B := by linarith [abs_nonneg x]
   rw [cauchy,cauchyMeasure_of_scale_ne_zero 0 one_ne_zero,withDensity_apply _ measurableSet_Icc,
@@ -50,11 +50,11 @@ theorem cauchy_interval {x w B : ℝ} (hw : 0 < w) (hb : |x|+w ≤ B) :
     rw [abs_le]
     constructor <;> linarith [hz.1,hz.2,le_abs_self x,neg_le_abs x]
   change ENNReal.ofReal _ ≤ ENNReal.ofReal (cauchyProfile z)
-  rw [cauchyProfile_eval]
+  rw [cauchyProfile_eq]
   exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_left (by positivity) (by positivity)
     (by nlinarith [pow_le_pow_left₀ (abs_nonneg _) he 2,sq_abs z]))
 
-theorem interval_polynomial {H : Measure ℝ} {c : ℝ} (hc : 0 < c)
+theorem intervalFloor_abs_log_add_two {H : Measure ℝ} {c : ℝ} (hc : 0 < c)
     (h : ∀ x w B : ℝ, 0 < w → |x|+w ≤ B →
       ENNReal.ofReal (c/(1+B)^2*w) ≤ H (Icc x (x+w))) :
     IntervalFloor H (|log c|+2) 1 := by
@@ -67,7 +67,7 @@ theorem interval_polynomial {H : Measure ℝ} {c : ℝ} (hc : 0 < c)
   push_cast
   nlinarith [neg_le_abs (log c),mul_nonneg (abs_nonneg (log c)) hl]
 
-theorem cauchy_floor : IntervalFloor cauchy (|log π⁻¹|+2) 1 :=
-  interval_polynomial (by positivity) (fun _ _ _ => cauchy_interval)
+theorem intervalFloor_cauchy : IntervalFloor cauchy (|log π⁻¹|+2) 1 :=
+  intervalFloor_abs_log_add_two (by positivity) (fun _ _ _ => le_cauchy_interval)
 
 end NonparametricBayes.HeavyTailedSeries

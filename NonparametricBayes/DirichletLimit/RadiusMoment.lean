@@ -19,7 +19,7 @@ namespace NonparametricBayes.KieferCoupling
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {X : Ω → ℝ}
 
-theorem square_tail (h : ∀ t : ℝ, 0 < t → P.real {ω | t < |X ω|} ≤ 2*exp (-t^2/2))
+theorem square_tail_le (h : ∀ t : ℝ, 0 < t → P.real {ω | t < |X ω|} ≤ 2*exp (-t^2/2))
     {t : ℝ} (ht : 1 < t) :
     P {ω | t < exp (X ω ^ 2 / 4)} ≤ ENNReal.ofReal (2*t^(-2:ℝ)) := by
   have hp := log_pos ht
@@ -36,7 +36,7 @@ theorem square_tail (h : ∀ t : ℝ, 0 < t → P.real {ω | t < |X ω|} ≤ 2*e
   change √(4*log t) < |X ω|
   exact (sqrt_lt (by positivity) (abs_nonneg _)).mpr (by rw [sq_abs];linarith)
 
-theorem square_moment (hm : Measurable X)
+theorem square_moment_le (hm : Measurable X)
     (h : ∀ t : ℝ, 0 < t → P.real {ω | t < |X ω|} ≤ 2*exp (-t^2/2)) :
     (∫⁻ ω, ENNReal.ofReal (exp (X ω ^ 2 / 4)) ∂P) ≤ 3 := by
   let f := fun ω => exp (X ω ^ 2 / 4)
@@ -58,6 +58,6 @@ theorem square_moment (hm : Measurable X)
       (fun _ _ => prob_le_one)).trans ?_
     simp
   exact (add_le_add he ((setLIntegral_mono' measurableSet_Ioi
-    (fun _ ht => square_tail h ht)).trans_eq hj)).trans_eq (by norm_num)
+    (fun _ ht => square_tail_le h ht)).trans_eq hj)).trans_eq (by norm_num)
 
 end NonparametricBayes.KieferCoupling

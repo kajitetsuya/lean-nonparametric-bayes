@@ -17,19 +17,19 @@ open MeasureTheory ProbabilityTheory Filter Set Real
 open scoped ENNReal Topology
 namespace NonparametricBayes
 
-theorem weighted_model_ratio {a w u : ℝ≥0∞} {t v : ℝ} (ht : t ≤ v)
+theorem weighted_model_ratio_le {a w u : ℝ≥0∞} {t v : ℝ} (ht : t ≤ v)
     (hw : a*layerDecay t ≤ w) (hu : u ≤ a*ENNReal.ofReal (exp v)) :
     u ≤ w * ENNReal.ofReal (exp (2*v)) := by
   refine hu.trans (le_trans ?_ (mul_le_mul' hw le_rfl))
   rw [mul_assoc,layerDecay,← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by linarith)))
 
-theorem model_inner_charge {a w u : ℝ≥0∞} {t : ℝ}
+theorem inv_witnessBudget_mul_le {a w u : ℝ≥0∞} {t : ℝ}
     (ha : 0 < a) (hf : a ≠ ∞) (hw : a*layerDecay t ≤ w) (ht : w ≠ ∞) :
     (witnessBudget t w)⁻¹*u ≤ 2*(ENNReal.ofReal (exp (3*t))*(u/a)) := by
   have hd : layerDecay t ≠ 0 := (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
   have hp : 0 < w := lt_of_lt_of_le (ENNReal.mul_pos ha.ne' hd) hw
-  rw [witnessBudget_charge hp ht]
+  rw [inv_witnessBudget_mul_eq hp ht]
   apply mul_le_mul' le_rfl
   apply (mul_le_mul' le_rfl (ENNReal.div_le_div_left hw u)).trans
   rw [div_eq_mul_inv,ENNReal.mul_inv (.inl ha.ne') (.inl hf),layerDecay,

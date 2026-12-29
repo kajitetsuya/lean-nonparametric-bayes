@@ -20,7 +20,7 @@ variable {s θ n R : ℝ}
 
 def exponent (n θ s R : ℝ) := n*θ^2*s/R
 
-theorem absorb {k : ℕ} (hn : 0 ≤ n) (hs : 0 ≤ s) (hr : 0 < R)
+theorem two_mul_factor_le_sq {k : ℕ} (hn : 0 ≤ n) (hs : 0 ≤ s) (hr : 0 < R)
     (hθ : θ ∈ Icc (0:ℝ) 1)
     (hk : ((k+1:ℕ):ℝ) ≤ exponent n θ s R / 400) :
     2*(factor R k*(n*θ*s/4+2*n*s)) ≤ (n*θ*s/4)^2 := by
@@ -36,7 +36,7 @@ theorem absorb {k : ℕ} (hn : 0 ≤ n) (hs : 0 ≤ s) (hr : 0 < R)
   have h₀ := mul_le_mul hf hu (by positivity) (by positivity)
   linarith [sq_nonneg (n*θ*s)]
 
-theorem order_price {j : ℕ} {x : ℝ} (hj : (j:ℝ) ≤ exp (x/800)) :
+theorem order_price_le {j : ℕ} {x : ℝ} (hj : (j:ℝ) ≤ exp (x/800)) :
     (j:ℝ) / 4^⌊x/400⌋₊ ≤ exp (1-x/800) := by
   let m := ⌊x/400⌋₊
   have hm : exp (m:ℝ) ≤ (4:ℝ)^m := by

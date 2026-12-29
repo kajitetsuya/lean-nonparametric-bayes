@@ -43,7 +43,7 @@ theorem mean_le_transform {P : ProbabilityMeasure ℝ} {s : ℝ} (h : laplace P 
   linarith
 
 /-- The means tend to zero when the transforms tend to those of a centered normal law. -/
-theorem transform_mean
+theorem eventually_integrable_and_tendsto_integral
     (h : ∀ t, Tendsto (fun i => laplace (P i) t) l (𝓝 (ENNReal.ofReal (exp ((v:ℝ)*t^2/2))))) :
     (∀ᶠ i in l, Integrable (fun x : ℝ => x) (P i : Measure ℝ)) ∧
     Tendsto (fun i => ∫ x, x ∂(P i : Measure ℝ)) l (𝓝 0) := by
@@ -80,7 +80,7 @@ theorem transform_mean
     nlinarith
 
 /-- Recentering by a vanishing sequence keeps the normal limit. -/
-theorem transform_shift {c : I → ℝ}
+theorem tendsto_lintegral_expo {c : I → ℝ}
     (h : ∀ t, Tendsto (fun i => laplace (P i) t) l (𝓝 (ENNReal.ofReal (exp ((v:ℝ)*t^2/2)))))
     (hc : Tendsto c l (𝓝 0)) (t : ℝ) :
     Tendsto (fun i => ∫⁻ x, expo t (x-c i) ∂(P i : Measure ℝ)) l

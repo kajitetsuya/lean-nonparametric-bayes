@@ -24,7 +24,7 @@ theorem testable_of_external_net {A : Set Θ} {d : Y → Θ → ℝ} {r : ℝ}
     (ht : ∀ y ∈ C, ∀ x ∈ A, ∀ z ∈ A, e x z ≤ d y x + d y z)
     (hl : ∀ x ∈ A, Testable P Q {z | z ∈ A ∧ e x z < r} a b) :
     Testable P Q A (N * a) b := by
-  obtain ⟨F,hF,hc,hcard⟩ := h.recenter (Subset.refl A) ht
+  obtain ⟨F,hF,hc,hcard⟩ := h.exists_recenter (Subset.refl A) ht
   rw [add_halves] at hc
   obtain ⟨φ,hm,hb,ha,hβ⟩ := hc.testable hF hl
   exact ⟨φ,hm,hb,ha.trans (mul_le_mul' (Nat.cast_le.mpr (hcard.trans hn)) le_rfl),hβ⟩
@@ -32,7 +32,7 @@ theorem testable_of_external_net {A : Set Θ} {d : Y → Θ → ℝ} {r : ℝ}
 /-- Corrected local entropy test. The index k starts at zero. For the
 usual exponential rate use ρ = exp(−K ε²). The zero and unit cases
 are included in the extended-valued bound. -/
-theorem shell_test_of_external {d : Θ → ℝ} {ε : ℝ} (he : 0 < ε)
+theorem exists_shell_test_of_external {d : Θ → ℝ} {ε : ℝ} (he : 0 < ε)
     (hr : ρ ≤ 1) (r : ℕ → ℝ) {N : ℕ} (t : Y → Θ → ℝ)
     (ht : ∀ y, ∀ x ∈ S, ∀ z ∈ S, e x z ≤ t y x + t y z)
     (hc : ∀ k, ∃ C : Finset Y, C.card ≤ N ∧ StrictNet (shell S d ε k) t (r k / 2) C)
@@ -43,7 +43,7 @@ theorem shell_test_of_external {d : Θ → ℝ} {ε : ℝ} (he : 0 < ε)
       (∫⁻ x, φ x ∂P) ≤ (N * a) * (ρ * (1-ρ)⁻¹) ∧
       ∀ j : ℕ, 1 ≤ j → ∀ θ ∈ S, j*ε < d θ →
         (∫⁻ x, 1 - φ x ∂Q θ) ≤ b * ρ^(j^2) := by
-  apply shell_test he hr
+  apply exists_shell_test he hr
   intro k
   obtain ⟨C,hN,hcov⟩ := hc k
   rw [mul_assoc]
@@ -52,7 +52,7 @@ theorem shell_test_of_external {d : Θ → ℝ} {ε : ℝ} (he : 0 < ε)
 
 /-- A common test works on countably many sets. The prior penalty for
 each set is its own mass times its own miss probability. -/
-theorem IsPosterior.risk_of_countable_cover [MeasurableSpace Θ]
+theorem IsPosterior.risk_le_of_countable_cover [MeasurableSpace Θ]
     {π : Measure Θ} [IsFiniteMeasure π] {K : ProbabilityTheory.Kernel Θ X}
     [ProbabilityTheory.IsMarkovKernel K] {R : ProbabilityTheory.Kernel X Θ}
     [ProbabilityTheory.IsMarkovKernel R] (hR : IsPosterior π K R)
@@ -64,11 +64,11 @@ theorem IsPosterior.risk_of_countable_cover [MeasurableSpace Θ]
     (h : ∀ i, Testable P K (U i) (α i) (β i)) :
     (∫⁻ x, R x A ∂P) ≤ (∑' i, α i) + P {x | Z x < z} +
       z⁻¹ * (π B + ∑' i, β i * π (U i)) := by
-  obtain ⟨φ,hm,hb,ha,hβ⟩ := simultaneous_tests h
+  obtain ⟨φ,hm,hb,ha,hβ⟩ := exists_simultaneous_tests h
   refine (hR.risk_le hA hZ hl hm (measurable_const.sub hm)
     (fun x => (add_tsub_cancel_of_le (hb x)).ge) hz ht).trans ?_
   refine add_le_add (add_le_add ha le_rfl) (mul_le_mul' le_rfl ?_)
-  apply integrated_cover_miss hc hB hU _ hβ
+  apply integrated_cover_miss_le hc hB hU _ hβ
   intro θ _
   calc
     _ ≤ ∫⁻ _x, (1 : ℝ≥0∞) ∂K θ := lintegral_mono (fun _ => tsub_le_self)

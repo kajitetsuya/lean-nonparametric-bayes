@@ -16,7 +16,7 @@ open scoped ENNReal NNReal
 namespace NonparametricBayes
 
 /-- A common upper bound for the shifted gamma normalization. -/
-theorem gamma_shift_bounded {M : ℝ} (hM : 0 < M) :
+theorem exists_gamma_add_one_le {M : ℝ} (hM : 0 < M) :
     ∃ G : ℝ, 0 < G ∧ ∀ a : ℝ, 0 < a → a ≤ M → Real.Gamma (a+1) ≤ G := by
   have hc : ContinuousOn Real.Gamma (Icc 1 (M+1)) := by
     intro t ht
@@ -29,7 +29,7 @@ theorem gamma_shift_bounded {M : ℝ} (hM : 0 < M) :
     fun a ha h => hh (show a+1 ∈ Icc 1 (M+1) from ⟨by linarith,by linarith⟩)⟩
 
 /-- Uniform density bound on an interval bounded away from zero. -/
-theorem gammaCell_density_lower {a δ M G t : ℝ} (ha : 0 < a) (hm : a ≤ M)
+theorem ofReal_le_gammaPDF_one {a δ M G t : ℝ} (ha : 0 < a) (hm : a ≤ M)
     (hg : Real.Gamma (a+1) ≤ G) (hd : 0 < δ) (he : δ ≤ 1)
     (hl : δ/2 ≤ t) (hu : t ≤ 2) :
     ENNReal.ofReal (a/G * ((δ/2)^M / 2) * Real.exp (-2)) ≤ gammaPDF a 1 t := by
@@ -51,7 +51,7 @@ theorem gammaCell_density_lower {a δ M G t : ℝ} (ha : 0 < a) (hm : a ≤ M)
   exact mul_le_mul (mul_le_mul h₁ h₂ (by positivity) (by positivity))
     (Real.exp_le_exp.mpr (by linarith)) (by positivity) (by positivity)
 
-theorem gammaCell_interval_lower {a : ℝ≥0} {x δ M G : ℝ} (ha : 0 < a)
+theorem le_gammaCell_interval {a : ℝ≥0} {x δ M G : ℝ} (ha : 0 < a)
     (hm : (a : ℝ) ≤ M) (hg : Real.Gamma (a+1) ≤ G) (hx : x ∈ Icc 0 1)
     (hd : 0 < δ) (he : δ ≤ 1) :
     ENNReal.ofReal ((a:ℝ)/G * ((δ/2)^M / 2) * Real.exp (-2) * (δ/4)) ≤
@@ -66,7 +66,7 @@ theorem gammaCell_interval_lower {a : ℝ≥0} {x δ M G : ℝ} (ha : 0 < a)
   rw [← hw, ← setLIntegral_const]
   refine setLIntegral_mono' measurableSet_Ioo ?_
   intro t ht
-  exact gammaCell_density_lower hp hm hg hd he (by linarith [ht.1,hx.1])
+  exact ofReal_le_gammaPDF_one hp hm hg hd he (by linarith [ht.1,hx.1])
     (by linarith [ht.2,hx.2])
 
 end NonparametricBayes

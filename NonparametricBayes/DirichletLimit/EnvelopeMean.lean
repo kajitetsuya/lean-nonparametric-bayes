@@ -25,7 +25,7 @@ theorem dp_integrable (h : IsDirichletProcess α D) (hg : Integrable G α) :
     Integrable G (sampleOnce X ∘ₘ D) := by
   have he : sampleOnce X ∘ₘ D = (α univ)⁻¹ • α := by
     ext s hs
-    rw [h.predictive hs,smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
+    rw [h.measure_bind_sampleOnce_eq hs,smul_apply,smul_eq_mul,ENNReal.div_eq_inv_mul]
   rw [he];exact hg.smul_measure (ENNReal.inv_ne_top.mpr h.1)
 
 theorem draw_integrable (h : IsDirichletProcess α D) (hg : Integrable G α) :
@@ -48,7 +48,7 @@ theorem counts_integrable {I : Type*} [Fintype I] (x : I → X) (hg : Measurable
     Integrable G (∑ i, Measure.dirac (x i)) :=
   integrable_finsetSum_measure.mpr fun _ _ => integrable_dirac' hg.stronglyMeasurable (by finiteness)
 
-theorem centered_gap {p q : ProbabilityMeasure X}
+theorem abs_atMeasure_le_atMeasure {p q : ProbabilityMeasure X}
     (hp : Integrable G (p : Measure X)) (hq : Integrable G (q : Measure X))
     {f : X → ℝ} (hf : Measurable f) (h : ∀ x, |f x| ≤ G x)
     {v : ℝ} (hv : v ∈ Icc 0 1) :

@@ -18,7 +18,8 @@ namespace NonparametricBayes.DirichletBox
 open StickRefresh
 
 /-- A gamma variable is at most `x` with probability of the order `x^a`. -/
-theorem gamma_small (a : ℝ≥0) : ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 0 < x → gammaCell a (Iic x) ≤ ENNReal.ofReal (C*x^(a : ℝ)) := by
+theorem exists_measure_gammaCell_Iic_le_ofReal_rpow (a : ℝ≥0) : ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 0 < x →
+    gammaCell a (Iic x) ≤ ENNReal.ofReal (C*x^(a : ℝ)) := by
   by_cases ha : a = 0
   · refine ⟨1,one_pos,fun x _ => ?_⟩
     rw [ha,NNReal.coe_zero,Real.rpow_zero,mul_one,ENNReal.ofReal_one]
@@ -42,7 +43,9 @@ theorem gamma_small (a : ℝ≥0) : ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 0 < x �
   exact mul_le_of_le_one_right (mul_nonneg (by positivity) (Real.rpow_nonneg hy.1.le _)) (Real.exp_le_one_iff.mpr (by linarith [hy.1]))
 
 /-- Away from zero, a gamma variable is in an interval with probability at most a multiple of the length. -/
-theorem gamma_interval {a : ℝ≥0} (ha : 0 < a) {κ : ℝ} (hκ : 0 < κ) (r : ℝ) : ∃ C : ℝ, 0 < C ∧ ∀ c d : ℝ, c ≤ d → gammaCell a (Icc κ r ∩ Icc c d) ≤ ENNReal.ofReal (C*(d-c)) := by
+theorem exists_measure_gammaCell_Icc_le_ofReal_sub {a : ℝ≥0} (ha : 0 < a) {κ : ℝ} (hκ : 0 < κ)
+    (r : ℝ) : ∃ C : ℝ, 0 < C ∧ ∀ c d : ℝ, c ≤ d → gammaCell a (Icc κ r ∩ Icc c d) ≤
+      ENNReal.ofReal (C*(d-c)) := by
   have h₁ : ContinuousOn (fun x : ℝ => 1^(a : ℝ)/Real.Gamma a*x^((a : ℝ)-1)*Real.exp (-(1*x))) (Icc κ r) := by
     refine ContinuousOn.mul (continuousOn_const.mul fun x hx => ?_) (by fun_prop)
     exact (Real.continuousAt_rpow_const x _ (Or.inl (hκ.trans_le hx.1).ne')).continuousWithinAt
@@ -85,7 +88,7 @@ theorem slab_le (a : Option (Fin (K+1)) → ℝ≥0) (c : Fin (K+1) → ℝ) {κ
   | insert k s hk ih =>
     have h₁ : k ≠ Fin.last K := fun h => hs (h ▸ Finset.mem_insert_self k s)
     have h₂ := ih fun h => hs (Finset.mem_insert_of_mem h)
-    have h₃ := StickRefresh.refresh (fun i => gammaCell (a i)) (some k)
+    have h₃ := StickRefresh.map_update_fst_eq_infinitePi (fun i => gammaCell (a i)) (some k)
     rw [Measure.infinitePi_eq_pi] at h₃
     have h₄ := fiber_le (measurable_set (some k)) h₃ (measurableSet_slab c κ r t₀ t (insert k s)) (measurableSet_slab c κ r t₀ t s) (B := univ) (b := 1) (β := ENNReal.ofReal (M*(2*t))) one_ne_zero ENNReal.one_ne_top (by rw [measure_univ]) ?_
     · rw [div_one] at h₄
@@ -118,13 +121,14 @@ theorem box_le (a : Option (Fin (K+1)) → ℝ≥0) (ha : ∀ k, 0 < a (some k))
     refine ⟨Finset.univ.inf' ⟨0,Finset.mem_univ 0⟩ w/2,half_pos ((Finset.lt_inf'_iff _).mpr fun k _ => hw k),fun k => ?_⟩
     rw [mul_div_cancel₀ _ two_ne_zero]
     exact Finset.inf'_le _ (Finset.mem_univ k)
-  have hM : ∀ k, ∃ C : ℝ, 0 < C ∧ ∀ c d : ℝ, c ≤ d → gammaCell (a (some k)) (Icc κ 2 ∩ Icc c d) ≤ ENNReal.ofReal (C*(d-c)) := fun k => gamma_interval (ha k) hκ 2
+  have hM : ∀ k, ∃ C : ℝ, 0 < C ∧ ∀ c d : ℝ, c ≤ d → gammaCell (a (some k)) (Icc κ 2 ∩ Icc c d) ≤
+      ENNReal.ofReal (C*(d-c)) := fun k => exists_measure_gammaCell_Icc_le_ofReal_sub (ha k) hκ 2
   choose M' hM' hM using hM
   set M := ∑ k, M' k with hMd
   have hM₀ : 0 < M := Finset.sum_pos (fun k _ => hM' k) ⟨0,Finset.mem_univ 0⟩
   have hM₁ : ∀ k, ∀ x y : ℝ, x ≤ y → gammaCell (a (some k)) (Icc κ 2 ∩ Icc x y) ≤ ENNReal.ofReal (M*(y-x)) := fun k x y hxy =>
     (hM k x y hxy).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (Finset.single_le_sum (fun j _ => (hM' j).le) (Finset.mem_univ k)) (sub_nonneg.mpr hxy)))
-  obtain ⟨C₀,hC₀,h₂⟩ := gamma_small (a none)
+  obtain ⟨C₀,hC₀,h₂⟩ := exists_measure_gammaCell_Iic_le_ofReal_rpow (a none)
   set A := 2*(1+1/w (Fin.last K)) with hA
   have hA₀ : 0 < A := by have := hw (Fin.last K); positivity
   set S := ∑ i, a i with hS
@@ -154,9 +158,10 @@ theorem box_le (a : Option (Fin (K+1)) → ℝ≥0) (ha : ∀ k, 0 < a (some k))
   have h₃ : dirichletLaw a Bx*q ≤ ENNReal.ofReal (M*(2*(A*t)))^K*gammaCell (a none) (Iic (2*t)) := by
     set P := Measure.pi fun i => gammaCell (a i) with hP
     have h₄ : P ((fun x => ∑ i, x i) ⁻¹' Icc 1 2) = q := by
-      rw [← Measure.map_apply (by fun_prop) measurableSet_Icc,hP,gammaCell_sum]
+      rw [← Measure.map_apply (by fun_prop) measurableSet_Icc,hP,map_sum_eq_gammaCell]
     have h₅ : dirichletLaw a Bx*q = P (proportions ⁻¹' Bx ∩ (fun x => ∑ i, x i) ⁻¹' Icc 1 2) := by
-      rw [(proportions_indep_total a).measure_inter_preimage_eq_mul _ _ mBx measurableSet_Icc,h₄,dirichletLaw,Measure.map_apply measurable_proportions mBx]
+      rw [(indepFun_proportions a).measure_inter_preimage_eq_mul _ _ mBx measurableSet_Icc,h₄,
+          dirichletLaw,Measure.map_apply measurable_proportions mBx]
     have h₆ : ∀ᵐ y ∂P, ∀ i, 0 ≤ y i := ae_all_iff.mpr fun i => (Measure.quasiMeasurePreserving_eval (fun i => gammaCell (a i)) i).ae ((gammaCell_support _).mono fun _ h => h.1)
     have h₇ := slab_le a (fun k => w k/w (Fin.last K)) (κ := κ) (r := 2) (t₀ := 2*t) (t := A*t) (by have := ht.1; positivity) hM₁ (Finset.univ.erase (Fin.last K)) (Finset.notMem_erase _ _)
     rw [Finset.card_erase_of_mem (Finset.mem_univ _),Finset.card_univ,Fintype.card_fin,Nat.add_sub_cancel] at h₇

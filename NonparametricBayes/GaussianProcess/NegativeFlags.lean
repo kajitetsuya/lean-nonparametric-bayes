@@ -24,16 +24,16 @@ theorem flag_integrable (P : Measure Ω) [IsProbabilityMeasure P]
     {S : Set Ω} (hs : MeasurableSet S) : Integrable (flag S) P :=
   (integrable_const _).indicator hs
 
-theorem flag_mean (P : Measure Ω) [IsProbabilityMeasure P]
+theorem integral_flag_eq_measureReal (P : Measure Ω) [IsProbabilityMeasure P]
     {S : Set Ω} (hs : MeasurableSet S) : (∫ x, flag S x ∂P) = P.real S := by
   rw [flag,integral_indicator hs,setIntegral_const,smul_eq_mul,mul_one]
 
 omit [MeasurableSpace Ω] in
-theorem flag_pair (S T : Set Ω) : (fun x => flag S x * flag T x) = flag (S ∩ T) := by
+theorem flag_mul_flag_eq_flag (S T : Set Ω) : (fun x => flag S x * flag T x) = flag (S ∩ T) := by
   funext x
   by_cases hx : x ∈ S <;> by_cases hy : x ∈ T <;> simp [flag,hx,hy]
 
-theorem no_flag (ha : ∀ i, MeasurableSet (A i))
+theorem no_flag_le (ha : ∀ i, MeasurableSet (A i))
     (hc : ∀ i j, i ≠ j → P.real (A i ∩ A j) ≤ P.real (A i)*P.real (A j))
     (hp : 0 < ∑ i, P.real (A i)) :
     P.real (⋃ i, A i)ᶜ ≤ 1/(∑ i, P.real (A i)) := by
@@ -43,19 +43,19 @@ theorem no_flag (ha : ∀ i, MeasurableSet (A i))
   have hw : (∫ x, W x ∂P) = m := by
     unfold W m
     rw [integral_finsetSum _ fun i _ => flag_integrable P (ha i)]
-    exact Finset.sum_congr rfl fun i _ => flag_mean P (ha i)
+    exact Finset.sum_congr rfl fun i _ => integral_flag_eq_measureReal P (ha i)
   have hg (i) : Integrable (fun x => flag (A i) x*W x) P := by
     simp only [W,Finset.mul_sum]
     refine integrable_finsetSum _ fun j _ => ?_
-    rw [flag_pair]
+    rw [flag_mul_flag_eq_flag]
     exact flag_integrable P ((ha i).inter (ha j))
   have h₂ (i) : (∫ x, flag (A i) x*W x ∂P) ≤ P.real (A i) + P.real (A i)*m := by
     simp only [W,m,Finset.mul_sum]
     rw [integral_finsetSum _ (fun j _ => by
-      rw [flag_pair];exact flag_integrable P ((ha i).inter (ha j)))]
+      rw [flag_mul_flag_eq_flag];exact flag_integrable P ((ha i).inter (ha j)))]
     refine le_trans (b := ∑ j, ((if i = j then P.real (A i) else 0) +
       P.real (A i)*P.real (A j))) (Finset.sum_le_sum fun j _ => ?_) ?_
-    · rw [flag_pair,flag_mean P ((ha i).inter (ha j))]
+    · rw [flag_mul_flag_eq_flag,integral_flag_eq_measureReal P ((ha i).inter (ha j))]
       by_cases h : i = j
       · subst j
         rw [inter_self,ite_eq_left rfl]
@@ -83,7 +83,8 @@ theorem no_flag (ha : ∀ i, MeasurableSet (A i))
   have hl := integral_mono ((flag_integrable P ht).const_mul (m^2))
     ((hi'.sub (hi.const_mul (2*m))).add (integrable_const (m^2))) hu
   simp only [Pi.add_apply] at hl
-  rw [integral_const_mul,flag_mean P ht,integral_add (hi'.sub (hi.const_mul _)) (integrable_const _)] at hl
+  rw [integral_const_mul,integral_flag_eq_measureReal P ht,
+      integral_add (hi'.sub (hi.const_mul _)) (integrable_const _)] at hl
   simp only [Pi.sub_apply] at hl
   rw [integral_sub hi' (hi.const_mul _),integral_const_mul,hw,integral_const,probReal_univ,one_smul] at hl
   apply (le_div_iff₀ hp).mpr

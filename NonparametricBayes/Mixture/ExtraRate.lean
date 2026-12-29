@@ -30,7 +30,9 @@ theorem extra_rate [NullSingletonClass G] (hm : 0 < m) (hΘ : ∀ᵐ x ∂G, x �
     refine ⟨Finset.univ.inf' ⟨0,Finset.mem_univ 0⟩ w/4,div_pos ((Finset.lt_inf'_iff _).mpr fun k _ => hw k) (by norm_num),fun k => ?_⟩
     rw [mul_div_cancel₀ _ (by norm_num)]
     exact Finset.inf'_le _ (Finset.mem_univ k)
-  obtain ⟨C,hC,t₀,ht₀,hbox⟩ := box_prior hm G hd (fun k => ((ENNReal.ofReal_pos.mpr hq).trans_le (hG.lower k)).ne') hw hw₁
+  obtain ⟨C,hC,t₀,ht₀,hbox⟩ :=
+      exists_box_prior hm G hd (fun k => ((ENNReal.ofReal_pos.mpr hq).trans_le (hG.lower k)).ne') hw
+        hw₁
   set p := (K : ℝ)+m+(K+1)*D with hp
   have hp₀ : 0 < p := by positivity
   set b := Real.log ((m+1)/m) with hb
@@ -94,7 +96,10 @@ theorem extra_rate [NullSingletonClass G] (hm : 0 < m) (hΘ : ∀ᵐ x ∂G, x �
     have h₁ := (order_const (show (0 : ℝ) ≤ 8 by norm_num)).mul (oe.mul oρ')
     have h₂ : 0+(1/2+-(1/2-γ)) = γ := by ring
     rwa [h₂] at h₁
-  filter_upwards [oe.eventually_le (by norm_num) ht₀,oq.eventually_le hγ one_pos,oρ.eventually_le (by linarith) hc,eventually_log,eventually_gt_atTop 0] with n h₁ h₂ h₃ h₄ hn
+  filter_upwards
+      [oe.eventually_le (by norm_num) ht₀,oq.eventually_le hγ one_pos,
+        oρ.eventually_le (by linarith) hc,eventually_one_le_log,eventually_gt_atTop 0] with n h₁ h₂
+          h₃ h₄ hn
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have he : 0 < scale A n := mul_pos hA (Real.sqrt_pos.mpr (div_pos (by linarith) hn'))
   have hρ : 0 < (n : ℝ)^(-(1/2-γ)) := by positivity
@@ -104,11 +109,11 @@ theorem extra_rate [NullSingletonClass G] (hm : 0 < m) (hΘ : ∀ᵐ x ∂G, x �
     exact h₂
   have h₆ := extra_prior hm hΘ hG hd hδ hc hcw he h₅ h₃ hN
   have h₇ : sticks m G {z | scale A n < remainder z (N n)} ≤ ENNReal.ofReal (((m : ℝ)/(m+1))^N n*(scale A n)⁻¹) := by
-    have := sticks_probability G hm
+    have := isProbabilityMeasure_sticks G hm
     refine (measure_mono (show {z | scale A n < remainder z (N n)} ⊆ {z | scale A n ≤ remainder z (N n)} from
       fun z (hz : scale A n < remainder z (N n)) => hz.le)).trans ?_
     rw [← ENNReal.ofReal_toReal (measure_ne_top (sticks m G) {z | scale A n ≤ remainder z (N n)}),← div_eq_mul_inv]
-    exact ENNReal.ofReal_le_ofReal (remainder_tail G hm he (N n))
+    exact ENNReal.ofReal_le_ofReal (measureReal_sticks_le G hm he (N n))
   have h₈ := hbox _ ⟨he,h₁⟩
   refine (mul_le_mul_right (h₆.trans (add_le_add (mul_le_mul_right h₇ _) (mul_le_mul_right (mul_le_mul_right (mul_le_mul_right h₈ _) _) _))) _).trans (le_of_eq ?_)
   have hN' : (((N n)^(K+1) : ℕ) : ℝ≥0∞) = ENNReal.ofReal ((N n : ℝ)^(K+1)) := by

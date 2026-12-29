@@ -44,7 +44,7 @@ theorem hellingerSq_le_two (μ ν : Measure X) [IsProbabilityMeasure μ]
 /-- Extended second-moment decomposition. No finiteness of variance is assumed. -/
 theorem logMoment_two_eq (h : FiniteKL μ ν) :
     logMoment μ ν 2 = centeredLogMoment μ ν 2 h + (kl μ ν)^2 := by
-  rw [centeredLogMoment_two_eq, logMoment_of_ac (finiteKL_ac h)]
+  rw [centeredLogMoment_two_eq, logMoment_of_ac (absolutelyContinuous_finiteKL h)]
   simp only [Real.rpow_two, sq_abs]
   have hm := (measurable_llr μ ν).aestronglyMeasurable (μ := μ)
   have hn : 0 ≤ᵐ[μ] (fun x => llr μ ν x ^ 2) := .of_forall fun x => sq_nonneg _

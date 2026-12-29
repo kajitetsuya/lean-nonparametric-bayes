@@ -23,7 +23,7 @@ def headRadius (p L : ℝ) := L^p * L
 
 def headConstant (C p D : ℝ) := 9+C*(1+D^p)
 
-theorem price_algebra {L C p D a : ℝ} (hl : 4 ≤ L) (hc : 0 ≤ C) (hp : 1 ≤ p)
+theorem two_mul_le_headRadius_and_sq_le {L C p D a : ℝ} (hl : 4 ≤ L) (hc : 0 ≤ C) (hp : 1 ≤ p)
     (hd : 0 ≤ D) (ha : 0 ≤ a) (hu : a ≤ 2*L) (hb : 8*headConstant C p D ≤ L^2) :
     2*a ≤ headRadius p L ∧
     (a+1)^2/2 + (logPrice C p (exp (D*L^2)-1)+L)+2*L ≤ headRadius p L ^ 2 / 8 := by
@@ -44,7 +44,7 @@ theorem price_algebra {L C p D a : ℝ} (hl : 4 ≤ L) (hc : 0 ≤ C) (hp : 1 �
   unfold headConstant at hb
   nlinarith [mul_le_mul_of_nonneg_right hb (sq_nonneg (L^p))]
 
-theorem center_budget {L D G g s : ℝ} (hl : 0 ≤ L) (hd : 0 ≤ D)
+theorem center_budget_le {L D G g s : ℝ} (hl : 0 ≤ L) (hd : 0 ≤ D)
     (hg : |g| ≤ G) (hs : exp (-(D*L^2)) ≤ |s|) (hb : G+2 ≤ exp (L^2)) :
     |g/s| + exp (-L) ≤ exp ((D+1)*L^2)-1 := by
   have hv := (exp_pos _).trans_le hs
@@ -75,10 +75,11 @@ theorem resolves_low {H : Measure ℝ} {C p D G : ℝ} (hf : IntervalFloor H C p
   have hp' := (noiseLevel_le hl hk).1
   have hq : G+2 ≤ exp ((log n)^2) :=
     le_trans hg' (by linarith [add_one_le_exp ((log n)^2)])
-  obtain ⟨hr,hz⟩ := price_algebra hl hc hp (by linarith : 0 ≤ D+1) (zero_le_one.trans hp')
-    (low_noise (by linarith : 0 < k) hu) hb
+  obtain ⟨hr,hz⟩ :=
+      two_mul_le_headRadius_and_sq_le hl hc hp (by linarith : 0 ≤ D+1) (zero_le_one.trans hp')
+    (low_noise_le (by linarith : 0 < k) hu) hb
   refine hf.resolves (abs_pos.mp ((exp_pos _).trans_le hs))
-    (center_budget (by linarith) hd hg hs hq) ?_ hr hz
+    (center_budget_le (by linarith) hd hg hs hq) ?_ hr hz
   rw [exp_neg,exp_log (by positivity : 0 < (n:ℝ)),← div_eq_mul_inv]
   exact (div_le_one (by positivity)).mpr hm
 

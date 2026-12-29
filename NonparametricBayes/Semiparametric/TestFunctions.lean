@@ -58,7 +58,8 @@ theorem set_le_gap [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {A : Set 
   exact h₁
 
 /-- **From continuous to measurable test functions.** -/
-theorem of_continuous [PseudoEMetricSpace S] [BorelSpace S] [IsFiniteMeasure μ] [IsFiniteMeasure ν] (h : ∀ φ : S → ℝ, Continuous φ → (∀ x, abs (φ x) ≤ 1) → abs (∫ x, φ x ∂μ-∫ x, φ x ∂ν) ≤ C)
+theorem of_le [PseudoEMetricSpace S] [BorelSpace S] [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ φ : S → ℝ, Continuous φ → (∀ x, abs (φ x) ≤ 1) → abs (∫ x, φ x ∂μ-∫ x, φ x ∂ν) ≤ C)
     {φ : S → ℝ} (hφ : Measurable φ) (hb : ∀ x, abs (φ x) ≤ 1) : abs (∫ x, φ x ∂μ-∫ x, φ x ∂ν) ≤ C := by
   refine le_of_forall_pos_le_add fun ε hε => ?_
   have hi : Integrable φ (μ+ν) := Integrable.of_bound hφ.aestronglyMeasurable 1 (ae_of_all _ hb)

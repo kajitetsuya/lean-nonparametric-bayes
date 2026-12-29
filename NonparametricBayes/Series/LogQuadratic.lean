@@ -18,7 +18,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem exponential_quadratic {z M : ℝ} (h : |z| ≤ M) :
+theorem exponential_quadratic_le {z M : ℝ} (h : |z| ≤ M) :
     z + exp (-z) ≤ 1 + exp M * z^2 := by
   have hp := mul_le_mul_of_nonneg_left (Real.add_one_le_exp z) (exp_pos (-z)).le
   rw [← exp_add,neg_add_cancel,exp_zero] at hp
@@ -34,7 +34,7 @@ theorem exponential_quadratic {z M : ℝ} (h : |z| ≤ M) :
 variable {X : Type*} [MeasurableSpace X] {P Q μ : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem kl_le_shifted_square (ha : P ≪ Q) (hb : Q ≪ P)
+theorem finiteKL_and_kl_le (ha : P ≪ Q) (hb : Q ≪ P)
     {g : X → ℝ} (hg : Measurable g) {c M : ℝ}
     (he : ∀ᵐ x ∂P, llr P Q x = g x + c)
     (h : ∀ᵐ x ∂P, |g x| ≤ M) :
@@ -55,7 +55,7 @@ theorem kl_le_shifted_square (ha : P ≪ Q) (hb : Q ≪ P)
       simp only [Pi.add_apply]
       change llr P Q x + exp c*(Q.rnDeriv P x).toReal ≤ 1+c+exp M*g x^2
       rw [← show exp (-llr P Q x) = _ from hr,← exp_add,hx,show c + -(g x+c) = -g x by ring]
-      linarith [exponential_quadratic hx'])
+      linarith [exponential_quadratic_le hx'])
   simp only [Pi.add_apply] at hi'
   rw [integral_add hu (hv.const_mul _),integral_add (integrable_const _) (hj.const_mul _),
     integral_const_mul,integral_const_mul,Measure.integral_toReal_rnDeriv hb,integral_const,
@@ -67,7 +67,7 @@ theorem kl_le_shifted_square (ha : P ≪ Q) (hb : Q ≪ P)
   rw [kl_toReal_eq_integral_llr _ _ hf]
   linarith [Real.add_one_le_exp c]
 
-theorem log_root_lower {a b M : ℝ} (ha : -M ≤ a) (hb : -M ≤ b) :
+theorem le_log_root {a b M : ℝ} (ha : -M ≤ a) (hb : -M ≤ b) :
     (a-b)^2 ≤ 4*exp M*(√(exp a)-√(exp b))^2 := by
   have ht : 0 < √(exp (-M)) := by positivity
   have hu := log_gap_le ht (Real.sqrt_le_sqrt (Real.exp_le_exp.mpr ha))
@@ -77,7 +77,7 @@ theorem log_root_lower {a b M : ℝ} (ha : -M ≤ a) (hb : -M ≤ b) :
   rw [sq_abs,div_pow,sq_abs,Real.sq_sqrt (exp_pos _).le,exp_neg,div_inv_eq_mul] at hh
   linarith
 
-theorem log_density_lower [SigmaFinite μ] {f g : X → ℝ}
+theorem le_log_density [SigmaFinite μ] {f g : X → ℝ}
     (hf : Measurable f) (hg : Measurable g)
     (hp : P = μ.withDensity (fun x => ENNReal.ofReal (exp (f x))))
     (hq : Q = μ.withDensity (fun x => ENNReal.ofReal (exp (g x))))
@@ -95,6 +95,6 @@ theorem log_density_lower [SigmaFinite μ] {f g : X → ℝ}
   filter_upwards [h,he,hu] with x hx hp' hq'
   simp only [hp',hq',ENNReal.toReal_ofReal (exp_pos _).le]
   rw [← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (log_root_lower hx.1 hx.2)
+  exact ENNReal.ofReal_le_ofReal (le_log_root hx.1 hx.2)
 
 end NonparametricBayes

@@ -19,31 +19,32 @@ open scoped ENNReal Topology
 namespace NonparametricBayes.BitModel
 open NonparametricBayes.Hellinger
 
-attribute [local instance] prior_probability law_probability observations_markov
+attribute [local instance] isProbabilityMeasure_prior isProbabilityMeasure_law
+    isMarkovKernel_observations
 
 def radius (n : ℕ) := (√(√(n:ℝ)))⁻¹
 
-theorem radius_zero : Tendsto radius atTop (𝓝 0) :=
+theorem tendsto_radius : Tendsto radius atTop (𝓝 0) :=
   tendsto_inv_atTop_zero.comp (tendsto_sqrt_atTop.comp
     (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop))
 
-theorem radius_info {n : ℕ} (hn : 0 < n) : n*(radius n)^2 = √(n:ℝ) := by
+theorem sq_radius_eq_sqrt {n : ℕ} (hn : 0 < n) : n*(radius n)^2 = √(n:ℝ) := by
   have hp : 0 < (n:ℝ) := by exact_mod_cast hn
   rw [radius,inv_pow,sq_sqrt (sqrt_nonneg _),← div_eq_mul_inv,
     div_eq_iff (by positivity),mul_self_sqrt hp.le]
 
-theorem info_diverges : Tendsto (fun n : ℕ => n*(radius n)^2) atTop atTop := by
+theorem tendsto_sq_radius : Tendsto (fun n : ℕ => n*(radius n)^2) atTop atTop := by
   refine (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).congr' ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
-  exact (radius_info hn).symm
+  exact (sq_radius_eq_sqrt hn).symm
 
 def metric (i j : ℕ) := radialVariation base (law i) (law j)
 
-theorem internal_entropy {v : ℝ} (hv : 1 ≤ v) {s : ℝ} (hs : 0 < s) :
+theorem exists_internal_entropy {v : ℝ} (hv : 1 ≤ v) {s : ℝ} (hs : 0 < s) :
     ∃ F : Finset ℕ, (F.card:ℝ) ≤ exp v ∧ (∀ i ∈ F, loss i ≤ 2*s) ∧
       StrictNet {i | loss i ≤ 2*s} metric (s/3) F := by
   have ht : 2 ≤ exp v := by linarith [add_one_le_exp v]
-  have he : metric 0 0 = 0 := (radialVariation_zero _ _ _).mpr rfl
+  have he : metric 0 0 = 0 := (radialVariation_eq_zero_iff _ _ _).mpr rfl
   by_cases h : 1/2 ≤ 2*s
   · refine ⟨{0,1},by simpa using ht,?_,?_⟩
     · intro i hi
@@ -54,7 +55,7 @@ theorem internal_entropy {v : ℝ} (hv : 1 ≤ v) {s : ℝ} (hs : 0 < s) :
     intro i _
     cases i with
     | zero => exact ⟨0,by simp,he.trans_lt (by positivity)⟩
-    | succ i => exact ⟨1,by simp,(within_alternatives 0 i).trans_lt (by linarith)⟩
+    | succ i => exact ⟨1,by simp,(radialVariation_le_one_div 0 i).trans_lt (by linarith)⟩
   refine ⟨{0},by simp; linarith,?_,?_⟩
   · simp [loss_zero,hs.le]
   intro i hi
@@ -79,13 +80,14 @@ theorem truth_mem (r : ℝ) : 0 ∈ witness r := by
   rw [hz]
   exact bot_le
 
-theorem witness_mass (n : ℕ) : ENNReal.ofReal (1/2) ≤ prior n (witness (radius n)) :=
-  (prior_truth n).symm.trans_le (measure_mono (singleton_subset_iff.mpr (truth_mem _)))
+theorem le_witness_mass (n : ℕ) : ENNReal.ofReal (1/2) ≤ prior n (witness (radius n)) :=
+  (measure_prior_singleton_eq n).symm.trans_le
+      (measure_mono (singleton_subset_iff.mpr (truth_mem _)))
 
-theorem prior_ratio (n : ℕ) (i : ℝ) (S : Set ℕ) :
+theorem prior_ratio_le (n : ℕ) (i : ℝ) (S : Set ℕ) :
     prior n S ≤ prior n (witness (radius n)) *
       ENNReal.ofReal (2*exp ((1/32)*i^2*(n*(radius n)^2))) := by
-  refine prob_le_one.trans (le_trans ?_ (mul_le_mul' (witness_mass n) le_rfl))
+  refine prob_le_one.trans (le_trans ?_ (mul_le_mul' (le_witness_mass n) le_rfl))
   rw [← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 1/2),← ENNReal.ofReal_one]
   apply ENNReal.ofReal_le_ofReal
   linarith [one_le_exp_iff.mpr (by positivity : 0 ≤ (1/32)*i^2*(n*(radius n)^2))]

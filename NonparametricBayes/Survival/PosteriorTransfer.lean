@@ -59,7 +59,9 @@ theorem lintegral_averaged {W : Type*} [MeasurableSpace W] (G : Measure W) [SFin
   exact lintegral_dirac' _ (h.comp measurable_prodMk_left)
 
 /-- A common posterior of all experiments is a posterior for the experiment with a random index. -/
-theorem average {W : Type*} [MeasurableSpace W] (G : Measure W) [IsProbabilityMeasure G] (J : Kernel (W × A) X) [IsMarkovKernel J] (h : ∀ᵐ w ∂G, IsPosterior π (J.comap (fun p => (w,p)) measurable_prodMk_left) Q) :
+theorem isPosterior_average {W : Type*} [MeasurableSpace W] (G : Measure W) [IsProbabilityMeasure G]
+    (J : Kernel (W × A) X) [IsMarkovKernel J]
+      (h : ∀ᵐ w ∂G, IsPosterior π (J.comap (fun p => (w,p)) measurable_prodMk_left) Q) :
     IsPosterior π (averaged G J) Q := by
   refine isPosterior_iff.mpr fun F hF => ?_
   have m₁ : Measurable fun q : W × A => ∫⁻ x, F (x,q.2) ∂J q := by
@@ -85,9 +87,12 @@ theorem lintegral_observed {W V : Type*} [MeasurableSpace W] [MeasurableSpace V]
   exact lintegral_dirac' _ hf.lintegral_prod_right'
 
 /-- If the posterior for a given index depends on the index only through φ, then it is the posterior for a random index of which φ is observed. -/
-theorem average_observed {W V : Type*} [MeasurableSpace W] [MeasurableSpace V] {φ : W → V} (hφ : Measurable φ) (G : Measure W) [IsProbabilityMeasure G] (J : Kernel (W × A) X) [IsMarkovKernel J] {R : Kernel (V × X) A} [IsSFiniteKernel R]
+theorem isPosterior_average_observed {W V : Type*} [MeasurableSpace W] [MeasurableSpace V]
+    {φ : W → V} (hφ : Measurable φ) (G : Measure W) [IsProbabilityMeasure G] (J : Kernel (W × A) X)
+      [IsMarkovKernel J] {R : Kernel (V × X) A} [IsSFiniteKernel R]
     (h : ∀ᵐ w ∂G, IsPosterior π (J.comap (fun p => (w,p)) measurable_prodMk_left) (R.comap (fun x => (φ w,x)) measurable_prodMk_left)) : IsPosterior π (averaged G (observed hφ J)) R := by
-  refine average G (observed hφ J) (h.mono fun w hw => isPosterior_iff.mpr fun F hF => ?_)
+  refine isPosterior_average G (observed hφ J)
+      (h.mono fun w hw => isPosterior_iff.mpr fun F hF => ?_)
   have hF' : Measurable fun q : X × A => F ((φ w,q.1),q.2) := hF.comp ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)
   have h₁ := isPosterior_iff.mp hw _ hF'
   have h₂ (p : A) := lintegral_observed hφ J (w,p) (f := fun y => F (y,p)) (hF.comp measurable_prodMk_right)
@@ -97,7 +102,11 @@ theorem average_observed {W V : Type*} [MeasurableSpace W] [MeasurableSpace V] {
   exact h₁
 
 /-- A posterior can be checked on countably many events that cover the sample space. On each event another experiment with the same posterior can be used. -/
-theorem localize {I : Type*} [Countable I] {E : I → Set X} (hE : ∀ i, MeasurableSet (E i)) (hU : ⋃ i, E i = univ) (J : I → Kernel A X) [∀ i, IsSFiniteKernel (J i)] (hJ : ∀ i, ∀ᵐ p ∂π, (K p).restrict (E i) = (J i p).restrict (E i)) (h : ∀ i, IsPosterior π (J i) Q) : IsPosterior π K Q := by
+theorem isPosterior_localize {I : Type*} [Countable I] {E : I → Set X}
+    (hE : ∀ i, MeasurableSet (E i)) (hU : ⋃ i, E i = univ) (J : I → Kernel A X)
+      [∀ i, IsSFiniteKernel (J i)]
+        (hJ : ∀ i, ∀ᵐ p ∂π, (K p).restrict (E i) = (J i p).restrict (E i))
+          (h : ∀ i, IsPosterior π (J i) Q) : IsPosterior π K Q := by
   have hs (i : I) : MeasurableSet (Prod.fst ⁻¹' E i : Set (X × A)) := measurable_fst (hE i)
   refine (Measure.ext_iff_of_iUnion_eq_univ (s := fun i => (Prod.fst ⁻¹' E i : Set (X × A))) (by rw [← preimage_iUnion,hU,preimage_univ])).mpr fun i => ?_
   refine Measure.ext_of_lintegral _ fun F hF => ?_

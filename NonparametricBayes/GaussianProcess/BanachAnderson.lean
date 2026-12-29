@@ -28,7 +28,8 @@ theorem gaussian_closedBall_le (hc : (∫ x, x ∂μ) = 0) (w : E) (r : ℝ) :
   rw [← he r,(strips_antitone L r).measure_iInter
     (fun n => (strips_closed L n r).measurableSet.nullMeasurableSet)
     ⟨0,measure_ne_top _ _⟩]
-  refine le_iInf fun n => (measure_mono ?_).trans (strip_comparison hc L w r n)
+  refine le_iInf fun n => (measure_mono ?_).trans
+      (measure_shiftPreimage_le_measure_strips hc L w r n)
   intro x hx
   have hh : x-w ∈ closedBall 0 r := by
     rw [mem_closedBall,dist_zero_right,← dist_eq_norm]
@@ -55,7 +56,7 @@ theorem ball_inner_sequence (w : E) (r : ℝ) :
     (gt_mem_nhds (sub_pos.mpr hx))).exists
   exact ⟨n,mem_closedBall.mpr (by linarith)⟩
 
-theorem gaussian_ball_max (hc : (∫ x, x ∂μ) = 0) : CenteredBallMax μ := by
+theorem centeredBallMax_gaussian (hc : (∫ x, x ∂μ) = 0) : CenteredBallMax μ := by
   intro r _ w
   obtain ⟨h₁,h₂⟩ := ball_inner_sequence w r
   obtain ⟨h₃,h₄⟩ := ball_inner_sequence (0:E) r
@@ -66,6 +67,6 @@ theorem gaussian_small_ball_exponent (hc : (∫ x, x ∂μ) = 0)
     {w : E} (hw : w ∈ closure (range (covDirection μ))) {r : ℝ} (hr : 0 < r) :
     gaussianConcentration μ w r ≤ -log (μ.real (ball w r)) ∧
       -log (μ.real (ball w r)) ≤ gaussianConcentration μ w (r/2) :=
-  shifted_ball_exponent hc (gaussian_ball_max hc) hw hr
+  shifted_ball_exponent hc (centeredBallMax_gaussian hc) hw hr
 
 end NonparametricBayes

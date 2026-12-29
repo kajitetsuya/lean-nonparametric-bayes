@@ -73,21 +73,22 @@ theorem adaptive_oracle_contraction {X : Type*} [MeasurableSpace X] {P : Measure
   have hr := oracleMargin_pos hE hD h₁ h₂
   have ha : ∀ᶠ n in atTop, 0 < a n ∧ a n ≤ prior n (W n) ∧ prior n (W n) ≠ ∞ :=
     hw.mono fun _ h => ⟨h.2.1,h.2.2.1,measure_ne_top _ _⟩
-  have hb := oracle_charge_zero (t := fun n => n*(ε n)^2)
+  have hb := tendsto_oracle_charge_zero (t := fun n => n*(ε n)^2)
     (u := fun n => ∑' i, ν n i (S n i)ᶜ)
     (v := fun n => ∑' i, if √H*ε n < x n i then
       ν n i {θ | θ ∈ S n i ∧ d n θ ≤ M*x n i} else 0) ha hu hv
-  refine adaptive_iid_limit (Y := Y) (W := W) (ν := ν) (B := B) (v := fun n => (ε n)^2)
+  refine tendsto_adaptive_iid (Y := Y) (W := W) (ν := ν) (B := B) (v := fun n => (ε n)^2)
     hR hQ (fun n => measurableSet_le measurable_const (hd n)) ht
     (ht.const_mul_atTop hr) ?_ ?_ ?_
   · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb (fun _ => bot_le)
-      (fun n => mul_le_mul' le_rfl (oracleResidual_cost (ν n) (S n) (d n) M H (ε n) (x n)))
+      (fun n => mul_le_mul' le_rfl
+        (tsum_measure_oracleResidual_le (ν n) (S n) (d n) M H (ε n) (x n)))
   · exact hw.mono fun n h => ⟨sq_nonneg _,h.1,h.2.1.trans_le h.2.2.1,h.2.2.2⟩
   filter_upwards [hm,hw] with n hn h
   obtain ⟨e,u,m,F,ξ,hprior,hε,hS,hx,hp,hs,hF,hh,htri,hnet,hT⟩ := hn
   refine ⟨S n,d n,e,u,fun i => M*oracleScale H (ε n) (x n i),m,
     fun i => F i*(n*(x n i)^2),fun _ => n*K,fun _ => n*L,ξ,?_⟩
-  exact oracleCovers hH hD hM hE hL hε h₁ h₂ hprior (W n) hS (hd n) e u hx hp hs hF
+  exact modelCovers_setOf_le_sqrt_mul hH hD hM hE hL hε h₁ h₂ hprior (W n) hS (hd n) e u hx hp hs hF
     (fun i j hj => (hh i j hj).trans (mul_le_mul' h.2.2.1 le_rfl)) htri hnet hT
 
 end NonparametricBayes

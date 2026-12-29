@@ -29,7 +29,7 @@ Wellner's Theorem 2.14.18' (see `docs/Theorem8.md` of lean-hellinger).
 open MeasureTheory Set Finset
 open scoped ENNReal NNReal Nat
 
-namespace NonparametricBayes.Hellinger.VdW
+namespace NonparametricBayes.Hellinger.Maximal
 
 /-! ### Scalar facts -/
 
@@ -179,7 +179,8 @@ variable (P : Measure 𝒳) [IsProbabilityMeasure P]
 
 /-- Abstract form of Lemma G: a pointwise quadratic upper bound on `e^{λ y}` gives a bound
 on the centered mgf. -/
-theorem mgf_le_of_pointwise {g h : 𝒳 → ℝ} (hg : Integrable g P) (hh : Integrable h P)
+theorem integrable_exp_sub_integral_of_pointwise {g h : 𝒳 → ℝ} (hg : Integrable g P)
+    (hh : Integrable h P)
     {l c : ℝ} (hle : ∀ y, Real.exp (l * g y) ≤ 1 + l * g y + h y) (hc : ∫ y, h y ∂P ≤ c) :
     Integrable (fun y ↦ Real.exp (l * (g y - ∫ z, g z ∂P))) P ∧
       ∫ y, Real.exp (l * (g y - ∫ z, g z ∂P)) ∂P ≤ Real.exp c := by
@@ -215,14 +216,14 @@ theorem mgf_le_of_pointwise {g h : 𝒳 → ℝ} (hg : Integrable g P) (hh : Int
 
 /-- Lemma G (a), sign `+`: if `‖g‖²_B ≤ σ²` and `0 ≤ λ ≤ 1`, then
 `E e^{λ(g - Pg)} ≤ exp(λ²σ²/2)`. -/
-theorem mgf_le_of_bernstein {g : 𝒳 → ℝ} (hg : Measurable g) {σ : ℝ}
+theorem integrable_exp_sub_integral_of_bernstein {g : 𝒳 → ℝ} (hg : Measurable g) {σ : ℝ}
     (hB : NonparametricBayes.Hellinger.MLE.bernsteinFunSq P g ≤ ENNReal.ofReal (σ ^ 2)) {l : ℝ} (hl0 : 0 ≤ l)
     (hl1 : l ≤ 1) :
     Integrable (fun y ↦ Real.exp (l * (g y - ∫ z, g z ∂P))) P ∧
       ∫ y, Real.exp (l * (g y - ∫ z, g z ∂P)) ∂P ≤ Real.exp (l ^ 2 * σ ^ 2 / 2) := by
   have hfin : NonparametricBayes.Hellinger.MLE.bernsteinFunSq P g < ⊤ := hB.trans_lt ENNReal.ofReal_lt_top
   have hk := integrable_bernsteinKernel_comp P hg hfin
-  refine mgf_le_of_pointwise P (integrable_of_bernsteinFunSq_lt_top P hg hfin)
+  refine integrable_exp_sub_integral_of_pointwise P (integrable_of_bernsteinFunSq_lt_top P hg hfin)
     (hk.const_mul (l ^ 2 / 2)) (fun y ↦ exp_le_of_bernstein hl0 hl1 (g y)) ?_
   rw [integral_const_mul, integral_bernsteinKernel_comp P hg]
   have : (NonparametricBayes.Hellinger.MLE.bernsteinFunSq P g).toReal ≤ σ ^ 2 :=
@@ -238,7 +239,7 @@ theorem mgf_neg_le_of_bernstein {g : 𝒳 → ℝ} (hg : Measurable g) {σ : ℝ
     (hl1 : l ≤ 1) :
     Integrable (fun y ↦ Real.exp ((-l) * (g y - ∫ z, g z ∂P))) P ∧
       ∫ y, Real.exp ((-l) * (g y - ∫ z, g z ∂P)) ∂P ≤ Real.exp (l ^ 2 * σ ^ 2 / 2) := by
-  have h := mgf_le_of_bernstein P hg.neg (g := fun y ↦ -g y)
+  have h := integrable_exp_sub_integral_of_bernstein P hg.neg (g := fun y ↦ -g y)
     (by rwa [bernsteinFunSq_neg]) hl0 hl1
   have heq : (fun y ↦ Real.exp (l * (-g y - ∫ z, -g z ∂P))) =
       fun y ↦ Real.exp ((-l) * (g y - ∫ z, g z ∂P)) := by
@@ -247,7 +248,8 @@ theorem mgf_neg_le_of_bernstein {g : 𝒳 → ℝ} (hg : Measurable g) {σ : ℝ
 
 /-- Lemma G (b), sign `+`: if `|g| ≤ K`, `P g² ≤ σ²` and `0 ≤ λ ≤ 1/K`, then
 `E e^{λ(g - Pg)} ≤ exp(λ²σ²)`. -/
-theorem mgf_le_of_bounded {g : 𝒳 → ℝ} (hg : Measurable g) {σ K : ℝ} (hK : 0 < K)
+theorem integrable_exp_sub_integral_of_bounded {g : 𝒳 → ℝ} (hg : Measurable g) {σ K : ℝ}
+    (hK : 0 < K)
     (hbd : ∀ x, |g x| ≤ K) (h2 : ∫ x, g x ^ 2 ∂P ≤ σ ^ 2) {l : ℝ} (hl0 : 0 ≤ l)
     (hl1 : l ≤ 1 / K) :
     Integrable (fun y ↦ Real.exp (l * (g y - ∫ z, g z ∂P))) P ∧
@@ -259,7 +261,7 @@ theorem mgf_le_of_bounded {g : 𝒳 → ℝ} (hg : Measurable g) {σ K : ℝ} (h
     (integrable_const (K ^ 2)).mono' (by fun_prop) (ae_of_all _ fun y ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) (hbd y) 2)
-  refine mgf_le_of_pointwise P hgi (hg2.const_mul (l ^ 2)) (fun y ↦ ?_) ?_
+  refine integrable_exp_sub_integral_of_pointwise P hgi (hg2.const_mul (l ^ 2)) (fun y ↦ ?_) ?_
   · have hu : |l * g y| ≤ 1 := by
       rw [abs_mul, abs_of_nonneg hl0]
       calc l * |g y| ≤ (1 / K) * K :=
@@ -277,7 +279,7 @@ theorem mgf_neg_le_of_bounded {g : 𝒳 → ℝ} (hg : Measurable g) {σ K : ℝ
     (hl1 : l ≤ 1 / K) :
     Integrable (fun y ↦ Real.exp ((-l) * (g y - ∫ z, g z ∂P))) P ∧
       ∫ y, Real.exp ((-l) * (g y - ∫ z, g z ∂P)) ∂P ≤ Real.exp (l ^ 2 * σ ^ 2) := by
-  have h := mgf_le_of_bounded P hg.neg (g := fun y ↦ -g y) hK
+  have h := integrable_exp_sub_integral_of_bounded P hg.neg (g := fun y ↦ -g y) hK
     (fun x ↦ by rw [abs_neg]; exact hbd x) (by simpa using h2) hl0 hl1
   have heq : (fun y ↦ Real.exp (l * (-g y - ∫ z, -g z ∂P))) =
       fun y ↦ Real.exp ((-l) * (g y - ∫ z, g z ∂P)) := by
@@ -524,7 +526,7 @@ theorem lintegral_iSup_empiricalProcess_le_of_bernstein {ι : Type*} [Fintype ι
   have hl0 : 0 ≤ t / Real.sqrt n := (div_pos ht hsn).le
   have hl1 : t / Real.sqrt n ≤ 1 := (div_le_one hsn).mpr htT
   constructor
-  · obtain ⟨hI, hb⟩ := mgf_le_of_bernstein P (hg i) (hB i) hl0 hl1
+  · obtain ⟨hI, hb⟩ := integrable_exp_sub_integral_of_bernstein P (hg i) (hB i) hl0 hl1
     exact (lintegral_exp_empiricalProcess_le P hn hI hb).trans
       (ENNReal.ofReal_le_ofReal (hexp t))
   · obtain ⟨hI, hb⟩ := mgf_neg_le_of_bernstein P (hg i) (hB i) hl0 hl1
@@ -561,7 +563,7 @@ theorem lintegral_iSup_empiricalProcess_le_of_bounded {ι : Type*} [Fintype ι] 
     rw [div_le_iff₀ hsn, one_div_mul_eq_div]
     exact htT
   constructor
-  · obtain ⟨hI, hb⟩ := mgf_le_of_bounded P (hg i) hK (hbd i) (h2 i) hl0 hl1
+  · obtain ⟨hI, hb⟩ := integrable_exp_sub_integral_of_bounded P (hg i) hK (hbd i) (h2 i) hl0 hl1
     exact (lintegral_exp_empiricalProcess_le P hn hI hb).trans (le_of_eq (by rw [hexp]))
   · obtain ⟨hI, hb⟩ := mgf_neg_le_of_bounded P (hg i) hK (hbd i) (h2 i) hl0 hl1
     rw [← neg_div] at hI hb
@@ -594,4 +596,4 @@ theorem abs_empiricalProcess_le_of_abs_le {g h : 𝒳 → ℝ} (hgi : Integrable
   have h3 := mul_le_mul_of_nonneg_left h1 hs
   nlinarith
 
-end NonparametricBayes.Hellinger.VdW
+end NonparametricBayes.Hellinger.Maximal

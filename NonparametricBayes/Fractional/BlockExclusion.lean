@@ -18,8 +18,9 @@ namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
 open scoped Topology
-attribute [local instance] scale_probability polynomial_probability scalar_markov
-  observe_markov array_markov direct_markov posterior_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_polynomialPrior
+    isMarkovKernel_scalar
+  isMarkovKernel_observe isMarkovKernel_array isMarkovKernel_directData isMarkovKernel_posterior
 
 def tiny (β c : ℝ) := c/2 * (4:ℝ)^(-(1/2+β))
 
@@ -33,14 +34,14 @@ theorem anyLarge_le (M : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)
     (∫⁻ y, posterior M ρ n y (anyLarge g B) ∂directData n g) ≤ B.card * v := by
   let A := fun i => exceed (g i/2)
   let R := fun i => scalar (M i) ρ (√(n:ℝ))
-  have hm (i) : Measurable fun z => R i z (A i) := (R i).measurable_coe (exceed_measurable _)
+  have hm (i) : Measurable fun z => R i z (A i) := (R i).measurable_coe (measurableSet_exceed _)
   have he (y : ℕ → ℝ) : posterior M ρ n y (anyLarge g B) ≤ ∑ i ∈ B, R i (y i) (A i) := by
     have hh : anyLarge g B = ⋃ i ∈ B, (fun f : ℕ → ℝ => f i) ⁻¹' A i := by
       ext f; simp [anyLarge,A]
     rw [hh]
     refine (measure_biUnion_finset_le _ _).trans_eq ?_
     exact Finset.sum_congr rfl fun i _ => (measurePreserving_eval_infinitePi
-      (fun j => R j (y j)) i).measure_preimage (exceed_measurable _).nullMeasurableSet
+      (fun j => R j (y j)) i).measure_preimage (measurableSet_exceed _).nullMeasurableSet
   refine (lintegral_mono he).trans ?_
   rw [lintegral_finsetSum (f := fun i (y : ℕ → ℝ) => R i (y i) (A i)) B
     (fun i _ => (hm i).comp (measurable_pi_apply i))]
@@ -51,7 +52,7 @@ theorem anyLarge_le (M : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)
 
 variable {α β p c : ℝ}
 
-theorem outside_small {n : ℕ} (hx : 0 < (n:ℝ)) (hb : 0 < β)
+theorem ofReal_tiny_le_sequenceDistance {n : ℕ} (hx : 0 < (n:ℝ)) (hb : 0 < β)
     (ha : β < α) (hp : 0 < p) (hu : p ≤ 1) (hc : 0 < c)
     {f : ℕ → ℝ} (hf : f ∉ anyLarge (saturated β c) (bandIndex (complexity α β p) n)) :
     ENNReal.ofReal (tiny β c * scaleRate α β p n) ≤ sequenceDistance (saturated β c) f := by

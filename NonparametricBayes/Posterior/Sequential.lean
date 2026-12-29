@@ -19,7 +19,7 @@ variable {Θ X Y : Type*} [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSp
     {R : Kernel X Θ} [IsMarkovKernel R]
 
 /-- Integrate a weighted posterior over a restricted observation event. -/
-theorem IsPosterior.integrate_parameter (h : IsPosterior π K R)
+theorem IsPosterior.integrate_parameter_eq (h : IsPosterior π K R)
     {s : Set X} (hs : MeasurableSet s) {A : Set Θ} (hA : MeasurableSet A)
     {f : Θ → ℝ≥0∞} (hf : Measurable f) :
     (∫⁻ x in s, ∫⁻ θ in A, f θ ∂R x ∂(K ∘ₘ π)) = ∫⁻ θ in A, K θ s * f θ ∂π := by
@@ -35,7 +35,7 @@ theorem IsPosterior.integrate_parameter (h : IsPosterior π K R)
 variable {L : Kernel Θ Y} [IsMarkovKernel L]
 
 /-- Generate the second block from the first via its posterior. -/
-theorem IsPosterior.predictive_pair (h : IsPosterior π K R) (L : Kernel Θ Y)
+theorem IsPosterior.bind_prod_eq_compProd_bind (h : IsPosterior π K R) (L : Kernel Θ Y)
     [IsMarkovKernel L] :
     (K ×ₖ L) ∘ₘ π = (K ∘ₘ π) ⊗ₘ (L ∘ₖ R) := by
   apply Measure.ext_prod
@@ -43,7 +43,7 @@ theorem IsPosterior.predictive_pair (h : IsPosterior π K R) (L : Kernel Θ Y)
   rw [Measure.bind_apply (hs.prod ht) (K ×ₖ L).aemeasurable, Measure.compProd_apply_prod hs ht]
   simp only [Kernel.comp_apply' _ _ _ ht, Kernel.prod_apply_prod]
   simpa only [Measure.restrict_univ] using
-    (h.integrate_parameter hs MeasurableSet.univ (L.measurable_coe ht)).symm
+    (h.integrate_parameter_eq hs MeasurableSet.univ (L.measurable_coe ht)).symm
 
 /-- Composing two posterior versions gives a posterior for the joint data.
 The second disintegration can fail on a first-stage predictive-null set. -/
@@ -53,7 +53,7 @@ theorem IsPosterior.sequential (h : IsPosterior π K R)
       (S.comap (Prod.mk x) (measurable_const.prodMk measurable_id))) :
     IsPosterior π (K ×ₖ L) S := by
   unfold IsPosterior
-  rw [h.predictive_pair L]
+  rw [h.bind_prod_eq_compProd_bind L]
   apply Measure.ext_prod₃_iff'.mpr
   intro s t A hs ht hA
   rw [Measure.compProd_apply_prod (hs.prod ht) hA,
@@ -61,7 +61,7 @@ theorem IsPosterior.sequential (h : IsPosterior π K R)
     Measure.map_apply measurable_swap ((hs.prod ht).prod hA), preimage_swap_prod,
     Measure.compProd_apply_prod hA (hs.prod ht)]
   simp only [Kernel.prod_apply_prod]
-  rw [← h.integrate_parameter hs hA (L.measurable_coe ht)]
+  rw [← h.integrate_parameter_eq hs hA (L.measurable_coe ht)]
   apply lintegral_congr_ae
   filter_upwards [ae_restrict_of_ae hS] with x hx
   change (∫⁻ y in t, S.comap (Prod.mk x) (measurable_const.prodMk measurable_id) y A

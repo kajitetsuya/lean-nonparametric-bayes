@@ -37,7 +37,8 @@ theorem countable_atoms (P : Measure S) [IsFiniteMeasure P] : (atoms P).Countabl
 
 theorem measurableSet_atoms (P : Measure S) [IsFiniteMeasure P] : MeasurableSet (atoms P) := (countable_atoms P).measurableSet
 
-theorem discrete_add_diffuse (P : Measure S) [IsFiniteMeasure P] : discretePart P+diffusePart P = P := Measure.restrict_add_restrict_compl (measurableSet_atoms P)
+theorem discretePart_add_diffusePart_eq (P : Measure S) [IsFiniteMeasure P] :
+    discretePart P+diffusePart P = P := Measure.restrict_add_restrict_compl (measurableSet_atoms P)
 
 /-- The part without atoms gives mass zero to every point. -/
 theorem diffusePart_singleton (P : Measure S) [IsFiniteMeasure P] (s : S) : diffusePart P {s} = 0 := by
@@ -49,7 +50,8 @@ theorem diffusePart_singleton (P : Measure S) [IsFiniteMeasure P] (s : S) : diff
     exact ht.2 (by rw [mem_singleton_iff.mp ht.1]; exact h)
 
 /-- Finitely many atoms have almost all the mass of the atoms. -/
-theorem finite_atoms (P : Measure S) [IsFiniteMeasure P] {ε : ℝ} (hε : 0 < ε) : ∃ F : Finset S, P.real (atoms P \ F) < ε := by
+theorem exists_measureReal_atoms_lt (P : Measure S) [IsFiniteMeasure P] {ε : ℝ} (hε : 0 < ε) : ∃ F :
+    Finset S, P.real (atoms P \ F) < ε := by
   have hA := countable_atoms P
   rcases (atoms P).eq_empty_or_nonempty with h | h
   · refine ⟨∅,?_⟩
@@ -71,7 +73,8 @@ theorem finite_atoms (P : Measure S) [IsFiniteMeasure P] {ε : ℝ} (hε : 0 < �
 
 omit [MeasurableSingletonClass S] in
 /-- The strong law for averages of the first observations. -/
-theorem average_limit (P : Measure S) [IsProbabilityMeasure P] {g : S → ℝ} (hg : Measurable g) (hi : Integrable g P) :
+theorem ae_tendsto_average (P : Measure S) [IsProbabilityMeasure P] {g : S → ℝ} (hg : Measurable g)
+    (hi : Integrable g P) :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), Tendsto (fun n : ℕ => (∑ i ∈ Finset.range n, g (x i))/n) atTop (𝓝 (∫ s, g s ∂P)) := by
   have he (i : ℕ) : MeasurePreserving (fun x : ℕ → S => x i) (Measure.infinitePi fun _ : ℕ => P) P := measurePreserving_eval_infinitePi _ i
   have hind : iIndepFun (fun i (x : ℕ → S) => g (x i)) (Measure.infinitePi fun _ : ℕ => P) := iIndepFun_infinitePi (P := fun _ : ℕ => P) (X := fun _ => g) fun _ => hg
@@ -89,7 +92,9 @@ theorem average_limit (P : Measure S) [IsProbabilityMeasure P] {g : S → ℝ} (
 
 omit [MeasurableSingletonClass S] in
 /-- The sum over the different values and the sum over the observations that are not atoms differ by at most `B` times the size of a finite set plus the number of observations at atoms outside this set. -/
-theorem distinctSum_bound {P : Measure S} {x : ℕ → S} (hx : ∀ i j, i ≠ j → x i = x j → P {x i} ≠ 0) {f : S → ℝ} {B : ℝ} (hB : ∀ s, abs (f s) ≤ B) (F : Finset S) (n : ℕ) :
+theorem abs_distinctSum_le_card {P : Measure S} {x : ℕ → S}
+    (hx : ∀ i j, i ≠ j → x i = x j → P {x i} ≠ 0) {f : S → ℝ} {B : ℝ} (hB : ∀ s, abs (f s) ≤ B)
+      (F : Finset S) (n : ℕ) :
     abs (distinctSum f x n-∑ i ∈ Finset.range n, (atoms P)ᶜ.indicator f (x i)) ≤ B*(F.card+∑ i ∈ Finset.range n, (atoms P \ F).indicator 1 (x i)) := by
   let I := (Finset.range n).image x
   have hB₀ (s : S) : 0 ≤ B := (abs_nonneg _).trans (hB s)
@@ -128,18 +133,21 @@ theorem distinctSum_bound {P : Measure S} {x : ℕ → S} (hx : ∀ i j, i ≠ j
     exact mul_le_mul_of_nonneg_left h₃ (hB₀ s)
 
 /-- The averages over the different observations converge to the integral over the part without atoms. -/
-theorem distinctSum_limit [StandardBorelSpace S] (P : Measure S) [IsProbabilityMeasure P] {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ s, abs (f s) ≤ B) :
+theorem tendsto_distinctSum_limit [StandardBorelSpace S] (P : Measure S) [IsProbabilityMeasure P]
+    {f : S → ℝ} (hf : Measurable f) {B : ℝ} (hB : ∀ s, abs (f s) ≤ B) :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), Tendsto (fun n : ℕ => distinctSum f x n/n) atTop (𝓝 (∫ s, f s ∂diffusePart P)) := by
   have hA := measurableSet_atoms P
   let q (k : ℕ) : ℝ := 1/((k : ℝ)+1)
   have hq (k : ℕ) : 0 < q k := Nat.one_div_pos_of_nat
-  choose F hF using fun k => finite_atoms P (hq k)
+  choose F hF using fun k => exists_measureReal_atoms_lt P (hq k)
   have hi : Integrable ((atoms P)ᶜ.indicator f) P := by
     refine (Integrable.of_bound (C := B) hf.aestronglyMeasurable (ae_of_all _ hB)).indicator hA.compl
-  have h₁ := average_limit P (hf.indicator hA.compl) hi
+  have h₁ := ae_tendsto_average P (hf.indicator hA.compl) hi
   have hD (k : ℕ) : MeasurableSet (atoms P \ (F k : Set S)) := hA.diff (F k).measurableSet
-  have h₂ := ae_all_iff.mpr fun k => average_limit P ((measurable_one (α := ℝ)).indicator (hD k)) ((integrable_const (1 : ℝ)).indicator (hD k))
-  filter_upwards [h₁,h₂,Exchangeable.repeated_atoms P] with x h₃ h₄ hx
+  have h₂ :=
+      ae_all_iff.mpr fun k => ae_tendsto_average P ((measurable_one (α := ℝ)).indicator (hD k))
+        ((integrable_const (1 : ℝ)).indicator (hD k))
+  filter_upwards [h₁,h₂,Exchangeable.ae_measure_singleton_ne_zero P] with x h₃ h₄ hx
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB (x 0))
   rw [integral_indicator hA.compl] at h₃
   have h₅ : Tendsto (fun n : ℕ => distinctSum f x n/n-(∑ i ∈ Finset.range n, (atoms P)ᶜ.indicator f (x i))/n) atTop (𝓝 0) := by
@@ -155,7 +163,7 @@ theorem distinctSum_limit [StandardBorelSpace S] (P : Measure S) [IsProbabilityM
     obtain ⟨h₉,h₀⟩ := hN n hn.le
     have hn₀ : (0 : ℝ) < n := Nat.cast_pos.mpr h₀
     rw [Real.dist_eq,sub_zero,← sub_div,abs_div,abs_of_pos hn₀]
-    refine (div_le_div_of_nonneg_right (distinctSum_bound hx hB (F k) n) hn₀.le).trans_lt ?_
+    refine (div_le_div_of_nonneg_right (abs_distinctSum_le_card hx hB (F k) n) hn₀.le).trans_lt ?_
     rw [mul_div_assoc,add_div]
     refine (mul_le_mul_of_nonneg_left h₉.le hB₀).trans_lt ?_
     rw [mul_div_assoc',div_lt_iff₀ (by positivity)]

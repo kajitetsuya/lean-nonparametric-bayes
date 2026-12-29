@@ -16,14 +16,14 @@ namespace NonparametricBayes.WhiteNoise
 
 open Finset
 
-theorem split_blocks (f : ℕ → ℝ) (k N : ℕ) :
+theorem split_blocks_eq (f : ℕ → ℝ) (k N : ℕ) :
     ∑ j ∈ range (k*N), f j = ∑ i ∈ range N, ∑ s ∈ range k, f (k*i+s) := by
   induction N with
   | zero => simp
   | succ N ih =>
     rw [Nat.mul_succ,sum_range_add,ih,sum_range_succ]
 
-theorem prefix_charge {f g : ℕ → ℝ} {k : ℕ} (hk : 0 < k) (M N : ℕ)
+theorem prefix_charge_le {f g : ℕ → ℝ} {k : ℕ} (hk : 0 < k) (M N : ℕ)
     (hf : ∀ j, 0 ≤ f j) (hg : ∀ i, 0 ≤ g i)
     (h : ∀ i ≥ M, ∀ s ∈ range k, k*f (k*i+s) ≤ g i) :
     ∑ j ∈ range N, f j ≤ (∑ j ∈ range (k*M), f j) + ∑ i ∈ range N, g i := by
@@ -35,7 +35,7 @@ theorem prefix_charge {f g : ℕ → ℝ} {k : ℕ} (hk : 0 < k) (M N : ℕ)
     exact hh
   refine (sum_le_sum_of_subset_of_nonneg (range_mono (Nat.le_mul_of_pos_left N hk))
     (fun j _ _ => hf j)).trans ?_
-  rw [split_blocks,split_blocks]
+  rw [split_blocks_eq,split_blocks_eq]
   by_cases hN : N ≤ M
   · exact (sum_le_sum_of_subset_of_nonneg (range_mono hN)
       (fun _ _ _ => sum_nonneg fun j _ => hf _)).trans
@@ -58,9 +58,9 @@ theorem weight_nonneg (r : ℝ) (c : ℕ → ℝ) (k n i : ℕ) : 0 ≤ weight r
   unfold weight fit
   positivity
 
-theorem weight_step {r : ℝ} {b : ℕ} (hb : 2 ≤ (b:ℝ)^(2*r)) (c : ℕ → ℝ) (k n i : ℕ) :
+theorem weight_step_le {r : ℝ} {b : ℕ} (hb : 2 ≤ (b:ℝ)^(2*r)) (c : ℕ → ℝ) (k n i : ℕ) :
     weight r c (k*b) n i ≤ weight r c k n i :=
   mul_le_mul_of_nonneg_left (fit_mono (signal_nonneg _ _ _ _)
-    (by linarith [lower_precision hb k n i,signal_nonneg r (k*b) n i])) (sq_nonneg _)
+    (by linarith [two_mul_signal_le_signal hb k n i,signal_nonneg r (k*b) n i])) (sq_nonneg _)
 
 end NonparametricBayes.WhiteNoise

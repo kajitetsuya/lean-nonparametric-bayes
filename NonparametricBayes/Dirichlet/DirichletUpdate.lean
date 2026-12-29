@@ -26,19 +26,19 @@ theorem gamma_total_integral (a : I → ℝ≥0) {h : (I → ℝ) → ℝ≥0∞
   let P := Measure.pi fun i => gammaCell (a i)
   let s := fun x : I → ℝ => ∑ i, x i
   have hs : Measurable s := by unfold s; fun_prop
-  have hi := (proportions_indep_total a).comp hh (measurable_id.ennreal_ofReal)
+  have hi := (indepFun_proportions a).comp hh (measurable_id.ennreal_ofReal)
   have he : (∫⁻ x, ENNReal.ofReal (s x) ∂P) = ((∑ i, a i : ℝ≥0) : ℝ≥0∞) := by
     rw [← lintegral_map (show Measurable ENNReal.ofReal from measurable_id.ennreal_ofReal) hs]
     unfold P s
-    rw [gammaCell_sum]
-    exact gammaCell_mean _
+    rw [map_sum_eq_gammaCell]
+    exact lintegral_gammaCell_eq _
   rw [dirichletLaw, lintegral_map hh measurable_proportions, ← he]
   exact lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun
     (hh.comp measurable_proportions) hs.ennreal_ofReal hi
 
 /-- The weighted law after one observation. No restriction is imposed on
 the shapes of the other categories. -/
-theorem dirichlet_weighted [DecidableEq I] (a : I → ℝ≥0) (j : I) (hj : 0 < a j)
+theorem dirichlet_weighted_eq [DecidableEq I] (a : I → ℝ≥0) (j : I) (hj : 0 < a j)
     {h : (I → ℝ) → ℝ≥0∞} (hh : Measurable h) :
     (∫⁻ p, h p * ENNReal.ofReal (p j) ∂dirichletLaw a) * ((∑ i, a i : ℝ≥0) : ℝ≥0∞) =
       (∫⁻ p, h p ∂dirichletLaw (Function.update a j (a j+1))) * (a j : ℝ≥0∞) := by
@@ -47,7 +47,8 @@ theorem dirichlet_weighted [DecidableEq I] (a : I → ℝ≥0) (j : I) (hj : 0 <
   have hf : Measurable (fun p => h p * ENNReal.ofReal (p j)) := hh.mul (measurable_pi_apply j).ennreal_ofReal
   rw [← gamma_total_integral a hf]
   conv_rhs =>
-    rw [dirichletLaw, lintegral_map hh measurable_proportions, ← gammaCell_sizeBias_pi a j hj,
+    rw [dirichletLaw, lintegral_map hh measurable_proportions,
+        ← withDensity_pi_gammaCell_eq_pi_gammaCell a j hj,
       lintegral_withDensity_eq_lintegral_mul _ (g := fun x => h (proportions x))
         (show Measurable (fun x : I → ℝ => ENNReal.ofReal (x j / a j)) by fun_prop) (hh.comp measurable_proportions),
       ← lintegral_mul_const' _ _ ENNReal.coe_ne_top]
@@ -65,7 +66,7 @@ theorem dirichlet_weighted [DecidableEq I] (a : I → ℝ≥0) (j : I) (hj : 0 <
     ENNReal.div_mul_cancel (by exact_mod_cast hj.ne') ENNReal.coe_ne_top]
 
 /-- First moment, in a form that also includes shapes equal to zero. -/
-theorem dirichlet_mean_mul (a : I → ℝ≥0) (j : I) :
+theorem dirichlet_mean_mul_eq (a : I → ℝ≥0) (j : I) :
     (∫⁻ p, ENNReal.ofReal (p j) ∂dirichletLaw a) * ((∑ i, a i : ℝ≥0) : ℝ≥0∞) = a j := by
   classical
   by_cases hj : a j = 0
@@ -78,7 +79,7 @@ theorem dirichlet_mean_mul (a : I → ℝ≥0) (j : I) :
       filter_upwards [h] with x hx
       simp [proportions,hx]
     rw [hz, zero_mul, hj, ENNReal.coe_zero]
-  simpa using dirichlet_weighted a j (pos_iff_ne_zero.mpr hj)
+  simpa using dirichlet_weighted_eq a j (pos_iff_ne_zero.mpr hj)
     (h := fun _ => 1) measurable_const
 
 end NonparametricBayes

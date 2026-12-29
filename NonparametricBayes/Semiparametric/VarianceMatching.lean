@@ -17,14 +17,14 @@ namespace NonparametricBayes.WhiteNoise
 open scoped Topology
 variable {A : Type*} {l : Filter A} {m u : A → ℝ} {v w : A → ℝ≥0}
 
-theorem gaussian_common {b : ℝ} (hb : 0 < b)
+theorem tendsto_tvDist_gaussianReal {b : ℝ} (hb : 0 < b)
     (hv : Tendsto (fun n => (v n:ℝ)) l (𝓝 b)) (hw : Tendsto (fun n => (w n:ℝ)) l (𝓝 b))
     (hm : Tendsto (fun n => m n-u n) l (𝓝 0)) :
     Tendsto (fun n => tvDist (gaussianReal (m n) (v n)) (gaussianReal (u n) (w n))) l (𝓝 0) := by
   have hp : ∀ᶠ n in l, 0 < v n ∧ 0 < w n := by
     filter_upwards [hv.eventually (lt_mem_nhds hb),hw.eventually (lt_mem_nhds hb)]
       with n hn hn' using ⟨hn,hn'⟩
-  apply (gaussian_criterion hp).mpr
+  apply (tendsto_tvDist_gaussianReal_iff hp).mpr
   constructor
   · simpa using! ((hv.sub hw).div (hv.add hw) (by positivity)).abs
   simpa using! (hm.pow 2).div (hv.add hw) (by positivity)
@@ -34,7 +34,7 @@ theorem gaussian_necessary (hp : ∀ᶠ n in l, 0 < v n ∧ 0 < w n)
       l (𝓝 0)) :
     Tendsto (fun n => (v n:ℝ)/w n) l (𝓝 1) ∧
     Tendsto (fun n => (m n-u n)^2/(w n:ℝ)) l (𝓝 0) := by
-  obtain ⟨ha,hb⟩ := (gaussian_criterion hp).mp ht
+  obtain ⟨ha,hb⟩ := (tendsto_tvDist_gaussianReal_iff hp).mp ht
   have hh : Tendsto (fun n => ((v n:ℝ)-w n)/((v n:ℝ)+w n)) l (𝓝 0) := by
     apply tendsto_zero_iff_norm_tendsto_zero.mpr
     simpa only [Real.norm_eq_abs] using ha

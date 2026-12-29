@@ -27,15 +27,15 @@ variable {X Ω Θ : Type*} [MeasurableSpace X] [MeasurableSpace Ω] [MeasurableS
 def lossWeight (L : Θ → ℝ) (θ : Θ) := ENNReal.ofReal (exp (L θ))
 
 omit [MeasurableSpace X] [MeasurableSpace Θ] in
-theorem forward_score (u : X → Θ → ℝ) (x : Fin n → X) (J : Finset (Fin n))
+theorem ofReal_exp_le_price (u : X → Θ → ℝ) (x : Fin n → X) (J : Finset (Fin n))
     (θ : Θ) {l : ℝ}
     (h : l+5*t+J.card*p ≤ ∑ i ∈ Jᶜ, u (x i) θ) :
     ENNReal.ofReal (exp l) ≤ price (5*t)*padded n p u x θ := by
-  refine le_trans ?_ (mul_le_mul' le_rfl (padded_deletion u x θ p J))
+  refine le_trans ?_ (mul_le_mul' le_rfl (ofReal_le_padded u x θ p J))
   rw [price,← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by linarith))
 
-theorem adaptive_scores (hx : MeasurePreserving x ν (sampleLaw P n))
+theorem adaptive_scores_le (hx : MeasurePreserving x ν (sampleLaw P n))
     (hm : price t ≤ prior W) (hw : MeasurableSet W)
     (hu : Measurable (Function.uncurry u)) (hv : Measurable (Function.uncurry v))
     (h₁ : ∀ θ, (∫⁻ z, ENNReal.ofReal (exp (u z θ)) ∂P) ≤ 1)
@@ -47,18 +47,18 @@ theorem adaptive_scores (hx : MeasurePreserving x ν (sampleLaw P n))
       ∀ θ ∈ A ω, L ω θ+5*t+(J ω).card*p ≤ ∑ i ∈ (J ω)ᶜ, u (x ω i) θ) :
     (∫⁻ ω, weightedUpdate prior (lossWeight (L ω)) prior (A ω) ∂ν) ≤
       sampleLaw P n Sᶜ + price t*(ENNReal.ofReal (exp 1)+1) := by
-  refine contaminated_mass hx (padded_measurable hu n p) (plain_measurable hv n)
-    (fun θ => padded_mean hu θ (h₁ θ) hp) (fun θ => plain_mean hv θ n (h₂ θ))
+  refine contaminated_mass_le hx (padded_measurable hu n p) (plain_measurable hv n)
+    (fun θ => padded_mean_le hu θ (h₁ θ) hp) (fun θ => plain_mean_le hv θ n (h₂ θ))
     hs ha hw hm ?_
   filter_upwards [h] with ω hω hS
   obtain ⟨hl,⟨b,hb⟩,hg,hf⟩ := hω hS
-  refine ⟨hl.exp.ennreal_ofReal,?_,?_,fun θ hθ => forward_score u _ _ θ (hf θ hθ)⟩
+  refine ⟨hl.exp.ennreal_ofReal,?_,?_,fun θ hθ => ofReal_exp_le_price u _ _ θ (hf θ hθ)⟩
   · refine lt_of_le_of_lt (lintegral_mono (g := fun _ => ENNReal.ofReal (exp b))
       (fun θ => ENNReal.ofReal_le_ofReal (exp_le_exp.mpr
         (hb (Set.mem_range_self θ))))) ?_
     simp
   intro θ hθ
-  apply from_lower
+  apply price_three_mul_le
   exact le_or_gt (-(3*t)) (L ω θ) |>.imp id fun h => by linarith [hg θ hθ]
 
 end NonparametricBayes.RobustRegression

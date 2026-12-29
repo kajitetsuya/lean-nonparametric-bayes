@@ -25,7 +25,7 @@ def UniformTest (T : (I → ℝ) → ℝ) :=
 theorem UniformTest.restrict {T : (I → ℝ) → ℝ} (ht : UniformTest T) : ContinuousTest T :=
   ⟨fun f _ => ht.1 f,fun f g _ _ => ht.2 f g⟩
 
-theorem UniformTest.shift {T : (I → ℝ) → ℝ} (ht : UniformTest T) (g : I → ℝ) :
+theorem UniformTest.continuousTest_shift {T : (I → ℝ) → ℝ} (ht : UniformTest T) (g : I → ℝ) :
     ContinuousTest (fun f => T (f+g)) := by
   refine ⟨fun _ _ => ht.1 _,?_⟩
   intro f h _ _ ε he hh
@@ -40,9 +40,11 @@ theorem CdfSupported.test_integrable (h : CdfSupported n D) (ht : ContinuousTest
     (measurable_posteriorField n (D.map toPaths) l).comp measurable_toPaths
   have hy : ∀ᵐ q ∂D, WeightedNull primitiveWeight (Y q) :=
     ae_of_ae_map measurable_toPaths.aemeasurable h.2
-  have hi := (ht.pullback.integrable primitiveWeight_pos hm hy).mul_const primitiveConstant
+  have hi :=
+      (ht.weightedTest_primitiveWeight.integrable primitiveWeight_pos hm hy).mul_const
+        primitiveConstant
   refine hi.congr ?_
-  filter_upwards [h.primitive] with q hq
+  filter_upwards [h.ae_cdfDraw_eq_haarPrimitive] with q hq
   change T (haarPrimitive (Y q))/primitiveConstant*primitiveConstant = T (cdfDraw n D q)
   rw [hq,div_mul_cancel₀ _ primitiveConstant_pos.ne']
 
@@ -56,13 +58,13 @@ theorem empiricalCdfDraw_eq (x : Fin n → I) (D : Measure IntervalLaw) (q : Int
   rw [empiricalCdfDraw,Pi.add_apply,cdfDraw,cdfFluctuation]
   ring
 
-theorem CdfSupported.shift_bound (h : CdfSupported n D) (ht : UniformTest T)
+theorem CdfSupported.shift_le (h : CdfSupported n D) (ht : UniformTest T)
     {x : Fin n → I} {ε : ℝ} (he : 0 < ε) (hc : CdfCenterClose x D ε) :
     |(∫ q, T (empiricalCdfDraw x q) ∂D) - ∫ q, T (cdfDraw n D q) ∂D| ≤ ε := by
   let g := fun t => √(n:ℝ)*(intervalCdf (intervalPredictive D) t-empiricalCdf x t)
   have hi : Integrable (fun q => T (empiricalCdfDraw x q)) D := by
     simp_rw [fun q => empiricalCdfDraw_eq x D q]
-    exact h.test_integrable (ht.shift g)
+    exact h.test_integrable (ht.continuousTest_shift g)
   have hj := h.test_integrable ht.restrict
   rw [← integral_sub hi hj]
   refine abs_integral_le_integral_abs.trans
@@ -79,12 +81,12 @@ def empiricalCdfSeparated (P : Measure I) (x : Fin n → I) (D : Measure Interva
   ∃ T, UniformTest T ∧ ε <
     |(∫ q, T (empiricalCdfDraw x q) ∂D) - ∫ z, T (bridgeCdf P z) ∂normalRows (List Bool)|
 
-theorem CdfSupported.shift_separation (h : CdfSupported n D) {P : Measure I}
+theorem CdfSupported.cdfSeparated_shift_separation (h : CdfSupported n D) {P : Measure I}
     {x : Fin n → I} {ε : ℝ} (he : 0 < ε) (hc : CdfCenterClose x D (ε/2))
     (hs : empiricalCdfSeparated P x D ε) : cdfSeparated P n D (ε/2) := by
   obtain ⟨F,hF,hf⟩ := hs
   refine ⟨F,hF.restrict,?_⟩
-  linarith [h.shift_bound hF (half_pos he) hc,
+  linarith [h.shift_le hF (half_pos he) hc,
     abs_sub_le (∫ q, F (empiricalCdfDraw x q) ∂D) (∫ q, F (cdfDraw n D q) ∂D)
       (∫ z, F (bridgeCdf P z) ∂normalRows (List Bool))]
 

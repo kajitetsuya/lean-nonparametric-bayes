@@ -32,18 +32,18 @@ theorem success_ne : success ≠ 0 := by
 
 def labels := geometricMeasure success
 
-theorem labels_probability : IsProbabilityMeasure labels := by unfold labels;infer_instance
-attribute [instance] labels_probability
+theorem isProbabilityMeasure_labels : IsProbabilityMeasure labels := by unfold labels;infer_instance
+attribute [instance] isProbabilityMeasure_labels
 
-theorem label_mass (j : ℕ) :
+theorem measure_labels_singleton_eq (j : ℕ) :
     labels {j} = ENNReal.ofReal (exp (-(j:ℝ)/32)*(success:ℝ)) := by
   rw [labels,geometricMeasure_singleton success_ne]
   have h : 1-(success:ℝ) = exp (-(1/32)) := sub_sub_cancel _ _
   rw [h,← exp_natCast_mul,show (j:ℝ)*(-(1/32)) = -(j:ℝ)/32 by ring]
 
-theorem label_lower (j : ℕ) :
+theorem le_label (j : ℕ) :
     ENNReal.ofReal (exp (-((j:ℝ)+1)*log (j+1))*(success:ℝ)) ≤ labels {j} := by
-  rw [label_mass]
+  rw [measure_labels_singleton_eq]
   refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (exp_le_exp.mpr ?_) success_pos.le)
   by_cases h : j = 0
   · simp [h]
@@ -53,19 +53,19 @@ theorem label_lower (j : ℕ) :
   have hl : 1/2 ≤ log (j+1) := by linarith [log_le_log zero_lt_two hx]
   nlinarith [Nat.cast_nonneg (α := ℝ) j]
 
-theorem label_upper (j : ℕ) :
+theorem measure_labels_singleton_le (j : ℕ) :
     labels {j} ≤ ENNReal.ofReal (exp (1/32)*exp (-((j:ℝ)+1)/32)) := by
-  rw [label_mass,← exp_add,show 1/32 + -((j:ℝ)+1)/32 = -(j:ℝ)/32 by ring]
+  rw [measure_labels_singleton_eq,← exp_add,show 1/32 + -((j:ℝ)+1)/32 = -(j:ℝ)/32 by ring]
   exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right (exp_pos _).le success.property.2)
 
 def firstOmitted (n : ℝ) := ⌊4*log n⌋₊
 
-theorem beyond_cut (n : ℝ) : 4*log n < (firstOmitted n:ℝ)+1 :=
+theorem log_lt_firstOmitted (n : ℝ) : 4*log n < (firstOmitted n:ℝ)+1 :=
   Nat.lt_floor_add_one _
 
-theorem omitted_mass {n : ℝ} (hn : 1 ≤ n) :
+theorem le_omitted_mass {n : ℝ} (hn : 1 ≤ n) :
     ENNReal.ofReal (n^(-(1/8):ℝ)*(success:ℝ)) ≤ labels {firstOmitted n} := by
-  rw [label_mass,rpow_def_of_pos (zero_lt_one.trans_le hn)]
+  rw [measure_labels_singleton_eq,rpow_def_of_pos (zero_lt_one.trans_le hn)]
   have hh : (firstOmitted n:ℝ) ≤ 4*log n := Nat.floor_le (mul_nonneg (by norm_num) (log_nonneg hn))
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (exp_le_exp.mpr
     (by linarith)) success_pos.le)

@@ -34,7 +34,8 @@ theorem lintegral_coordinates {X : Type*} [MeasurableSpace X] (μ : Measure X) [
     rfl
 
 /-- The law of a sample from a density with respect to a sigma-finite measure. -/
-theorem pi_density {X : Type*} [MeasurableSpace X] {μ P : Measure X} [SigmaFinite μ] [IsProbabilityMeasure P] {f : X → ℝ≥0∞} (hf : Measurable f)
+theorem pi_density_eq {X : Type*} [MeasurableSpace X] {μ P : Measure X} [SigmaFinite μ]
+    [IsProbabilityMeasure P] {f : X → ℝ≥0∞} (hf : Measurable f)
     (h : μ.withDensity f = P) (n : ℕ) : (Measure.pi fun _ : Fin n => μ).withDensity (fun x => ∏ i, f (x i)) = Measure.pi fun _ => P := by
   classical
   symm
@@ -92,7 +93,8 @@ def pairKernel (ν : Measure Y) [SigmaFinite ν] {q : Θ → Z → Y → ℝ≥0
     simp only [h₁]
     exact Measurable.lintegral_kernel_prod_right (κ := κ) h
 
-theorem pairKernel_markov (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2) (hq₁ : ∀ θ z, ∫⁻ y, q θ z y ∂ν = 1) :
+theorem isMarkovKernel_pairKernel (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2)
+    (hq₁ : ∀ θ z, ∫⁻ y, q θ z y ∂ν = 1) :
     IsMarkovKernel (pairKernel ν hq) := by
   refine ⟨fun w => ⟨?_⟩⟩
   have h := lintegral_pairMeasure (ν := ν) hq w (measurable_const (a := 1))
@@ -118,7 +120,8 @@ variable {ρ : Measure Θ} [IsProbabilityMeasure ρ] {D : Measure (ProbabilityMe
 def markPosterior (ρ : Measure Θ) (q : Θ → Z → Y → ℝ≥0∞) (x : Fin n → Z × Y) : Measure Θ := weightedUpdate ρ (markLikelihood q x) ρ
 
 omit [MeasurableSpace Z] [MeasurableSpace Y] in
-theorem markPosterior_probability (x : Fin n → Z × Y) : IsProbabilityMeasure (markPosterior ρ q x) := by
+theorem isProbabilityMeasure_markPosterior (x : Fin n → Z × Y) :
+    IsProbabilityMeasure (markPosterior ρ q x) := by
   unfold markPosterior
   infer_instance
 
@@ -128,13 +131,13 @@ def pairPosterior (ρ : Measure Θ) [IsProbabilityMeasure ρ] (hq : Measurable f
   updateKernel ρ (markLikelihood q) (measurable_markLikelihood hq) (Kernel.const _ ρ) ×ₖ
     S.comap (fun x i => (x i).1) (Measurable.of_eval fun i => measurable_fst.comp (measurable_pi_apply i))
 
-theorem updateKernel_markov (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2) :
+theorem isMarkovKernel_updateKernel (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2) :
     IsMarkovKernel (updateKernel ρ (markLikelihood q (n := n)) (measurable_markLikelihood hq) (Kernel.const _ ρ)) :=
-  ⟨fun x => markPosterior_probability x⟩
+  ⟨fun x => isProbabilityMeasure_markPosterior x⟩
 
 theorem pairPosterior_apply (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2) (S : Kernel (Fin n → Z) (ProbabilityMeasure Z)) [IsMarkovKernel S]
     (x : Fin n → Z × Y) : pairPosterior ρ hq S x = (markPosterior ρ q x).prod (S fun i => (x i).1) := by
-  have := updateKernel_markov (ρ := ρ) (n := n) hq
+  have := isMarkovKernel_updateKernel (ρ := ρ) (n := n) hq
   exact Kernel.prod_apply _ _ _
 
 omit [IsProbabilityMeasure ρ] in
@@ -151,13 +154,14 @@ theorem evidence_mul_lintegral {w f : Θ → ℝ≥0∞} (hw : Measurable w) (hf
       lintegral_withDensity_eq_lintegral_mul _ hw hf]
     rfl
 
-theorem pairPosterior_markov (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2) (S : Kernel (Fin n → Z) (ProbabilityMeasure Z))
+theorem isMarkovKernel_pairPosterior (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2)
+    (S : Kernel (Fin n → Z) (ProbabilityMeasure Z))
     [IsMarkovKernel S] : IsMarkovKernel (pairPosterior ρ hq S) := by
-  have := updateKernel_markov (ρ := ρ) (n := n) hq
+  have := isMarkovKernel_updateKernel (ρ := ρ) (n := n) hq
   unfold pairPosterior
   infer_instance
 
-attribute [instance] pairPosterior_markov
+attribute [instance] isMarkovKernel_pairPosterior
 
 /-- The product of the two posteriors is a posterior for the product prior. -/
 theorem pair_posterior (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.2)
@@ -170,7 +174,7 @@ theorem pair_posterior (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.
   have k₁ (w : Θ × ProbabilityMeasure Z) {f : (Fin n → Z × Y) → ℝ≥0∞} (hf : Measurable f) :
       ∫⁻ x, f x ∂finiteExperiment (fun _ : Fin n => pairKernel ν hq) w = ∫⁻ x, L x w.1*f x ∂m w.2 := by
     have h : Measurable fun z : Z × Y => q w.1 z.1 z.2 := hq.comp (measurable_const.prodMk measurable_id)
-    have h₁ := pi_density (μ := (w.2 : Measure Z).prod ν) (P := pairKernel ν hq w) h rfl n
+    have h₁ := pi_density_eq (μ := (w.2 : Measure Z).prod ν) (P := pairKernel ν hq w) h rfl n
     change ∫⁻ x, f x ∂Measure.pi (fun _ : Fin n => pairKernel ν hq w) = _
     rw [← h₁,lintegral_withDensity_eq_lintegral_mul _
       (Finset.measurable_fun_prod _ fun i _ => h.comp (measurable_pi_apply i) : Measurable fun x : Fin n → Z × Y => ∏ i, q w.1 (x i).1 (x i).2) hf]
@@ -259,7 +263,7 @@ theorem pair_posterior (hq : Measurable fun w : Θ × Z × Y => q w.1 w.2.1 w.2.
   have h₁ : Measurable fun θ => ∫⁻ p', f (x,θ,p') ∂S fun i => (x i).1 :=
     Measurable.lintegral_prod_right' (f := fun u : Θ × ProbabilityMeasure Z => f (x,u)) (hf.comp measurable_prodMk_left)
   change ∫⁻ θ, L x θ*∫⁻ v, f (x,v) ∂pairPosterior ρ hq S x ∂ρ = _
-  have := markPosterior_probability (ρ := ρ) (q := q) x
+  have := isProbabilityMeasure_markPosterior (ρ := ρ) (q := q) x
   rw [lintegral_mul_const _ hx₁,pairPosterior_apply,lintegral_prod (fun v => f (x,v)) (hf.comp measurable_prodMk_left).aemeasurable]
   refine (evidence_mul_lintegral hx₁ h₁ hx).trans ?_
   have h₂ (θ : Θ) : L x θ*∫⁻ p', f (x,θ,p') ∂S (fun i => (x i).1) = ∫⁻ p', L x θ*f (x,θ,p') ∂S fun i => (x i).1 :=

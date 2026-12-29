@@ -18,7 +18,7 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
 
 /-- Exact threshold equivalence. A bounded null density is enough and
 will be arranged by adding the null law to a finite reference. -/
-theorem densityRisk_threshold (hp : Integrable p μ)
+theorem densityRisk_threshold_iff (hp : Integrable p μ)
     (hp' : ∀ᵐ x ∂μ, p x ≤ 1) (hi : ∀ q ∈ S, Integrable q μ)
     (hn : ∀ q ∈ S, ∀ᵐ x ∂μ, 0 ≤ q x) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     (∃ φ : X → ℝ, Measurable φ ∧ (∀ x, φ x ∈ Icc (0:ℝ) 1) ∧
@@ -27,7 +27,7 @@ theorem densityRisk_threshold (hp : Integrable p μ)
   constructor
   · rintro ⟨φ,hm,hu,ht⟩ q hq
     exact (densityOverlap_le_risk hm hu hp (integrable_hull hi hq) a b).trans
-      (densityRisk_hull hi hm hu ht hq)
+      (densityRisk_le hi hm hu ht hq)
   intro h
   let D := fun (q : X → ℝ) x => a*p x - b*q x
   let F := D '' convexHull ℝ S
@@ -44,20 +44,20 @@ theorem densityRisk_threshold (hp : Integrable p μ)
   have hD : ∀ f ∈ F, δ ≤ ∫ x, max (f x) 0 ∂μ := by
     rintro _ ⟨q,hq,rfl⟩
     have hh := h q hq
-    rw [densityOverlap_deficit hp (integrable_hull hi hq)] at hh
+    rw [densityOverlap_deficit_eq hp (integrable_hull hi hq)] at hh
     unfold δ D
     linarith
-  obtain ⟨g,hg,hu,hw⟩ := majorant_risk_test hc hI hB hD
-  refine ⟨fun x => 1-g x,measurable_const.sub hg,test_complement hu,?_⟩
+  obtain ⟨g,hg,hu,hw⟩ := exists_majorant_risk_test hc hI hB hD
+  refine ⟨fun x => 1-g x,measurable_const.sub hg,test_complement_mem_Icc hu,?_⟩
   intro q hq
   have hh := hw (D q) ⟨q,subset_convexHull ℝ S hq,rfl⟩
-  rw [densityRisk_accept hg hu hp (hi q hq)]
+  rw [densityRisk_accept_eq hg hu hp (hi q hq)]
   unfold δ D at hh
   linarith
 
 /-- For nonempty alternatives the optimal upper bound is attained.
 The supremum of simple-pair minima can fail to be a maximum. -/
-theorem density_minimax (hp : Integrable p μ)
+theorem isLeast_setOf_exists_and_measurable (hp : Integrable p μ)
     (hp' : ∀ᵐ x ∂μ, p x ≤ 1) (hi : ∀ q ∈ S, Integrable q μ)
     (hn : ∀ q ∈ S, ∀ᵐ x ∂μ, 0 ≤ q x) (hs : S.Nonempty) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     IsLeast {u : ℝ | ∃ φ : X → ℝ, Measurable φ ∧ (∀ x, φ x ∈ Icc (0:ℝ) 1) ∧
@@ -68,13 +68,13 @@ theorem density_minimax (hp : Integrable p μ)
     refine ⟨a * ∫ x, p x ∂μ,?_⟩
     rintro _ ⟨q,hq,rfl⟩
     dsimp only
-    rw [densityOverlap_deficit hp (integrable_hull hi hq)]
+    rw [densityOverlap_deficit_eq hp (integrable_hull hi hq)]
     exact sub_le_self _ (integral_nonneg fun _ => le_max_right _ _)
   constructor
-  · exact (densityRisk_threshold hp hp' hi hn ha hb).mpr fun q hq => le_csSup hu ⟨q,hq,rfl⟩
+  · exact (densityRisk_threshold_iff hp hp' hi hn ha hb).mpr fun q hq => le_csSup hu ⟨q,hq,rfl⟩
   intro u ht
   refine csSup_le (he.image _) ?_
   rintro _ ⟨q,hq,rfl⟩
-  exact (densityRisk_threshold hp hp' hi hn ha hb).mp ht q hq
+  exact (densityRisk_threshold_iff hp hp' hi hn ha hb).mp ht q hq
 
 end NonparametricBayes

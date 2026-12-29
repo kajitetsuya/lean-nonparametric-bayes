@@ -24,7 +24,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel Θ X} [IsMarkovKernel K]
     {R : Kernel X Θ} [IsMarkovKernel R] {A : Set Θ} {G : Set X}
 
-theorem IsPosterior.local_floor (h : IsPosterior π K R) (hA : MeasurableSet A)
+theorem IsPosterior.ae_le_apply_of_local_floor (h : IsPosterior π K R) (hA : MeasurableSet A)
     (hG : MeasurableSet G) {c : ℝ≥0∞}
     (hm : ∀ D, MeasurableSet D → D ⊆ G → c * (K ∘ₘ π) D ≤ (K ∘ₘ π.restrict A) D) :
     ∀ᵐ x ∂(K ∘ₘ π), x ∈ G → c ≤ R x A := by
@@ -33,16 +33,16 @@ theorem IsPosterior.local_floor (h : IsPosterior π K R) (hA : MeasurableSet A)
     (f := fun _ => c) (g := fun x => R x A) measurable_const ?_
   intro D hD _
   have hu := hm (D ∩ G) (hD.inter hG) inter_subset_right
-  rw [← h.restrict_prior hA,withDensity_apply _ (hD.inter hG)] at hu
+  rw [← h.restrict_prior_eq hA,withDensity_apply _ (hD.inter hG)] at hu
   rw [Measure.restrict_restrict hD,setLIntegral_const]
   exact hu
 
-theorem IsPosterior.local_floor_transfer (h : IsPosterior π K R)
+theorem IsPosterior.local_floor_transfer_le (h : IsPosterior π K R)
     {P : Measure X} (hp : P ≪ K ∘ₘ π) (hA : MeasurableSet A)
     (hG : MeasurableSet G) {c : ℝ≥0∞}
     (hm : ∀ D, MeasurableSet D → D ⊆ G → c * (K ∘ₘ π) D ≤ (K ∘ₘ π.restrict A) D) :
     P G ≤ P {x | c ≤ R x A} :=
-  measure_mono_ae (hp.ae_le (h.local_floor hA hG hm))
+  measure_mono_ae (hp.ae_le (h.ae_le_apply_of_local_floor hA hG hm))
 
 end
 
@@ -52,7 +52,7 @@ variable {X Θ V : Type*} [MeasurableSpace X] [MeasurableSpace Θ] [MeasurableSp
     {A : Set Θ} {G : Set X} {c : ℝ≥0∞}
 
 omit [IsMarkovKernel K] in
-theorem predictive_product_comparison (hA : MeasurableSet A)
+theorem predictive_product_le (hA : MeasurableSet A)
     (h : ∀ᵐ v ∂ν, ∀ z ∈ A, ∀ y, ∀ D, MeasurableSet D → D ⊆ G →
       c * K (y,v) D ≤ K (z,v) D)
     (D : Set X) (hD : MeasurableSet D) (hd : D ⊆ G) :
@@ -72,13 +72,13 @@ theorem predictive_product_comparison (hA : MeasurableSet A)
     (K.measurable_coe hD).comp measurable_prodMk_right)]
   exact (lintegral_mono fun y => hv z hz y D hD hd).trans (by simp)
 
-theorem IsPosterior.product_floor (hR : IsPosterior (γ.prod ν) K R)
+theorem IsPosterior.product_floor_le (hR : IsPosterior (γ.prod ν) K R)
     {P : Measure X} (hp : P ≪ K ∘ₘ γ.prod ν)
     (hA : MeasurableSet A) (hG : MeasurableSet G)
     (h : ∀ᵐ v ∂ν, ∀ z ∈ A, ∀ y, ∀ D, MeasurableSet D → D ⊆ G →
       c * K (y,v) D ≤ K (z,v) D) :
     P G ≤ P {x | c * γ A ≤ R x (A ×ˢ univ)} :=
-  hR.local_floor_transfer hp (hA.prod MeasurableSet.univ) hG
-    (predictive_product_comparison hA h)
+  hR.local_floor_transfer_le hp (hA.prod MeasurableSet.univ) hG
+    (predictive_product_le hA h)
 
 end NonparametricBayes

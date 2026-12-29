@@ -23,7 +23,7 @@ theorem splineConstant_pos (r : ℕ) (C : ℝ) : 0 < splineConstant r C := by
   unfold splineConstant
   positivity
 
-theorem splineConstant_overlap (K r : ℕ) (C : ℝ) :
+theorem add_one_mul_le_splineConstant (K r : ℕ) (C : ℝ) :
     (r+1:ℝ)*(K*C)*C ≤ splineConstant r C*Fintype.card (Fin (K+r)) := by
   rw [Fintype.card_fin,Nat.cast_add]
   calc
@@ -31,33 +31,35 @@ theorem splineConstant_overlap (K r : ℕ) (C : ℝ) :
     _ ≤ _ := mul_le_mul (le_add_of_nonneg_left (sq_nonneg _))
       (le_add_of_nonneg_right (Nat.cast_nonneg _)) (Nat.cast_nonneg _) (splineConstant_pos _ _).le
 
-theorem splineConstant_integral {K : ℕ} [NeZero K] (i : Fin (K+r)) (C : ℝ) :
+theorem integral_unitBase_le_splineConstant {K : ℕ} [NeZero K] (i : Fin (K+r)) (C : ℝ) :
     (∫ x, |splineBasis K r i x| ∂unitBase) ≤ splineConstant r C/Fintype.card (Fin (K+r)) :=
-  (splineBasis_integral i).trans (div_le_div_of_nonneg_right
+  (integral_unitBase_le i).trans (div_le_div_of_nonneg_right
     (le_add_of_nonneg_right (by positivity)) (Nat.cast_nonneg _))
 
-theorem IsCellDualTable.stable (h : IsCellDualTable r g C) (hc : 1 ≤ C)
+theorem IsCellDualTable.stableBasis_unitBase (h : IsCellDualTable r g C) (hc : 1 ≤ C)
     (K : ℕ) [NeZero K] : StableBasis unitBase (splineBasis K r) (splineConstant r C) := by
-  have hμ := unitBase_probability
+  have hμ := isProbabilityMeasure_unitBase
   have hp := zero_lt_one.trans_le hc
-  exact (h.dual K).stable (splineBasis_unity K r) (h.localized hp.le K)
-    (by positivity) (splineConstant_pos r C) (splineConstant_overlap K r C)
-    (fun i => splineConstant_integral i C)
+  exact (h.dualBasis_unitBase K).stableBasis_stable (unityBasis_unitBase K r)
+      (h.localizedFamily_unitBase hp.le K)
+    (by positivity) (splineConstant_pos r C) (add_one_mul_le_splineConstant K r C)
+    (fun i => integral_unitBase_le_splineConstant i C)
 
-theorem spline_stability (r : ℕ) :
+theorem exists_spline_stability (r : ℕ) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ K : ℕ, ∀ [NeZero K],
       StableBasis unitBase (splineBasis K r) (splineConstant r C) ∧
       ∀ (u : Fin (K+r) → ℝ) (M : ℝ), 0 ≤ M →
         ((∀ i, |u i| ≤ M) → ∀ᵐ x ∂unitBase, |basisSeries (splineBasis K r) u x| ≤ M) ∧
         ((∀ᵐ x ∂unitBase, |basisSeries (splineBasis K r) u x| ≤ M) → ∀ i, |u i| ≤ C*M) := by
   obtain ⟨C,g,hc,h⟩ := exists_cellDualTable r
-  have hμ := unitBase_probability
+  have hμ := isProbabilityMeasure_unitBase
   refine ⟨C,hc,?_⟩
   intro K hK
-  have hb := splineBasis_unity K r
-  refine ⟨h.stable hc K,?_⟩
+  have hb := unityBasis_unitBase K r
+  refine ⟨h.stableBasis_unitBase hc K,?_⟩
   intro u M hm
   exact ⟨fun hu => hb.2.mono fun _ hx => basisSeries_abs_le hx.1 hx.2 hu,
-    fun hu => (h.dual K).inverse hb (h.localized (zero_le_one.trans hc) K) hm hu⟩
+    fun hu => (h.dualBasis_unitBase K).inverse_le hb
+      (h.localizedFamily_unitBase (zero_le_one.trans hc) K) hm hu⟩
 
 end NonparametricBayes

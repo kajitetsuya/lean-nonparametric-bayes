@@ -52,7 +52,7 @@ def retained (p : E → ℝ≥0∞) (K : Kernel E X) (A : Set E) (S : Set (E × 
     (L : E × X → ℝ≥0∞) := (volume.restrict A).withDensity (p * integrated K S L)
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem integrated_indicator (K : Kernel E X) (hS : MeasurableSet S) (L : E × X → ℝ≥0∞)
+theorem integrated_eq_lintegral_indicator (K : Kernel E X) (hS : MeasurableSet S) (L : E × X → ℝ≥0∞)
     (t : E) : integrated K S L t = ∫⁻ z, S.indicator L (t,z) ∂K t := by
   rw [integrated,← lintegral_indicator (hS.preimage measurable_prodMk_left)]
   apply lintegral_congr
@@ -62,12 +62,12 @@ theorem integrated_indicator (K : Kernel E X) (hS : MeasurableSet S) (L : E × X
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
 theorem integrated_measurable (K : Kernel E X) [IsSFiniteKernel K] (hS : MeasurableSet S) (hL : Measurable L) :
     Measurable (integrated K S L) := by
-  have he := funext (integrated_indicator K hS L)
+  have he := funext (integrated_eq_lintegral_indicator K hS L)
   rw [he]
   exact (hL.indicator hS).lintegral_kernel_prod_right'
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem region_measurable (hA : MeasurableSet A) (hS : MeasurableSet S) :
+theorem measurableSet_region (hA : MeasurableSet A) (hS : MeasurableSet S) :
     MeasurableSet (region A S) :=
   hS.inter (hA.preimage measurable_fst)
 
@@ -82,11 +82,11 @@ theorem retained_apply (hA : MeasurableSet A) (hS : MeasurableSet S)
     simp [region,and_assoc,and_comm,and_left_comm]
   rw [he,← Measure.restrict_restrict hS,← lintegral_indicator hS,
     Measure.setLIntegral_compProd (hL.indicator hS) (hB.inter hA) MeasurableSet.univ]
-  simp only [setLIntegral_univ,← integrated_indicator K hS L]
+  simp only [setLIntegral_univ,← integrated_eq_lintegral_indicator K hS L]
   rw [retained,withDensity_apply _ hB,← Measure.restrict_restrict hB,hπ,
     setLIntegral_withDensity_eq_setLIntegral_mul _ hp (integrated_measurable K hS hL) hB]
 
-theorem retained_finite (hA : MeasurableSet A) (hS : MeasurableSet S)
+theorem isFiniteMeasure_retained (hA : MeasurableSet A) (hS : MeasurableSet S)
     (hL : Measurable L) (hp : Measurable p)
     (hπ : π₀.restrict A = (volume.restrict A).withDensity p)
     (he : (∫⁻ z, L z ∂(π₀ ⊗ₘ K)) < ⊤) :
@@ -102,7 +102,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {S : Set (E × X)} {L : E × X → ℝ≥0∞} {A : Set E} {p : E → ℝ≥0∞}
     {d : ℝ}
 
-theorem weightedUpdate_capture (hA : MeasurableSet A) (hS : MeasurableSet S)
+theorem captures_map_fst (hA : MeasurableSet A) (hS : MeasurableSet S)
     (hL : Measurable L) (hp : Measurable p)
     (hπ : π₀.restrict A = (volume.restrict A).withDensity p)
     (he : (∫⁻ z, L z ∂(π₀ ⊗ₘ K)) ∈ Ioo 0 ⊤)
@@ -110,9 +110,9 @@ theorem weightedUpdate_capture (hA : MeasurableSet A) (hS : MeasurableSet S)
     (hl : 1-d ≤ (weightedUpdate (π₀ ⊗ₘ K) L M).real (region A S)) :
     Captures ((weightedUpdate (π₀ ⊗ₘ K) L M).map Prod.fst) (retained p K A S L)
       ((∫⁻ z, L z ∂(π₀ ⊗ₘ K)).toReal)⁻¹ d := by
-  refine capture_map measurable_fst hl (by positivity) ?_
+  refine captures_map measurable_fst hl (by positivity) ?_
   intro B hB
-  rw [measureReal_def,weightedUpdate_apply he ((region_measurable hA hS).inter
+  rw [measureReal_def,weightedUpdate_apply he ((measurableSet_region hA hS).inter
     (hB.preimage measurable_fst)),← retained_apply hA hS hL hp hπ K hB,
     ENNReal.toReal_div,div_eq_inv_mul,measureReal_def]
 
@@ -131,7 +131,7 @@ theorem map_update {priorY : Measure Y} {g : Y → E × X} (hg : Measurable g)
 
 omit [IsFiniteMeasure π₀] [IsMarkovKernel K] in
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem functional_update {priorY : Measure X} {χ : X → E} (hχ : Measurable χ)
+theorem map_weightedUpdate_eq_map_fst {priorY : Measure X} {χ : X → E} (hχ : Measurable χ)
     (hπ : priorY.map (fun z => (χ z,z)) = π₀ ⊗ₘ K)
     {f : X → ℝ≥0∞} (hf : Measurable f) (he : (∫⁻ z, f z ∂priorY) ∈ Ioo 0 ⊤)
     (M : Measure X) (N : Measure (E × X)) :
@@ -161,7 +161,7 @@ def FiberBounds (K : Kernel E X) (Λ : Measure Y) (A : Set E) (S : Set (E × X))
     ENNReal.ofReal (1-κ)*(∫⁻ y, g y ∂Λ) ≤ ∫⁻ y in D, g y ∂Λ
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem FiberBounds.scoreBand (h : FiberBounds K Λ A S L g θ s I G t κ)
+theorem FiberBounds.exists_scoreBand_integrated (h : FiberBounds K Λ A S L g θ s I G t κ)
     (hp : Flat p p₀ A (t/3)) (hg : Measurable g)
     (he : p₀ * (∫⁻ y, g y ∂Λ) ∈ Ioo 0 ⊤) :
     ∃ r : ℝ, 0 < r ∧ Vector.scoreBand θ s I G t κ A (p * integrated K S L) r := by
@@ -172,7 +172,7 @@ theorem FiberBounds.scoreBand (h : FiberBounds K Λ A S L g θ s I G t κ)
   obtain ⟨T,D,a,b,hm,hb,hl,ht,hi⟩ := h z hz
   have ha : ENNReal.ofReal (z₀⁻¹).toReal * z₀ = 1 := by
     rw [ENNReal.ofReal_toReal hu,ENNReal.inv_mul_cancel he.1.ne' he.2.ne]
-  exact cancel_anchor ha (multiply_bounds (fiber_estimate hm hg hl ht hi) (hp z hz) hb)
+  exact cancel_anchor_bounds ha (multiply_bounds (fiber_estimate hm hg hl ht hi) (hp z hz) hb)
 
 theorem fiber_chart {π₀ : Measure E} [IsFiniteMeasure π₀] [IsMarkovKernel K]
     {M : Measure (E × X)} [IsProbabilityMeasure M] {c U : ℝ}
@@ -186,9 +186,9 @@ theorem fiber_chart {π₀ : Measure E} [IsFiniteMeasure π₀] [IsMarkovKernel 
     (hg : Measurable g) (h₀ : p₀ * (∫⁻ y, g y ∂Λ) ∈ Ioo 0 ⊤)
     (h : FiberBounds K Λ A S L g θ s I G t t) :
     Chart ((weightedUpdate (π₀ ⊗ₘ K) L M).map Prod.fst) θ s I G c U t := by
-  obtain ⟨r,hr,hb⟩ := h.scoreBand hf hg h₀
-  exact ⟨hs,hI,hu,A,_,r,_,hA,hr,retained_finite hA hS hL hp hπ he.2,ht,
-    weightedUpdate_capture hA hS hL hp hπ he hl,hb⟩
+  obtain ⟨r,hr,hb⟩ := h.exists_scoreBand_integrated hf hg h₀
+  exact ⟨hs,hI,hu,A,_,r,_,hA,hr,isFiniteMeasure_retained hA hS hL hp hπ he.2,ht,
+    captures_map_fst hA hS hL hp hπ he hl,hb⟩
 end Bands
 
 end NonparametricBayes.LocalAsymptoticNormality.Vector

@@ -33,21 +33,21 @@ theorem middle_rank {m : ℕ} (hm : 0 < m) {x : ℝ} (hx : x ∈ Ioo (1/3:ℝ) (
 def middleFit (L : ℕ) (a : ℕ → ℝ) (x : ℝ) :=
   a (route L 0 (2^L+(2^L)^2) (middleRank (2^L) x))
 
-theorem middle_constant (L : ℕ) (a : ℕ → ℝ) (x : ℝ) (hx : x ∈ Ioo (1/3:ℝ) (2/3)) :
+theorem middleFit_eq (L : ℕ) (a : ℕ → ℝ) (x : ℝ) (hx : x ∈ Ioo (1/3:ℝ) (2/3)) :
     middleFit L a x = a (2^L+1) := by
   obtain ⟨hl,hu,_⟩ := middle_rank (by positivity : 0 < 2^L) hx
-  rw [middleFit,middle_leaf _ _ hl hu]
+  rw [middleFit,middle_leaf_eq _ _ hl hu]
 
-theorem middle_error (L : ℕ) (a : ℕ → ℝ) :
+theorem le_middle_error (L : ℕ) (a : ℕ → ℝ) :
     ENNReal.ofReal (1/1728) ≤
       ∫⁻ x in Ioo (1/3:ℝ) (2/3), ENNReal.ofReal ((x-middleFit L a x)^2) := by
-  have h := interval_error (a := 1/3) (w := 1/3) (s := 1) (by norm_num)
+  have h := le_interval_error (a := 1/3) (w := 1/3) (s := 1) (by norm_num)
     (by norm_num) 0 (a (2^L+1)) (middleFit L a)
-    (fun x hx => middle_constant L a x (by norm_num at hx ⊢;exact hx))
+    (fun x hx => middleFit_eq L a x (by norm_num at hx ⊢;exact hx))
   norm_num [linearError] at h ⊢
   exact h
 
-theorem middle_failure (C : ℝ) : ∀ᶠ L : ℕ in atTop, ∀ a : ℕ → ℝ,
+theorem eventually_lt_lintegral_middleFit (C : ℝ) : ∀ᶠ L : ℕ in atTop, ∀ a : ℕ → ℝ,
     ENNReal.ofReal ((C*((2:ℝ)^L)⁻¹)^2) <
       ∫⁻ x in Ioo (1/3:ℝ) (2/3), ENNReal.ofReal ((x-middleFit L a x)^2) := by
   have hh := (tendsto_inv_atTop_zero.comp (tendsto_pow_atTop_atTop_of_one_lt
@@ -57,7 +57,7 @@ theorem middle_failure (C : ℝ) : ∀ᶠ L : ℕ in atTop, ∀ a : ℕ → ℝ,
   rw [zero_pow (by decide : 2 ≠ 0)] at ht
   filter_upwards [ht.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1/1728))] with L hl
   exact fun a => lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff (by norm_num)).mpr hl)
-    (middle_error L a)
+    (le_middle_error L a)
 
 theorem empty_depth (L : ℕ) :
     depthOK L (2^L) ∧ ¬depthOK L (2^L-1) := by

@@ -24,7 +24,7 @@ def singleFloor (B : ℝ) := ENNReal.ofReal (exp (-((1+B)^2/2)))
 theorem singleFloor_pos (B : ℝ) : 0 < singleFloor B :=
   ENNReal.ofReal_pos.mpr (exp_pos _)
 
-theorem normal_density_floor {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B x z : ℝ}
+theorem singleFloor_mul_gaussianPDF_le_gaussianPDF {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B x z : ℝ}
     (hx : |x| ≤ 1) (hz : |z| ≤ B) (y : ℝ) :
     singleFloor B * gaussianPDF y v x ≤ gaussianPDF z v x := by
   have he := (abs_sub x z).trans (add_le_add hx hz)
@@ -41,7 +41,7 @@ theorem normal_density_floor {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B x z : ℝ}
   simp only [neg_div] at h₂ ⊢
   linarith
 
-theorem normal_event_floor {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B z : ℝ}
+theorem singleFloor_le_measure_gaussianReal {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B z : ℝ}
     (hz : |z| ≤ B) (y : ℝ) {D : Set ℝ} (hD : MeasurableSet D)
     (hd : ∀ x ∈ D, |x| ≤ 1) :
     singleFloor B * gaussianReal y v D ≤ gaussianReal z v D := by
@@ -49,20 +49,21 @@ theorem normal_event_floor {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B z : ℝ}
   rw [gaussianReal_of_var_ne_zero _ hp,gaussianReal_of_var_ne_zero _ hp,
     withDensity_apply _ hD,withDensity_apply _ hD,
     ← lintegral_const_mul' _ _ (show singleFloor B ≠ ∞ from ENNReal.ofReal_ne_top)]
-  exact setLIntegral_mono' hD fun x hx => normal_density_floor hv (hd x hx) hz y
+  exact setLIntegral_mono' hD fun x hx => singleFloor_mul_gaussianPDF_le_gaussianPDF hv (hd x hx) hz
+      y
 
 variable {Y V : Type*} [MeasurableSpace Y] [MeasurableSpace V]
 
-theorem normal_product_floor {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B z : ℝ}
+theorem singleFloor_le {v : ℝ≥0} (hv : 1 ≤ (v:ℝ)) {B z : ℝ}
     (hz : |z| ≤ B) (y : ℝ) (ρ : Measure Y) [SFinite ρ]
     {D : Set (ℝ × Y)} (hD : MeasurableSet D) (hd : D ⊆ {p | |p.1| ≤ 1}) :
     singleFloor B * ((gaussianReal y v).prod ρ) D ≤ ((gaussianReal z v).prod ρ) D := by
   rw [Measure.prod_apply_symm hD,Measure.prod_apply_symm hD,
     ← lintegral_const_mul' _ _ (show singleFloor B ≠ ∞ from ENNReal.ofReal_ne_top)]
-  exact lintegral_mono fun u => normal_event_floor hv hz y
+  exact lintegral_mono fun u => singleFloor_le_measure_gaussianReal hv hz y
     (measurable_prodMk_right hD) (fun x hx => hd (show (x,u) ∈ D from hx))
 
-theorem IsPosterior.single_observation {γ : Measure ℝ} [IsProbabilityMeasure γ]
+theorem IsPosterior.single_observation_le {γ : Measure ℝ} [IsProbabilityMeasure γ]
     {ν : Measure V} [IsFiniteMeasure ν]
     {K : Kernel (ℝ × V) (ℝ × Y)} [IsMarkovKernel K]
     {R : Kernel (ℝ × Y) (ℝ × V)} [IsMarkovKernel R]
@@ -71,11 +72,11 @@ theorem IsPosterior.single_observation {γ : Measure ℝ} [IsProbabilityMeasure 
       ∀ z, K (z,s) = (gaussianReal z v).prod ρ)
     {A : Set ℝ} (ha : MeasurableSet A) {B : ℝ} (hb : ∀ z ∈ A, |z| ≤ B) :
     P {p | |p.1| ≤ 1} ≤ P {p | singleFloor B * γ A ≤ R p (A ×ˢ univ)} := by
-  refine hR.product_floor hp ha (measurableSet_le (by fun_prop) measurable_const) ?_
+  refine hR.product_floor_le hp ha (measurableSet_le (by fun_prop) measurable_const) ?_
   filter_upwards [h] with s hs
   obtain ⟨v,ρ,hv,hρ,hk⟩ := hs
   intro z hz y D hD hd
   rw [hk,hk]
-  exact normal_product_floor hv (hb z hz) y ρ hD hd
+  exact singleFloor_le hv (hb z hz) y ρ hD hd
 
 end NonparametricBayes

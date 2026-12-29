@@ -85,7 +85,8 @@ variable (ρ : Kernel ℝ Y) (y₀ : Y)
 def baseMark (Θ : Type*) [MeasurableSpace Θ] (i : Fin n) : Kernel (Input Θ n) Y := by
   classical exact Kernel.piecewise (s := {p : Input Θ n | Fresh τ p.1 i}) (measurableSet_freshInput τ i) (ρ.comap (fun p => (p.1 i).1) ((measurable_pi_apply i).comp measurable_fst).fst) (Kernel.const _ (Measure.dirac y₀))
 
-theorem baseMark_of {i : Fin n} {p : Input Θ n} (h : Fresh τ p.1 i) : baseMark τ ρ y₀ Θ i p = ρ (p.1 i).1 := by
+theorem baseMark_eq_fst {i : Fin n} {p : Input Θ n} (h : Fresh τ p.1 i) : baseMark τ ρ y₀ Θ i p =
+    ρ (p.1 i).1 := by
   classical
   rw [baseMark,Kernel.piecewise_apply]
   exact ite_eq_left (c := Fresh τ p.1 i) h
@@ -99,7 +100,7 @@ instance [IsSFiniteKernel ρ] (i : Fin n) : IsSFiniteKernel (baseMark τ ρ y₀
 
 instance [∀ x, SigmaFinite (ρ x)] (i : Fin n) (p : Input Θ n) : SigmaFinite (baseMark τ ρ y₀ Θ i p) := by
   by_cases h : Fresh τ p.1 i
-  · rw [baseMark_of τ ρ y₀ h]
+  · rw [baseMark_eq_fst τ ρ y₀ h]
     infer_instance
   · rw [baseMark_of_not τ ρ y₀ h]
     infer_instance
@@ -117,7 +118,7 @@ theorem fresh_congr {J' : Type*} [Countable J'] {τ' : J' → ℝ} {p : Input Θ
   classical
   constructor
   · by_cases h₁ : Fresh τ p.1 i
-    · rw [baseMark_of τ ρ y₀ h₁,baseMark_of τ' ρ y₀ ((h i).mp h₁)]
+    · rw [baseMark_eq_fst τ ρ y₀ h₁,baseMark_eq_fst τ' ρ y₀ ((h i).mp h₁)]
     · rw [baseMark_of_not τ ρ y₀ h₁,baseMark_of_not τ' ρ y₀ (fun h₂ => h₁ ((h i).mpr h₂))]
   · funext s
     simp only [freshWeight,h i]
@@ -151,7 +152,7 @@ variable (τ : Fin m → ℝ) (ρ : Kernel ℝ Y) (y₀ : Y)
 /-- The base law agrees with the law of the mark for a finite family of known times. -/
 theorem baseMark_eq (i : Fin n) (p : Input Θ n) : baseMark τ ρ y₀ Θ i p = markLaw ρ y₀ i (τ,p.1) := by
   by_cases h : Fresh τ p.1 i
-  · rw [baseMark_of τ ρ y₀ h,markLaw_of ρ y₀ h]
+  · rw [baseMark_eq_fst τ ρ y₀ h,markLaw_eq_fst ρ y₀ h]
   · rw [baseMark_of_not τ ρ y₀ h,markLaw_of_not ρ y₀ h]
 
 variable (ν : Measure (ℝ × Y)) [SFinite ν]

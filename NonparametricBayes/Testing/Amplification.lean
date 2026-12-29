@@ -19,7 +19,7 @@ variable {Θ X : Type*} [MeasurableSpace X]
 
 /-- Any disjoint placement of k blocks of m observations in n i.i.d. draws
 recovers exactly the product law on the space of blocks. -/
-theorem blocks_preserving (P : Measure X) [IsProbabilityMeasure P] {k m n : ℕ}
+theorem measurePreserving_sampleLaw (P : Measure X) [IsProbabilityMeasure P] {k m n : ℕ}
     (g : (Fin k × Fin m) ↪ Fin n) :
     MeasurePreserving (fun x : Fin n → X => fun i j => x (g (i,j)))
       (sampleLaw P n) (sampleLaw (sampleLaw P m) k) := by
@@ -65,7 +65,7 @@ private theorem score_pair (a b : ℝ≥0∞) (h : 1 ≤ a+b) :
 
 /-- Amplify both error probabilities simultaneously. Neither the parameter
 space nor the null law needs to be dominated by an ambient reference. -/
-theorem amplify_test {P : Measure X} [IsProbabilityMeasure P]
+theorem testable_amplify_test {P : Measure X} [IsProbabilityMeasure P]
     (q : Θ → Measure X) [∀ θ, IsProbabilityMeasure (q θ)]
     {A : Set Θ} {m k n : ℕ} (hkm : k*m ≤ n)
     (ht : Testable (sampleLaw P m) (fun θ => sampleLaw (q θ) m) A
@@ -92,7 +92,7 @@ theorem amplify_test {P : Measure X} [IsProbabilityMeasure P]
     have hu : Measurable u := measurable_const.add (measurable_const.mul hf)
     have hp : Measurable (fun x : Fin k → Fin m → X => ∏ i, u (x i)) :=
       Finset.measurable_prod _ fun i _ => hu.comp (measurable_pi_apply _)
-    apply ((blocks_preserving Q g).lintegral_comp hp).le.trans
+    apply ((measurePreserving_sampleLaw Q g).lintegral_comp hp).le.trans
     unfold sampleLaw
     rw [lintegral_pi_prod (f := fun _ => u) (fun _ => hu), Finset.prod_const,
       Finset.card_univ, Fintype.card_fin]

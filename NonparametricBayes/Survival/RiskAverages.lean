@@ -20,7 +20,9 @@ variable {S : Type*} [MeasurableSpace S] {R : Measure S} [IsProbabilityMeasure R
 /-- The mean of the first n values of a function of the data. -/
 def average (f : S → ℝ) (n : ℕ) (ω : ℕ → S) : ℝ := (∑ i : Fin n, f (ω i))/n
 
-theorem average_limit {f : S → ℝ} (hf : Measurable f) (hi : Integrable f R) : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, Tendsto (fun n => average f n ω) atTop (𝓝 (∫ z, f z ∂R)) := by
+theorem ae_tendsto_average {f : S → ℝ} (hf : Measurable f) (hi : Integrable f R) :
+    ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R,
+      Tendsto (fun n => average f n ω) atTop (𝓝 (∫ z, f z ∂R)) := by
   have hm (i : ℕ) := measurePreserving_eval_infinitePi (fun _ : ℕ => R) i
   have hind := iIndepFun_infinitePi (P := fun _ : ℕ => R) (X := fun _ => f) fun _ => hf
   have hid (i : ℕ) : IdentDistrib (fun ω : ℕ → S => f (ω i)) (fun ω => f (ω 0)) (Measure.infinitePi fun _ : ℕ => R) (Measure.infinitePi fun _ : ℕ => R) := by
@@ -54,8 +56,12 @@ theorem uniform_nonneg (hT : Measurable T) (hg : Measurable g) (h₀ : ∀ z, 0 
   have m₂ (x : ℝ) : MeasurableSet {z | x < T z} := hT measurableSet_Ioi
   choose! G hG hG' using fun (m : ℕ) (hm : 0 < m) => EmpiricalProcess.exists_quantile_grid (Q := R.map T) m hm
   have h₁ : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ m : ℕ, ∀ s ∈ G m, Tendsto (fun n => average ({z | s ≤ T z}.indicator g) n ω) atTop (𝓝 (∫ z, {z | s ≤ T z}.indicator g z ∂R)) ∧ Tendsto (fun n => average ({z | s < T z}.indicator g) n ω) atTop (𝓝 (∫ z, {z | s < T z}.indicator g z ∂R)) :=
-    ae_all_iff.mpr fun m => (Finset.eventually_all (G m)).mpr fun s _ => (average_limit (hg.indicator (m₁ s)) (integrable_part hg hb (m₁ s))).and (average_limit (hg.indicator (m₂ s)) (integrable_part hg hb (m₂ s)))
-  filter_upwards [h₁,average_limit hg (Integrable.of_bound hg.aestronglyMeasurable M (ae_of_all _ hb))] with ω h₁ h₂ ε hε
+    ae_all_iff.mpr fun m => (Finset.eventually_all (G m)).mpr fun s _ =>
+      (ae_tendsto_average (hg.indicator (m₁ s)) (integrable_part hg hb (m₁ s))).and
+        (ae_tendsto_average (hg.indicator (m₂ s)) (integrable_part hg hb (m₂ s)))
+  filter_upwards
+      [h₁,ae_tendsto_average hg (Integrable.of_bound hg.aestronglyMeasurable M (ae_of_all _ hb))]
+        with ω h₁ h₂ ε hε
   have hM₀ : 0 ≤ M := by
     obtain ⟨z⟩ := nonempty_of_isProbabilityMeasure R
     exact (h₀ z).trans (hM z)
@@ -133,7 +139,7 @@ theorem uniform_nonneg (hT : Measurable T) (hg : Measurable g) (h₀ : ∀ z, 0 
   constructor <;> linarith [b₁.1,b₂.2]
 
 /-- The uniform law of large numbers for the means of 1{x ≤ T}g with a bounded weight g. -/
-theorem uniform (hT : Measurable T) (hg : Measurable g) (hM : ∀ z, |g z| ≤ M) :
+theorem ae_eventually_abs_average_le (hT : Measurable T) (hg : Measurable g) (hM : ∀ z, |g z| ≤ M) :
     ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, |average ({z | x ≤ T z}.indicator g) n ω-∫ z, {z | x ≤ T z}.indicator g z ∂R| ≤ ε := by
   have h₁ := uniform_nonneg (R := R) (M := 2*M) hT (hg.add_const M) (fun z => by linarith [(abs_le.mp (hM z)).1]) fun z => by linarith [(abs_le.mp (hM z)).2]
   have h₂ := uniform_nonneg (R := R) (M := |M|) hT (measurable_const (a := |M|)) (fun _ => abs_nonneg M) fun _ => le_rfl
@@ -160,7 +166,8 @@ theorem uniform (hT : Measurable T) (hg : Measurable g) (hM : ∀ z, |g z| ≤ M
   rw [abs_le]
   constructor <;> linarith [k₁.1,k₁.2,k₂.1,k₂.2]
 
-theorem uniform_ae (hT : Measurable T) (hg : Measurable g) (hM : ∀ᵐ z ∂R, |g z| ≤ M) :
+theorem ae_tendstoUniformly_average (hT : Measurable T) (hg : Measurable g)
+    (hM : ∀ᵐ z ∂R, |g z| ≤ M) :
     ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, TendstoUniformly (fun (n : ℕ) (x : ℝ) => average ({z | x ≤ T z}.indicator g) n ω) (fun x => ∫ z, {z | x ≤ T z}.indicator g z ∂R) atTop := by
   have hA : MeasurableSet {z | |g z| ≤ M} := (continuous_abs.measurable.comp hg) measurableSet_Iic
   have hb (z : S) : |{z | |g z| ≤ M}.indicator g z| ≤ |M| := by
@@ -170,7 +177,7 @@ theorem uniform_ae (hT : Measurable T) (hg : Measurable g) (hM : ∀ᵐ z ∂R, 
     · rw [indicator_of_notMem hz,abs_zero]
       exact abs_nonneg M
   have h₁ : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, ∀ i, |g (ω i)| ≤ M := ae_all_iff.mpr fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => R) i).quasiMeasurePreserving.ae hM
-  filter_upwards [uniform (R := R) hT (hg.indicator hA) hb,h₁] with ω hω h₁
+  filter_upwards [ae_eventually_abs_average_le (R := R) hT (hg.indicator hA) hb,h₁] with ω hω h₁
   refine Metric.tendstoUniformly_iff.mpr fun ε hε => ?_
   filter_upwards [hω _ (half_pos hε)] with n hn x
   have e₁ (z : S) (hz : |g z| ≤ M) : {z | x ≤ T z}.indicator ({z | |g z| ≤ M}.indicator g) z = {z | x ≤ T z}.indicator g z := by
@@ -231,7 +238,8 @@ def space (hT : Measurable T) (ω : ℕ → S) : Submodule ℝ (S → ℝ) where
     exact (uniformContinuous_const_smul c).comp_tendstoUniformly hf'
 
 theorem ae_mem_space (hT : Measurable T) (hg : Measurable g) (hM : ∀ᵐ z ∂R, |g z| ≤ M) : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => R, g ∈ space R hT ω :=
-  (uniform_ae hT hg hM).mono fun _ hω => ⟨Integrable.of_bound hg.aestronglyMeasurable M hM,hω⟩
+  (ae_tendstoUniformly_average hT hg hM).mono fun _ hω =>
+      ⟨Integrable.of_bound hg.aestronglyMeasurable M hM,hω⟩
 
 end NonparametricBayes.RiskAverages
 end

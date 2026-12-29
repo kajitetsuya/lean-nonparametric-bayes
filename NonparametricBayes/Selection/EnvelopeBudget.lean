@@ -33,7 +33,7 @@ def TestedEvidence (P : Measure X) (f : X → ℝ≥0∞) (α β : ℝ≥0∞) :
 variable {P : Measure X} {prior : Measure Θ} [IsProbabilityMeasure prior]
     {g : X → Θ → ℝ≥0∞} {B S : Set Θ}
 
-theorem TestedEvidence.tail {f : X → ℝ≥0∞} {α β z : ℝ≥0∞} (h : TestedEvidence P f α β)
+theorem TestedEvidence.tail_le {f : X → ℝ≥0∞} {α β z : ℝ≥0∞} (h : TestedEvidence P f α β)
     (hz : z ≠ 0) (ht : z ≠ ∞) :
     P {x | z ≤ f x} ≤ α + β/z := by
   obtain ⟨hm,φ,hφ,hb,h₁,h₂⟩ := h
@@ -53,7 +53,7 @@ theorem TestedEvidence.tail {f : X → ℝ≥0∞} {α β z : ℝ≥0∞} (h : T
   rw [lintegral_add_left hφ,lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr hz)]
   exact add_le_add h₁ (mul_le_mul' le_rfl h₂)
 
-theorem tested_envelope [SFinite P] (hb : MeasurableSet B)
+theorem testedEvidence_envelopeIntegral [SFinite P] (hb : MeasurableSet B)
     (hg : Measurable (Function.uncurry g))
     {α β u : ℝ≥0∞} (hT : Testable P (envelopeLaw P g) S α β)
     (hu : (∫⁻ θ in B \ S, envelopeLaw P g θ univ ∂prior) ≤ u)

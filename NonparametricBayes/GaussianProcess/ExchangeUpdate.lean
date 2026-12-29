@@ -21,16 +21,17 @@ open TemperedPosterior
 
 variable {I E : Type*} [DecidableEq I] [MeasurableSpace E]
 
-theorem coordinate_update (P Q : I → Measure E) [∀ i, IsProbabilityMeasure (P i)]
+theorem weightedUpdate_eq_infinitePi (P Q : I → Measure E) [∀ i, IsProbabilityMeasure (P i)]
     [∀ i, IsProbabilityMeasure (Q i)] {r : I → E → ℝ≥0∞} (hr : ∀ i, Measurable (r i))
     (hq : ∀ i, Q i = (P i).withDensity (r i))
     {w : (I → E) → ℝ≥0∞} (hw : Measurable w) (hz : valid (Measure.infinitePi P) w)
     (he : ∀ i f x, w (Function.update f i x) * r i (f i) = w f * r i x) :
     weightedUpdate (Measure.infinitePi P) w (Measure.infinitePi P) = Measure.infinitePi Q := by
-  refine product_of_exchange Q _ fun i => ?_
+  refine eq_infinitePi_of_exchange Q _ fun i => ?_
   have hm : Measurable (normalize (Measure.infinitePi P) w) := measurable_const.smul hw
-  rw [normalized_update hw hz,hq i,prod_withDensity hm (hr i)]
-  refine (invariant_weight (exchange_involutive i) (exchange_product P i)
+  rw [weightedUpdate_eq_withDensity_normalize hw hz,hq i,prod_withDensity hm (hr i)]
+  refine (measurePreserving_withDensity_iff_comp_ae_eq (exchange_involutive i)
+      (measurePreserving_exchange P i)
     ((hm.comp measurable_fst).mul ((hr i).comp measurable_snd))).mpr ?_
   refine ae_of_all _ fun z => ?_
   simp only [Function.comp_apply,exchange,Pi.mul_apply,TemperedPosterior.normalize,Pi.smul_apply,smul_eq_mul,mul_assoc,he]
@@ -38,7 +39,7 @@ theorem coordinate_update (P Q : I → Measure E) [∀ i, IsProbabilityMeasure (
 def logChange (m : ℝ) (w v : ℝ≥0) (x : ℝ) :=
   log (gaussianPDFReal m w x) - log (gaussianPDFReal 0 v x)
 
-theorem normalized_change (m : ℝ) {w v : ℝ≥0} (hw : w ≠ 0) (hv : v ≠ 0) :
+theorem normalized_change_eq (m : ℝ) {w v : ℝ≥0} (hw : w ≠ 0) (hv : v ≠ 0) :
     gaussianReal m w = (gaussianReal 0 v).withDensity
       (fun x => ENNReal.ofReal (exp (logChange m w v x))) := by
   rw [gaussianReal_of_var_ne_zero _ hw,gaussianReal_of_var_ne_zero _ hv,

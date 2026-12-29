@@ -6,13 +6,13 @@ Adapted from lean-hellinger for NonparametricBayes.
 -/
 module
 
-public import NonparametricBayes.Hellinger.MLE.External
+public import NonparametricBayes.Hellinger.MLE.BernsteinMaximalInequality
 
 /-!
 Exact statements of the corrected sieve MLE theorem (Theorem 8 of the paper) and its
-sufficient-condition corollaries, as propositions. They are proved in `Theorem8.lean` from the
-maximal inequality `External.VdW_2_14_18_prime`, and unconditionally in
-`Theorem8Unconditional.lean`.
+sufficient-condition corollaries, as propositions. They are proved in `Hellinger/MLE/SieveRate.lean`
+from the maximal inequality `BernsteinMaximalInequality`, and unconditionally in
+`Hellinger/MLE/SieveRateUnconditional.lean`.
 
 The paper's entropy assumption `J̃_[](δ_n, 𝒫_{n,δ_n}, h) ≤ δ_n² √n` does not suffice (a
 counterexample is given in `docs/Theorem8.md` of lean-hellinger); it is replaced by the annular entropy-tail
@@ -65,7 +65,7 @@ def RateConclusion {𝒳 : Type u} [MeasurableSpace 𝒳] (μ : Measure 𝒳)
   OPStar Pr (fun n ω ↦ hdist μ p₀ (phat n ω)) (rate δ)
 
 /-- Corrected Theorem 8 under the annular entropy-tail condition (D). -/
-def Theorem8Statement : Prop :=
+def SieveMLERate : Prop :=
   ∀ {𝒳 : Type u} [MeasurableSpace 𝒳] (μ : Measure 𝒳)
     {Ω : Type v} [MeasurableSpace Ω] (Pr : Measure Ω) (X : ℕ → Ω → 𝒳) (p₀ : 𝒳 → ℝ≥0)
     (S : ℕ → Set (𝒳 → ℝ≥0)) (pn : ℕ → 𝒳 → ℝ≥0) (phat : ℕ → Ω → 𝒳 → ℝ≥0)
@@ -76,7 +76,7 @@ def Theorem8Statement : Prop :=
 /-- The ordinary `O_P` form when the Hellinger error is measurable: the tail events are
 measurable and their probabilities are eventually small. This restates `RateConclusion`;
 the `MeasurableSet` conjunct follows directly from the measurability premise. -/
-def Theorem8MeasurableStatement : Prop :=
+def SieveMLERateMeasurable : Prop :=
   ∀ {𝒳 : Type u} [MeasurableSpace 𝒳] (μ : Measure 𝒳)
     {Ω : Type v} [MeasurableSpace Ω] (Pr : Measure Ω) (X : ℕ → Ω → 𝒳) (p₀ : 𝒳 → ℝ≥0)
     (S : ℕ → Set (𝒳 → ℝ≥0)) (pn : ℕ → 𝒳 → ℝ≥0) (phat : ℕ → Ω → 𝒳 → ℝ≥0)
@@ -100,7 +100,7 @@ def WholeSieveImpliesPowerEnvelopeStatement : Prop :=
     WholeSieveCondition μ S δ → PowerEnvelopeCondition μ p₀ S δ
 
 /-- The rate theorem under (H). -/
-def Theorem8PowerEnvelopeStatement : Prop :=
+def SieveMLERatePowerEnvelope : Prop :=
   ∀ {𝒳 : Type u} [MeasurableSpace 𝒳] (μ : Measure 𝒳)
     {Ω : Type v} [MeasurableSpace Ω] (Pr : Measure Ω) (X : ℕ → Ω → 𝒳) (p₀ : 𝒳 → ℝ≥0)
     (S : ℕ → Set (𝒳 → ℝ≥0)) (pn : ℕ → 𝒳 → ℝ≥0) (phat : ℕ → Ω → 𝒳 → ℝ≥0)
@@ -109,7 +109,7 @@ def Theorem8PowerEnvelopeStatement : Prop :=
       RateConclusion μ Pr p₀ phat δ
 
 /-- The rate theorem under (G). -/
-def Theorem8WholeSieveStatement : Prop :=
+def SieveMLERateWholeSieve : Prop :=
   ∀ {𝒳 : Type u} [MeasurableSpace 𝒳] (μ : Measure 𝒳)
     {Ω : Type v} [MeasurableSpace Ω] (Pr : Measure Ω) (X : ℕ → Ω → 𝒳) (p₀ : 𝒳 → ℝ≥0)
     (S : ℕ → Set (𝒳 → ℝ≥0)) (pn : ℕ → 𝒳 → ℝ≥0) (phat : ℕ → Ω → 𝒳 → ℝ≥0)

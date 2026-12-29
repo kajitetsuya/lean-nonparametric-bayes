@@ -18,7 +18,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem product_escape {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+theorem product_escape_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {μ : Measure X} [IsProbabilityMeasure μ] {ν : Measure Y} [IsProbabilityMeasure ν]
     (S : Set X) {U : Set Y} (hU : ν Uᶜ = 0) :
     (μ.prod ν) (S ×ˢ U)ᶜ ≤ μ Sᶜ := by
@@ -41,13 +41,13 @@ def regressionWitness (w : E) (s a b r : ℝ) :=
   ball w (2*r) ×ˢ (Icc a b ∩ ball s r)
 
 omit [NormedSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E] in
-theorem regressionWitness_measurable (w : E) (s a b r : ℝ) :
+theorem measurableSet_regressionWitness (w : E) (s a b r : ℝ) :
     MeasurableSet (regressionWitness w s a b r) :=
   measurableSet_ball.prod (measurableSet_Icc.inter measurableSet_ball)
 
 omit [NormedSpace ℝ E] [BorelSpace E] [IsGaussian μ] [CompleteSpace E]
     [SecondCountableTopology E] in
-theorem regressionWitness_mass
+theorem le_regressionWitness_mass
     (h : ENNReal.ofReal (exp (-(T/2))) ≤ μ (ball w (2*r)))
     (hv : ENNReal.ofReal (exp (-(T/2))) ≤ ν (Icc a b ∩ ball s r)) :
     ENNReal.ofReal (exp (-T)) ≤ (μ.prod ν) (regressionWitness w s a b r) := by
@@ -55,10 +55,10 @@ theorem regressionWitness_mass
   refine le_trans ?_ (mul_le_mul' h hv)
   rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add,show -(T/2)+ -(T/2) = -T by ring]
 
-attribute [local instance] regressionLaw_probability
+attribute [local instance] isProbabilityMeasure_fixedRegressionLaw
 
 omit [NormedSpace ℝ E] [BorelSpace E] [CompleteSpace E] [SecondCountableTopology E] in
-theorem regressionWitness_information (ha : 0 < a) (hs : s ∈ Icc a b)
+theorem exists_regressionWitness_information (ha : 0 < a) (hs : s ∈ Icc a b)
     (hq : ∀ x y, designSum (q x) (q y) = n*(dist x y)^2)
     (hk : ∀ x : E × ℝ, x.2 ∈ Icc a b → K x = fixedRegressionLaw (q x.1) x.2)
     (hu : 5*scaleCost a b*(n*r^2) ≤ T) :
@@ -68,7 +68,7 @@ theorem regressionWitness_information (ha : 0 < a) (hs : s ∈ Icc a b)
   intro x hx
   have hd : dist w x.1 ≤ 2*r := by rw [dist_comm];exact (mem_ball.mp hx.1).le
   have hv : |s-x.2| ≤ r := by rw [← Real.dist_eq,dist_comm];exact (mem_ball.mp hx.2.2).le
-  have hm := regression_information (q w) (q x.1) ha hs hx.2.1 (T := T)
+  have hm := exists_regression_information (q w) (q x.1) ha hs hx.2.1 (T := T)
   rw [Fintype.card_fin] at hm
   have hh : designSum (q w) (q x.1) + n*(s-x.2)^2 ≤ 5*(n*r^2) := by
     rw [hq]
@@ -81,7 +81,7 @@ theorem regressionWitness_information (ha : 0 < a) (hs : s ∈ Icc a b)
   rw [hk x hx.2.1]
   exact h
 
-theorem IsPosterior.regression_far (hR : IsPosterior (μ.prod ν) K R)
+theorem IsPosterior.regression_far_le (hR : IsPosterior (μ.prod ν) K R)
     (hc : (∫ y, y ∂μ) = 0) (hw : w ∈ μ.support)
     (ha : 0 < a) (hs : s ∈ Icc a b) (hν : ν (Icc a b)ᶜ = 0)
     (hq : ∀ x y, designSum (q x) (q y) = n*(dist x y)^2)
@@ -98,14 +98,14 @@ theorem IsPosterior.regression_far (hR : IsPosterior (μ.prod ν) K R)
     gaussian_sieve hc hw hr (half_pos ht) (C := 8) (by norm_num) hφ
   rw [show 6*8*(T/2) = 24*T by ring] at he
   rw [show 8*(T/2) = 4*T by ring] at hout
-  have hcells := regression_cells ha hr hq hf he hb hd
-  have htests := regression_cover ha hs ht.le hk hcells
+  have hcells := hasCells_prod_Icc ha hr hq hf he hb hd
+  have htests := hasTestCover_fixedRegressionLaw ha hs ht.le hk hcells
     (w := w) (A := A) (fun x hx => by rw [hq];exact hsep x hx)
-  exact hR.individual_quadratic hA (regressionWitness_measurable w s a b r) ht
-    (regressionWitness_mass hin hv) (regressionWitness_information ha hs hq hk hu)
-    ((product_escape S hν).trans hout) prob_le_one (htests.testable (by linarith) (by linarith))
+  exact hR.individual_quadratic_le hA (measurableSet_regressionWitness w s a b r) ht
+    (le_regressionWitness_mass hin hv) (exists_regressionWitness_information ha hs hq hk hu)
+    ((product_escape_le S hν).trans hout) prob_le_one (htests.testable (by linarith) (by linarith))
 
-theorem IsPosterior.regression_rare (hR : IsPosterior (μ.prod ν) K R)
+theorem IsPosterior.regression_rare_le (hR : IsPosterior (μ.prod ν) K R)
     (hc : (∫ y, y ∂μ) = 0) (hw : w ∈ μ.support)
     (ha : 0 < a) (hs : s ∈ Icc a b)
     (hq : ∀ x y, designSum (q x) (q y) = n*(dist x y)^2)
@@ -117,11 +117,12 @@ theorem IsPosterior.regression_rare (hR : IsPosterior (μ.prod ν) K R)
     {δ : ℝ} (hδ : 0 < δ) (hψ : 4*T ≤ gaussianConcentration μ w δ) :
     (∫⁻ y, R y (ball w δ ×ˢ univ) ∂fixedRegressionLaw (q w) s) ≤ quadraticError T := by
   have hin := (gaussian_concentration_mass hc hw hr hφ).2
-  refine hR.individual_quadratic (S := (ball w δ ×ˢ univ)ᶜ)
-    (measurableSet_ball.prod MeasurableSet.univ) (regressionWitness_measurable w s a b r) ht
-    (regressionWitness_mass hin hv) (regressionWitness_information ha hs hq hk hu) ?_ prob_le_one ?_
+  refine hR.individual_quadratic_le (S := (ball w δ ×ˢ univ)ᶜ)
+    (measurableSet_ball.prod MeasurableSet.univ) (measurableSet_regressionWitness w s a b r) ht
+    (le_regressionWitness_mass hin hv) (exists_regressionWitness_information ha hs hq hk hu) ?_
+      prob_le_one ?_
   · rw [compl_compl,Measure.prod_prod,measure_univ,mul_one]
-    exact gaussian_ball_upper hc hw hδ hψ
+    exact gaussian_ball_le hc hw hδ hψ
   exact ⟨0,measurable_const,fun _ => bot_le,by simp,fun _ hy => (hy.2 hy.1).elim⟩
 
 end NonparametricBayes

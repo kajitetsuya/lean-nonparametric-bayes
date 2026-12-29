@@ -34,7 +34,8 @@ theorem contraction_rows (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (
   filter_upwards [hε,h] with i he hi
   refine ENNReal.le_inv_iff_mul_le.mpr ((ENNReal.mul_le_mul_iff_left he.1 he.2).mp ?_)
   rw [one_mul]
-  refine le_trans (le_of_eq ?_) ((posterior_tail ht hC hC' hp (p₀ i) (P i) (M i*ε i) η).trans hi)
+  refine le_trans (le_of_eq ?_)
+      ((rpow_le_lintegral_risk ht hC hC' hp (p₀ i) (P i) (M i*ε i) η).trans hi)
   ring
 
 end NonparametricBayes.WassersteinRates

@@ -22,7 +22,7 @@ namespace NonparametricBayes
 variable {X U : Type*} [MeasurableSpace X] [MeasurableSpace U]
     {P : Measure X} {ν : Measure U} [IsProbabilityMeasure ν]
 
-theorem outer_section_error (A : Set (X × U)) {δ : ℝ} (hδ : 0 < δ) :
+theorem outer_section_error_le (A : Set (X × U)) {δ : ℝ} (hδ : 0 < δ) :
     P {x | ENNReal.ofReal δ ≤ ν (Prod.mk x ⁻¹' A)} ≤
       (P.prod ν) A / ENNReal.ofReal δ := by
   let B := toMeasurable (P.prod ν) A
@@ -36,7 +36,7 @@ theorem outer_section_error (A : Set (X × U)) {δ : ℝ} (hδ : 0 < δ) :
   intro x hx
   exact le_trans hx (measure_mono (preimage_mono (subset_toMeasurable _ _)))
 
-theorem integral_error_of_gap {f g : U → ℝ} (hf : Integrable f ν) (hg : Integrable g ν)
+theorem integral_error_le_of_gap {f g : U → ℝ} (hf : Integrable f ν) (hg : Integrable g ν)
     {A : Set U} (hb : ∀ᵐ u ∂ν, |f u-g u| ≤ 2)
     {δ : ℝ} (hδ : 0 < δ) (ha : ∀ᵐ u ∂ν, u ∉ A → |f u-g u| ≤ δ/2)
     (he : δ < |(∫ u, f u ∂ν) - ∫ u, g u ∂ν|) :

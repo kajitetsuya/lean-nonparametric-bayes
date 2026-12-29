@@ -17,7 +17,7 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem IsPosterior.dirac_risk {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
+theorem IsPosterior.dirac_risk_eq_zero {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {w : Θ} {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
     (hR : IsPosterior (Measure.dirac w) K R) {A : Set Θ}
     (ha : MeasurableSet A) (hw : w ∉ A) : (∫⁻ x, R x A ∂K w) = 0 := by
@@ -46,10 +46,10 @@ def fieldHellinger (ν : Measure X) (F : E → X → ℝ) (w y : E) :=
 omit [NormedSpace ℝ E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E] in
 theorem LogField.measurable_distance (h : LogField ν F) (w : E) :
     Measurable (fieldHellinger ν F w) := by
-  have := h.probability w
+  have := h.isProbabilityMeasure_exponentialLaw w
   exact measurable_exponential_hellinger (withDensity_absolutelyContinuous _ _) h.1 h.2.1
 
-theorem LogField.gaussian_risk (h : LogField ν F)
+theorem LogField.lintegral_sampleLaw_le_quadraticError (h : LogField ν F)
     {n : ℕ} {K : Kernel E (Fin n → X)} [IsMarkovKernel K]
     {R : Kernel (Fin n → X) E} [IsMarkovKernel R]
     (hR : IsPosterior μ K R) (hK : ∀ y, K y = sampleLaw (exponentialLaw ν (F y)) n)
@@ -57,11 +57,13 @@ theorem LogField.gaussian_risk (h : LogField ν F)
     (hn : 0 < n*r^2) (hφ : gaussianConcentration μ w r ≤ n*r^2) :
     (∫⁻ x, R x {y | 135*r < fieldHellinger ν F w y} ∂sampleLaw (exponentialLaw ν (F w)) n)
       ≤ quadraticError (n*(25*r^2)) := by
-  have hp : ∀ y, IsProbabilityMeasure (exponentialLaw ν (F y)) := h.probability
+  have hp : ∀ y, IsProbabilityMeasure (exponentialLaw ν (F y)) :=
+      h.isProbabilityMeasure_exponentialLaw
   have ha (y) : exponentialLaw ν (F y) ≪ ν := withDensity_absolutelyContinuous _ _
-  refine hR.gaussian_iid_far (q := fun y => exponentialLaw ν (F y)) hK (ha w) ha
+  refine hR.gaussian_iid_far_le (q := fun y => exponentialLaw ν (F y)) hK (ha w) ha
     hc hw hr (by positivity) (by linarith) (by linarith)
-    (h.witness w hr) ?_ (measurableSet_lt measurable_const (h.measurable_distance w)) ?_
+    (h.inKLRegion_exponentialLaw w hr) ?_
+      (measurableSet_lt measurable_const (h.measurable_distance w)) ?_
   · intro y z hy
     have hs := pow_le_pow_left₀ dist_nonneg hy 2
     exact (h.geometry y z).1.trans (by nlinarith)
@@ -90,15 +92,15 @@ theorem LogField.gaussian_contraction (h : LogField ν F)
     have hR' : IsPosterior (Measure.dirac (0:E)) (K n) (R n) := by
       subst μ
       exact hR n
-    exact (hR'.dirac_risk (measurableSet_lt measurable_const (h.measurable_distance 0))
+    exact (hR'.dirac_risk_eq_zero (measurableSet_lt measurable_const (h.measurable_distance 0))
       (by simp [fieldHellinger,hn.le])).symm
-  have ht := gaussian_information hc hz hw hr hφ
+  have ht := tendsto_gaussian_information hc hz hw hr hφ
   have hu : Tendsto (fun n => n*(25*(r n)^2)) atTop atTop := by
     apply (ht.const_mul_atTop (by norm_num : (0:ℝ) < 25)).congr
     intro n
     ring
-  refine quadratic_limit hu ?_
+  refine tendsto_quadratic hu ?_
   filter_upwards [hr,hφ,ht.eventually (eventually_gt_atTop 0)] with n hn hφ' ht'
-  exact h.gaussian_risk (hR n) (hK n) hc hw hn ht' hφ'
+  exact h.lintegral_sampleLaw_le_quadraticError (hR n) (hK n) hc hw hn ht' hφ'
 
 end NonparametricBayes

@@ -59,7 +59,7 @@ theorem one_le_tailMassCoeff_mul_hellinger_of_le_inv {c r : ℝ} (hc : 1 < c)
   rwa [hid] at h
 
 /-- Middle-region comparison with the exact first branch of the coefficient maximum. -/
-theorem variation_density_middle {c k r : ℝ} (hc : 1 < c) (hk : 2 ≤ k)
+theorem variation_density_middle_le {c k r : ℝ} (hc : 1 < c) (hk : 2 ≤ k)
     (hrlo : 1 / c ≤ r) (hrhi : r ≤ c) :
     r * |Real.log r| ^ k ≤
       (4 * Real.sqrt c * (Real.log c) ^ (k - 2)) * (Real.sqrt r - 1) ^ 2 := by
@@ -92,7 +92,7 @@ theorem variation_density_middle {c k r : ℝ} (hc : 1 < c) (hk : 2 ≤ k)
     _ = _ := by ring
 
 /-- Far small-density comparison with the exact second branch of the coefficient maximum. -/
-theorem variation_density_small {c k r : ℝ} (hc : 1 < c) (hk : 0 < k)
+theorem abs_log_rpow_le_tailMassCoeff {c k r : ℝ} (hc : 1 < c) (hk : 0 < k)
     (hr : 0 < r) (hrlo : r ≤ 1 / c) :
     r * |Real.log r| ^ k ≤
       (tailMassCoeff c * (k / Real.exp 1) ^ k) * (Real.sqrt r - 1) ^ 2 := by
@@ -121,7 +121,7 @@ theorem logMomentTailDensityKernel_nonneg {c k r : ℝ} (hc : 1 < c) (hr : 0 ≤
 
 /-- Restriction to the positive-log tail is bounded by the full Kullback–Leibler variation
 density. -/
-theorem variation_density_lower {c r : ℝ} (hc : 1 < c) (k : ℝ) (hr : 0 ≤ r) :
+theorem logMomentTailDensityKernel_le {c r : ℝ} (hc : 1 < c) (k : ℝ) (hr : 0 ≤ r) :
     logMomentTailDensityKernel c k r ≤ r * |Real.log r| ^ k := by
   unfold logMomentTailDensityKernel
   split_ifs with ht
@@ -129,7 +129,7 @@ theorem variation_density_lower {c r : ℝ} (hc : 1 < c) (k : ℝ) (hr : 0 ≤ r
   · exact mul_nonneg hr (Real.rpow_nonneg (abs_nonneg _) _)
 
 /-- The weighted scalar Kullback–Leibler variation split, including zero density. -/
-theorem variation_density_upper {c k r : ℝ} (hc : 1 < c) (hk : 2 ≤ k) (hr : 0 ≤ r) :
+theorem abs_log_rpow_le_variationUpperCoeff {c k r : ℝ} (hc : 1 < c) (hk : 2 ≤ k) (hr : 0 ≤ r) :
     r * |Real.log r| ^ k ≤ variationUpperCoeff c k * (Real.sqrt r - 1) ^ 2 +
       logMomentTailDensityKernel c k r := by
   have hk0 : 0 < k := lt_of_lt_of_le (by norm_num) hk
@@ -145,9 +145,9 @@ theorem variation_density_upper {c k r : ℝ} (hc : 1 < c) (hk : 2 ≤ k) (hr : 
       have hrhi : r ≤ c := (Real.log_le_log_iff hrpos hc0).mp (le_of_not_gt ht)
       have hbound : r * |Real.log r| ^ k ≤ variationUpperCoeff c k * (Real.sqrt r - 1) ^ 2 := by
         by_cases hrlo : r ≤ 1 / c
-        · exact (variation_density_small hc hk0 hrpos hrlo).trans
+        · exact (abs_log_rpow_le_tailMassCoeff hc hk0 hrpos hrlo).trans
             (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _))
-        · exact (variation_density_middle hc hk (lt_of_not_ge hrlo).le hrhi).trans
+        · exact (variation_density_middle_le hc hk (lt_of_not_ge hrlo).le hrhi).trans
             (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
       simpa only [logMomentTailDensityKernel, ite_eq_right ht, add_zero] using hbound
 

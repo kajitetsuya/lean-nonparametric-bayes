@@ -25,7 +25,7 @@ theorem linePolynomial_at_zero (m : ℕ) (d : ℕ → ℝ → ℝ) :
     linePolynomial m d 0 = d 0 0 := by
   simp [linePolynomial,Fin.sum_univ_succ]
 
-theorem linePolynomial_deriv (m : ℕ) (d : ℕ → ℝ → ℝ) (t : ℝ) :
+theorem hasDerivAt_linePolynomial (m : ℕ) (d : ℕ → ℝ → ℝ) (t : ℝ) :
     HasDerivAt (linePolynomial (m+1) d)
       (linePolynomial m (fun j => d (j+1)) t) t := by
   have he : linePolynomial (m+1) d = fun y => d 0 0 +
@@ -44,7 +44,7 @@ theorem linePolynomial_deriv (m : ℕ) (d : ℕ → ℝ → ℝ) (t : ℝ) :
   have hp : (0:ℝ) < (j.val.factorial:ℝ) := by exact_mod_cast Nat.factorial_pos _
   field_simp
 
-theorem linePolynomial_error (m : ℕ) {d : ℕ → ℝ → ℝ} {B t : ℝ}
+theorem abs_sub_linePolynomial_le_abs_pow (m : ℕ) {d : ℕ → ℝ → ℝ} {B t : ℝ}
     (hd : ∀ j < m, ∀ y, HasDerivAt (d j) (d (j+1) y) y)
     (hb : 0 ≤ B) (h : ∀ y ∈ uIcc (0:ℝ) t, |d m y-d m 0| ≤ B) :
     |d 0 t-linePolynomial m d t| ≤ B*|t|^m := by
@@ -54,7 +54,7 @@ theorem linePolynomial_error (m : ℕ) {d : ℕ → ℝ → ℝ} {B t : ℝ}
     let f := d 0-linePolynomial (m+1) d
     let g := d 1-linePolynomial m (fun j => d (j+1))
     have hf (y : ℝ) (_ : y ∈ uIcc (0:ℝ) t) : HasDerivWithinAt f (g y) (uIcc 0 t) y :=
-      ((hd 0 (by omega) y).sub (linePolynomial_deriv m d y)).hasDerivWithinAt
+      ((hd 0 (by omega) y).sub (hasDerivAt_linePolynomial m d y)).hasDerivWithinAt
     have hg (y : ℝ) (hy : y ∈ uIcc (0:ℝ) t) : ‖g y‖ ≤ B*|t|^m := by
       rw [Real.norm_eq_abs]
       have ht : |y| ≤ |t| := by simpa using abs_sub_left_of_mem_uIcc hy

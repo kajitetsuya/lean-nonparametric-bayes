@@ -38,17 +38,18 @@ theorem graphPrior (ρ : Measure X) [IsFiniteMeasure ρ] [StandardBorelSpace X] 
   rw [he] at hu
   exact hu.symm
 
-theorem GraphPrior.valid (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ) (hf : Measurable f)
+theorem GraphPrior.validRow_map_weightedUpdate (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ)
+    (hf : Measurable f)
     (he : (∫⁻ z, f z ∂ρ) ∈ Ioo 0 ⊤) (hg : Measurable g)
     (hv : (∫⁻ z, g z ∂Λ) ∈ Ioo 0 ⊤) (M : Measure X) (N : Measure (ℝ × X)) :
     ValidRow π₀ K ((weightedUpdate ρ f M).map χ) N (fun z => f z.2) Λ g := by
   have hl : Measurable (fun z : ℝ × X => f z.2) := hf.comp measurable_snd
-  refine ⟨hl,hg,?_,hv,functional_update hχ h hf he M N⟩
+  refine ⟨hl,hg,?_,hv,map_weightedUpdate_eq_map_fst hχ h hf he M N⟩
   unfold GraphPrior at h
   rw [← h,lintegral_map hl (show Measurable (fun z => (χ z,z)) from hχ.prodMk measurable_id)]
   exact he
 
-theorem GraphPrior.restriction (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ) (hf : Measurable f)
+theorem GraphPrior.restriction_eq (h : GraphPrior ρ χ π₀ K) (hχ : Measurable χ) (hf : Measurable f)
     (he : (∫⁻ z, f z ∂ρ) ∈ Ioo 0 ⊤) (M : Measure X) (N : Measure (ℝ × X))
     {A : Set ℝ} {B : Set X} (ha : MeasurableSet A) (hb : MeasurableSet B)
     (hB : ∀ z ∈ B, χ z ∈ A) :
@@ -64,7 +65,7 @@ theorem GraphPrior.restriction (h : GraphPrior ρ χ π₀ K) (hχ : Measurable 
     ext z
     exact ⟨fun h => h.1.2,fun h => ⟨⟨mem_univ _,h⟩,hB _ h⟩⟩
   rw [← map_update ht h hl hu M N,measureReal_def,
-    Measure.map_apply ht (region_measurable ha (MeasurableSet.univ.prod hb)),heq]
+    Measure.map_apply ht (measurableSet_region ha (MeasurableSet.univ.prod hb)),heq]
   rfl
 
 end NonparametricBayes.LocalAsymptoticNormality

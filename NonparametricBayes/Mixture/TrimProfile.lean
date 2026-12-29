@@ -52,7 +52,8 @@ theorem trimProfile_bounds (E : Set X) {x : X} (hp : 0 ≤ p x) (he : 0 ≤ e x)
   rw [indicator_of_notMem hx,indicator_of_mem (mem_compl hx),sub_zero]
   exact ⟨abs_le.mpr ⟨by linarith,by linarith⟩,by linarith,by linarith⟩
 
-theorem trimCharge_integral (hE : MeasurableSet E) (hp : Integrable p μ) (he : Integrable e μ) :
+theorem integrable_trimCharge_and_integral_trimCharge_eq (hE : MeasurableSet E)
+    (hp : Integrable p μ) (he : Integrable e μ) :
     Integrable (trimCharge E p e) μ ∧
     (∫ x, trimCharge E p e x ∂μ) = (∫ x, e x ∂μ)+2*∫ x in Eᶜ, p x ∂μ := by
   have hi := (hp.indicator hE.compl).const_mul (2:ℝ)
@@ -60,11 +61,11 @@ theorem trimCharge_integral (hE : MeasurableSet E) (hp : Integrable p μ) (he : 
   unfold trimCharge
   rw [integral_add he hi,integral_const_mul,integral_indicator hE.compl]
 
-theorem IsUnitDensity.trim_mass (hp : IsUnitDensity μ p) (hE : MeasurableSet E)
+theorem IsUnitDensity.trim_mass_le (hp : IsUnitDensity μ p) (hE : MeasurableSet E)
     (ht : Integrable t μ) (he : Integrable e μ)
     (h : ∀ᵐ x ∂μ, 0 ≤ e x ∧ |t x-p x| ≤ p x/2+e x) :
     1 ≤ 2*((∫ x, trimProfile E t x ∂μ)+(∫ x, e x ∂μ)+2*∫ x in Eᶜ, p x ∂μ) := by
-  obtain ⟨hi,hi'⟩ := trimCharge_integral hE hp.2.2.1 he
+  obtain ⟨hi,hi'⟩ := integrable_trimCharge_and_integral_trimCharge_eq hE hp.2.2.1 he
   have hm := trimProfile_integrable hE ht
   have hl : ∫ x, p x ∂μ ≤ ∫ x, 2*(trimProfile E t x+trimCharge E p e x) ∂μ := by
     apply integral_mono_ae hp.2.2.1 ((hm.add hi).const_mul _)
@@ -72,7 +73,7 @@ theorem IsUnitDensity.trim_mass (hp : IsUnitDensity μ p) (hE : MeasurableSet E)
     exact (trimProfile_bounds E hx' hx.1 hx.2).2.1
   rwa [hp.2.2.2,integral_const_mul,integral_add hm hi,hi',← add_assoc] at hl
 
-theorem normalize_profile {u : X → ℝ} (hm : Measurable u) (hn : ∀ᵐ x ∂μ, 0 ≤ u x)
+theorem isUnitDensity_integral {u : X → ℝ} (hm : Measurable u) (hn : ∀ᵐ x ∂μ, 0 ≤ u x)
     (hi : Integrable u μ) (h : 0 < ∫ x, u x ∂μ) :
     IsUnitDensity μ (fun x => u x/(∫ y, u y ∂μ)) := by
   refine ⟨hm.div_const _,hn.mono fun _ hx => div_nonneg hx h.le,hi.div_const _,?_⟩

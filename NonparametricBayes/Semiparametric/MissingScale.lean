@@ -23,8 +23,9 @@ theorem noise_tendsto :
   change Tendsto (fun s => spread s 1 ^ 2) atTop (𝓝 0)
   simpa [spread] using h.pow 2
 
-theorem printed_point {z : ℝ} (hz : z ≠ 0) :
-    Tendsto (fun s : ℝ => tvDist (actual s (s⁻¹*z)) (printed s (s⁻¹*z))) atTop (𝓝 2) := by
+theorem tendsto_tvDist_unscaledKernel {z : ℝ} (hz : z ≠ 0) :
+    Tendsto (fun s : ℝ => tvDist (exactPosterior s (s⁻¹*z)) (unscaledKernel s (s⁻¹*z))) atTop
+      (𝓝 2) := by
   have hg : Tendsto (fun s => s*(s⁻¹*z)) atTop (𝓝 z) := by
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_atTop (0:ℝ)] with s hs
@@ -35,21 +36,24 @@ theorem printed_point {z : ℝ} (hz : z ≠ 0) :
       ((tendsto_inv_atTop_zero (𝕜 := ℝ)).mul_const z)
   have hy : Tendsto (fun s => (shrinkVariance 1 (var s 1):ℝ)) atTop (𝓝 0) := by
     simpa [shrinkVariance] using! noise_tendsto.div (noise_tendsto.const_add 1) (by norm_num)
-  refine separated_tv (v := fun s => shrinkVariance 1 (var s 1)) (w := fun s => var s 1)
+  refine tendsto_tvDist_gaussianReal (v := fun s => shrinkVariance 1 (var s 1))
+      (w := fun s => var s 1)
     hx hg hz.symm hy noise_tendsto ?_
   filter_upwards [eventually_gt_atTop (0:ℝ)] with s hs
   have h := var_pos hs one_pos
   exact ⟨by unfold shrinkVariance;positivity,h.ne'⟩
 
-theorem printed_mean :
-    Tendsto (fun s : ℝ => meanTV (truth s) (actual s) (printed s)) atTop (𝓝 2) := by
-  let f := fun s z : ℝ => tvDist (actual s (s⁻¹*z)) (printed s (s⁻¹*z))
+theorem tendsto_meanTV_unscaledKernel :
+    Tendsto (fun s : ℝ => meanTV (nullLaw s) (exactPosterior s) (unscaledKernel s)) atTop
+      (𝓝 2) := by
+  let f := fun s z : ℝ => tvDist (exactPosterior s (s⁻¹*z)) (unscaledKernel s (s⁻¹*z))
   have hm (s : ℝ) : Measurable (f s) :=
-    (measurable_variation (actual s) (printed s)).comp (measurable_const.mul measurable_id)
+    (measurable_variation (exactPosterior s) (unscaledKernel s)).comp
+      (measurable_const.mul measurable_id)
   have hp : NullSingletonClass prior := nullSingletonClass_gaussianReal one_ne_zero
   have ht : ∀ᵐ z ∂prior, Tendsto (fun s => f s z) atTop (𝓝 (2:ℝ)) := by
     filter_upwards [prior.ae_ne 0] with z hz
-    exact printed_point hz
+    exact tendsto_tvDist_unscaledKernel hz
   have he : ∀ᶠ s in atTop, ∀ᵐ z ∂prior, ‖f s z‖ ≤ 2 := by
     filter_upwards with s
     filter_upwards with z
@@ -61,11 +65,11 @@ theorem printed_mean :
     he (integrable_const _) ht
   rw [integral_const,probReal_univ,one_smul] at hu
   refine hu.congr fun s => ?_
-  rw [meanTV,← truth_scale,integral_map (by fun_prop)
+  rw [meanTV,← nullLaw_scale_eq,integral_map (by fun_prop)
     (measurable_variation _ _).aestronglyMeasurable]
 
-theorem signed_gap (s : ℝ) (hs : 0 < s) (m : ℝ → ℝ) (hm : Measurable m) :
-    1/25 ≤ meanTV (truth s) (actual s)
+theorem one_div_le_meanTV (s : ℝ) (hs : 0 < s) (m : ℝ → ℝ) (hm : Measurable m) :
+    1/25 ≤ meanTV (nullLaw s) (exactPosterior s)
       (normalKernel hm (measurable_const (a := var s (1/2)))) := by
   have hv := var_pos hs one_pos
   have hw := var_pos hs (by norm_num : (0:ℝ) < 1/2)
@@ -77,11 +81,11 @@ theorem signed_gap (s : ℝ) (hs : 0 < s) (m : ℝ → ℝ) (hm : Measurable m) 
     rw [show (var s (1/2):ℝ) = 2*(var s 1:ℝ) by
           rw [variance_eq (by norm_num),variance_eq one_pos];ring]
     linarith
-  have hn := variation_integrable (actual s)
-    (normalKernel hm (measurable_const (a := var s (1/2)))) (truth s)
+  have hn := variation_integrable (exactPosterior s)
+    (normalKernel hm (measurable_const (a := var s (1/2)))) (nullLaw s)
   refine le_trans (le_of_eq ?_) (integral_mono (integrable_const (1/25:ℝ)) hn ?_)
   · rw [integral_const,probReal_univ,one_smul]
   intro y
-  exact variance_separation _ _ (by unfold shrinkVariance;positivity) hw.ne' he
+  exact one_div_le_tvDist_gaussianReal _ _ (by unfold shrinkVariance;positivity) hw.ne' he
 
 end NonparametricBayes.LocalAsymptoticNormality

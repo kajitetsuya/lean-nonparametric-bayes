@@ -29,7 +29,7 @@ def observed (z : ℕ → ℝ) (n : ℕ) (i : Fin n) := z i
 
 def openAbove (t : ℝ) := (Ioi t).indicator fun _ => (1:ℝ)
 
-theorem upper_approx {t : ℝ} {q : ℕ → ℚ} (ht : ∀ i, t < q i)
+theorem tendsto_upward {t : ℝ} {q : ℕ → ℚ} (ht : ∀ i, t < q i)
     (hq : Tendsto (fun i => (q i:ℝ)) atTop (𝓝 t)) (x : ℝ) :
     Tendsto (fun i => upward (q i) x) atTop (𝓝 (openAbove t x)) := by
   refine tendsto_const_nhds.congr' ?_
@@ -39,18 +39,18 @@ theorem upper_approx {t : ℝ} {q : ℕ → ℚ} (ht : ∀ i, t < q i)
   filter_upwards [hq.eventually (gt_mem_nhds hx)] with i hi
   simp [openAbove,upward,hx,hi.le]
 
-theorem upper_integral {t : ℝ} {q : ℕ → ℚ} (ht : ∀ i, t < q i)
+theorem tendsto_integral_upward {t : ℝ} {q : ℕ → ℚ} (ht : ∀ i, t < q i)
     (hq : Tendsto (fun i => (q i:ℝ)) atTop (𝓝 t)) :
     Tendsto (fun i => ∫ x, upward (q i) x ∂P) atTop (𝓝 (∫ x, openAbove t x ∂P)) := by
   refine tendsto_integral_of_dominated_convergence (fun _ => (1:ℝ))
     (fun i => (measurable_const.indicator measurableSet_Ici).aestronglyMeasurable)
-    (integrable_const _) ?_ (ae_of_all _ (upper_approx ht hq))
+    (integrable_const _) ?_ (ae_of_all _ (tendsto_upward ht hq))
   intro i
   filter_upwards with x
   simp only [upward,indicator]
   split_ifs <;> simp
 
-theorem threshold_pass {z : ℕ → ℝ} {k : ℕ} {b : ℝ}
+theorem abs_centeredCount_le {z : ℕ → ℝ} {k : ℕ} {b : ℝ}
     (h : ∀ q : ℚ, |centeredCount P z k (upward q)| ≤ b) (t : ℝ) :
     |centeredCount P z k (openAbove t)| ≤ b := by
   choose q hq using fun i : ℕ =>
@@ -64,10 +64,10 @@ theorem threshold_pass {z : ℕ → ℝ} {k : ℕ} {b : ℝ}
   have hs : Tendsto (fun i => centeredCount P z k (upward (q i))) atTop
       (𝓝 (centeredCount P z k (openAbove t))) :=
     tendsto_finsetSum _ fun j _ =>
-      (upper_approx ht hl (z j)).sub (upper_integral ht hl)
+      (tendsto_upward ht hl (z j)).sub (tendsto_integral_upward ht hl)
   exact le_of_tendsto hs.abs (.of_forall fun i => h _)
 
-theorem count_openAbove (P : Measure ℝ) [IsProbabilityMeasure P] (z : ℕ → ℝ)
+theorem centeredCount_eq_populationCdf (P : Measure ℝ) [IsProbabilityMeasure P] (z : ℕ → ℝ)
     {n : ℕ} (hn : 0 < n) (t : ℝ) :
     centeredCount P z n (openAbove t) =
       n*((populationCdf P t:ℝ) - (empiricalCdf (observed z n) t:ℝ)) := by
@@ -92,11 +92,12 @@ theorem ae_eventually_empiricalCdf_error_le {Ω : Type*} [MeasurableSpace Ω] {�
     ∀ᵐ ω ∂μ, ∀ᶠ n : ℕ in atTop, ∀ t : ℝ,
       |(empiricalCdf (observed (Z ω) n) t:ℝ)-(populationCdf P t:ℝ)| ≤
         2*(C+2)*frequency n := by
-  filter_upwards [h.rational hc] with ω hω
+  filter_upwards [h.ae_eventually_abs_centeredCount_le hc] with ω hω
   filter_upwards [hω,eventually_gt_atTop 0] with n hn hp
   intro t
-  have he := threshold_pass hn t
-  rw [count_openAbove P _ hp,abs_mul,abs_of_nonneg (Nat.cast_nonneg _),abs_sub_comm] at he
+  have he := abs_centeredCount_le hn t
+  rw [centeredCount_eq_populationCdf P _ hp,abs_mul,abs_of_nonneg (Nat.cast_nonneg _),abs_sub_comm]
+      at he
   exact le_of_mul_le_mul_left he (by positivity)
 
 end NonparametricBayes.KieferCoupling

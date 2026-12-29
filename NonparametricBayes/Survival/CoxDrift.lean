@@ -17,7 +17,9 @@ namespace NonparametricBayes.CoxDrift
 open PartialLikelihood CoxRatio
 
 /-- The change of a reciprocal, to the first order. -/
-theorem inverse_first {T T' T₀ S s η B : ℝ} (h₀ : 0 < T₀) (hη : 0 ≤ η) (hη' : η ≤ 1/4) (hB : 0 ≤ B) (h₁ : |T-T₀| ≤ η*T₀) (h₂ : |T'-T₀| ≤ η*T₀) (h₃ : |s*(T'-T)-S| ≤ η*T₀) (h₄ : |S| ≤ B*T₀) :
+theorem inverse_first_le {T T' T₀ S s η B : ℝ} (h₀ : 0 < T₀) (hη : 0 ≤ η) (hη' : η ≤ 1/4)
+    (hB : 0 ≤ B) (h₁ : |T-T₀| ≤ η*T₀) (h₂ : |T'-T₀| ≤ η*T₀) (h₃ : |s*(T'-T)-S| ≤ η*T₀)
+      (h₄ : |S| ≤ B*T₀) :
     |s*(T'⁻¹-T⁻¹)+S/T₀^2| ≤ 2*(1+3*B)*η*T₀⁻¹ := by
   have a₁ := abs_le.mp h₁
   have a₂ := abs_le.mp h₂
@@ -59,7 +61,8 @@ theorem inverse_first {T T' T₀ S s η B : ℝ} (h₀ : 0 < T₀) (hη : 0 ≤ 
       linarith
     _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left g₃ (sq_nonneg _)) (by positivity)
 
-theorem inverse_square {T T₀ η : ℝ} (h₀ : 0 < T₀) (hη : 0 ≤ η) (hη' : η ≤ 1/4) (h₁ : |T-T₀| ≤ η*T₀) : |(T^2)⁻¹-(T₀^2)⁻¹| ≤ 4*η*(T₀^2)⁻¹ := by
+theorem inverse_square_le {T T₀ η : ℝ} (h₀ : 0 < T₀) (hη : 0 ≤ η) (hη' : η ≤ 1/4)
+    (h₁ : |T-T₀| ≤ η*T₀) : |(T^2)⁻¹-(T₀^2)⁻¹| ≤ 4*η*(T₀^2)⁻¹ := by
   have a₁ := abs_le.mp h₁
   have g₁ : 3/4*T₀ ≤ T := by nlinarith
   have t₁ : 0 < T := by linarith
@@ -97,9 +100,10 @@ theorem slope_le (hZ : ∀ i, ‖Z i‖ ≤ K) (β v : E) (x : ℝ) : |slope d Z
 /-- The size of the relative errors. -/
 def error (K δ B s : ℝ) : ℝ := (Real.exp (K*δ+B/s)-1)*(1+B)+Real.exp (K*δ)*(B^2/s)
 
-theorem rel_near (hZ : ∀ i, ‖Z i‖ ≤ K) (β β₀ : E) {c : ℝ} (hc : K*‖β-β₀‖ ≤ c) (i : Fin n) : |rel Z β i-rel Z β₀ i| ≤ (Real.exp c-1)*rel Z β₀ i := by
-  have h₁ := rel_change hZ β₀ β i
-  have h₂ := rel_change hZ β β₀ i
+theorem abs_rel_le_exp (hZ : ∀ i, ‖Z i‖ ≤ K) (β β₀ : E) {c : ℝ} (hc : K*‖β-β₀‖ ≤ c) (i : Fin n) :
+    |rel Z β i-rel Z β₀ i| ≤ (Real.exp c-1)*rel Z β₀ i := by
+  have h₁ := rel_le_exp_norm hZ β₀ β i
+  have h₂ := rel_le_exp_norm hZ β β₀ i
   rw [norm_sub_rev] at h₂
   have h₃ := Real.exp_le_exp.mpr hc
   have p := rel_pos Z β₀ i
@@ -112,12 +116,15 @@ theorem rel_near (hZ : ∀ i, ‖Z i‖ ≤ K) (β β₀ : E) {c : ℝ} (hc : K*
   · nlinarith
   · nlinarith
 
-theorem total_near (hZ : ∀ i, ‖Z i‖ ≤ K) (β β₀ : E) {c : ℝ} (hc : K*‖β-β₀‖ ≤ c) (x : ℝ) : |total d Z β x-total d Z β₀ x| ≤ (Real.exp c-1)*total d Z β₀ x := by
+theorem abs_total_le_exp (hZ : ∀ i, ‖Z i‖ ≤ K) (β β₀ : E) {c : ℝ} (hc : K*‖β-β₀‖ ≤ c) (x : ℝ) :
+    |total d Z β x-total d Z β₀ x| ≤ (Real.exp c-1)*total d Z β₀ x := by
   rw [total,total,← Finset.sum_sub_distrib,Finset.mul_sum]
-  exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => rel_near hZ β β₀ hc i)
+  exact (Finset.abs_sum_le_sum_abs _ _).trans
+      (Finset.sum_le_sum fun i _ => abs_rel_le_exp hZ β β₀ hc i)
 
 /-- The scaled change of the total relative risk is close to its derivative at β₀. -/
-theorem slope_near (hZ : ∀ i, ‖Z i‖ ≤ K) (β₀ m h : E) {δ s : ℝ} (hK : 0 ≤ K) (hs : 0 < s) (hδ : ‖m-β₀‖ ≤ δ) (hB : K*‖h‖ ≤ s) (x : ℝ) :
+theorem abs_total_le_error (hZ : ∀ i, ‖Z i‖ ≤ K) (β₀ m h : E) {δ s : ℝ} (hK : 0 ≤ K) (hs : 0 < s)
+    (hδ : ‖m-β₀‖ ≤ δ) (hB : K*‖h‖ ≤ s) (x : ℝ) :
     |s*(total d Z (m+s⁻¹ • h) x-total d Z m x)-slope d Z β₀ h x| ≤ error K δ (K*‖h‖) s*total d Z β₀ x := by
   obtain ⟨B,hB₀⟩ : ∃ B, B = K*‖h‖ := ⟨_,rfl⟩
   have hB₁ : 0 ≤ B := by rw [hB₀]; positivity
@@ -143,10 +150,11 @@ theorem slope_near (hZ : ∀ i, ‖Z i‖ ≤ K) (β₀ m h : E) {δ s : ℝ} (h
   have p := rel_pos Z β₀ i
   have p' := rel_pos Z m i
   have k₁ : K*‖m-β₀‖ ≤ K*δ := mul_le_mul_of_nonneg_left hδ hK
-  have h₄ := rel_near hZ m β₀ k₁ i
-  have h₅ : rel Z m i ≤ Real.exp (K*δ)*rel Z β₀ i := (rel_change hZ β₀ m i).trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr k₁) p.le)
+  have h₄ := abs_rel_le_exp hZ m β₀ k₁ i
+  have h₅ : rel Z m i ≤ Real.exp (K*δ)*rel Z β₀ i :=
+      (rel_le_exp_norm hZ β₀ m i).trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr k₁) p.le)
   have e : s*(rel Z (m+s⁻¹ • h) i-rel Z m i)-rel Z β₀ i*u = rel Z m i*(s*(Real.exp (u/s)-1)-u)+(rel Z m i-rel Z β₀ i)*u := by
-    rw [rel_line,← hu,inv_mul_eq_div]
+    rw [rel_line_eq,← hu,inv_mul_eq_div]
     ring
   rw [← hu,e]
   refine (abs_add_le _ _).trans ?_
@@ -169,7 +177,8 @@ theorem error_bounds {δ B s : ℝ} (hK : 0 ≤ K) (hδ : 0 ≤ δ) (hB : 0 ≤ 
   rw [e]
   exact ⟨by linarith,by linarith,by linarith⟩
 
-theorem local_norm (β₀ m h : E) {δ s : ℝ} (hK : 0 ≤ K) (hs : 0 < s) (hδ : ‖m-β₀‖ ≤ δ) : K*‖m+s⁻¹ • h-β₀‖ ≤ K*δ+K*‖h‖/s := by
+theorem local_norm_le (β₀ m h : E) {δ s : ℝ} (hK : 0 ≤ K) (hs : 0 < s) (hδ : ‖m-β₀‖ ≤ δ) :
+    K*‖m+s⁻¹ • h-β₀‖ ≤ K*δ+K*‖h‖/s := by
   have h₁ : ‖m+s⁻¹ • h-β₀‖ ≤ δ+‖h‖/s := by
     have e : m+s⁻¹ • h-β₀ = (m-β₀)+s⁻¹ • h := by abel
     rw [e]
@@ -179,14 +188,21 @@ theorem local_norm (β₀ m h : E) {δ s : ℝ} (hK : 0 ≤ K) (hs : 0 < s) (hδ
     _ = _ := by ring
 
 /-- The change of the reciprocal of the total relative risk for a local change of the coefficient. -/
-theorem reciprocal_change (hZ : ∀ i, ‖Z i‖ ≤ K) (β₀ m h : E) {δ s : ℝ} (hK : 0 ≤ K) (hs : 0 < s) (hδ : ‖m-β₀‖ ≤ δ) (hB : K*‖h‖ ≤ s) (hη : error K δ (K*‖h‖) s ≤ 1/4) {x : ℝ} (hx : 0 < total d Z β₀ x) :
+theorem abs_inv_total_le (hZ : ∀ i, ‖Z i‖ ≤ K) (β₀ m h : E) {δ s : ℝ} (hK : 0 ≤ K) (hs : 0 < s)
+    (hδ : ‖m-β₀‖ ≤ δ) (hB : K*‖h‖ ≤ s) (hη : error K δ (K*‖h‖) s ≤ 1/4) {x : ℝ}
+      (hx : 0 < total d Z β₀ x) :
     |s*((total d Z (m+s⁻¹ • h) x)⁻¹-(total d Z m x)⁻¹)+slope d Z β₀ h x/total d Z β₀ x^2| ≤ 2*(1+3*(K*‖h‖))*error K δ (K*‖h‖) s*(total d Z β₀ x)⁻¹ := by
   have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans hδ
   have hB₁ : 0 ≤ K*‖h‖ := by positivity
   obtain ⟨g₁,g₂,g₃⟩ := error_bounds hK hδ₀ hB₁ hs
-  have h₁ := (total_near (d := d) hZ m β₀ (mul_le_mul_of_nonneg_left hδ hK) x).trans (mul_le_mul_of_nonneg_right g₂ hx.le)
-  have h₂ := (total_near (d := d) hZ (m+s⁻¹ • h) β₀ (local_norm β₀ m h hK hs hδ) x).trans (mul_le_mul_of_nonneg_right g₁ hx.le)
-  exact inverse_first hx g₃ hη hB₁ h₁ h₂ (slope_near hZ β₀ m h hK hs hδ hB x) (slope_le hZ β₀ h x)
+  have h₁ :=
+      (abs_total_le_exp (d := d) hZ m β₀ (mul_le_mul_of_nonneg_left hδ hK) x).trans
+        (mul_le_mul_of_nonneg_right g₂ hx.le)
+  have h₂ :=
+      (abs_total_le_exp (d := d) hZ (m+s⁻¹ • h) β₀ (local_norm_le β₀ m h hK hs hδ) x).trans
+        (mul_le_mul_of_nonneg_right g₁ hx.le)
+  exact inverse_first_le hx g₃ hη hB₁ h₁ h₂ (abs_total_le_error hZ β₀ m h hK hs hδ hB x)
+      (slope_le hZ β₀ h x)
 
 end Fixed
 
@@ -210,7 +226,8 @@ theorem sum_mono {n : ℕ} (d : Fin n → ℝ × Bool) {f : Fin n → ℝ} (hf :
     · exact le_rfl
 
 /-- The sums for the drift converge uniformly in time. -/
-theorem Sums.uniform (h : Sums d Z β₀ a b U H e) (hZ : ∀ n i, ‖Z n i‖ ≤ K) (hab : a ≤ b) (v : E) {ε : ℝ} (hε : 0 < ε) :
+theorem Sums.eventually_abs_sum_fails_le (h : Sums d Z β₀ a b U H e) (hZ : ∀ n i, ‖Z n i‖ ≤ K)
+    (hab : a ≤ b) (v : E) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ t ∈ Icc a b, |(∑ i ∈ fails (d n), if (d n i).1 ≤ t then slope (d n) (Z n) β₀ v (d n i).1/total (d n) (Z n) β₀ (d n i).1^2 else 0)-inner ℝ v (e t)| ≤ ε := by
   obtain ⟨B,hB⟩ : ∃ B, B = K*‖v‖ := ⟨_,rfl⟩
   have hc : ContinuousOn (fun t => (inner ℝ v (e t) : ℝ)) (Icc a b) := continuousOn_const.inner h.continuous_drift
@@ -220,7 +237,12 @@ theorem Sums.uniform (h : Sums d Z β₀ a b U H e) (hZ : ∀ n i, ‖Z n i‖ �
     split_ifs
     · rfl
     · rw [mul_zero,add_zero]
-  have h₁ := MonotoneUniform.polya hab (fun n => (sum_mono (d n) (f := fun i => slope (d n) (Z n) β₀ v (d n i).1/total (d n) (Z n) β₀ (d n i).1^2+B*(total (d n) (Z n) β₀ (d n i).1)⁻¹) fun i => by
+  have h₁ :=
+      MonotoneUniform.eventually_polya_le hab
+        (fun n =>
+          (sum_mono (d n)
+            (f := fun i => slope (d n) (Z n) β₀ v (d n i).1/total (d n) (Z n) β₀
+              (d n i).1^2+B*(total (d n) (Z n) β₀ (d n i).1)⁻¹) fun i => by
     have p := total_pos (d n) (Z n) β₀ i
     have g := (abs_le.mp (slope_le (d := d n) (hZ n) β₀ v (d n i).1)).1
     rw [← hB] at g
@@ -230,7 +252,12 @@ theorem Sums.uniform (h : Sums d Z β₀ a b U H e) (hZ : ∀ n i, ‖Z n i‖ �
     exact div_nonneg (by linarith) (sq_nonneg _)).monotoneOn _) (hc.add (h.continuous_hazard.const_mul B)) (fun t ht => by
       simp only [e₁]
       exact (h.drift v t ht).add ((h.hazard t ht).const_mul B)) (half_pos hε)
-  have h₂ := MonotoneUniform.polya hab (fun n => (sum_mono (d n) (f := fun i => (total (d n) (Z n) β₀ (d n i).1)⁻¹) fun i => (inv_pos.mpr (total_pos (d n) (Z n) β₀ i)).le).monotoneOn _) h.continuous_hazard h.hazard (show 0 < ε/(2*(|B|+1)) by positivity)
+  have h₂ :=
+      MonotoneUniform.eventually_polya_le hab
+        (fun n =>
+          (sum_mono (d n) (f := fun i => (total (d n) (Z n) β₀ (d n i).1)⁻¹) fun i =>
+            (inv_pos.mpr (total_pos (d n) (Z n) β₀ i)).le).monotoneOn _) h.continuous_hazard
+              h.hazard (show 0 < ε/(2*(|B|+1)) by positivity)
   filter_upwards [h₁,h₂] with n g₁ g₂ t ht
   have k₁ := g₁ t ht
   have k₂ := g₂ t ht
@@ -269,21 +296,26 @@ theorem local_error (h : Regular d Z β₀ m J a b r K) (v : E) {η : ℝ} (hη 
   exact ⟨a₁,a₂,a₃.le⟩
 
 /-- A lower bound for the total relative risk at the failure times. -/
-theorem total_floor (h : Regular d Z β₀ m J a b r K) : ∀ᶠ n : ℕ in atTop, ∀ i, r*Real.exp (-(K*‖β₀‖))*n ≤ total (d n) (Z n) β₀ (d n i).1 := by
+theorem eventually_exp_le_total (h : Regular d Z β₀ m J a b r K) : ∀ᶠ n : ℕ in atTop, ∀ i,
+    r*Real.exp (-(K*‖β₀‖))*n ≤ total (d n) (Z n) β₀ (d n i).1 := by
   filter_upwards [h.risk] with n hn i
-  refine le_trans ?_ (CoxDensity.total_lower (h.bounded n) β₀ (h.times n i).2)
+  refine le_trans ?_ (CoxDensity.card_risk_le_total (h.bounded n) β₀ (h.times n i).2)
   calc r*Real.exp (-(K*‖β₀‖))*n = r*n*Real.exp (-(K*‖β₀‖)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right hn (Real.exp_pos _).le
 
 /-- The effect of a local change of the coefficient on Breslow's estimator. -/
-theorem breslow_shift (h : Regular d Z β₀ m J a b r K) (hS : Sums d Z β₀ a b U H e) (hab : a ≤ b) (v : E) {ε : ℝ} (hε : 0 < ε) :
+theorem eventually_breslow_shift_le (h : Regular d Z β₀ m J a b r K) (hS : Sums d Z β₀ a b U H e)
+    (hab : a ≤ b) (v : E) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ t ∈ Icc a b, |√(n : ℝ)*((∑ i ∈ fails (d n), if (d n i).1 ≤ t then (total (d n) (Z n) (m n+(√(n : ℝ))⁻¹ • v) (d n i).1)⁻¹ else 0)-∑ i ∈ fails (d n), if (d n i).1 ≤ t then (total (d n) (Z n) (m n) (d n i).1)⁻¹ else 0)+inner ℝ v (e t)| ≤ ε := by
   have hK := h.bound_nonneg
   obtain ⟨c,hc⟩ : ∃ c, c = r*Real.exp (-(K*‖β₀‖)) := ⟨_,rfl⟩
   have hc₀ : 0 < c := by rw [hc]; exact mul_pos h.rate_pos (Real.exp_pos _)
   obtain ⟨M,hM⟩ : ∃ M, M = 2*(1+3*(K*‖v‖)) := ⟨_,rfl⟩
   have hM₀ : 0 < M := by rw [hM]; positivity
-  filter_upwards [local_error h v (show 0 < min (1/4) (c*ε/(2*M)) by positivity),total_floor h,hS.uniform h.bounded hab v (half_pos hε),eventually_gt_atTop 0] with n h₁ h₂ h₃ hn t ht
+  filter_upwards
+      [local_error h v (show 0 < min (1/4) (c*ε/(2*M)) by positivity),eventually_exp_le_total h,
+        hS.eventually_abs_sum_fails_le h.bounded hab v (half_pos hε),eventually_gt_atTop 0] with n
+          h₁ h₂ h₃ hn t ht
   obtain ⟨a₁,a₂,a₃⟩ := h₁
   have hn₁ : (0 : ℝ) < n := by exact_mod_cast hn
   have a₄ := a₃.trans (min_le_left _ _)
@@ -291,7 +323,8 @@ theorem breslow_shift (h : Regular d Z β₀ m J a b r K) (hS : Sums d Z β₀ a
   have a₆ := (error_bounds hK (norm_nonneg (m n-β₀)) (show 0 ≤ K*‖v‖ by positivity) a₁).2.2
   have k₁ (i : Fin n) : |(if (d n i).1 ≤ t then √(n : ℝ)*((total (d n) (Z n) (m n+(√(n : ℝ))⁻¹ • v) (d n i).1)⁻¹-(total (d n) (Z n) (m n) (d n i).1)⁻¹)+slope (d n) (Z n) β₀ v (d n i).1/total (d n) (Z n) β₀ (d n i).1^2 else 0)| ≤ ε/(2*n) := by
     split_ifs
-    · refine (reciprocal_change (h.bounded n) β₀ (m n) v hK a₁ le_rfl a₂ a₄ (total_pos _ _ _ i)).trans ?_
+    · refine (abs_inv_total_le (h.bounded n) β₀ (m n) v hK a₁ le_rfl a₂ a₄
+        (total_pos _ _ _ i)).trans ?_
       have b₁ : (total (d n) (Z n) β₀ (d n i).1)⁻¹ ≤ (c*n)⁻¹ := inv_anti₀ (by positivity) (by rw [hc]; exact h₂ i)
       rw [← hM]
       calc _ ≤ M*(c*ε/(2*M))*(c*n)⁻¹ := mul_le_mul (mul_le_mul_of_nonneg_left a₅ hM₀.le) b₁ (inv_pos.mpr (total_pos _ _ _ i)).le (by positivity)
@@ -317,7 +350,8 @@ theorem breslow_shift (h : Regular d Z β₀ m J a b r K) (hS : Sums d Z β₀ a
   constructor <;> linarith [k₂.1,k₂.2,k₃.1,k₃.2]
 
 /-- The sums for the variance function have the same limit at the local coefficients. -/
-theorem variance_local (h : Regular d Z β₀ m J a b r K) (hS : Sums d Z β₀ a b U H e) (v : E) {t : ℝ} (ht : t ∈ Icc a b) :
+theorem tendsto_sum_fails (h : Regular d Z β₀ m J a b r K) (hS : Sums d Z β₀ a b U H e) (v : E)
+    {t : ℝ} (ht : t ∈ Icc a b) :
     Tendsto (fun n : ℕ => ∑ i ∈ fails (d n), if (d n i).1 ≤ t then n*(total (d n) (Z n) (m n+(√(n : ℝ))⁻¹ • v) (d n i).1^2)⁻¹ else 0) atTop (𝓝 (U t)) := by
   have hK := h.bound_nonneg
   have h₀ := hS.variance t ht
@@ -336,7 +370,10 @@ theorem variance_local (h : Regular d Z β₀ m J a b r K) (hS : Sums d Z β₀ 
   have k₁ : ∀ i ∈ fails (d n), |(if (d n i).1 ≤ t then n*(total (d n) (Z n) β₀ (d n i).1^2)⁻¹ else 0)-(if (d n i).1 ≤ t then n*(total (d n) (Z n) (m n+(√(n : ℝ))⁻¹ • v) (d n i).1^2)⁻¹ else 0)| ≤ 4*(ε/(2*M))*if (d n i).1 ≤ t then n*(total (d n) (Z n) β₀ (d n i).1^2)⁻¹ else 0 := fun i _ => by
     split_ifs
     · have p := total_pos (d n) (Z n) β₀ i
-      have b₁ := inverse_square p g₃ a₄ ((total_near (d := d n) (h.bounded n) _ β₀ (local_norm β₀ (m n) v hK a₁ le_rfl) (d n i).1).trans (mul_le_mul_of_nonneg_right g₁ p.le))
+      have b₁ :=
+          inverse_square_le p g₃ a₄
+            ((abs_total_le_exp (d := d n) (h.bounded n) _ β₀ (local_norm_le β₀ (m n) v hK a₁ le_rfl)
+              (d n i).1).trans (mul_le_mul_of_nonneg_right g₁ p.le))
       rw [← mul_sub,abs_mul,abs_of_nonneg (Nat.cast_nonneg (α := ℝ) n),abs_sub_comm]
       have b₂ : 4*error K ‖m n-β₀‖ (K*‖v‖) √(n : ℝ)*(total (d n) (Z n) β₀ (d n i).1^2)⁻¹ ≤ 4*(ε/(2*M))*(total (d n) (Z n) β₀ (d n i).1^2)⁻¹ := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
       calc _ ≤ (n : ℝ)*(4*(ε/(2*M))*(total (d n) (Z n) β₀ (d n i).1^2)⁻¹) := mul_le_mul_of_nonneg_left (b₁.trans b₂) (Nat.cast_nonneg n)

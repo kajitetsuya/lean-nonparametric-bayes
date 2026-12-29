@@ -34,7 +34,7 @@ theorem moment_bounds (hg : Integrable G P) (hi : Integrable (fun z => G z^2) P)
     integral_mono hu hi fun z => (sq_abs _).symm.trans_le
       (pow_le_pow_left₀ (abs_nonneg _) (h z) 2)⟩
 
-theorem variance_error (hf : MemLp f 2 P) (hb : |∫ z, f z ∂P| ≤ m)
+theorem abs_varianceRow_le_spread (hf : MemLp f 2 P) (hb : |∫ z, f z ∂P| ≤ m)
     (h₁ : |empirical f x - ∫ z, f z ∂P| ≤ d)
     (h₂ : |empirical (fun z => f z^2) x - ∫ z, f z^2 ∂P| ≤ e) :
     |varianceRow x f - variance f P| ≤ spread m d e := by
@@ -66,10 +66,10 @@ theorem variance_ceiling (hf : MemLp f 2 P) (hb : (∫ z, f z^2 ∂P) ≤ q)
   change (∫ z, f z^2 ∂P) - (∫ z, f z ∂P)^2 ≤ _
   linarith [sq_nonneg (∫ z, f z ∂P)]
 
-theorem variance_transform {v w b : ℝ} (hv : t^2*v ≤ b) (hw : t^2*w ≤ b)
+theorem variance_transform_le {v w b : ℝ} (hv : t^2*v ≤ b) (hw : t^2*w ≤ b)
     (ht : |t| ≤ T) (he : |v-w| ≤ e) :
     |exp (t^2*v/2)-exp (t^2*w/2)| ≤ T^2*e/2*exp (b/2) := by
-  refine (exp_gap (by linarith : t^2*v/2 ≤ b/2) (by linarith : t^2*w/2 ≤ b/2)).trans ?_
+  refine (exp_gap_le (by linarith : t^2*v/2 ≤ b/2) (by linarith : t^2*w/2 ≤ b/2)).trans ?_
   apply mul_le_mul_of_nonneg_right _ (exp_pos _).le
   rw [← sub_div,← mul_sub,abs_div,abs_of_pos (by norm_num : (0:ℝ) < 2),
     abs_mul,abs_of_nonneg (sq_nonneg _)]

@@ -37,7 +37,7 @@ theorem proxy_measurable (S : Finset (Fin n)) : Measurable (proxy P H S) :=
   (measurable_measurableCover _ _).comp (Measurable.of_eval fun _ => measurable_pi_apply _)
 
 omit [IsProbabilityMeasure P] in
-theorem proxy_depends (S : Finset (Fin n)) :
+theorem dependsOn_proxy (S : Finset (Fin n)) :
     DependsOn (proxy P H S) ((fun i : Fin n => i.val) '' (S : Set (Fin n))) := by
   intro x y h
   have he : (fun i : S => x i.val) = fun i : S => y i.val :=
@@ -65,7 +65,7 @@ theorem proxy_eq (S : Finset (Fin n)) :
   exact ((measurableCover_canonLaw_comp_init_ae_eq P n f).trans
     ((measurePreserving_canonLaw_init P n).quasiMeasurePreserving.ae_eq_comp heq)).symm
 
-theorem proxy_all (n : ℕ) :
+theorem proxy_ae_eq_measurableCover_pi (n : ℕ) :
     proxy P H (Finset.univ : Finset (Fin n)) =ᵐ[canonLaw P]
       fun z => measurableCover (Measure.pi fun _ : Fin n => P) (rowNorm H n) (fun i => z i) :=
   (proxy_eq P H _).trans (measurableCover_canonLaw_comp_init_ae_eq P n (rowNorm H n))
@@ -114,7 +114,7 @@ theorem outer_le {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasu
   exact lintegral_mono_ae ((measurableCover_mono_ae (Eventually.of_forall h)).trans
     (aeProxy hw).le)
 
-theorem drop_cost (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
+theorem ae_abs_clipped_le (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
     (hg : ∀ t x, |H t x| ≤ G x) (i : Fin n) (M : ℕ) :
     ∀ᵐ ω ∂canonLaw P, |clipped M (proxy P H (Finset.univ : Finset (Fin n)) ω) -
       clipped M (proxy P H (Finset.univ.erase i) ω)| ≤ (√(n:ℝ))⁻¹*G (ω i) := by
@@ -141,7 +141,7 @@ theorem drop_cost (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
     sub_le_iff_le_add'.mpr (clipped_add_le h₀ h₂ M)⟩
 
 
-theorem proxy_variance (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
+theorem variance_clipped_le_integral_sq (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
     (hi : Integrable (fun x => G x^2) P) (hg : ∀ t x, |H t x| ≤ G x)
     (hN : 0 < n) (M : ℕ) :
     variance (fun ω => clipped M (proxy P H (Finset.univ : Finset (Fin n)) ω)) (canonLaw P) ≤
@@ -153,7 +153,7 @@ theorem proxy_variance (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
   have hfm : Measurable f := (clipped_measurable M).comp (proxy_measurable _ _ _)
   have hfd : DependsOn f (Finset.range n : Set ℕ) := by
     intro x y he
-    have h := dependsOn_image_val (proxy_depends P H U) (S := Finset.range n)
+    have h := dependsOn_image_val (dependsOn_proxy P H U) (S := Finset.range n)
       (fun i _ => Finset.mem_range.mpr i.isLt)
     exact congrArg (clipped M) (h he)
   have hgm (i) : Measurable (g i) := by
@@ -164,7 +164,7 @@ theorem proxy_variance (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
   have hgd (i) (hi : i ∈ Finset.range n) :
       DependsOn (g i) ((Finset.range n).erase i : Set ℕ) := by
     have h : i < n := Finset.mem_range.mp hi
-    have he := dependsOn_image_val (proxy_depends P H (U.erase ⟨i,h⟩))
+    have he := dependsOn_image_val (dependsOn_proxy P H (U.erase ⟨i,h⟩))
       (S := (Finset.range n).erase i) (fun j hj => Finset.mem_erase.mpr
         ⟨fun he => (Finset.mem_erase.mp hj).1 (Fin.ext he),Finset.mem_range.mpr j.isLt⟩)
     intro x y hxy
@@ -192,7 +192,7 @@ theorem proxy_variance (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
       exact heq,← integral_const_mul]
     refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _)
       ((hmp.integrable_comp_of_integrable hi).const_mul _) ?_
-    filter_upwards [drop_cost P H hm hn hg ⟨i,hj⟩ M] with ω hω
+    filter_upwards [ae_abs_clipped_le P H hm hn hg ⟨i,hj⟩ M] with ω hω
     simp only [g,dite_eq_left hj,f]
     have h' := pow_le_pow_left₀ (abs_nonneg _) hω 2
     rw [sq_abs,mul_pow,inv_pow,sq_sqrt (by positivity)] at h'
@@ -210,7 +210,7 @@ theorem smallChance_pos {v ε : ℝ} (hv : 0 ≤ v) (he : 0 < ε) : 0 < smallCha
   unfold smallChance
   positivity
 
-theorem outer_mean (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
+theorem outerLIntegral_pi_le (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
     (hi : Integrable (fun x => G x^2) P) (hg : ∀ t x, |H t x| ≤ G x)
     (hN : 0 < n) {ε : ℝ} (he : 0 < ε)
     (hp : canonLaw P {ω | ENNReal.ofReal (ε/8) < rowNorm H n (fun i => ω i)} ≤
@@ -223,16 +223,17 @@ theorem outer_mean (hm : AEMeasurable G P) (hn : ∀ x, 0 ≤ G x)
     proxy_eq P H _
   have hu : ∀ M : ℕ, variance (fun ω => clipped M (W ω)) (canonLaw P) ≤ ∫ z, G z^2 ∂P := by
     intro M
-    refine le_trans (le_of_eq (variance_congr ?_)) (proxy_variance P H hm hn hi hg hN M)
+    refine le_trans (le_of_eq (variance_congr ?_))
+        (variance_clipped_le_integral_sq P H hm hn hi hg hN M)
     exact hw'.symm.mono fun _ h => congrArg (clipped M) h
   have hl : canonLaw P {ω | ENNReal.ofReal (ε/8) < W ω} ≤
       smallChance (∫ z, G z^2 ∂P) ε :=
     (measure_lt_eq_measure_lt_measurableCover (μ := canonLaw P) (T := Y) _).symm.trans_le hp
   have hv : 0 ≤ (∫ z, G z^2 ∂P) := integral_nonneg fun _ => sq_nonneg _
-  have ht := clipped_control hw hv he hu hl
+  have ht := clipped_control_le hw hv he hu hl
   rw [outerLIntegral_eq_lintegral_measurableCover,
     ← (measurePreserving_canonLaw_init P n).lintegral_comp (measurable_measurableCover _ _)]
-  exact (lintegral_congr_ae ((proxy_all P H n).symm.trans hw')).trans_le ht
+  exact (lintegral_congr_ae ((proxy_ae_eq_measurableCover_pi P H n).symm.trans hw')).trans_le ht
 
 end NonparametricBayes.OuterTest
 end

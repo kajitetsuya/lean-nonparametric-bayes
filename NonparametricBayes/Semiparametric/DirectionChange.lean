@@ -23,7 +23,8 @@ variable {Z : Type*} {n : ℕ}
 def residual (b : Z → ℝ) (x : Z × Response) : ℝ := success x.2-observed x.2*b x.1
 
 /-- The difference of the log-likelihoods after shifts in two directions is small if three sums over the sample are small. -/
-theorem direction_bound (hn : 0 < n) {η a d b : Z → ℝ} {B δ : ℝ} (ha : ∀ z, |a z| ≤ B) (hd : ∀ z, |d z| ≤ B) (x : Fin n → Z × Response)
+theorem abs_responseLog_le (hn : 0 < n) {η a d b : Z → ℝ} {B δ : ℝ} (ha : ∀ z, |a z| ≤ B)
+    (hd : ∀ z, |d z| ≤ B) (x : Fin n → Z × Response)
     (h₁ : |∑ i, (a (x i).1-d (x i).1)*residual b (x i)| ≤ δ*√n)
     (h₂ : |∑ i, observed (x i).2*(a (x i).1-d (x i).1)*(sigmoid (η (x i).1)-b (x i).1)| ≤ δ*√n)
     (h₃ : ∑ i, |a (x i).1-d (x i).1| ≤ δ*n) (t : ℝ) :
@@ -40,7 +41,8 @@ theorem direction_bound (hn : 0 < n) {η a d b : Z → ℝ} {B δ : ℝ} (ha : �
   let R : (Z → ℝ) → Fin n → ℝ := fun c i => responseScore (x i).2 (η (x i).1)-responseScore (x i).2 (η (x i).1-s*c (x i).1)-
     s*c (x i).1*(success (x i).2-o i*p i)-(s*c (x i).1)^2/2*(o i*(p i*(1-p i)))
   have hR {c : Z → ℝ} (hc : ∀ z, |c z| ≤ B) : |∑ i, R c i| ≤ |t|^3*B^3/√n := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ => (response_expansion _ _ _).trans
+    refine (Finset.abs_sum_le_sum_abs _ _).trans
+        ((Finset.sum_le_sum fun i _ => (abs_responseScore_le_abs_pow _ _ _).trans
       (show |s*c (x i).1|^3 ≤ (abs s*B)^3 from ?_)).trans_eq ?_)
     · rw [abs_mul]
       have h := hc (x i).1
@@ -90,7 +92,8 @@ theorem direction_bound (hn : 0 < n) {η a d b : Z → ℝ} {B δ : ℝ} (ha : �
 variable [MeasurableSpace Z]
 
 /-- The Cauchy–Schwarz inequality for bounded functions with bounds on their norms. -/
-theorem product_bound {X : Type*} [MeasurableSpace X] {P : Measure X} [IsFiniteMeasure P] {u v : X → ℝ} (hu : Measurable u) (hv : Measurable v)
+theorem product_le {X : Type*} [MeasurableSpace X] {P : Measure X} [IsFiniteMeasure P] {u v : X → ℝ}
+    (hu : Measurable u) (hv : Measurable v)
     {B C τ ε : ℝ} (hu₁ : ∀ x, |u x| ≤ B) (hv₁ : ∀ x, |v x| ≤ C) (hτ : 0 ≤ τ) (hε : 0 ≤ ε) (h₁ : ∫ x, u x^2 ∂P ≤ τ^2) (h₂ : ∫ x, v x^2 ∂P ≤ ε^2) :
     ∫ x, abs (u x)*|v x| ∂P ≤ τ*ε := by
   have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := P) (f := fun x => |u x|) (g := fun x => |v x|) HolderConjugate.two_two
@@ -107,7 +110,7 @@ variable {F : Measure Z} [IsProbabilityMeasure F] {a b : Z → ℝ} {ha : Measur
 theorem residual_moments (ha₁ : ∀ z, a z ∈ Icc 1 A) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) {f : Z → ℝ} (hf : Measurable f) {C : ℝ} (hf₁ : ∀ z, |f z| ≤ C) :
     MemLp (fun x => f x.1*residual b x) 2 (truthLaw F ha hb) ∧ ∫ x, f x.1*residual b x ∂truthLaw F ha hb = 0 ∧
       variance (fun x => f x.1*residual b x) (truthLaw F ha hb) ≤ ∫ z, f z^2 ∂F := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   have hm : Measurable fun x : Z × Response => f x.1*residual b x :=
     (hf.comp measurable_fst).mul ((measurable_response success).sub ((measurable_response observed).mul (hb.comp measurable_fst)))
   have hr (x : Z × Response) : |residual b x| ≤ 1 := by
@@ -143,7 +146,7 @@ theorem direction_sums (hd : ∀ n, Measurable (Function.uncurry (d n))) (hd₁ 
     ∀ᶠ p : Σ n : ℕ, E n × (Fin n → Z × Response) in outerLimit atTop (fun n => (R n).prod (Measure.pi fun _ : Fin n => truthLaw F ha hb)),
       |∑ i, (a (p.2.2 i).1-d p.1 p.2.1 (p.2.2 i).1)*residual b (p.2.2 i)| ≤ δ*√p.1 ∧
         ∑ i, |a (p.2.2 i).1-d p.1 p.2.1 (p.2.2 i).1| ≤ δ*p.1 := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   have ha₂ (z : Z) : |a z| ≤ B := abs_le.mpr ⟨by linarith [(ha₁ z).1,(ha₁ z).2],(ha₁ z).2.trans hAB⟩
   have hD (n : ℕ) (e : E n) (z : Z) : |a z-d n e z| ≤ 2*B := (abs_sub _ _).trans (by linarith [ha₂ z,hd₁ n e z])
   have hD₁ (n : ℕ) : Measurable fun w : E n × Z => a w.2-d n w.1 w.2 := (ha.comp measurable_snd).sub (hd n)
@@ -153,7 +156,9 @@ theorem direction_sums (hd : ∀ n, Measurable (Function.uncurry (d n))) (hd₁ 
   have hres : Measurable (residual b) := (measurable_response success).sub ((measurable_response observed).mul (hb.comp measurable_fst))
   have h₁ : Tendsto (fun n => ENNReal.ofReal (τ n^2/δ^2)) atTop (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal ((hτ.pow 2).div_const (δ^2))
-  have k₁ := OuterMaps.eventually_of_sections (L := atTop) (R := R) (P := fun n : ℕ => Measure.pi fun _ : Fin n => truthLaw F ha hb)
+  have k₁ :=
+      OuterMaps.eventually_notMem_of_sections (L := atTop) (R := R)
+        (P := fun n : ℕ => Measure.pi fun _ : Fin n => truthLaw F ha hb)
     (N := fun n => {w | δ*√n ≤ |∑ i, (a (w.2 i).1-d n w.1 (w.2 i).1)*residual b (w.2 i)|})
     (fun n => measurableSet_le measurable_const (continuous_abs.measurable.comp (Finset.measurable_fun_sum _ fun i _ => (hc n i).mul
       (hres.comp (by fun_prop : Measurable fun w : E n × (Fin n → Z × Response) => w.2 i))))) h₁ (by
@@ -161,7 +166,9 @@ theorem direction_sums (hd : ∀ n, Measurable (Function.uncurry (d n))) (hd₁ 
       refine ae_of_all _ fun e => ?_
       have hn₀ : (0:ℝ) < n := by positivity
       obtain ⟨m₁,m₂,m₃⟩ := residual_moments (F := F) (ha := ha) (hb := hb) ha₁ hb₁ (hD₂ n e) (hD n e)
-      have h := coordinate_tail (n := n) (Y := fun _ x => (a x.1-d n e x.1)*residual b x) (v := n*τ n^2) (fun _ => m₁) (by
+      have h :=
+          coordinate_tail_le (n := n) (Y := fun _ x => (a x.1-d n e x.1)*residual b x)
+            (v := n*τ n^2) (fun _ => m₁) (by
         rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
         exact mul_le_mul_of_nonneg_left (m₃.trans (hdτ n e)) hn₀.le) (show 0 < δ*√n by positivity)
       simp only [m₂,Finset.sum_const_zero,sub_zero] at h
@@ -171,14 +178,18 @@ theorem direction_sums (hd : ∀ n, Measurable (Function.uncurry (d n))) (hd₁ 
   have hI (n : ℕ) : Measurable fun e => ∫ z, (a z-d n e z)^2 ∂F := ((hD₁ n).pow_const 2).stronglyMeasurable.integral_prod_right.measurable
   have h₂ : Tendsto (fun n : ℕ => ENNReal.ofReal ((2*B)^4/(δ^2/2)^2/n)) atTop (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal (tendsto_const_div_atTop_nhds_zero_nat ((2*B)^4/(δ^2/2)^2))
-  have k₂ := OuterMaps.eventually_of_sections (L := atTop) (R := R) (P := fun n : ℕ => Measure.pi fun _ : Fin n => truthLaw F ha hb)
+  have k₂ :=
+      OuterMaps.eventually_notMem_of_sections (L := atTop) (R := R)
+        (P := fun n : ℕ => Measure.pi fun _ : Fin n => truthLaw F ha hb)
     (N := fun n => {w | n*(δ^2/2) ≤ |∑ i, (a (w.2 i).1-d n w.1 (w.2 i).1)^2-n*∫ z, (a z-d n w.1 z)^2 ∂F|})
     (fun n => measurableSet_le measurable_const (continuous_abs.measurable.comp ((Finset.measurable_fun_sum _ fun i _ => (hc n i).pow_const 2).sub
       (((hI n).comp measurable_fst).const_mul _)))) h₂ (by
       filter_upwards [eventually_gt_atTop 0] with n hn
       refine ae_of_all _ fun e => ?_
       have hn₀ : (0:ℝ) < n := by positivity
-      have h := sum_tail (P := truthLaw F ha hb) (f := fun x => (a x.1-d n e x.1)^2) (B := (2*B)^2) (((hD₂ n e).pow_const 2).comp measurable_fst)
+      have h :=
+          sum_tail_le (P := truthLaw F ha hb) (f := fun x => (a x.1-d n e x.1)^2) (B := (2*B)^2)
+            (((hD₂ n e).pow_const 2).comp measurable_fst)
         (fun x => by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hD n e x.1) 2) n (show 0 < n*(δ^2/2) by positivity)
       rw [integral_covariate ha₁ hb₁ ((hD₂ n e).pow_const 2)] at h
       refine h.trans_eq (congrArg _ ?_)
@@ -194,14 +205,15 @@ theorem direction_sums (hd : ∀ n, Measurable (Function.uncurry (d n))) (hd₁ 
   linarith
 
 /-- Shifts in the true and in the estimated direction have equivalent likelihoods, uniformly over the retained parameters. -/
-theorem direction_eventually (hd : ∀ n, Measurable (Function.uncurry (d n))) (hd₁ : ∀ n e z, |d n e z| ≤ B) (ha₁ : ∀ z, a z ∈ Icc 1 A) (hAB : A ≤ B)
+theorem eventually_abs_responseLog_le (hd : ∀ n, Measurable (Function.uncurry (d n)))
+    (hd₁ : ∀ n e z, |d n e z| ≤ B) (ha₁ : ∀ z, a z ∈ Icc 1 A) (hAB : A ≤ B)
     (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) (hτ : Tendsto τ atTop (𝓝 0)) (hτ₀ : ∀ n, 0 ≤ τ n) (hdτ : ∀ n e, ∫ z, (a z-d n e z)^2 ∂F ≤ τ n^2)
     (hη : ∀ n, ∀ θ ∈ H n, Measurable (η n θ)) {r : ℕ → ℝ} (hr₀ : ∀ n, 0 ≤ r n) (hr : Tendsto r atTop (𝓝 0))
     (h₁ : ∀ n, ∀ θ ∈ H n, ∫ z, (sigmoid (η n θ z)-b z)^2 ∂F ≤ r n^2) (h₂ : UniformProcess F b η H)
     (hτr : Tendsto (fun n : ℕ => √n*(τ n*r n)) atTop (𝓝 0)) (t : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ p : Σ n : ℕ, E n × (Fin n → Z × Response) in outerLimit atTop (fun n => (R n).prod (Measure.pi fun _ : Fin n => truthLaw F ha hb)),
       ∀ θ ∈ H p.1, |responseLog (shiftedLogit a p.1 t (η p.1 θ)) p.2.2-responseLog (shiftedLogit (d p.1 p.2.1) p.1 t (η p.1 θ)) p.2.2| ≤ ε := by
-  have hP := causalLaw_probability (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
+  have hP := isProbabilityMeasure_causalLaw (F := F) (he := ha.inv) (hc := hb) (inv_mem ha₁) hb₁
   have hB : 1 ≤ B := by
     obtain ⟨z⟩ : Nonempty Z := nonempty_of_isProbabilityMeasure F
     linarith [(ha₁ z).1,(ha₁ z).2]
@@ -235,12 +247,14 @@ theorem direction_eventually (hd : ∀ n, Measurable (Function.uncurry (d n))) (
       exact mul_le_mul_of_nonneg_right (hψ₁ n e x) (abs_nonneg _)
     · rw [integral_covariate ha₁ hb₁ (f := fun z => abs (a z-d n e z)*|f z|)
         ((continuous_abs.measurable.comp (hD₂ n e)).mul (continuous_abs.measurable.comp hf))]
-      exact product_bound (hD₂ n e) hf (hD n e) hf₁ (hτ₀ n) hs (hdτ n e) hs₁
+      exact product_le (hD₂ n e) hf (hD n e) hf₁ (hτ₀ n) hs (hdτ n e) hs₁
   have hψ₃ (n : ℕ) (e : E n) : |∫ x, ψ n e x ∂truthLaw F ha hb| ≤ τ n := by
     have h := hψ₂ n e (f := fun _ => 1) measurable_const (fun _ => by simp) zero_le_one (by simp)
     simpa only [mul_one] using h
   have hf₂ (n : ℕ) (θ : Θ n) (hθ : θ ∈ H n) : |∫ z, (sigmoid (η n θ z)-b z) ∂F| ≤ r n := by
-    have h := product_bound (P := F) (u := fun _ => 1) measurable_const (hf n θ hθ) (B := 1) (fun _ => by simp) (hf₁ n θ) zero_le_one (hr₀ n)
+    have h :=
+        product_le (P := F) (u := fun _ => 1) measurable_const (hf n θ hθ) (B := 1)
+          (fun _ => by simp) (hf₁ n θ) zero_le_one (hr₀ n)
       (by simp) (h₁ n θ hθ)
     simp only [abs_one,one_mul] at h
     exact abs_integral_le_integral_abs.trans h
@@ -262,6 +276,7 @@ theorem direction_eventually (hd : ∀ n, Measurable (Function.uncurry (d n))) (
       rwa [mul_comm (r n)]) hδ
   filter_upwards [h₃,direction_sums (R := R) hd hd₁ ha₁ hAB hb₁ hτ hdτ hδ,OuterMaps.tendsto_index.eventually (h₅.and (eventually_gt_atTop 0))]
     with p l₁ l₂ l₃ θ hθ
-  exact (direction_bound l₃.2 ha₂ (hd₁ p.1 p.2.1) p.2.2 l₂.1 (l₁ θ hθ).2 l₂.2 t).trans (by linarith [l₃.1])
+  exact (abs_responseLog_le l₃.2 ha₂ (hd₁ p.1 p.2.1) p.2.2 l₂.1 (l₁ θ hθ).2 l₂.2 t).trans
+      (by linarith [l₃.1])
 
 end NonparametricBayes.CausalInference

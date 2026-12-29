@@ -29,7 +29,7 @@ theorem rateConstant_nonneg {a : ℝ} (ha : 0 ≤ a) : 0 ≤ rateConstant a := b
   unfold rateConstant
   positivity
 
-theorem row_control (h : Approximates α P K F) :
+theorem ae_eventually_deviation_le_rateConstant (h : Approximates α P K F) :
     ∀ᵐ ω ∂P, ∀ᶠ n : ℕ in atTop, ∀ x : Fin n → ℝ,
       deviation K F x ω ≤ rateConstant (α.real univ)*strongRate n := by
   let A := fun n : ℕ => {ω | ∃ x : Fin n → ℝ, rateConstant (α.real univ)*strongRate n ≤
@@ -39,7 +39,7 @@ theorem row_control (h : Approximates α P K F) :
       (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
         (eventually_ge_atTop 1)] with n hn h₂ h₁
     have hh : 1 ≤ log n := h₁
-    have hy := h.first_tail hn (show 0 < 49416*log n by linarith)
+    have hy := h.first_tail_le hn (show 0 < 49416*log n by linarith)
     rw [show -singleRate*(49416*log n) = -2*log n by unfold singleRate;ring,
       exp_log_neg_two (by omega : 0 < n)] at hy
     refine (measure_mono ?_).trans hy
@@ -49,13 +49,13 @@ theorem row_control (h : Approximates α P K F) :
     have hl := logCost_pos
     rw [show (baseCost+logCost)*(log n+α.real univ) + 49416*log n =
         (baseCost+logCost)*α.real univ+(baseCost+logCost+49416)*log n by ring]
-    exact overhead (by positivity) (by positivity) hn hh h₂
-  filter_upwards [rare_outside hf] with ω hω
+    exact overhead_le (by positivity) (by positivity) hn hh h₂
+  filter_upwards [ae_eventually_notMem_of_rare_outside hf] with ω hω
   filter_upwards [hω] with n hn
   exact fun x => le_of_not_gt fun hx => hn ⟨x,hx.le⟩
 
 omit [MeasurableSpace Ω] in
-theorem deviation_at (K : UnitTime × ℝ≥0 → Ω → ℝ) (F : Generator Ω) {n : ℕ}
+theorem abs_le_deviation (K : UnitTime × ℝ≥0 → Ω → ℝ) (F : Generator Ω) {n : ℕ}
     (x : Fin n → ℝ) (ω : Ω) (t : ℝ) :
     |√(n:ℝ)*(cdf (F n x ω) t - (empiricalCdf x t:ℝ)) -
       bridge K n (empiricalCdf x t) ω| ≤ deviation K F x ω := by

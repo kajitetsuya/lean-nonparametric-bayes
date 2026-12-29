@@ -20,7 +20,7 @@ variable {I : Type*} {l : Filter I} {X : I → Type*} [∀ i, MeasurableSpace (X
     {w : ∀ i, X i → ℝ≥0∞} {S : ∀ i, Set (X i)} {f : ∀ i, X i → ℝ}
 
 omit [∀ i, IsProbabilityMeasure (F i)] in
-theorem local_comparison {g : ∀ i, X i → ℝ≥0∞} {t c : ℝ} {d : I → ℝ}
+theorem exists_eventually_moment_eq_ofReal_exp {g : ∀ i, X i → ℝ≥0∞} {t c : ℝ} {d : I → ℝ}
     (hw : ∀ i, Measurable (w i)) (hf : ∀ i, Measurable (f i))
     (hm : ∀ i, MeasurableSet (S i))
     (hn : ∀ᶠ i in l, (∫⁻ x, w i x ∂ρ i) ∈ Ioo (0:ℝ≥0∞) ∞)
@@ -30,11 +30,11 @@ theorem local_comparison {g : ∀ i, X i → ℝ≥0∞} {t c : ℝ} {d : I → 
     ∃ e : I → ℝ, Tendsto e l (𝓝 0) ∧ ∀ᶠ i in l,
       moment (weightedUpdate (ρ i) (w i) (F i)) (S i) t (f i) / weightedUpdate (ρ i) (w i) (F i) (S i) =
         ENNReal.ofReal (exp (c+e i))*ratioMass (ρ i) (S i) (g i) (w i) := by
-  apply local_expansion hp hd
+  apply exists_local hp hd
   filter_upwards [hn,he] with i hi hu
   exact ⟨hu.1,moment_bounds (hw i) (hf i) (hm i) hi hu.2⟩
 
-theorem matched_update {v : ℝ≥0} {g : ℝ → ∀ i, X i → ℝ≥0∞} {d : ℝ → I → ℝ}
+theorem tendsto_matched_update {v : ℝ≥0} {g : ℝ → ∀ i, X i → ℝ≥0∞} {d : ℝ → I → ℝ}
     (hw : ∀ i, Measurable (w i)) (hf : ∀ i, Measurable (f i))
     (hm : ∀ i, MeasurableSet (S i))
     (hn : ∀ᶠ i in l, (∫⁻ x, w i x ∂ρ i) ∈ Ioo (0:ℝ≥0∞) ∞)
@@ -43,7 +43,7 @@ theorem matched_update {v : ℝ≥0} {g : ℝ → ∀ i, X i → ℝ≥0∞} {d 
     (he : ∀ t, ∀ᶠ i in l, matched (ρ i) (S i) (w i) (g t i) (f i) t ((v:ℝ)*t^2/2) (d t i))
     (hr : ∀ t, Tendsto (fun i => ratioMass (ρ i) (S i) (g t i) (w i)) l (𝓝 1)) :
     Tendsto (fun i => law (weightedUpdate (ρ i) (w i) (F i)) (hf i)) l (𝓝 (centered v)) := by
-  refine retained_gaussian hf hm ?_ fun t => ?_
+  refine tendsto_retained_gaussian hf hm ?_ fun t => ?_
   · simp_rw [fun i => prob_compl_eq_one_sub (μ := weightedUpdate (ρ i) (w i) (F i)) (hm i)]
     simpa using ENNReal.Tendsto.sub (tendsto_const_nhds (x := (1:ℝ≥0∞))) hp
       (Or.inl ENNReal.one_ne_top)

@@ -37,13 +37,14 @@ def normalized (κ : Kernel Θ Y) [IsSFiniteKernel κ] {g : Θ × Y → ℝ≥0�
     have h : Measurable fun p : Θ × Y => (Prod.snd ⁻¹' A).indicator g p := hg.indicator (measurable_snd hA)
     exact h.lintegral_kernel_prod_right'
 
-theorem normalized_of {κ : Kernel Θ Y} [IsSFiniteKernel κ] {g : Θ × Y → ℝ≥0∞} (hg : Measurable g) (y₀ : Y) {θ : Θ} (h₀ : mass κ g θ ≠ 0) (h₁ : mass κ g θ ≠ ⊤) :
+theorem normalized_of_eq {κ : Kernel Θ Y} [IsSFiniteKernel κ] {g : Θ × Y → ℝ≥0∞} (hg : Measurable g)
+    (y₀ : Y) {θ : Θ} (h₀ : mass κ g θ ≠ 0) (h₁ : mass κ g θ ≠ ⊤) :
     normalized κ hg y₀ θ = (mass κ g θ)⁻¹ • (κ θ).withDensity fun y => g (θ,y) :=
   piecewise_eq_of_mem {θ | mass κ g θ ≠ 0 ∧ mass κ g θ ≠ ⊤} (fun θ => (mass κ g θ)⁻¹ • (κ θ).withDensity fun y => g (θ,y)) (fun _ => Measure.dirac y₀) ⟨h₀,h₁⟩
 
 instance (κ : Kernel Θ Y) [IsSFiniteKernel κ] {g : Θ × Y → ℝ≥0∞} (hg : Measurable g) (y₀ : Y) : IsMarkovKernel (normalized κ hg y₀) := ⟨fun θ => by
   by_cases h : θ ∈ {θ | mass κ g θ ≠ 0 ∧ mass κ g θ ≠ ⊤}
-  · rw [normalized_of hg y₀ h.1 h.2]
+  · rw [normalized_of_eq hg y₀ h.1 h.2]
     refine ⟨?_⟩
     rw [smul_apply,withDensity_apply _ .univ,Measure.restrict_univ,smul_eq_mul]
     exact ENNReal.inv_mul_cancel h.1 h.2
@@ -60,7 +61,9 @@ theorem lintegral_weight {κ : Kernel Θ Y} [IsSFiniteKernel κ] {g : Θ × Y �
     have h₂ := (lintegral_eq_zero_iff hg').mp h₀
     refine (lintegral_congr_ae (h₂.mono fun y hy => ?_)).trans lintegral_zero
     rw [show g (θ,y) = 0 from hy,zero_mul]
-  · rw [normalized_of hg y₀ h₀ h₁,lintegral_smul_measure,lintegral_withDensity_eq_lintegral_mul _ hg' hf,smul_eq_mul,← mul_assoc,ENNReal.mul_inv_cancel h₀ h₁,one_mul]
+  · rw [normalized_of_eq hg y₀ h₀ h₁,lintegral_smul_measure,
+      lintegral_withDensity_eq_lintegral_mul _ hg' hf,smul_eq_mul,← mul_assoc,ENNReal.mul_inv_cancel
+        h₀ h₁,one_mul]
     rfl
 
 section Split
@@ -99,7 +102,10 @@ theorem lintegral_pi_cons {T : Type*} [MeasurableSpace T] (μ : Measure T) [Sigm
   exact lintegral_prod _ (hf.comp (measurable_cons T K)).aemeasurable
 
 /-- Weighted marked points are locations with weights, and independent marks with normalized laws. -/
-theorem split_marks {α : Measure S} [SigmaFinite α] {ρ : Kernel S Y} [IsSFiniteKernel ρ] [SigmaFinite (α ⊗ₘ ρ)] {K : ℕ} {w : Fin K → Y → ℝ≥0∞} (hw : ∀ j, Measurable (w j)) {κ : Fin K → S → ℝ≥0∞} (hκ : ∀ j, Measurable (κ j)) (J : Fin K → Kernel S Y) [∀ j, IsMarkovKernel (J j)]
+theorem lintegral_pi_compProd_eq_lintegral_pi {α : Measure S} [SigmaFinite α] {ρ : Kernel S Y}
+    [IsSFiniteKernel ρ] [SigmaFinite (α ⊗ₘ ρ)] {K : ℕ} {w : Fin K → Y → ℝ≥0∞}
+      (hw : ∀ j, Measurable (w j)) {κ : Fin K → S → ℝ≥0∞} (hκ : ∀ j, Measurable (κ j))
+        (J : Fin K → Kernel S Y) [∀ j, IsMarkovKernel (J j)]
     (h : ∀ j, ∀ᵐ x ∂α, ∀ f : Y → ℝ≥0∞, Measurable f → ∫⁻ s, w j s*f s ∂ρ x = κ j x*∫⁻ s, f s ∂J j x) {H : (Fin K → S × Y) → ℝ≥0∞} (hH : Measurable H) :
     ∫⁻ y, (∏ j, w j (y j).2)*H y ∂(Measure.pi fun _ : Fin K => α ⊗ₘ ρ) = ∫⁻ x, (∏ j, κ j (x j))*∫⁻ s, H (fun j => (x j,s j)) ∂marks J x ∂(Measure.pi fun _ : Fin K => α) := by
   induction K with

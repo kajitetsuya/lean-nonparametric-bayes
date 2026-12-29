@@ -24,7 +24,7 @@ def momentCharge (p δ b a v : ℝ) : ℝ := (δ*p)*((v/p)/δ)^(b/a)
 theorem momentCharge_nonneg {p δ b a v : ℝ} (hp : 0 ≤ p) (hd : 0 ≤ δ) (hv : 0 ≤ v) :
     0 ≤ momentCharge p δ b a v := by unfold momentCharge;positivity
 
-theorem momentCharge_bound {p δ b a v s : ℝ} (hp : 0 < p) (hd : 0 < δ)
+theorem rpow_mul_le_add_momentCharge {p δ b a v s : ℝ} (hp : 0 < p) (hd : 0 < δ)
     (ha : 0 < a) (hab : a ≤ b) (hv : 0 ≤ v) (hs : 0 ≤ s) :
     s^a*v ≤ δ*p+s^b*momentCharge p δ b a v := by
   let y := s^a*((v/p)/δ)
@@ -49,7 +49,7 @@ variable {I : Type*} [Fintype I]
 def totalCharge (p η b : ℝ) (a v : I → ℝ) :=
   ∑ i, momentCharge p (η/(Fintype.card I+1:ℝ)) b (a i) (v i)
 
-theorem totalCharge_bound {p η b s : ℝ} {a v : I → ℝ}
+theorem sum_rpow_mul_le_add_totalCharge {p η b s : ℝ} {a v : I → ℝ}
     (hp : 0 < p) (hη : 0 < η) (hs : 0 ≤ s)
     (ha : ∀ i, 0 < a i ∧ a i ≤ b) (hv : ∀ i, 0 ≤ v i) :
     ∑ i, s^(a i)*v i ≤ η*p+s^b*totalCharge p η b a v := by
@@ -60,16 +60,16 @@ theorem totalCharge_bound {p η b s : ℝ} {a v : I → ℝ}
       div_le_iff₀ (by positivity)]
     linarith
   have hx := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
-    momentCharge_bound hp hd (ha i).1 (ha i).2 (hv i) hs
+    rpow_mul_le_add_momentCharge hp hd (ha i).1 (ha i).2 (hv i) hs
   rw [Finset.sum_add_distrib,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,← Finset.mul_sum,
     ← mul_assoc] at hx
   exact hx.trans (add_le_add (mul_le_mul_of_nonneg_right hh hp.le) le_rfl)
 
-theorem charge_on_zero_transition {p η b s : ℝ} {a v : I → ℝ}
+theorem mul_le_rpow_mul_totalCharge {p η b s : ℝ} {a v : I → ℝ}
     (hp : 0 < p) (hη : 0 < η) (hs : 0 ≤ s)
     (ha : ∀ i, 0 < a i ∧ a i ≤ b) (hv : ∀ i, 0 ≤ v i)
     (he : p ≤ ∑ i, s^(a i)*v i) :
     (1-η)*p ≤ s^b*totalCharge p η b a v := by
-  linarith [totalCharge_bound hp hη hs ha hv]
+  linarith [sum_rpow_mul_le_add_totalCharge hp hη hs ha hv]
 
 end NonparametricBayes

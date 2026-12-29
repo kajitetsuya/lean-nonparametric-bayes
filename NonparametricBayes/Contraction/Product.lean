@@ -35,7 +35,7 @@ theorem lintegral_pi_prod {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measurabl
 
 /-- A coordinatewise change of reference produces the full product law.
 No reverse domination is required. -/
-theorem pi_withDensity {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measurable (f i))
+theorem pi_withDensity_eq_withDensity_prod {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measurable (f i))
     (hd : ∀ i, (Q i).withDensity (f i) = P i) :
     (Measure.pi Q).withDensity (fun x => ∏ i, f i (x i)) = Measure.pi P := by
   classical
@@ -64,14 +64,14 @@ theorem pi_withDensity {f : ∀ i, X i → ℝ≥0∞} (hf : ∀ i, Measurable (
 /-- Radon–Nikodym representation of a product of absolutely continuous laws. -/
 theorem pi_density_eq (h : ∀ i, P i ≪ Q i) :
     (Measure.pi Q).withDensity (fun x => ∏ i, (P i).rnDeriv (Q i) (x i)) = Measure.pi P :=
-  pi_withDensity (fun i => Measure.measurable_rnDeriv (P i) (Q i))
+  pi_withDensity_eq_withDensity_prod (fun i => Measure.measurable_rnDeriv (P i) (Q i))
     (fun i => Measure.withDensity_rnDeriv_eq _ _ (h i))
 
-theorem ac_pi (h : ∀ i, P i ≪ Q i) : Measure.pi P ≪ Measure.pi Q := by
+theorem absolutelyContinuous_pi (h : ∀ i, P i ≪ Q i) : Measure.pi P ≪ Measure.pi Q := by
   rw [← pi_density_eq h]
   exact withDensity_absolutelyContinuous _ _
 
-theorem rnDeriv_pi (h : ∀ i, P i ≪ Q i) :
+theorem rnDeriv_pi_ae_eq (h : ∀ i, P i ≪ Q i) :
     (Measure.pi P).rnDeriv (Measure.pi Q) =ᵐ[Measure.pi Q]
       fun x => ∏ i, (P i).rnDeriv (Q i) (x i) := by
   rw [← pi_density_eq h]
@@ -80,7 +80,7 @@ theorem rnDeriv_pi (h : ∀ i, P i ≪ Q i) :
 
 /-- The log identity holds under the numerator law. It is generally false on
 denominator-only support with a totalized real logarithm. GV B.8, p. 523. -/
-theorem llr_pi (h : ∀ i, P i ≪ Q i) :
+theorem llr_pi_ae_eq_sum (h : ∀ i, P i ≪ Q i) :
     llr (Measure.pi P) (Measure.pi Q) =ᵐ[Measure.pi P]
       fun x => ∑ i, llr (P i) (Q i) (x i) := by
   have hp : ∀ᵐ x ∂Measure.pi P, ∀ i, ((P i).rnDeriv (Q i) (x i)).toReal ≠ 0 := by
@@ -89,7 +89,7 @@ theorem llr_pi (h : ∀ i, P i ≪ Q i) :
       filter_upwards [Measure.rnDeriv_pos (h i), (h i).ae_le (Measure.rnDeriv_ne_top (P i) (Q i))]
         with x hx ht using (ENNReal.toReal_pos hx.ne' ht).ne'
     exact (Measure.quasiMeasurePreserving_eval P i).ae hi
-  filter_upwards [(ac_pi h).ae_le (rnDeriv_pi h), hp] with x hx he
+  filter_upwards [(absolutelyContinuous_pi h).ae_le (rnDeriv_pi_ae_eq h), hp] with x hx he
   unfold llr
   rw [hx, ENNReal.toReal_prod, Real.log_prod (fun i _ => he i)]
 
@@ -100,9 +100,10 @@ theorem integrable_llr_eval (h : ∀ i, FiniteKL (P i) (Q i)) (i : ι) :
 
 theorem finiteKL_pi (h : ∀ i, FiniteKL (P i) (Q i)) :
     FiniteKL (Measure.pi P) (Measure.pi Q) := by
-  have ha := fun i => finiteKL_ac (h i)
-  exact (finiteKL_iff _ _).mpr ⟨ac_pi ha,
-    (integrable_finsetSum Finset.univ (fun i _ => integrable_llr_eval h i)).congr (llr_pi ha).symm⟩
+  have ha := fun i => absolutelyContinuous_finiteKL (h i)
+  exact (finiteKL_iff _ _).mpr ⟨absolutelyContinuous_pi ha,
+    (integrable_finsetSum Finset.univ (fun i _ => integrable_llr_eval h i)).congr
+      (llr_pi_ae_eq_sum ha).symm⟩
 
 /-- Marginalization can only decrease information, including at infinity. -/
 theorem kl_le_pi (P Q : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
@@ -115,14 +116,14 @@ theorem kl_le_pi (P Q : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)
 
 /-- Exact additivity with no domination or integrability assumptions.
 The coordinate family may be empty. GV (2017), Lemma B.8, p. 523. -/
-theorem kl_pi (P Q : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
+theorem kl_eq_sum (P Q : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
     [∀ i, IsProbabilityMeasure (Q i)] :
     kl (Measure.pi P) (Measure.pi Q) = ∑ i, kl (P i) (Q i) := by
   by_cases h : ∀ i, FiniteKL (P i) (Q i)
   · apply (ENNReal.toReal_eq_toReal_iff' (finiteKL_pi h).ne
       (ENNReal.sum_ne_top.mpr fun i _ => (h i).ne)).mp
     rw [kl_toReal_eq_integral_llr _ _ (finiteKL_pi h), ENNReal.toReal_sum (fun i _ => (h i).ne),
-      integral_congr_ae (llr_pi (fun i => finiteKL_ac (h i))),
+      integral_congr_ae (llr_pi_ae_eq_sum (fun i => absolutelyContinuous_finiteKL (h i))),
       integral_finsetSum _ (fun i _ => integrable_llr_eval h i)]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [kl_toReal_eq_integral_llr _ _ (h i)]

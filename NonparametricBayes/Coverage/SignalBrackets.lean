@@ -22,14 +22,14 @@ def linearCoeff (y : ℝ) := if |y| ≤ 3 then 2*y else 0
 def bracket (upper : Bool) (y z : ℝ) :=
   quadraticNoise (squareCoeff upper y) (linearCoeff y) 1 z
 
-theorem bracket_cost (upper : Bool) (y : ℝ) :
+theorem sq_linearCoeff_le (upper : Bool) (y : ℝ) :
     linearCoeff y ^ 2+2*squareCoeff upper y ^ 2 ≤ 38 := by
   by_cases h : |y| ≤ 3
   · simp only [linearCoeff,squareCoeff,ite_eq_left h]
     nlinarith [(abs_le.mp h).1,(abs_le.mp h).2]
   cases upper <;> norm_num [linearCoeff,squareCoeff,h]
 
-theorem bracket_bound (y z : ℝ) :
+theorem bracket_bounds (y z : ℝ) :
     y^2/4+bracket false y z ≤ (z+y)^2-1 ∧ (z+y)^2-1 ≤ 3*y^2+bracket true y z := by
   by_cases h : |y| ≤ 3
   · simp only [bracket,quadraticNoise,squareCoeff,linearCoeff,ite_eq_left h]
@@ -44,7 +44,7 @@ theorem bracket_bound (y z : ℝ) :
 def fluctuation (upper : Bool) (y w : Seq) (m : ℕ) (z : Seq) :=
   ∑ i ∈ Finset.range m, w i*bracket upper (y i) (z i)
 
-theorem fluctuation_mean {w : Seq} {m : ℕ} {B : ℝ} (upper : Bool) (y : Seq)
+theorem lintegral_standard_le_ofReal_sqrt {w : Seq} {m : ℕ} {B : ℝ} (upper : Bool) (y : Seq)
     (hw : ∑ i ∈ Finset.range m, w i^2 ≤ B) :
     (∫⁻ z, ‖fluctuation upper y w m z‖ₑ ∂WhiteNoise.standard ℕ) ≤
       ENNReal.ofReal (√(38*B)) := by
@@ -56,12 +56,12 @@ theorem fluctuation_mean {w : Seq} {m : ℕ} {B : ℝ} (upper : Bool) (y : Seq)
     simp only [residue,a,b,bracket,quadraticNoise]
     ring
   rw [he]
-  refine (finite_first a b m).trans (ENNReal.ofReal_le_ofReal (sqrt_le_sqrt ?_))
+  refine (lintegral_standard_le a b m).trans (ENNReal.ofReal_le_ofReal (sqrt_le_sqrt ?_))
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hw (by norm_num : (0:ℝ) ≤ 38))
   rw [Finset.mul_sum]
   apply Finset.sum_le_sum
   intro i _
   unfold a b
-  nlinarith only [mul_le_mul_of_nonneg_left (bracket_cost upper (y i)) (sq_nonneg (w i))]
+  nlinarith only [mul_le_mul_of_nonneg_left (sq_linearCoeff_le upper (y i)) (sq_nonneg (w i))]
 
 end NonparametricBayes.AdaptiveCredibleBall

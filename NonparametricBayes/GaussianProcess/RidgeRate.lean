@@ -20,7 +20,7 @@ variable {p β N A D C V B e j t b u : ℝ}
 
 def riskConstant (A D C V B : ℝ) := C^2*A+(C^2*B+C*V)*D
 
-theorem oracle_growth (hn : 1 ≤ N) (hex : β+p ≤ 1)
+theorem oracle_le_riskConstant (hn : 1 ≤ N) (hex : β+p ≤ 1)
     (hc : 0 ≤ C) (hv : 0 ≤ V) (hb : 0 ≤ b) (_hB : 0 ≤ B) (hD : 0 ≤ D)
     (he : e+u ≤ A*N^(1-β)) (ht : j+t ≤ D*N^p)
     (hu : b ≤ B*N^(1-β-p)) :
@@ -39,7 +39,7 @@ theorem oracle_growth (hn : 1 ≤ N) (hex : β+p ≤ 1)
   unfold oracle riskConstant
   linarith
 
-theorem scaled_budget {n : ℕ} {L M : ℝ} (hβ : 0 ≤ β)
+theorem scaled_budget_le {n : ℕ} {L M : ℝ} (hβ : 0 ≤ β)
     (hn : 0 < n) (hM : 0 < M) (hl : 0 ≤ L)
     (h : e ≤ L*(n+1:ℝ)^(1-β)) :
     e / ((n+1:ℝ)*(M*(n:ℝ)^(-(β/2)))^2) ≤ L/M^2 := by
@@ -54,7 +54,7 @@ theorem scaled_budget {n : ℕ} {L M : ℝ} (hβ : 0 ≤ β)
 
 open scoped Topology
 
-theorem any_diverging_multiplier {M : ℕ → ℝ} (hM : Tendsto M atTop atTop)
+theorem tendsto_any_diverging_multiplier {M : ℕ → ℝ} (hM : Tendsto M atTop atTop)
     {R : ℕ → ℝ≥0∞} {L : ℝ}
     (h : ∀ᶠ n in atTop, R n ≤ ENNReal.ofReal (L/(M n)^2)) :
     Tendsto R atTop (𝓝 0) := by

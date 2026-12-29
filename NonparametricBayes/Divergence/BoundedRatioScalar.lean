@@ -15,7 +15,7 @@ open Real
 namespace NonparametricBayes
 open Hellinger
 
-theorem exp_remainder_half_square {u : ℝ} (hu : 0 ≤ u) :
+theorem exp_remainder_half_square_le {u : ℝ} (hu : 0 ≤ u) :
     exp u - 1 - u ≤ 2 * (exp (u/2)-1)^2 := by
   let f := fun x : ℝ => exp x - 4 * exp (x/2) + x
   have h (x : ℝ) : HasDerivAt f (exp x - 4 * (exp (x/2) * (1/2)) + 1) x := by
@@ -37,13 +37,13 @@ theorem exp_half_log_eq {x : ℝ} (hx : 0 < x) :
 
 /-- The bound is stated for a likelihood density under the candidate.
 The zero-density point contributes zero on the left. -/
-theorem bounded_ratio_remainder {x M : ℝ} (hx : 0 ≤ x) (hm : 1 ≤ M) (hu : x ≤ M) :
+theorem ratio_remainder_le {x M : ℝ} (hx : 0 ≤ x) (hm : 1 ≤ M) (hu : x ≤ M) :
     x * (exp |log x| - 1 - |log x|) ≤ 2 * M * (Real.sqrt x - 1)^2 := by
   rcases hx.eq_or_lt with hz|hp
   · subst x
     simp
     linarith
-  apply (mul_le_mul_of_nonneg_left (exp_remainder_half_square (abs_nonneg (log x))) hx).trans
+  apply (mul_le_mul_of_nonneg_left (exp_remainder_half_square_le (abs_nonneg (log x))) hx).trans
   rcases le_total 1 x with h|h
   · rw [abs_of_nonneg (Real.log_nonneg h), exp_half_log_eq hp, ← mul_assoc,mul_comm x]
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu (by norm_num)) (sq_nonneg _)

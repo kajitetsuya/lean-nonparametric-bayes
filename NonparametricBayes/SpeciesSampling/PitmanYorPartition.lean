@@ -21,7 +21,8 @@ def rising (x : ℝ) (n : ℕ) : ℝ := ∏ i ∈ Finset.range n, (x+i)
 
 theorem rising_nonneg {x : ℝ} (hx : 0 < x) (n : ℕ) : 0 ≤ rising x n := Finset.prod_nonneg fun i _ => by positivity
 
-theorem gamma_rising {x : ℝ} (hx : 0 < x) (n : ℕ) : Real.Gamma (x+n) = rising x n*Real.Gamma x := by
+theorem gamma_add_eq_rising {x : ℝ} (hx : 0 < x) (n : ℕ) : Real.Gamma (x+n) =
+    rising x n*Real.Gamma x := by
   induction n with
   | zero => simp [rising]
   | succ n ih =>
@@ -39,7 +40,8 @@ theorem remainingCount_zero {n : ℕ} (c : Fin n → ℕ) : remainingCount c 0 =
   have h := Finset.card_eq_sum_card_fiberwise (f := c) (s := Finset.univ) (t := Finset.range (height c)) fun i _ => Finset.mem_coe.mpr (Finset.mem_range.mpr (lt_height c i))
   rw [← h,Finset.card_univ,Fintype.card_fin]
 
-theorem remainingCount_split {n : ℕ} (c : Fin n → ℕ) {k : ℕ} (hk : k < height c) : remainingCount c k = labelCount c k+remainingCount c (k+1) :=
+theorem remainingCount_eq_labelCount {n : ℕ} (c : Fin n → ℕ) {k : ℕ} (hk : k < height c) :
+    remainingCount c k = labelCount c k+remainingCount c (k+1) :=
   Finset.sum_eq_sum_Ico_succ_bot hk _
 
 /-- The partition probability on p. 465, with the factor (14.20), for the block sizes `labelCount c`, where the labels `c` number the blocks in order of appearance. -/
@@ -61,7 +63,7 @@ theorem breakRatio_eq {σ M : ℝ} (hσ : σ < 1) {n : ℕ} {c : Fin n → ℕ} 
   have h₀ := labelCount_pos hc hl
   have h₁ : ((labelCount c l-1 : ℕ) : ℝ) = labelCount c l-1 := by push_cast [Nat.cast_sub (Nat.succ_le_of_lt h₀)]; ring
   have h₂ : 1-σ+((labelCount c l-1 : ℕ) : ℝ)+(M+((l : ℝ)+1)*σ+laterCount c l) = M+l*σ+remainingCount c l := by
-    rw [remainingCount_split c hl,h₁]
+    rw [remainingCount_eq_labelCount c hl,h₁]
     change _+(_+((remainingCount c (l+1) : ℕ) : ℝ)) = _
     push_cast
     ring
@@ -75,7 +77,7 @@ theorem breakRatio_eq {σ M : ℝ} (hσ : σ < 1) {n : ℕ} {c : Fin n → ℕ} 
     rw [← h₃]
     exact (Real.Gamma_pos_of_pos (by positivity)).ne'
   unfold breakRatio beta
-  rw [h₂,h₃,gamma_rising h]
+  rw [h₂,h₃,gamma_add_eq_rising h]
   change rising _ _*_*Real.Gamma (_+((remainingCount c (l+1) : ℕ) : ℝ))/_/_ = _
   field_simp
 
@@ -133,7 +135,7 @@ theorem prod_breakRatio_infinite {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
     have h₄ := (Real.Gamma_pos_of_pos (s.second_pos k)).ne'
     have h₅ := (Real.Gamma_pos_of_pos (concentration_pos s)).ne'
     have h₆ : rising (s.concentration+1) (n-1) ≠ 0 := (Finset.prod_pos fun i _ => by have := concentration_pos s; positivity).ne'
-    rw [h₂,h₃,gamma_rising (concentration_pos s),Nat.cast_zero,add_zero] at h₁
+    rw [h₂,h₃,gamma_add_eq_rising (concentration_pos s),Nat.cast_zero,add_zero] at h₁
     unfold pitmanYorProbability
     rw [hk,h₁,Nat.add_sub_cancel]
     generalize Real.Gamma (s.concentration+((k : ℝ)+1)*s.discount) = B at h₄ ⊢
@@ -143,31 +145,37 @@ theorem prod_breakRatio_infinite {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
 def updated_breaks {n : ℕ} (c : Fin n → ℕ) (l : ℕ) : Measure ℝ :=
   betaMeasure (1-s.discount+(labelCount c l-1 : ℕ)) (s.concentration+((l : ℝ)+1)*s.discount+laterCount c l)
 
-instance updated_breaks_probability {n : ℕ} (c : Fin n → ℕ) (l : ℕ) : IsProbabilityMeasure (updated_breaks s c l) := by
+instance isProbabilityMeasure_updated_breaks {n : ℕ} (c : Fin n → ℕ) (l : ℕ) :
+    IsProbabilityMeasure (updated_breaks s c l) := by
   have h := sub_pos.mpr s.range.2
   have h' := s.second_pos l
   exact isProbabilityMeasureBeta (by positivity) (by positivity)
 
-theorem breakFactor_tilt {n : ℕ} (c : Fin n → ℕ) (l : ℕ) (g : ℝ → ℝ≥0∞) (hg : Measurable g) :
+theorem lintegral_beta_breaks_eq {n : ℕ} (c : Fin n → ℕ) (l : ℕ) (g : ℝ → ℝ≥0∞) (hg : Measurable g)
+    :
     ∫⁻ x, breakFactor c l x*g x ∂beta_breaks s l = ENNReal.ofReal (breakRatio s.discount s.concentration c l)*∫⁻ x, g x ∂updated_breaks s c l :=
-  beta_tilt (sub_pos.mpr s.range.2) (s.second_pos l) _ _ hg
+  lintegral_betaMeasure_eq_ofReal_beta (sub_pos.mpr s.range.2) (s.second_pos l) _ _ hg
 
 /-- The partition probabilities on p. 465 for a nonnegative discount. -/
-theorem pitmanYor_pathProbability {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
+theorem pitmanYor_pathProbability_eq {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
     pathProbability (pitmanYorWeights s) c = ENNReal.ofReal (pitmanYorProbability s.discount s.concentration c) := by
-  have h := pathProbability_stick (beta_breaks_mem s) (beta_breaks_total s) hc fun l _ => breakFactor_tilt s c l
+  have h :=
+      pathProbability_eq_prod_range_height (beta_breaks_mem s) (ae_beta_breaks_total_eq_one s) hc
+        fun l _ => lintegral_beta_breaks_eq s c l
   rw [← prod_breakRatio_infinite s hc,ENNReal.ofReal_prod_of_nonneg fun l _ => (breakRatio_pos s.range.2 c (s.second_pos l)).le]
   exact h
 
 /-- Theorem 14.33(i). The stick-breaking weights are in size-biased order. -/
 theorem pitmanYorWeights_isSizeBiased : IsSizeBiased (pitmanYorWeights s) :=
-  (pitmanYorWeights_swapInvariant s).isSizeBiased (pitmanYorWeights_total s)
+  (pitmanYorWeights_swapInvariant s).isSizeBiased (ae_tsum_eq_one s)
 
 /-- Theorem 14.33(i). A sample from the Pitman–Yor process has the partition probabilities of Definition 14.31. -/
 theorem pitmanYor_partition {S : Type*} [MeasurableSpace S] [StandardBorelSpace S] (G : Measure S) [IsProbabilityMeasure G] [NullSingletonClass G] {n : ℕ} (r : Setoid (Fin n)) :
     ((finiteExperiment fun _ : Fin n => sampleOnce S) ∘ₘ s.law G) {x | Setoid.ker x = r} =
       ENNReal.ofReal (pitmanYorProbability s.discount s.concentration (blockLabels r)) := by
-  rw [pitmanYor_speciesLaw,partition_probability (pitmanYorWeights_swapInvariant s) (pitmanYorWeights_total s) G r,pitmanYor_pathProbability s (isPath_blockLabels r)]
+  rw [law_eq_speciesLaw,
+      measure_bind_speciesLaw_eq_pathProbability (pitmanYorWeights_swapInvariant s)
+        (ae_tsum_eq_one s) G r,pitmanYor_pathProbability_eq s (isPath_blockLabels r)]
 
 end Infinite
 
@@ -182,7 +190,8 @@ def finite_updated (σ : ℝ) (m : ℕ) {n : ℕ} (c : Fin n → ℕ) (l : ℕ) 
   if l < m then betaMeasure (1-σ+(labelCount c l-1 : ℕ)) (-((m : ℝ)+1)*σ+((l : ℝ)+1)*σ+laterCount c l) else Measure.dirac 1
 
 include hσ in
-theorem finite_updated_probability {n : ℕ} (c : Fin n → ℕ) (l : ℕ) : IsProbabilityMeasure (finite_updated σ m c l) := by
+theorem isProbabilityMeasure_finite_updated {n : ℕ} (c : Fin n → ℕ) (l : ℕ) :
+    IsProbabilityMeasure (finite_updated σ m c l) := by
   unfold finite_updated
   split_ifs with h
   · have h₁ := finite_pitmanYor_shapes hσ m l
@@ -204,13 +213,14 @@ theorem finiteRatio_nonneg {n : ℕ} (c : Fin n → ℕ) (l : ℕ) : 0 ≤ finit
   · exact le_rfl
 
 include hσ in
-theorem finite_tilt {n : ℕ} (c : Fin n → ℕ) (l : ℕ) (g : ℝ → ℝ≥0∞) (hg : Measurable g) :
+theorem lintegral_finite_breaks_eq {n : ℕ} (c : Fin n → ℕ) (l : ℕ) (g : ℝ → ℝ≥0∞)
+    (hg : Measurable g) :
     ∫⁻ x, breakFactor c l x*g x ∂finite_breaks σ m l = ENNReal.ofReal (finiteRatio σ m c l)*∫⁻ x, g x ∂finite_updated σ m c l := by
   have hm : Measurable fun x => breakFactor c l x*g x := (measurable_breakFactor c l).mul hg
   unfold finite_breaks finiteRatio finite_updated
   split_ifs with h h'
   · have h₁ := finite_pitmanYor_shapes hσ m l
-    exact beta_tilt h₁.1 (h₁.2.mpr h) _ _ hg
+    exact lintegral_betaMeasure_eq_ofReal_beta h₁.1 (h₁.2.mpr h) _ _ hg
   · rw [lintegral_dirac' _ hm,lintegral_dirac' _ hg]
     simp [breakFactor,h']
   · rw [lintegral_dirac' _ hm]
@@ -239,7 +249,7 @@ theorem prod_finiteRatio {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
     have h₁ := prod_breakRatio hσ₁ hc (k := k) (by omega) fun l hl => hs l (by omega)
     have h₂ : remainingCount c (k+1) = 0 := by unfold remainingCount; rw [hk,Finset.Ico_self,Finset.sum_empty]
     have h₄ := (Real.Gamma_pos_of_pos (hs k (by omega))).ne'
-    rw [h₂,hnc,gamma_rising hM₁,Nat.cast_zero,add_zero] at h₁
+    rw [h₂,hnc,gamma_add_eq_rising hM₁,Nat.cast_zero,add_zero] at h₁
     unfold pitmanYorProbability
     rw [hratio _ (by omega),hk,h₁,Nat.add_sub_cancel]
     generalize Real.Gamma (M+((k : ℝ)+1)*σ) = B at h₄ ⊢
@@ -248,7 +258,7 @@ theorem prod_finiteRatio {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
       have h₁ : laterCount c m = 0 := by unfold laterCount; rw [h₀,Finset.Ico_self,Finset.sum_empty]
       rw [finiteRatio,ite_eq_right (lt_irrefl m),ite_eq_left h₁]
     have hrem : remainingCount c m = labelCount c m := by
-      rw [remainingCount_split c (by omega)]
+      rw [remainingCount_eq_labelCount c (by omega)]
       have h₁ : remainingCount c (m+1) = 0 := by unfold remainingCount; rw [h₀,Finset.Ico_self,Finset.sum_empty]
       rw [h₁,add_zero]
     have hpos := labelCount_pos hc (k := m) (by omega)
@@ -271,8 +281,8 @@ theorem prod_finiteRatio {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
       have h₅ : Real.Gamma (-σ+(labelCount c (k+1) : ℕ)) = rising (1-σ) (labelCount c (k+1)-1)*(-σ*Real.Gamma (-σ)) := by
         have h₆ : -σ+((labelCount c (k+1) : ℕ) : ℝ) = 1-σ+((labelCount c (k+1)-1 : ℕ) : ℝ) := by rw [hcast]; ring
         have h₇ : (1 : ℝ)-σ = -σ+1 := by ring
-        rw [h₆,gamma_rising (by linarith),← Real.Gamma_add_one hσ'.ne',h₇]
-      rw [hrem,hnc,gamma_rising hM₁,h₂,h₅] at h₁
+        rw [h₆,gamma_add_eq_rising (by linarith),← Real.Gamma_add_one hσ'.ne',h₇]
+      rw [hrem,hnc,gamma_add_eq_rising hM₁,h₂,h₅] at h₁
       rw [h₁,Finset.prod_range_succ (fun i : ℕ => M+((i : ℝ)+1)*σ) k,h₂,Finset.prod_range_succ (fun l => rising (1-σ) (labelCount c l-1)) (k+1)]
       field_simp
   · have hz : finiteRatio σ m c m = 0 := by
@@ -287,29 +297,38 @@ theorem prod_finiteRatio {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
 
 include hσ in
 /-- The partition probabilities on p. 465 for a negative discount `σ` and the concentration `-(m+1)*σ`. They are zero for more than `m+1` blocks. -/
-theorem finite_pathProbability {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
+theorem pathProbability_eq_ofReal_pitmanYorProbability {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) :
     pathProbability (finiteWeights σ m) c = ENNReal.ofReal (pitmanYorProbability σ (-((m : ℝ)+1)*σ) c) := by
-  have hp := finite_breaks_probability m hσ
-  have hp' := finite_updated_probability hσ m c
-  have h := pathProbability_stick (finite_breaks_mem m) (finite_breaks_total m) hc fun l _ => finite_tilt hσ m c l
+  have hp := isProbabilityMeasure_finite_breaks m hσ
+  have hp' := isProbabilityMeasure_finite_updated hσ m c
+  have h :=
+      pathProbability_eq_prod_range_height (finite_breaks_mem m) (ae_breaks_total_eq_one m) hc fun l
+        _ => lintegral_finite_breaks_eq hσ m c l
   rw [← prod_finiteRatio hσ m hc,ENNReal.ofReal_prod_of_nonneg fun l _ => finiteRatio_nonneg hσ m c l]
   exact h
 
 include hσ in
 /-- Theorem 14.33(ii). For a negative discount and finitely many species, the stick-breaking weights are in size-biased order. -/
 theorem finiteWeights_isSizeBiased : IsSizeBiased (finiteWeights σ m) := by
-  have hp := finite_breaks_probability m hσ
-  exact (finiteWeights_swapInvariant m).isSizeBiased ((ae_map_iff measurable_stickMass.aemeasurable measurableSet_total).mpr (finite_breaks_total m))
+  have hp := isProbabilityMeasure_finite_breaks m hσ
+  exact (finiteWeights_swapInvariant m).isSizeBiased
+      ((ae_map_iff measurable_stickMass.aemeasurable measurableSet_total).mpr
+        (ae_breaks_total_eq_one m))
 
 include hσ in
 /-- Theorem 14.33(ii). A sample from the process with these weights has the partition probabilities of Definition 14.31. -/
-theorem finite_partition {S : Type*} [MeasurableSpace S] [StandardBorelSpace S] (G : Measure S) [IsProbabilityMeasure G] [NullSingletonClass G] {n : ℕ} (r : Setoid (Fin n)) :
+theorem measure_bind_speciesLaw_eq_ofReal_pitmanYorProbability {S : Type*} [MeasurableSpace S]
+    [StandardBorelSpace S] (G : Measure S) [IsProbabilityMeasure G] [NullSingletonClass G] {n : ℕ}
+      (r : Setoid (Fin n)) :
     ((finiteExperiment fun _ : Fin n => sampleOnce S) ∘ₘ speciesLaw (finiteWeights σ m) G) {x | Setoid.ker x = r} =
       ENNReal.ofReal (pitmanYorProbability σ (-((m : ℝ)+1)*σ) (blockLabels r)) := by
-  have hp := finite_breaks_probability m hσ
-  have hw : IsProbabilityMeasure (finiteWeights σ m) := stickLaw_probability (finite_breaks σ m)
-  rw [← finite_pathProbability hσ m (isPath_blockLabels r)]
-  exact partition_probability (finiteWeights_swapInvariant m) ((ae_map_iff measurable_stickMass.aemeasurable measurableSet_total).mpr (finite_breaks_total m)) G r
+  have hp := isProbabilityMeasure_finite_breaks m hσ
+  have hw : IsProbabilityMeasure (finiteWeights σ m) :=
+      isProbabilityMeasure_stickLaw (finite_breaks σ m)
+  rw [← pathProbability_eq_ofReal_pitmanYorProbability hσ m (isPath_blockLabels r)]
+  exact measure_bind_speciesLaw_eq_pathProbability (finiteWeights_swapInvariant m)
+      ((ae_map_iff measurable_stickMass.aemeasurable measurableSet_total).mpr
+        (ae_breaks_total_eq_one m)) G r
 
 end Finite
 

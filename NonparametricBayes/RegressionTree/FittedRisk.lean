@@ -20,14 +20,14 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RegressionTree
 
 open Hellinger
-attribute [local instance] regressionLaw_probability
+attribute [local instance] isProbabilityMeasure_fixedRegressionLaw
 
 variable {Θ : Type*} [MeasurableSpace Θ] {n : ℕ} {prior : Measure Θ} [IsProbabilityMeasure prior]
     {K : Kernel Θ (Fin n → ℝ)} [IsMarkovKernel K]
     {R : Kernel (Fin n → ℝ) Θ} [IsMarkovKernel R]
     {S W A : Set Θ} {s a b T : ℝ}
 
-theorem fixed_risk (hR : IsPosterior prior K R) (m : Fin n → ℝ)
+theorem lintegral_fixedRegressionLaw_le_quadraticError (hR : IsPosterior prior K R) (m : Fin n → ℝ)
     (q : Θ → Fin n → ℝ) (v : Θ → ℝ) (ha : 0 < a) (hs : s ∈ Icc a b) (ht : 0 < T)
     (hK : ∀ θ ∈ W ∪ S, K θ = fixedRegressionLaw (q θ) (v θ))
     (hv : ∀ θ ∈ W ∪ S, v θ ∈ Icc a b)
@@ -39,17 +39,17 @@ theorem fixed_risk (hR : IsPosterior prior K R) (m : Fin n → ℝ)
     (hA : MeasurableSet A)
     (hd : ∀ θ ∈ A ∩ S, 1024*b^2*T ≤ designSum m (q θ) ∨ 1024*b^2*T ≤ n*(s-v θ)^2) :
     (∫⁻ y, R y A ∂fixedRegressionLaw m s) ≤ quadraticError T := by
-  refine hR.individual_quadratic hA hW ht hw ?_ hu prob_le_one ?_
+  refine hR.individual_quadratic_le hA hW ht hw ?_ hu prob_le_one ?_
   · intro θ hθ
-    have h := regression_information m (q θ) ha hs (hv θ (.inl hθ)) (T := T)
+    have h := exists_regression_information m (q θ) ha hs (hv θ (.inl hθ)) (T := T)
     rw [Fintype.card_fin] at h
     unfold centeredLogMoment at h ⊢
     rw [hK θ (.inl hθ)]
     exact h (hi θ hθ)
   refine HasTestCover.testable (E := 32*T) (H := 25*T) ?_ (by linarith) (by linarith)
-  refine hc.tests ?_
+  refine hc.hasTestCover_min ?_
   intro θ hθ
-  refine regression_cell_test m (q θ) q v ha hs (hv θ (.inr hθ.2)) ht.le
+  refine testable_regression_cell_test m (q θ) q v ha hs (hv θ (.inr hθ.2)) ht.le
     ?_ (fun η hη => hK η (.inr hη.1.2)) (fun η hη => hv η (.inr hη.1.2)) ?_
   · rw [Fintype.card_fin]
     exact hd θ hθ

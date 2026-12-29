@@ -29,7 +29,7 @@ theorem radius_sq {n : ℝ} (hn : 1 < n) (B : ℝ) :
     rpow_neg hp.le,← sqrt_eq_rpow,mul_pow,mul_pow,sq_sqrt (by positivity)]
   field_simp
 
-theorem below_grid {a : ℝ} (ha : 0 < a) (B : ℝ) :
+theorem eventually_sq_radius_le {a : ℝ} (ha : 0 < a) (B : ℝ) :
     ∀ᶠ n : ℕ in atTop, ∀ m : ℝ, 0 < m → m ≤ √(n:ℝ) →
       radius B n ^ 2 ≤ (a*√m)^2 * (1/m)^2 / 512 := by
   have ht := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
@@ -52,20 +52,20 @@ theorem below_grid {a : ℝ} (ha : 0 < a) (B : ℝ) :
       (mul_le_mul_of_nonneg_left he (by norm_num))
     _ = _ := by field_simp
 
-theorem qualifies {a m K : ℝ} (ha : 0 < a) (hm : 1 ≤ m) (hu : a ≤ 1)
+theorem abs_wave_le_one_and_two_le {a m K : ℝ} (ha : 0 < a) (hm : 1 ≤ m) (hu : a ≤ 1)
     (hk : 2*a^2 ≤ K^2) :
     (∀ x, |wave (1/m) (a*√m) x| ≤ 1) ∧
     ∀ x y, 2*|wave (1/m) (a*√m) x-wave (1/m) (a*√m) y|^2 ≤ K^2*|x-y| := by
   have hp := zero_lt_one.trans_le hm
   constructor
   · intro x
-    refine (wave_range (by positivity) (by positivity) x).trans ?_
+    refine (abs_wave_le (by positivity) (by positivity) x).trans ?_
     rw [← mul_div_assoc,mul_one,div_le_iff₀ hp,one_mul]
     have hh : √m ≤ m := by
       rw [sqrt_le_iff];exact ⟨hp.le,by nlinarith⟩
     exact (mul_le_of_le_one_left (sqrt_nonneg _) hu).trans hh
   intro x y
-  refine (wave_holder (by positivity) x y).trans ?_
+  refine (wave_holder_le (by positivity) x y).trans ?_
   rw [mul_pow,sq_sqrt hp.le]
   refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
   exact le_trans (by apply le_of_eq;field_simp) hk

@@ -47,7 +47,8 @@ instance (p : Input Θ n) (k : J ⊕ New τ p.1) : IsProbabilityMeasure (newLaws
   | inr i => exact inferInstanceAs (IsProbabilityMeasure (newMark τ ρ y₀ ha i p))
 
 omit [Countable J] in
-theorem added_jumps (d : Fin n → ℝ × Bool) (u : Fin n → Y) : added τ d u = jumps (fun i : New τ d => (d i).1) fun i => u i := by
+theorem added_eq_jumps (d : Fin n → ℝ × Bool) (u : Fin n → Y) : added τ d u =
+    jumps (fun i : New τ d => (d i).1) fun i => u i := by
   classical
   refine Measure.ext_of_lintegral _ fun f hf => ?_
   have h₁ (i : Fin n) : ∫⁻ z, f z ∂(if Fresh τ d i then Measure.dirac ((d i).1,u i) else 0) = if Fresh τ d i then f ((d i).1,u i) else 0 := by
@@ -66,10 +67,13 @@ theorem draw_eq (p : Input Θ n) (h : exponent ν (fun z => riskSum a (p,z)) ≠
     have h₁ : Measurable fun r : (Fin n → Y) × Measure (ℝ × Y) => added τ p.1 r.1 := (measurable_addedMarks τ).comp (measurable_const.prodMk measurable_fst)
     exact m₁.comp ((measurable_const.add h₁).add measurable_snd)
   have (k : J ⊕ New τ p.1) : IsProbabilityMeasure (Sum.elim (fun j => knownMark τ B y₀ ha j p) (fun i : New τ p.1 => newMark τ ρ y₀ ha i p) k) := inferInstanceAs (IsProbabilityMeasure (newLaws τ B ρ y₀ ha p k))
-  have h₂ := process_add τ (fun j => knownMark τ B y₀ ha j p) (fun i : New τ p.1 => (p.1 i).1) (fun i => newMark τ ρ y₀ ha i p) (tilted ν fun z => riskSum a (p,z)) m₁
+  have h₂ :=
+      lintegral_processLaw_eq_lintegral_infinitePi τ (fun j => knownMark τ B y₀ ha j p)
+        (fun i : New τ p.1 => (p.1 i).1) (fun i => newMark τ ρ y₀ ha i p)
+          (tilted ν fun z => riskSum a (p,z)) m₁
   rw [lintegral_draw τ B ρ y₀ ν ha p hf,lintegral_prod _ hf.aemeasurable,lintegral_dirac' _ hf.lintegral_prod_right']
   refine (lintegral_congr fun s => ?_).trans h₂.symm
-  rw [freshDraw,Kernel.prod_apply,lintegral_prod _ (m₂ s).aemeasurable,tiltKernel_of _ h]
+  rw [freshDraw,Kernel.prod_apply,lintegral_prod _ (m₂ s).aemeasurable,tiltKernel_eq_law _ h]
   have m₃ : Measurable fun u : New τ p.1 → Y => ∫⁻ N, f (p.2,jumps τ s+jumps (fun i : New τ p.1 => (p.1 i).1) u+N) ∂PoissonProcess.law (tilted ν fun z => riskSum a (p,z)) := by
     have h₁ : Measurable fun r : (New τ p.1 → Y) × Measure (ℝ × Y) => f (p.2,jumps τ s+jumps (fun i : New τ p.1 => (p.1 i).1) r.1+r.2) := m₁.comp ((measurable_const.add ((measurable_jumps _).comp measurable_fst)).add measurable_snd)
     exact h₁.lintegral_prod_right'
@@ -77,7 +81,7 @@ theorem draw_eq (p : Input Θ n) (h : exponent ν (fun z => riskSum a (p,z)) ≠
     rw [← Measure.infinitePi_eq_pi]
     exact (Measure.map_infinitePi_infinitePi_of_inj (P := fun i => newMark τ ρ y₀ ha i p) (f := fun i : New τ p.1 => (i : Fin n)) Subtype.val_injective).symm
   rw [h₃,lintegral_map m₃ (Measurable.of_eval fun i => measurable_pi_apply _)]
-  simp only [added_jumps]
+  simp only [added_eq_jumps]
   rfl
 
 /-- The failure probability for a sum is at most the sum of the failure probabilities. -/
@@ -98,7 +102,9 @@ theorem chance_sum_le {I : Type*} (s : Finset I) (f : I → ℝ≥0∞) : 1-expN
 
 omit [Countable J] [SFinite ν] in
 /-- The exponent of the tilt is finite if the failure masses of the intensity are finite. -/
-theorem exponent_finite (hb : ∀ i, Measurable (a i)) {θ : Θ} (hf : ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂ν ≠ ⊤) (d : Fin n → ℝ × Bool) : exponent ν (fun z => riskSum a ((d,θ),z)) ≠ ⊤ := by
+theorem exponent_ne_top (hb : ∀ i, Measurable (a i)) {θ : Θ}
+    (hf : ∀ i, ∀ t : ℝ, ∫⁻ z, {z : ℝ × Y | z.1 ≤ t}.indicator (chance fun z => a i (θ,z)) z ∂ν ≠ ⊤)
+      (d : Fin n → ℝ × Bool) : exponent ν (fun z => riskSum a ((d,θ),z)) ≠ ⊤ := by
   classical
   have h₁ (z : ℝ × Y) : 1-expNeg (riskSum a ((d,θ),z)) ≤ ∑ i, {z : ℝ × Y | z.1 ≤ (d i).1}.indicator (chance fun z => a i (θ,z)) z := by
     unfold riskSum

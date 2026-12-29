@@ -42,7 +42,7 @@ variable [MeasurableSpace Θ] [MeasurableSpace.CountableOrCountablyGenerated Θ 
 
 /-- Arbitrarily small positive witness mass is allowed. Only local layer
 mass ratios enter the proof. -/
-theorem IsPosterior.risk_layers (hR : IsPosterior π K R) {A W : Set Θ}
+theorem IsPosterior.risk_layers_le (hR : IsPosterior π K R) {A W : Set Θ}
     (hA : MeasurableSet A) (hW : MeasurableSet W) (hw : 0 < π W)
     {t : ℝ} (ht : 0 < t)
     (hm : ∀ θ ∈ W, ∃ hf : FiniteKL P (K θ), (kl P (K θ)).toReal ≤ t ∧
@@ -56,11 +56,11 @@ theorem IsPosterior.risk_layers (hR : IsPosterior π K R) {A W : Set Θ}
   let z := ENNReal.ofReal (Real.exp (-(t+t))) * ENNReal.ofReal ((π W).toReal / 2)
   have hz : z ≠ 0 := mul_ne_zero (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
     (ENNReal.ofReal_pos.mpr (half_pos (ENNReal.toReal_pos hw.ne' (measure_ne_top _ _)))).ne'
-  have he := hR.risk_geometric hA MeasurableSet.empty (measurable_ratio P K).lintegral_prod_right
-    (predictive_lower P K π) hz (by unfold z; finiteness) U hU
-    (hc.trans subset_union_right) htest (fun k => layer_size ht (hN k))
-    (fun k => layer_miss ht (measure_ne_top _ _) (hp k))
+  have he := hR.risk_geometric_le hA MeasurableSet.empty (measurable_ratio P K).lintegral_prod_right
+    (withDensity_lintegral_ratio_le_bind P K π) hz (by unfold z; finiteness) U hU
+    (hc.trans subset_union_right) htest (fun k => layer_size_le ht (hN k))
+    (fun k => layer_miss_le ht (measure_ne_top _ _) (hp k))
   rw [measure_empty, mul_zero, zero_add] at he
-  exact he.trans (add_le_add (add_le_add le_rfl (evidence_half_mass hW hw ht hm)) le_rfl)
+  exact he.trans (add_le_add (add_le_add le_rfl (evidence_half_mass_le hW hw ht hm)) le_rfl)
 
 end NonparametricBayes

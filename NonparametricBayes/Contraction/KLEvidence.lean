@@ -22,13 +22,13 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
 
 /-- The nonnegative combination ℓ + exp(−ℓ) costs at most KL+1.
 The inequality allows a singular part of the candidate. -/
-theorem compensated_log_bound (hf : FiniteKL P Q) :
+theorem lintegral_ofReal_llr_le (hf : FiniteKL P Q) :
     (∫⁻ x, ENNReal.ofReal (llr P Q x + (Q.rnDeriv P x).toReal) ∂P) ≤
       ENNReal.ofReal ((kl P Q).toReal + 1) := by
   have hi := finiteKL_integrable_llr hf
   have hj : Integrable (fun x => (Q.rnDeriv P x).toReal) P := Measure.integrable_toReal_rnDeriv
   have hn : 0 ≤ᵐ[P] (fun x => llr P Q x + (Q.rnDeriv P x).toReal) := by
-    filter_upwards [exp_neg_llr (finiteKL_ac hf)] with x hx
+    filter_upwards [exp_neg_llr (absolutelyContinuous_finiteKL hf)] with x hx
     have hh := Real.add_one_le_exp (-llr P Q x)
     rw [show Real.exp (-llr P Q x) = _ from hx] at hh
     change 0 ≤ llr P Q x + (Q.rnDeriv P x).toReal
@@ -56,9 +56,10 @@ theorem evidence_full_kl_le {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel �
   intro θ hθ E
   obtain ⟨hf,hu⟩ := hm θ hθ
   have hg := ((measurable_llr P (K θ)).add (Measure.measurable_rnDeriv (K θ) P).ennreal_toReal).ennreal_ofReal
-  refine tangent_on_event hg ?_ ENNReal.ofReal_ne_top
-    ((compensated_log_bound hf).trans (ENNReal.ofReal_le_ofReal (add_le_add_left hu 1))) E
-  filter_upwards [hV θ hθ, exp_neg_llr (finiteKL_ac hf), (K θ).rnDeriv_lt_top P] with x hx hℓ hfin
+  refine tangent_on_event_le hg ?_ ENNReal.ofReal_ne_top
+    ((lintegral_ofReal_llr_le hf).trans (ENNReal.ofReal_le_ofReal (add_le_add_left hu 1))) E
+  filter_upwards [hV θ hθ, exp_neg_llr (absolutelyContinuous_finiteKL hf), (K θ).rnDeriv_lt_top P]
+      with x hx hℓ hfin
   have he : w x θ = ENNReal.ofReal (Real.exp (-llr P (K θ) x)) := by
     rw [hx, show Real.exp (-llr P (K θ) x) = _ from hℓ, ENNReal.ofReal_toReal hfin.ne]
   rw [he, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
@@ -72,7 +73,7 @@ theorem evidence_full_kl_le {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel �
   linarith [Real.add_one_le_exp (T + -llr P (K θ) x)]
 
 /-- The strict failure event allows a zero-mass witness. -/
-theorem evidence_full_kl {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel Θ X}
+theorem measure_lintegral_lt_le_of_kl {π : Measure Θ} [IsFiniteMeasure π] {K : Kernel Θ X}
     [IsMarkovKernel K] {w : X → Θ → ℝ≥0∞} (hw : Measurable (Function.uncurry w))
     {W : Set Θ} (hW : MeasurableSet W)
     (hV : ∀ θ ∈ W, (fun x => w x θ) =ᵐ[P] (K θ).rnDeriv P)

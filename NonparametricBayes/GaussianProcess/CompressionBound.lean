@@ -19,7 +19,7 @@ namespace NonparametricBayes
 
 variable {J : Type*} [Fintype J]
 
-attribute [local instance] standardRows_probability compressedRows_probability
+attribute [local instance] isProbabilityMeasure_standardRows isProbabilityMeasure_compressedRows
 
 def compressionRegion (p : J → ℝ) :=
   {y : J → ℝ | rowEnergy y ≤ rowEnergy (fun i => 2*y i+p i)+1}
@@ -43,21 +43,21 @@ theorem compressionRegion_mem {S : Set (J → ℝ)} {p x : J → ℝ}
   rw [compressionRegion,mem_ofPred_eq,he]
   linarith [hp _ hx]
 
-theorem compressionRegion_bound (p : J → ℝ) {T : Set (J → ℝ)} (ht : MeasurableSet T) :
+theorem measure_compressedRows_le (p : J → ℝ) {T : Set (J → ℝ)} (ht : MeasurableSet T) :
     compressedRows p (T ∩ compressionRegion p) ≤
       ENNReal.ofReal (exp (Fintype.card J*log 2+1))*standardRows J T := by
   let μ := standardRows J
   let ν := compressedRows p
   let S := T ∩ compressionRegion p
   let c := ENNReal.ofReal (exp (Fintype.card J*log 2+1))
-  have hμ : IsProbabilityMeasure μ := standardRows_probability J
-  have hν : IsProbabilityMeasure ν := compressedRows_probability p
+  have hμ : IsProbabilityMeasure μ := isProbabilityMeasure_standardRows J
+  have hν : IsProbabilityMeasure ν := isProbabilityMeasure_compressedRows p
   have hdec : ν.HaveLebesgueDecomposition μ :=
     Measure.haveLebesgueDecomposition_of_sigmaFinite ν μ
   have ha := (compressedRows_equivalent p).1
   have hb := (compressedRows_equivalent p).2
   have hd : ∀ᵐ y ∂μ, y ∈ S → ν.rnDeriv μ y ≤ c := by
-    filter_upwards [hb.ae_le (compression_llr p),exp_llr_of_ac' ν μ hb,
+    filter_upwards [hb.ae_le (llr_compressedRows_ae_eq_card p),exp_llr_of_ac' ν μ hb,
       Measure.rnDeriv_ne_top ν μ] with y hy he hf h
     have hh : llr ν μ y ≤ Fintype.card J*log 2+1 := by
       have hh := h.2
@@ -77,7 +77,7 @@ theorem compressionRegion_bound (p : J → ℝ) {T : Set (J → ℝ)} (ht : Meas
   rw [setLIntegral_const]
   exact mul_le_mul' le_rfl (measure_mono inter_subset_left)
 
-theorem half_difference_bound {S T : Set (J → ℝ)} (ht : MeasurableSet T)
+theorem measure_standardRows_le {S T : Set (J → ℝ)} (ht : MeasurableSet T)
     (hc : ∀ x ∈ S, ∀ y ∈ S, compressPoint y x ∈ T) :
     standardRows J S ≤
       ENNReal.ofReal (exp (Fintype.card J*log 2+1))*standardRows J T := by
@@ -95,7 +95,7 @@ theorem half_difference_bound {S T : Set (J → ℝ)} (ht : MeasurableSet T)
     fun x hx => ⟨hc x hx p hp,compressionRegion_mem hh hx⟩
   have hw := Measure.le_map_apply (μ := standardRows J) (compressPoint_measurable p).aemeasurable
     (T ∩ compressionRegion p)
-  rw [compressPoint_law] at hw
-  exact (measure_mono he).trans (hw.trans (compressionRegion_bound p ht))
+  rw [map_compressPoint_eq_compressedRows] at hw
+  exact (measure_mono he).trans (hw.trans (measure_compressedRows_le p ht))
 
 end NonparametricBayes

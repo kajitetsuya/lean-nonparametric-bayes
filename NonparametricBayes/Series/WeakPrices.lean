@@ -18,10 +18,11 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability observe_markov reverse_markov
-  productPrior_prob product_markov data_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isMarkovKernel_observe
+    isMarkovKernel_reverseLaw
+  isProbabilityMeasure_productPrior isMarkovKernel_productUpdate isMarkovKernel_dataLaw
 
-theorem weak_price_zero {I : Type*} {δ : ℝ} (hd : 0 < δ) (k : I → ℝ)
+theorem tendsto_tsum_ofReal_weakPrice {I : Type*} {δ : ℝ} (hd : 0 < δ) (k : I → ℝ)
     (hk : ∀ i, 1 ≤ k i) (hs : Summable (fun i => weakPrice δ (k i))) :
     Tendsto (fun n : ℕ => ∑' i, ENNReal.ofReal (weakPrice δ (max n (k i)))) atTop (𝓝 0) := by
   let f := fun (n : ℕ) i => weakPrice δ (max n (k i))
@@ -45,19 +46,19 @@ theorem weak_price_zero {I : Type*} {δ : ℝ} (hd : 0 < δ) (k : I → ℝ)
     rpow_nonneg (le_trans (zero_le_one.trans (hk i)) (le_max_right _ _)) _)
     (hs.of_norm_bounded (hb n))
 
-theorem weak_freq_sum {δ : ℝ} (hd : 0 < δ) : Summable (fun i => weakPrice δ (freq i)) := by
+theorem summable_weakPrice {δ : ℝ} (hd : 0 < δ) : Summable (fun i => weakPrice δ (freq i)) := by
   have h := (summable_nat_rpow.mpr (by linarith : -(1+δ) < -1)).comp_injective
     (show Function.Injective (fun i : ℕ => i+1) from fun _ _ hi => Nat.add_right_cancel hi)
   simpa [Function.comp_def,freq,weakPrice] using h
 
-theorem low_miss_price {H : Measure ℝ} [IsProbabilityMeasure H]
+theorem lintegral_observe_le_ofReal_weakPrice {H : Measure ℝ} [IsProbabilityMeasure H]
     {x t s g R : ℝ} (hx : 1 ≤ x)
     (hl : Resolves H t s g (noiseRadius x) R (2*log x)) :
     (∫⁻ y, reverseLaw (scaleLaw H s) t y (miss t g R) ∂observe t g) ≤
       3*ENNReal.ofReal (weakPrice (1/4) x) := by
   obtain ⟨hr,b,z,W,he,hm,hs⟩ := hl
-  refine (scalar_tail _ _ (show 0 ≤ noiseRadius x from sqrt_nonneg _)
-    (fun _ hy => scaled_head hy hr he hm hs)).trans ?_
+  refine (lintegral_observe_le_noiseCost_add _ _ (show 0 ≤ noiseRadius x from sqrt_nonneg _)
+    (fun _ hy => scaled_head_le hy hr he hm hs)).trans ?_
   have hn := log_nonneg hx
   have hp : 0 < x := by linarith
   rw [noiseCost,noiseRadius_sq hx,weakPrice,rpow_def_of_pos hp,
@@ -67,15 +68,15 @@ theorem low_miss_price {H : Measure ℝ} [IsProbabilityMeasure H]
   rw [show -(5*log x/2)/2 = log x * -(1+1/4) by ring]
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
-theorem low_window {I : Type*} [Countable I] {H : Measure ℝ} [IsProbabilityMeasure H]
+theorem lintegral_dataLaw_le_card {I : Type*} [Countable I] {H : Measure ℝ} [IsProbabilityMeasure H]
     {t s g : I → ℝ} {x R : ℝ} (hx : 1 ≤ x) (J : Finset I)
     (h : ∀ i ∈ J, Resolves H (t i) (s i) (g i) (noiseRadius x) R (2*log x)) :
     (∫⁻ y, productUpdate (productPrior H s) t y
       (exceptions J (fun i => miss (t i) (g i) R)) ∂dataLaw t g) ≤
       J.card * (3*ENNReal.ofReal (weakPrice (1/4) x)) := by
-  refine (coordinate_tail _ _ (fun _ => miss_measurable _ _ _)
+  refine (lintegral_dataLaw_le_tsum_indicator _ _ (fun _ => measurableSet_miss _ _ _)
     (fun _ => 3*ENNReal.ofReal (weakPrice (1/4) x)) (fun i hi =>
-      low_miss_price hx (h i hi))).trans_eq ?_
+      lintegral_observe_le_ofReal_weakPrice hx (h i hi))).trans_eq ?_
   rw [tsum_eq_sum (s := J) (fun i hi => indicator_of_notMem hi _)]
   rw [Finset.sum_congr rfl (fun i hi => indicator_of_mem (show i ∈ (↑J : Set I) from hi) _)]
   simp [nsmul_eq_mul]

@@ -17,7 +17,7 @@ namespace NonparametricBayes.AdaptiveCredibleBall
 open HeavyTailedSeries
 variable {a p B ρ n A L : ℝ} {k t z : Seq} {M : ℕ}
 
-theorem sum_charge {f g : Seq} {K D T : ℝ} {s : Finset ℕ}
+theorem sum_charge_le {f g : Seq} {K D T : ℝ} {s : Finset ℕ}
     (hK : 0 ≤ K) (hT : 0 < T) (h : ∀ i ∈ s, f i*T ≤ K*g i)
     (hg : ∑ i ∈ s, g i ≤ D*T) :
     ∑ i ∈ s, f i ≤ K*D := by
@@ -28,7 +28,7 @@ theorem sum_charge {f g : Seq} {K D T : ℝ} {s : Finset ℕ}
 
 def biasPrice (ρ L B A : ℝ) := (3*B^2+L*blockPrice ρ B A)*upperPrice B
 
-theorem polished_bias (h : mild k p B) (hn : 1 ≤ n)
+theorem tsum_sq_bias_le_biasPrice (h : mild k p B) (hn : 1 ≤ n)
     (hr : 2 ≤ ρ) (hl : 0 ≤ L) (ht : polished t ρ L M)
     (hz : z ∈ goodScore k t n p B A)
     (hm : maximizes k n A (readings k t n z) a) (ha : 0 < a)
@@ -42,16 +42,16 @@ theorem polished_bias (h : mild k p B) (hn : 1 ≤ n)
   have hp : 0 ≤ rateSq a p n := by rw [rate_eq ha.le h.1 hi];positivity
   have hd (j) : infoSum k t n a j ≤ upperPrice B*(N*log N) := by
     rw [← mul_assoc]
-    exact selected_info h hn hz hm ha he.2.1 j
+    exact infoSum_le_upperPrice h hn hz hm ha he.2.1 j
   have hh : ∑ i ∈ Finset.range (m-1), bias k t n a i^2 ≤
       3*B^2*rateSq a p n*upperPrice B :=
-    sum_charge (g := info k t n a) (by positivity) hx
-      (fun i hh => bias_charge h ha.le hi ht.1 (ready_head hr he (Finset.mem_range.mp hh)))
+    sum_charge_le (g := info k t n a) (by positivity) hx
+      (fun i hh => bias_charge_le h ha.le hi ht.1 (ready_head_le hr he (Finset.mem_range.mp hh)))
       (hd _)
   have hb : ∑ i ∈ window ρ m, t i^2 ≤ blockPrice ρ B A*rateSq a p n*upperPrice B := by
     have hρ : 0 < ρ := by linarith
-    refine sum_charge (g := info k t n a) (by unfold blockPrice;positivity) hx
-      (fun _ h' => block_charge h hi hm.1 hr he t h') ?_
+    refine sum_charge_le (g := info k t n a) (by unfold blockPrice;positivity) hx
+      (fun _ h' => sq_mul_effective_le_blockPrice h hi hm.1 hr he t h') ?_
     refine le_trans ?_ (hd ⌊ρ*m⌋₊)
     exact Finset.sum_le_sum_of_subset_of_nonneg
       (fun i hi' => Finset.mem_range.mpr (Finset.mem_Ico.mp hi').2)

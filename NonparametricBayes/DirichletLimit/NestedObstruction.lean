@@ -22,7 +22,7 @@ variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
     {F : Ω → ProbabilityMeasure X} {R : Kernel X (ProbabilityMeasure X)} [IsMarkovKernel R]
     {Q : Kernel (X × X) (ProbabilityMeasure X)} [IsMarkovKernel Q]
 
-theorem nested_obstruction (hz : Measurable Z) (hw : Measurable W)
+theorem not_conditional_nested_obstruction (hz : Measurable Z) (hw : Measurable W)
     {S : Set X} (hs : MeasurableSet S) (hd : 0 < P ((Z ⁻¹' S) \ (W ⁻¹' S)))
     (hR : ∀ x, IsDirichletProcess (Measure.dirac x) (R x))
     {c : ℝ≥0} (hc : 0 < c) (hQ : ∀ z, IsDirichletProcess
@@ -36,12 +36,12 @@ theorem nested_obstruction (hz : Measurable Z) (hw : Measurable W)
   have hb : MeasurableSet B := hw hs
   have h₃ := conditional_integral h₁ hz hf hs hs
     (show Measurable (S.indicator (1 : X → ℝ≥0∞)) from measurable_const.indicator hs)
-    (fun z => first_probability hs (hR z))
+    (fun z => lintegral_measure_eq_indicator_one hs (hR z))
   let f : X × X → ℝ≥0∞ := fun z => (S.indicator 1 z.1+S.indicator 1 z.2)/2
   have hm : Measurable (S.indicator (1 : X → ℝ≥0∞)) := measurable_const.indicator hs
   have hm' : Measurable f := ((hm.comp measurable_fst).add (hm.comp measurable_snd)).div_const _
   have h₄ := conditional_integral h₂ (hz.prodMk hw) hf (measurable_fst hs) hs hm'
-    (fun z => second_probability hs hc (hQ z))
+    (fun z => lintegral_measure_eq_indicator hs hc (hQ z))
   have he : (∫⁻ ω in A, S.indicator 1 (Z ω) ∂P) =
       ∫⁻ ω in A, (S.indicator 1 (Z ω)+S.indicator 1 (W ω))/2 ∂P := h₃.symm.trans h₄
   change (∫⁻ ω in A, A.indicator 1 ω ∂P) =

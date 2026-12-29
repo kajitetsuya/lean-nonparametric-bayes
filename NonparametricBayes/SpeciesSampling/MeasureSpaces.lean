@@ -18,13 +18,16 @@ open MeasureTheory Set
 open scoped ENNReal unitInterval
 namespace NonparametricBayes.MeasureSpaces
 
-theorem compact_standardBorel (X : Type*) [TopologicalSpace X] [CompactSpace X] [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X] : StandardBorelSpace (ProbabilityMeasure X) := by
-  have : BorelSpace (ProbabilityMeasure X) := Exchangeable.borel_randomMeasures
+theorem standardBorelSpace_probabilityMeasure (X : Type*) [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X] [MeasurableSpace X]
+      [BorelSpace X] : StandardBorelSpace (ProbabilityMeasure X) := by
+  have : BorelSpace (ProbabilityMeasure X) := Exchangeable.borelSpace_probabilityMeasure
   let := TopologicalSpace.metrizableSpaceMetric (ProbabilityMeasure X)
   infer_instance
 
 /-- A measurable equivalence transfers the property of being standard Borel. -/
-theorem equiv_standardBorel {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] (e : X ≃ᵐ Y) [StandardBorelSpace Y] : StandardBorelSpace X := by
+theorem standardBorelSpace_equiv_standardBorel {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (e : X ≃ᵐ Y) [StandardBorelSpace Y] : StandardBorelSpace X := by
   obtain ⟨u,h₁,h₂⟩ := StandardBorelSpace.polish (α := Y)
   let t : TopologicalSpace X := TopologicalSpace.induced e inferInstance
   have hb : BorelSpace X := e.measurableEmbedding.borelSpace ⟨rfl⟩
@@ -59,11 +62,11 @@ def imageEquiv {X : Type*} [MeasurableSpace X] {e : S → X} (he : MeasurableEmb
     exact (Measure.measurable_coe (he.measurableSet_image.mpr hA)).comp (measurable_subtypeVal.comp measurable_subtypeVal)
 
 instance [StandardBorelSpace S] : StandardBorelSpace (ProbabilityMeasure S) := by
-  have h₁ : StandardBorelSpace (ProbabilityMeasure I) := compact_standardBorel I
+  have h₁ : StandardBorelSpace (ProbabilityMeasure I) := standardBorelSpace_probabilityMeasure I
   have he : MeasurableEmbedding (unitInterval.sigmoid ∘ embeddingReal S) := measurableEmbedding_sigmoid_comp_embeddingReal S
   have hA : MeasurableSet {Q : ProbabilityMeasure I | (Q : Measure I) (range (unitInterval.sigmoid ∘ embeddingReal S)) = 1} :=
     ((Measure.measurable_coe he.measurableSet_range).comp measurable_subtypeVal) (measurableSet_singleton 1)
   have := hA.standardBorel
-  exact equiv_standardBorel (imageEquiv he)
+  exact standardBorelSpace_equiv_standardBorel (imageEquiv he)
 
 end NonparametricBayes.MeasureSpaces

@@ -21,20 +21,20 @@ theorem tensorLaws_mono (h : ∀ i, S i ⊆ T i) : tensorLaws S ⊆ tensorLaws T
   rintro _ ⟨Q,hQ,rfl⟩
   exact ⟨Q,fun i hi => h i (hQ i hi),rfl⟩
 
-theorem tensorLaws_finite (h : ∀ i, ∀ Q ∈ S i, IsFiniteMeasure Q) :
+theorem isFiniteMeasure_tensorLaws (h : ∀ i, ∀ Q ∈ S i, IsFiniteMeasure Q) :
     ∀ Q ∈ tensorLaws S, IsFiniteMeasure Q := by
   rintro _ ⟨Q,hQ,rfl⟩
   have : ∀ i, IsFiniteMeasure (Q i) := fun i => h i _ (hQ i (mem_univ i))
   infer_instance
 
-theorem tensorLaws_ac {μ : ∀ i, Measure (X i)} [∀ i, SigmaFinite (μ i)]
+theorem absolutelyContinuous_tensorLaws {μ : ∀ i, Measure (X i)} [∀ i, SigmaFinite (μ i)]
     (hf : ∀ i, ∀ Q ∈ S i, IsFiniteMeasure Q) (h : ∀ i, ∀ Q ∈ S i, Q ≪ μ i) :
     ∀ Q ∈ tensorLaws S, Q ≪ Measure.pi μ := by
   rintro _ ⟨Q,hQ,rfl⟩
   have : ∀ i, IsFiniteMeasure (Q i) := fun i => hf i _ (hQ i (mem_univ i))
-  exact ac_pi_sigma fun i => h i _ (hQ i (mem_univ i))
+  exact absolutelyContinuous_pi_sigma fun i => h i _ (hQ i (mem_univ i))
 
-theorem localize_tensor_hull (P : ∀ i, Measure (X i)) [∀ i, IsFiniteMeasure (P i)]
+theorem exists_localize_tensor_hull (P : ∀ i, Measure (X i)) [∀ i, IsFiniteMeasure (P i)]
     (hf : ∀ i, ∀ Q ∈ S i, IsFiniteMeasure Q)
     {Q : Measure (∀ i, X i)} (h : Q ∈ convexHull ℝ≥0 (tensorLaws S)) :
     ∃ μ : ∀ i, Measure (X i), (∀ i, IsFiniteMeasure (μ i)) ∧ (∀ i, P i ≪ μ i) ∧

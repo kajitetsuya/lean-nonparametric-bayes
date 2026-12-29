@@ -38,7 +38,8 @@ theorem residual_antitone {k : ℕ} (x : Fin k → ℝ≥0∞) {i j : Fin k} (h 
 
 theorem residual_ne_top {k : ℕ} (x : Fin k → ℝ≥0∞) (j : Fin k) : residual x j ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self
 
-theorem residual_prefix {w : ℕ → ℝ≥0∞} (hw : ∑' i, w i = 1) {k : ℕ} (j : Fin k) : residual (fun i : Fin k => w i) j = tailMass id w j := by
+theorem residual_eq_tailMass {w : ℕ → ℝ≥0∞} (hw : ∑' i, w i = 1) {k : ℕ} (j : Fin k) :
+    residual (fun i : Fin k => w i) j = tailMass id w j := by
   have h₁ : ∑ i ∈ Finset.Iio j, w i = ∑ i ∈ Finset.range j, w i := by
     refine Finset.sum_bij (fun i _ => (i : ℕ)) (fun i hi => Finset.mem_range.mpr (Fin.lt_def.mp (Finset.mem_Iio.mp hi))) (fun _ _ _ _ h => Fin.ext h) (fun i hi => ?_) fun _ _ => rfl
     exact ⟨⟨i,(Finset.mem_range.mp hi).trans j.2⟩,Finset.mem_Iio.mpr (Finset.mem_range.mp hi),rfl⟩
@@ -59,7 +60,8 @@ theorem le_residual {w : ℕ → ℝ≥0∞} (hw : ∑' i, w i = 1) {k : ℕ} (J
 variable {ρ : Measure (ℕ → ℝ≥0∞)}
 
 /-- The law with the density `∏ j, residual j` is the sum over all picks. This is the measure of Lemma 14.15. -/
-theorem IsSizeBiased.picks (h : IsSizeBiased ρ) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) {k : ℕ} {g : (Fin k → ℝ≥0∞) → ℝ≥0∞} (hg : Measurable g) :
+theorem IsSizeBiased.picks_eq (h : IsSizeBiased ρ) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) {k : ℕ}
+    {g : (Fin k → ℝ≥0∞) → ℝ≥0∞} (hg : Measurable g) :
     ∑' J : Fin k ↪ ℕ, ∫⁻ w, (∏ j, w (J j))*g (fun j => w (J j)) ∂ρ = ∫⁻ w, (∏ j, residual (fun i : Fin k => w i) j)*g (fun j => w j) ∂ρ := by
   have hm : Measurable fun x : Fin k → ℝ≥0∞ => (∏ j, residual x j)*g x := (Finset.measurable_fun_prod _ fun j _ => measurable_residual j).mul hg
   have h₀ (w : ℕ → ℝ≥0∞) : (if ∀ j, residual (fun i : Fin k => w i) j ≠ 0 then (∏ j, residual (fun i : Fin k => w i) j)*g (fun j => w j) else 0) =
@@ -85,8 +87,8 @@ theorem IsSizeBiased.picks (h : IsSizeBiased ρ) (h₁ : ∀ᵐ w ∂ρ, ∑' i,
 theorem IsSizeBiased.pickSymmetric (h : IsSizeBiased ρ) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) : IsPickSymmetric ρ := by
   intro k g hg σ
   have hσ : Measurable fun x : Fin k → ℝ≥0∞ => x ∘ σ := Measurable.of_eval fun j => measurable_pi_apply (σ j)
-  have h₂ := h.picks h₁ (hg.comp hσ)
-  refine h₂.symm.trans (Eq.trans ?_ (h.picks h₁ hg))
+  have h₂ := h.picks_eq h₁ (hg.comp hσ)
+  refine h₂.symm.trans (Eq.trans ?_ (h.picks_eq h₁ hg))
   let e : (Fin k ↪ ℕ) ≃ (Fin k ↪ ℕ) := ⟨fun J => σ.toEmbedding.trans J,fun J => σ.symm.toEmbedding.trans J,
     fun J => by ext; simp,fun J => by ext; simp⟩
   refine Eq.trans ?_ (e.tsum_eq _)
@@ -118,7 +120,7 @@ theorem finite_eq_of_prefixes {S : Type*} [MeasurableSpace S] {μ ρ : Measure (
   change ρ.map I.restrict = μ.map I.restrict
   rw [e,← Measure.map_map hr (measurable_prefixSample S n),← Measure.map_map hr (measurable_prefixSample S n),h]
 
-theorem exchange_prefix {k m : ℕ} (hk : m+1 < k) (w : ℕ → ℝ≥0∞) :
+theorem exchange_eq {k m : ℕ} (hk : m+1 < k) (w : ℕ → ℝ≥0∞) :
     (fun j : Fin k => exchange m w j) = (fun i : Fin k => w i) ∘ Equiv.swap ⟨m,by omega⟩ ⟨m+1,hk⟩ := by
   funext j
   refine congrArg w ?_
@@ -126,7 +128,9 @@ theorem exchange_prefix {k m : ℕ} (hk : m+1 < k) (w : ℕ → ℝ≥0∞) :
   split_ifs <;> rfl
 
 /-- The exchange of neighbors for functions of a prefix that vanish when no mass is left before one of the other entries. -/
-theorem IsPickSymmetric.exchange_of_zero (h : IsPickSymmetric ρ) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) {k m : ℕ} (hk : m+1 < k) {g : (Fin k → ℝ≥0∞) → ℝ≥0∞} (hg : Measurable g)
+theorem IsPickSymmetric.lintegral_tailMass_mul_eq_of_zero (h : IsPickSymmetric ρ)
+    (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) {k m : ℕ} (hk : m+1 < k) {g : (Fin k → ℝ≥0∞) → ℝ≥0∞}
+      (hg : Measurable g)
     (hz : ∀ x, ∀ j : Fin k, j ≠ ⟨m+1,hk⟩ → residual x j = 0 → residual x ⟨m+1,hk⟩ = 0 ∨ (g x = 0 ∧ g (x ∘ Equiv.swap ⟨m,by omega⟩ ⟨m+1,hk⟩) = 0)) :
     ∫⁻ w, tailMass id w (m+1)*g (fun j => exchange m w j) ∂ρ = ∫⁻ w, tailMass id w (m+1)*g (fun j => w j) ∂ρ := by
   let a : Fin k := ⟨m+1,hk⟩
@@ -138,12 +142,12 @@ theorem IsPickSymmetric.exchange_of_zero (h : IsPickSymmetric ρ) (h₁ : ∀ᵐ
   have hval {w : ℕ → ℝ≥0∞} (hw : ∑' i, w i = 1) (b : ℝ≥0∞) (hb : D (fun i => w i) = 0 → residual (fun i : Fin k => w i) a = 0 ∨ b = 0) :
       (∏ j, residual (fun i : Fin k => w i) j)*((D fun i => w i)⁻¹*b) = tailMass id w (m+1)*b := by
     have h₅ : (∏ j, residual (fun i : Fin k => w i) j) = tailMass id w (m+1)*D fun i => w i := by
-      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ a),residual_prefix hw a]
+      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ a),residual_eq_tailMass hw a]
     rw [h₅]
     by_cases h₃ : D (fun i => w i) = 0
     · rw [h₃,mul_zero,zero_mul]
       rcases hb h₃ with h₆ | h₆
-      · rw [residual_prefix hw a] at h₆
+      · rw [residual_eq_tailMass hw a] at h₆
         exact (mul_eq_zero.mpr (.inl h₆)).symm
       · rw [h₆,mul_zero]
     · have h₄ : D (fun i => w i) ≠ ∞ := ENNReal.prod_ne_top fun j _ => residual_ne_top _ _
@@ -153,7 +157,7 @@ theorem IsPickSymmetric.exchange_of_zero (h : IsPickSymmetric ρ) (h₁ : ∀ᵐ
     exact hz x j (Finset.ne_of_mem_erase hj) hj'
   refine Eq.trans (lintegral_congr_ae ?_) (hs.trans (lintegral_congr_ae ?_))
   · filter_upwards [h₁] with w hw
-    rw [exchange_prefix hk w]
+    rw [exchange_eq hk w]
     refine (hval hw _ fun h' => (hb _ h').imp_right And.right).symm.trans ?_
     have h₂ := hDσ fun i => w i
     exact congrArg (fun d => (∏ j, residual (fun i : Fin k => w i) j)*(d⁻¹*g ((fun i : Fin k => w i) ∘ σ))) h₂.symm
@@ -161,11 +165,13 @@ theorem IsPickSymmetric.exchange_of_zero (h : IsPickSymmetric ρ) (h₁ : ∀ᵐ
     exact hval hw _ fun h' => (hb _ h').imp_right And.left
 
 /-- The exchange of neighbors for functions of a prefix of any length. If no mass is left before the last entry, this entry is zero, and the prefix can be shortened. -/
-theorem IsPickSymmetric.exchange_prefix (h : IsPickSymmetric ρ) (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) (m l : ℕ) {g : (Fin (m+2+l) → ℝ≥0∞) → ℝ≥0∞} (hg : Measurable g) :
+theorem IsPickSymmetric.lintegral_tailMass_mul_eq (h : IsPickSymmetric ρ)
+    (h₁ : ∀ᵐ w ∂ρ, ∑' i, w i = 1) (m l : ℕ) {g : (Fin (m+2+l) → ℝ≥0∞) → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ w, tailMass id w (m+1)*g (fun j => exchange m w j) ∂ρ = ∫⁻ w, tailMass id w (m+1)*g (fun j => w j) ∂ρ := by
   induction l with
   | zero =>
-    refine h.exchange_of_zero h₁ (by omega) hg fun x j _ hj => .inl (le_antisymm ((residual_antitone x ?_).trans_eq hj) zero_le)
+    refine h.lintegral_tailMass_mul_eq_of_zero h₁ (by omega) hg fun x j _ hj => .inl
+        (le_antisymm ((residual_antitone x ?_).trans_eq hj) zero_le)
     exact Fin.le_def.mpr (by change (j : ℕ) ≤ m+1; omega)
   | succ l ih =>
     let K := m+2+l
@@ -184,7 +190,7 @@ theorem IsPickSymmetric.exchange_prefix (h : IsPickSymmetric ρ) (h₁ : ∀ᵐ 
       · simpa using measurable_pi_apply j
     let g₂ (y : Fin K → ℝ≥0∞) : ℝ≥0∞ := T.indicator g (Fin.snoc y 0)
     have hg₂ : Measurable g₂ := (hg.indicator hT).comp hsn
-    have hA := h.exchange_of_zero h₁ hk hg₁ fun x j _ hj => .inr (by
+    have hA := h.lintegral_tailMass_mul_eq_of_zero h₁ hk hg₁ fun x j _ hj => .inr (by
       have h₂ : residual x (Fin.last K) = 0 := le_antisymm ((residual_antitone x (Fin.le_last j)).trans_eq hj) zero_le
       have h₃ : residual (x ∘ σ) (Fin.last K) = 0 := (residual_swap hk x hla).trans h₂
       exact ⟨indicator_of_notMem (s := Tᶜ) (fun h' => h' h₂) g,indicator_of_notMem (s := Tᶜ) (fun h' => h' h₃) g⟩)
@@ -248,7 +254,7 @@ theorem IsPickSymmetric.swapInvariant [IsProbabilityMeasure ρ] (h : IsPickSymme
     have hp := measurable_prefixSample ℝ≥0∞ n
     let g' (x : Fin (m+2+n) → ℝ≥0∞) : ℝ≥0∞ := g fun i => x ⟨i,by omega⟩
     have hg' : Measurable g' := hg.comp (Measurable.of_eval fun i => measurable_pi_apply _)
-    have h₂ := h.exchange_prefix h₁ m n hg'
+    have h₂ := h.lintegral_tailMass_mul_eq h₁ m n hg'
     have hgp : Measurable fun w : ℕ → ℝ≥0∞ => g (prefixSample n w) := hg.comp hp
     have hgx : Measurable fun w : ℕ → ℝ≥0∞ => g (prefixSample n (exchange m w)) := hgp.comp hx
     rw [lintegral_map hg hp,lintegral_map hgp hx,lintegral_map hg hp,lintegral_withDensity_eq_lintegral_mul _ hT hgx,lintegral_withDensity_eq_lintegral_mul _ hT hgp]
@@ -274,17 +280,18 @@ theorem IsPath.eq_val {n : ℕ} {c : Fin n → ℕ} (h : IsPath c) (hc : Functio
     have h₄ : c (Fin.castSucc ⟨c (Fin.last n),h₃⟩) = c (Fin.last n) := congrFun h₁ ⟨c (Fin.last n),h₃⟩
     exact (Fin.castSucc_lt_last _).ne (hc h₄)
 
-theorem height_val (n : ℕ) : height (Fin.val : Fin n → ℕ) = n := by
+theorem height_val_eq (n : ℕ) : height (Fin.val : Fin n → ℕ) = n := by
   refine le_antisymm (Finset.sup_le fun i _ => i.2) ?_
   cases n with
   | zero => exact Nat.zero_le _
   | succ n => exact lt_height Fin.val (Fin.last n)
 
-theorem pathWeight_val {E : Type*} (u : E → ℝ≥0∞) (y : ℕ → E) (n : ℕ) : pathWeight u y (Fin.val : Fin n → ℕ) = ∏ j : Fin n, tailMass u y j := by
+theorem pathWeight_eq_prod {E : Type*} (u : E → ℝ≥0∞) (y : ℕ → E) (n : ℕ) :
+    pathWeight u y (Fin.val : Fin n → ℕ) = ∏ j : Fin n, tailMass u y j := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    have h : height (fun i : Fin n => (i.castSucc : ℕ)) = n := height_val n
+    have h : height (fun i : Fin n => (i.castSucc : ℕ)) = n := height_val_eq n
     rw [Fin.prod_univ_castSucc]
     unfold pathWeight
     rw [h]
@@ -320,10 +327,12 @@ theorem SwapInvariant.isSizeBiased [IsProbabilityMeasure ρ] (hs : SwapInvariant
     have h₃ : Measurable fun p : (ℕ → ℝ≥0∞ × unitInterval) × (Fin k → ℝ≥0∞ × unitInterval) => fun i => (p.2 i).1 :=
       Measurable.of_eval fun i => ((measurable_pi_apply i).comp measurable_snd).fst
     exact ((measurable_one.indicator hA).comp h₂).mul (hH.comp h₃)
-  have h := sequential_picks (marked_swap hs G) measurable_fst (marked_mass h₁ G) hF fun _ _ _ => rfl
+  have h :=
+      sequential_picks_eq (swapInvariant_map_attach hs G) measurable_fst
+        (lintegral_map_attach_ne_top h₁ G) hF fun _ _ _ => rfl
   have hinj : ∀ᵐ z ∂ρ.prod (locations G), Function.Injective z.2 := by
     refine Measure.quasiMeasurePreserving_snd.ae ?_
-    filter_upwards [Exchangeable.repeated_atoms G] with θ hθ i j h
+    filter_upwards [Exchangeable.ae_measure_singleton_ne_zero G] with θ hθ i j h
     by_contra hij
     exact hθ i j hij h (measure_singleton _)
   have hval (W : (ℕ → ℝ≥0∞) → ℝ≥0∞) (hW : Measurable W) (W' : (ℕ → ℝ≥0∞ × unitInterval) → ℝ≥0∞) (hW' : Measurable W') (he : ∀ z : (ℕ → ℝ≥0∞) × (ℕ → unitInterval), W' (attach z) = W z.1) (c : Fin k → ℕ) :
@@ -348,7 +357,7 @@ theorem SwapInvariant.isSizeBiased [IsProbabilityMeasure ρ] (hs : SwapInvariant
   have hl (J : Fin k → ℕ) := hval (fun w => ∏ i, w (J i)) (Finset.measurable_fun_prod _ fun i _ => measurable_pi_apply (J i)) (fun y => ∏ i, (y (J i)).1)
     (Finset.measurable_fun_prod _ fun i _ => (measurable_pi_apply (J i)).fst) (fun _ => rfl) J
   have hr (c : Fin k → ℕ) := hval (fun w => pathWeight id w c) (measurable_pathWeight measurable_id c) (fun y => pathWeight Prod.fst y c) (measurable_pathWeight measurable_fst c)
-    (fun z => pathWeight_attach z c) c
+    (fun z => pathWeight_attach_eq z c) c
   simp only [hl,hr] at h
   have hleft : ∑' J : Fin k ↪ ℕ, ∫⁻ w, (∏ j, w (J j)/residual (fun i => w (J i)) j)*g (fun j => w (J j)) ∂ρ =
       ∑' J : Fin k → ℕ, if Function.Injective J then ∫⁻ w, (∏ i, w (J i))*H (fun i => w (J i)) ∂ρ else 0 := by
@@ -368,9 +377,10 @@ theorem SwapInvariant.isSizeBiased [IsProbabilityMeasure ρ] (hs : SwapInvariant
   · rw [ite_eq_left Fin.val_injective]
     refine lintegral_congr_ae ?_
     filter_upwards [h₁] with w hw
-    have h₂ : D (fun i : Fin k => w i) = ∏ j : Fin k, tailMass id w j := Finset.prod_congr rfl fun j _ => residual_prefix hw j
+    have h₂ : D (fun i : Fin k => w i) = ∏ j : Fin k, tailMass id w j :=
+        Finset.prod_congr rfl fun j _ => residual_eq_tailMass hw j
     have h₄ : D (fun i : Fin k => w i) ≠ ∞ := ENNReal.prod_ne_top fun j _ => residual_ne_top _ _
-    rw [pathWeight_val,← h₂]
+    rw [pathWeight_eq_prod,← h₂]
     change D (fun i : Fin k => w i)*((D fun i : Fin k => w i)⁻¹*g fun j => w j) = _
     split_ifs with h₃
     · rw [← mul_assoc,ENNReal.mul_inv_cancel (Finset.prod_ne_zero_iff.mpr fun j _ => h₃ j) h₄,one_mul]

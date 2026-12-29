@@ -25,15 +25,15 @@ theorem tiny_le (t : ℝ≥0) : tiny t ≤ 1/2 :=
 def prior (t : ℝ≥0) : Measure Bool := ENNReal.ofReal (tiny t) • Measure.dirac true +
   ENNReal.ofReal (1-tiny t) • Measure.dirac false
 
-instance prior_probability (t : ℝ≥0) : IsProbabilityMeasure (prior t) := by
+instance isProbabilityMeasure_prior (t : ℝ≥0) : IsProbabilityMeasure (prior t) := by
   have h := tiny_le t
   constructor
   simp only [prior,add_apply,smul_apply,smul_eq_mul,measure_univ,mul_one]
   rw [← ENNReal.ofReal_add (tiny_pos _).le (by linarith),add_sub_cancel,ENNReal.ofReal_one]
 
-def experiment (t : ℝ≥0) : Kernel Bool (Fin 3) := Kernel.boolKernel (alternative t) truth
+def experiment (t : ℝ≥0) : Kernel Bool (Fin 3) := Kernel.boolKernel (alternative t) trueLaw
 
-instance experiment_markov (t : ℝ≥0) : IsMarkovKernel (experiment t) := by
+instance isMarkovKernel_experiment (t : ℝ≥0) : IsMarkovKernel (experiment t) := by
   unfold experiment
   infer_instance
 
@@ -54,7 +54,7 @@ theorem prior_ratio_bound (t : ℝ≥0) :
   linarith [mul_le_mul_of_nonneg_left (show 1/2 ≤ 1-tiny t by linarith)
     (show 0 ≤ Real.exp (-(2*info t)) * Real.exp (-(t:ℝ)/2) by positivity)]
 
-theorem posterior_zero (t : ℝ≥0) {R : Kernel (Fin 3) Bool} [IsMarkovKernel R]
+theorem toReal_eq_tiny (t : ℝ≥0) {R : Kernel (Fin 3) Bool} [IsMarkovKernel R]
     (hr : IsPosterior (prior t) (experiment t) R) :
     (R 0 {true}).toReal =
       (tiny t*(1/2))/(tiny t*(1/2) + (1-tiny t)*price (info t+t)) := by
@@ -66,14 +66,14 @@ theorem posterior_zero (t : ℝ≥0) {R : Kernel (Fin 3) Bool} [IsMarkovKernel R
       ENNReal.ofReal (tiny t*(1/2) + (1-tiny t)*price (info t+t)) := by
     rw [prior,lintegral_add_measure,lintegral_smul_measure,lintegral_smul_measure,
       lintegral_dirac,lintegral_dirac,smul_eq_mul,smul_eq_mul]
-    change ENNReal.ofReal (tiny t) * truth {0} + ENNReal.ofReal (1-tiny t) * alternative t {0} = _
-    rw [truth_zero,alternative_zero,← ENNReal.ofReal_mul hi.le,← ENNReal.ofReal_mul hq.le,
+    change ENNReal.ofReal (tiny t) * trueLaw {0} + ENNReal.ofReal (1-tiny t) * alternative t {0} = _
+    rw [trueLaw_zero,alternative_zero,← ENNReal.ofReal_mul hi.le,← ENNReal.ofReal_mul hq.le,
       ← ENNReal.ofReal_add (by positivity) (by positivity)]
   have h0 := he.trans_ne (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-  rw [hr.apply_atom h0 (measurableSet_singleton true),he,Measure.restrict_singleton,
+  rw [hr.apply_atom_eq h0 (measurableSet_singleton true),he,Measure.restrict_singleton,
     lintegral_smul_measure,lintegral_dirac,smul_eq_mul]
   have hv : prior t {true} = ENNReal.ofReal (tiny t) := by simp [prior]
-  rw [hv,show experiment t true {0} = _ from truth_zero,← ENNReal.ofReal_mul hi.le,
+  rw [hv,show experiment t true {0} = _ from trueLaw_zero,← ENNReal.ofReal_mul hi.le,
     ENNReal.toReal_div,ENNReal.toReal_ofReal (by positivity),ENNReal.toReal_ofReal (by positivity)]
 
 end NonparametricBayes.ResidualExample

@@ -23,7 +23,8 @@ open PartitionSums BlockMeans ClusterPosterior
 variable {n : ℕ} {X : Type*} [MeasurableSpace X]
 
 /-- The products of the block weights agree for the two descriptions of a partition. -/
-theorem planPrice_relation (A : Measure X) (p : ClassPlan n) (f : Fin n → X → ℝ≥0∞) : planPrice A p f = ∏ q, weight f A (block p.relation q) := by
+theorem planPrice_eq_prod (A : Measure X) (p : ClassPlan n) (f : Fin n → X → ℝ≥0∞) :
+    planPrice A p f = ∏ q, weight f A (block p.relation q) := by
   have hrel (i j : Fin n) : (Quotient.mk p.relation i = Quotient.mk p.relation j) ↔ p.root i = p.root j := Quotient.eq
   have hb (j : Fin n) (hj : p.root j = j) : block p.relation (Quotient.mk p.relation j) = univ.filter fun i => p.root i = j := by
     ext i
@@ -37,7 +38,7 @@ theorem planPrice_relation (A : Measure X) (p : ClassPlan n) (f : Fin n → X �
     rwa [(mem_filter.mp hi).2,(mem_filter.mp hj).2] at h'
   · intro q _
     obtain ⟨i,rfl⟩ := Quotient.exists_rep q
-    exact ⟨p.root i,mem_filter.mpr ⟨Finset.mem_univ _,p.fixed i⟩,(hrel _ _).mpr (p.fixed i)⟩
+    exact ⟨p.root i,mem_filter.mpr ⟨Finset.mem_univ _,p.fixed_eq i⟩,(hrel _ _).mpr (p.fixed_eq i)⟩
   · intro j hj
     have hj' := (mem_filter.mp hj).2
     have hne : (univ.filter fun i => p.root i = j) ≠ ∅ := (ne_empty_iff_nonempty.mpr ⟨j,mem_filter.mpr ⟨Finset.mem_univ _,hj'⟩⟩)
@@ -49,10 +50,11 @@ theorem planPrice_relation (A : Measure X) (p : ClassPlan n) (f : Fin n → X �
 
 theorem clusterSum_setoids (A : Measure X) (f : Fin n → X → ℝ≥0∞) : clusterSum A n f = ∑ r : Setoid (Fin n), ∏ q, weight f A (block r q) := by
   rw [clusterSum_partitions]
-  simp only [planPrice_relation]
+  simp only [planPrice_eq_prod]
   exact (partitionEquiv n).sum_comp fun r => ∏ q, weight f A (block r q)
 
-theorem weight_scale (c : ℝ≥0∞) (Q : Measure X) (f : Fin n → X → ℝ≥0∞) (B : Finset (Fin n)) : weight f (c • Q) B = c*weight f Q B := by
+theorem weight_scale_eq (c : ℝ≥0∞) (Q : Measure X) (f : Fin n → X → ℝ≥0∞) (B : Finset (Fin n)) :
+    weight f (c • Q) B = c*weight f Q B := by
   unfold weight
   split_ifs
   · rw [mul_zero]
@@ -85,7 +87,9 @@ theorem lintegral_labels (Q : Measure X) [IsProbabilityMeasure Q] (r : Setoid (F
 /-- A sample from a Dirichlet process is a mixture over the partitions, and the blocks have independent values from the base law. -/
 theorem sampled_eq {c : ℝ≥0} (hc : c ≠ 0) (Q : Measure X) [IsProbabilityMeasure Q] {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] (h : IsDirichletProcess (c • Q) D) (n : ℕ) :
     sampled D n = ∑ r : Setoid (Fin n), price c r • RandomPartition.blockLabels Q r := by
-  have hs := dpScale_valid (a := (c : ℝ≥0∞)) ⟨ENNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hc),ENNReal.coe_lt_top⟩ n
+  have hs :=
+      dpScale_mem_Ioo_zero (a := (c : ℝ≥0∞))
+        ⟨ENNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hc),ENNReal.coe_lt_top⟩ n
   have key {f : Fin n → X → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) : ∫⁻ x, ∏ i, f i (x i) ∂sampled D n = ∫⁻ x, ∏ i, f i (x i) ∂∑ r : Setoid (Fin n), price c r • RandomPartition.blockLabels Q r := by
     have h₁ := h.cluster_sum hf
     have hA : (c • Q) Set.univ = (c : ℝ≥0∞) := by rw [ENNReal.smul_def,smul_apply,measure_univ,smul_eq_mul,mul_one]
@@ -95,7 +99,7 @@ theorem sampled_eq {c : ℝ≥0} (hc : c ≠ 0) (Q : Measure X) [IsProbabilityMe
       rw [lintegral_smul_measure,lintegral_labels Q r hf,smul_eq_mul,price]
       have e : c • Q = (c : ℝ≥0∞) • Q := rfl
       rw [e]
-      simp only [weight_scale]
+      simp only [weight_scale_eq]
       simp only [weight_eq]
       rw [prod_mul_distrib,prod_mul_distrib,prod_const,card_univ]
       ring
@@ -131,7 +135,8 @@ omit [MeasurableSpace X] in
 theorem clusters_le (x : Fin n → X) : clusters x ≤ n := card_image_le.trans (by rw [card_univ,Fintype.card_fin])
 
 /-- If the base law has no atoms, then different blocks have different values. -/
-theorem labels_ker [MeasurableEq X] (Q : Measure X) [IsProbabilityMeasure Q] [NullSingletonClass Q] (r : Setoid (Fin n)) : ∀ᵐ x ∂RandomPartition.blockLabels Q r, Setoid.ker x = r := by
+theorem ae_ker_eq [MeasurableEq X] (Q : Measure X) [IsProbabilityMeasure Q] [NullSingletonClass Q]
+    (r : Setoid (Fin n)) : ∀ᵐ x ∂RandomPartition.blockLabels Q r, Setoid.ker x = r := by
   have hm : MeasurableSet {x : Fin n → X | Setoid.ker x = r} := SpeciesSampling.measurable_ties (measurableSet_singleton r)
   rw [RandomPartition.blockLabels,ae_map_iff (p := fun x => Setoid.ker x = r) (RandomPartition.measurable_blocks r).aemeasurable hm]
   have h₁ : ∀ᵐ z ∂Measure.pi fun _ : Quotient r => Q, ∀ p q : Quotient r, p ≠ q → z p ≠ z q := by
@@ -169,14 +174,16 @@ theorem scale_eq {α : ℝ} (hα : 0 < α) (n : ℕ) : dpScale (ENNReal.ofReal �
     rw [dpScale,ih,prod_range_succ,ENNReal.ofReal_mul (prod_nonneg fun i _ => by positivity),ENNReal.ofReal_add hα.le (Nat.cast_nonneg _),ENNReal.ofReal_natCast]
 
 /-- The evidence of s clusters under a sample from a Dirichlet process. -/
-theorem sampled_clusters [MeasurableEq X] {α : ℝ} (hα : 0 < α) (Q : Measure X) [IsProbabilityMeasure Q] [NullSingletonClass Q] {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] (h : IsDirichletProcess (α.toNNReal • Q) D)
+theorem lintegral_sampled_eq_ofReal_pow [MeasurableEq X] {α : ℝ} (hα : 0 < α) (Q : Measure X)
+    [IsProbabilityMeasure Q] [NullSingletonClass Q] {D : Measure (ProbabilityMeasure X)}
+      [IsProbabilityMeasure D] (h : IsDirichletProcess (α.toNNReal • Q) D)
     {f : Fin n → X → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) (s : ℕ) :
     ∫⁻ x, (if clusters x = s then ∏ i, f i (x i) else 0) ∂sampled D n = ENNReal.ofReal (α^s/∏ i ∈ range n, (α+i))*partitionSum (weight f Q) s := by
   have hp : 0 < ∏ i ∈ range n, (α+i) := prod_pos fun i _ => by positivity
   rw [sampled_eq (Real.toNNReal_pos.mpr hα).ne' Q h n,lintegral_finsetSum_measure,partitionSum,mul_sum]
   refine sum_congr rfl fun r _ => ?_
   have h₁ : ∫⁻ x, (if clusters x = s then ∏ i, f i (x i) else 0) ∂RandomPartition.blockLabels Q r = ∫⁻ x, (if Fintype.card (Quotient r) = s then ∏ i, f i (x i) else 0) ∂RandomPartition.blockLabels Q r := by
-    refine lintegral_congr_ae ((labels_ker Q r).mono fun x hx => ?_)
+    refine lintegral_congr_ae ((ae_ker_eq Q r).mono fun x hx => ?_)
     change (if clusters x = s then _ else _) = _
     rw [clusters_eq,hx]
   rw [lintegral_smul_measure,h₁,smul_eq_mul]
@@ -190,7 +197,9 @@ theorem sampled_clusters [MeasurableEq X] {α : ℝ} (hα : 0 < α) (Q : Measure
     simp
 
 /-- In the Dirichlet mixture model, the posterior probability of s clusters is the ratio of the joint masses. The concentration parameter has the law π₀, and D α is a Dirichlet process with the base measure α • Q. -/
-theorem posterior_model [MeasurableEq X] (π₀ : Measure ℝ) (Q : Measure X) [IsProbabilityMeasure Q] [NullSingletonClass Q] (D : ℝ → Measure (ProbabilityMeasure X)) [∀ α, IsProbabilityMeasure (D α)]
+theorem posterior_model_eq [MeasurableEq X] (π₀ : Measure ℝ) (Q : Measure X)
+    [IsProbabilityMeasure Q] [NullSingletonClass Q] (D : ℝ → Measure (ProbabilityMeasure X))
+      [∀ α, IsProbabilityMeasure (D α)]
     (hD : ∀ᵐ α ∂π₀, 0 < α ∧ IsDirichletProcess (α.toNNReal • Q) (D α)) {f : Fin n → X → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) (s : ℕ) :
     ClusterPosterior.posterior π₀ f Q s = (∫⁻ α, ∫⁻ x, (if clusters x = s then ∏ i, f i (x i) else 0) ∂sampled (D α) n ∂π₀)/∫⁻ α, ∫⁻ x, ∏ i, f i (x i) ∂sampled (D α) n ∂π₀ := by
   have hm (s : ℕ) : Measurable fun α : ℝ => ENNReal.ofReal (α^s/∏ i ∈ range n, (α+i)) := by
@@ -198,7 +207,7 @@ theorem posterior_model [MeasurableEq X] (π₀ : Measure ℝ) (Q : Measure X) [
     exact ((measurable_id.pow_const s).div this).ennreal_ofReal
   have h₁ (s : ℕ) : ∫⁻ α, ∫⁻ x, (if clusters x = s then ∏ i, f i (x i) else 0) ∂sampled (D α) n ∂π₀ = evidence π₀ f Q s := by
     rw [evidence,concentration,Fintype.card_fin,← lintegral_mul_const _ (hm s)]
-    exact lintegral_congr_ae (hD.mono fun α h => sampled_clusters h.1 Q h.2 hf s)
+    exact lintegral_congr_ae (hD.mono fun α h => lintegral_sampled_eq_ofReal_pow h.1 Q h.2 hf s)
   have hc (s : ℕ) : MeasurableSet {x : Fin n → X | clusters x = s} := by
     have : {x : Fin n → X | clusters x = s} = (fun x : Fin n → X => Setoid.ker x) ⁻¹' {r | Fintype.card (Quotient r) = s} := by
       ext x
@@ -212,7 +221,8 @@ theorem posterior_model [MeasurableEq X] (π₀ : Measure ℝ) (Q : Measure X) [
     rw [← lintegral_finsetSum _ fun k _ => (hm k).mul_const _]
     refine lintegral_congr_ae (hD.mono fun α h => ?_)
     change ∫⁻ x, ∏ i, f i (x i) ∂sampled (D α) n = ∑ k ∈ range (n+1), ENNReal.ofReal (α^k/∏ i ∈ range n, (α+i))*partitionSum (weight f Q) k
-    rw [← sum_congr rfl fun k _ => sampled_clusters h.1 Q h.2 hf k,← lintegral_finsetSum _ fun k _ => Measurable.ite (hc k) mf measurable_const]
+    rw [← sum_congr rfl fun k _ => lintegral_sampled_eq_ofReal_pow h.1 Q h.2 hf k,
+        ← lintegral_finsetSum _ fun k _ => Measurable.ite (hc k) mf measurable_const]
     refine lintegral_congr fun x => ?_
     rw [sum_ite_eq (range (n+1)) (clusters x) fun _ => ∏ i, f i (x i),ite_eq_left (mem_range.mpr (Nat.lt_succ_of_le (clusters_le x)))]
   rw [h₁,h₂,ClusterPosterior.posterior,Fintype.card_fin]

@@ -24,7 +24,7 @@ variable {Ω X Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [MeasurableS
 
 def average (prior : Measure Θ) (g : X → Θ → ℝ≥0∞) (z : X) := ∫⁻ θ, g z θ ∂prior
 
-theorem average_mean {g : X → Θ → ℝ≥0∞}
+theorem lintegral_average_le {g : X → Θ → ℝ≥0∞}
     (hg : Measurable (Function.uncurry g)) {c : ℝ≥0∞}
     (h : ∀ θ, (∫⁻ z, g z θ ∂P) ≤ c)
     (prior : Measure Θ) [IsProbabilityMeasure prior] :
@@ -33,7 +33,7 @@ theorem average_mean {g : X → Θ → ℝ≥0∞}
   rw [lintegral_lintegral_swap hg.aemeasurable]
   exact (lintegral_mono h).trans_eq (by simp)
 
-theorem envelope_mean (hx : MeasurePreserving x ν P)
+theorem envelope_mean_le (hx : MeasurePreserving x ν P)
     {f g : X → Θ → ℝ≥0∞} (hf : Measurable (Function.uncurry f))
     (hg : Measurable (Function.uncurry g))
     {a b : ℝ≥0∞} (hu : ∀ θ, (∫⁻ z, f z θ ∂P) ≤ a)
@@ -59,11 +59,11 @@ theorem envelope_mean (hx : MeasurePreserving x ν P)
   rw [hx.lintegral_comp hm]
   unfold H
   rw [lintegral_add_left hi,lintegral_indicator_one hs.compl,
-    lintegral_const_mul' _ _ (price_finite _),lintegral_add_left hF]
+    lintegral_const_mul' _ _ (price_ne_top _),lintegral_add_left hF]
   exact add_le_add le_rfl (mul_le_mul' le_rfl
-    (add_le_add (average_mean hf hu _) (average_mean hg hv _)))
+    (add_le_add (lintegral_average_le hf hu _) (lintegral_average_le hg hv _)))
 
-theorem contaminated_mass (hx : MeasurePreserving x ν P)
+theorem contaminated_mass_le (hx : MeasurePreserving x ν P)
     {f g : X → Θ → ℝ≥0∞} (hf : Measurable (Function.uncurry f))
     (hg : Measurable (Function.uncurry g))
     {a b : ℝ≥0∞} (hu : ∀ θ, (∫⁻ z, f z θ ∂P) ≤ a)
@@ -76,9 +76,9 @@ theorem contaminated_mass (hx : MeasurePreserving x ν P)
       (∀ θ ∈ W, price (3*t) ≤ w ω θ+price (5*t)*g (x ω) θ) ∧
       ∀ θ ∈ A ω, w ω θ ≤ price (5*t)*f (x ω) θ) :
     (∫⁻ ω, weightedUpdate prior (w ω) prior (A ω) ∂ν) ≤ P Sᶜ + price t*(a+b) := by
-  refine envelope_mean (prior := prior) hx hf hg hu hv hs (fun _ => prob_le_one) ?_
+  refine envelope_mean_le (prior := prior) hx hf hg hu hv hs (fun _ => prob_le_one) ?_
   filter_upwards [h] with ω hω hS
   obtain ⟨h₁,h₂,h₃,h₄⟩ := hω hS
-  exact protected_mass h₁ h₂ hw hm h₃ (ha ω) h₄
+  exact measure_weightedUpdate_le_price h₁ h₂ hw hm h₃ (ha ω) h₄
 
 end NonparametricBayes.RobustRegression

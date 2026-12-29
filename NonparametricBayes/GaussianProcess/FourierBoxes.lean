@@ -17,9 +17,9 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal NNReal
 namespace NonparametricBayes
 
-attribute [local instance] standardRows_probability
+attribute [local instance] isProbabilityMeasure_standardRows
 
-theorem normal_damping {r : ℝ} (hr : 0 < r) :
+theorem normal_damping_le {r : ℝ} (hr : 0 < r) :
     (∫ z, exp (-((z/r)^2)/4) ∂gaussianReal 0 1) ≤ 2*r := by
   let b := 1/2+1/(4*r^2)
   have hb : 0 < b := by unfold b; positivity
@@ -49,15 +49,15 @@ def boxPhase (t x : J → ℝ) : ℂ :=
 theorem boxPhase_norm (t x : J → ℝ) : ‖boxPhase t x‖ = 1 := by
   simp [boxPhase,Complex.norm_exp]
 
-theorem boxPhase_normal (t : J → ℝ) :
+theorem integral_standardRows_eq (t : J → ℝ) :
     (∫ x, boxPhase t x ∂standardRows J) = (↑(exp (-rowEnergy t/2)) : ℂ) := by
-  have h := linearDraw_charFun t (1:ℝ)
+  have h := charFun_map_linearDraw_eq_exp t (1:ℝ)
   rw [charFun_apply_real,integral_map (measurable_linearDraw t).aemeasurable
     (Measurable.aestronglyMeasurable (by fun_prop))] at h
   simpa [boxPhase,rowEnergy,linearDraw,smul_eq_mul,Real.inner_apply,
     Complex.ofReal_exp,mul_comm,neg_div] using h
 
-theorem boxPhase_shift (t y x : J → ℝ) (r : ℝ) :
+theorem boxPhase_shift_eq (t y x : J → ℝ) (r : ℝ) :
     boxPhase (fun i => (x i-y i)/r) t =
       boxPhase (fun i => t i/r) x * boxPhase (fun i => -(t i/r)) y := by
   unfold boxPhase
@@ -65,7 +65,7 @@ theorem boxPhase_shift (t y x : J → ℝ) (r : ℝ) :
   have he (i) : (x i-y i)/r*t i = t i/r*x i + -(t i/r)*y i := by ring
   simp_rw [he]
 
-theorem gaussian_box_integral {Q : Measure (J → ℝ)} [IsProbabilityMeasure Q]
+theorem gaussian_box_integral_le {Q : Measure (J → ℝ)} [IsProbabilityMeasure Q]
     (h : ∀ t : J → ℝ, ‖∫ x, boxPhase t x ∂Q‖ ≤ exp (-rowEnergy t/4))
     (y : J → ℝ) {r : ℝ} (hr : 0 < r) :
     (∫ x, exp (-rowEnergy (fun i => (x i-y i)/r)/2) ∂Q) ≤ (2*r)^Fintype.card J := by
@@ -77,14 +77,14 @@ theorem gaussian_box_integral {Q : Measure (J → ℝ)} [IsProbabilityMeasure Q]
     exact ae_of_all _ fun p => (boxPhase_norm _ _).le
   have hu (t : J → ℝ) : ‖∫ x, f x t ∂Q‖ ≤ ∏ i, exp (-((t i/r)^2)/4) := by
     unfold f
-    simp_rw [boxPhase_shift]
+    simp_rw [boxPhase_shift_eq]
     rw [integral_mul_const,norm_mul,boxPhase_norm,mul_one,← Real.exp_sum,
       ← Finset.sum_div,Finset.sum_neg_distrib]
     exact h _
   have he : (↑(∫ x, exp (-rowEnergy (fun i => (x i-y i)/r)/2) ∂Q) : ℂ) =
       ∫ t, ∫ x, f x t ∂Q ∂standardRows J := by
     rw [← integral_complex_ofReal,← integral_integral_swap hi]
-    exact integral_congr_ae (ae_of_all _ fun x => (boxPhase_normal _).symm)
+    exact integral_congr_ae (ae_of_all _ fun x => (integral_standardRows_eq _).symm)
   have hz := norm_integral_le_integral_norm (μ := standardRows J) (fun t => ∫ x, f x t ∂Q)
   rw [← he,Complex.norm_real,Real.norm_eq_abs] at hz
   refine ((le_abs_self _).trans hz).trans ?_
@@ -96,6 +96,6 @@ theorem gaussian_box_integral {Q : Measure (J → ℝ)} [IsProbabilityMeasure Q]
   refine (integral_mono hi.integral_prod_right.norm hp hu).trans ?_
   rw [standardRows,normalProduct,integral_fintype_prod_eq_prod
     (f := fun _ z => exp (-((z/r)^2)/4)),Finset.prod_const,Finset.card_univ]
-  exact pow_le_pow_left₀ (integral_nonneg fun _ => (exp_pos _).le) (normal_damping hr) _
+  exact pow_le_pow_left₀ (integral_nonneg fun _ => (exp_pos _).le) (normal_damping_le hr) _
 
 end NonparametricBayes

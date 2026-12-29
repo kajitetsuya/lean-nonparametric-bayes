@@ -33,7 +33,7 @@ theorem refinedMomentCoeff_four : refinedMomentCoeff 4 = 6 := by
   norm_num [refinedMomentCoeff, hs]
 
 /-- The scalar remainder on the bounded ratio band. -/
-theorem refined_moment_density_bound {q r : ℝ} (hq : 1 < q) (hr : 0 ≤ r) :
+theorem refined_moment_density_le {q r : ℝ} (hq : 1 < q) (hr : 0 ≤ r) :
     r ^ 2 ≤ (if q < r then r ^ 2 else 0) + r +
       refinedMomentCoeff q * (Real.sqrt r * |Real.sqrt r - 1|) := by
   have hC : 0 ≤ refinedMomentCoeff q := (refinedMomentCoeff_pos hq).le
@@ -168,7 +168,7 @@ theorem fullRatioMoment_le_tailPower_add_sqrt_hellinger [IsProbabilityMeasure μ
     have hpoint : ∀ x, ENNReal.ofReal ((r x) ^ 2) ≤
         t x + ENNReal.ofReal (r x) + ENNReal.ofReal (refinedMomentCoeff q) * ENNReal.ofReal (c x) := by
       intro x
-      have hh := ENNReal.ofReal_le_ofReal (refined_moment_density_bound hq (hr x))
+      have hh := ENNReal.ofReal_le_ofReal (refined_moment_density_le hq (hr x))
       have htnonneg : 0 ≤ (if q < r x then (r x) ^ 2 else 0) := by split_ifs <;> positivity
       rw [ENNReal.ofReal_add (add_nonneg htnonneg (hr x)) (mul_nonneg hC (hc x)),
         ENNReal.ofReal_add htnonneg (hr x), ENNReal.ofReal_mul hC] at hh

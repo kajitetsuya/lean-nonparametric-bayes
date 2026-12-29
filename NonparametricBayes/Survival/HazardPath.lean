@@ -32,7 +32,8 @@ def center {n : ℕ} (K : ℕ) (l₀ m : ℝ → ℝ) (d : Fin n → ℝ × Bool
 def path {n : ℕ} (K : ℕ) (l₀ m : ℝ → ℝ) (d : Fin n → ℝ × Bool) (l : ℝ → ℝ) (x : I) : ℝ := √(n : ℝ)*((∫ u in Ioc (0 : ℝ) x, l u)-∫ u in Ioc (0 : ℝ) x, center K l₀ m d u)
 
 /-- The primitive of the indicator of a dyadic interval. -/
-theorem primitive_word (l : List Bool) (x : I) : ∫ u in Ioc (0 : ℝ) x, (wordCell l).indicator (1 : ℝ → ℝ) u = dyadicRamp l x/2^l.length := by
+theorem integral_restrict_volume_eq_dyadicRamp (l : List Bool) (x : I) : ∫ u in Ioc (0 : ℝ) x,
+    (wordCell l).indicator (1 : ℝ → ℝ) u = dyadicRamp l x/2^l.length := by
   have hp : (0 : ℝ) < 2^l.length := by positivity
   have hw : (0 : ℝ) ≤ wordIndex l/2^l.length := by positivity
   rw [setIntegral_indicator (measurableSet_wordCell l),wordCell,Ioc_inter_Ioc]
@@ -45,27 +46,37 @@ theorem primitive_word (l : List Bool) (x : I) : ∫ u in Ioc (0 : ℝ) x, (word
     ring
   rw [h₁,max_comm,← zero_div ((2 : ℝ)^l.length),max_div_div_right hp.le,zero_div]
 
-theorem integrable_word (l : List Bool) (s : Set ℝ) (hs : volume s ≠ ⊤) : IntegrableOn ((wordCell l).indicator (1 : ℝ → ℝ)) s :=
+theorem integrableOn_indicator_wordCell (l : List Bool) (s : Set ℝ) (hs : volume s ≠ ⊤) :
+    IntegrableOn ((wordCell l).indicator (1 : ℝ → ℝ)) s :=
   (integrableOn_const (C := (1 : ℝ)) hs).indicator (measurableSet_wordCell l)
 
-theorem integrable_haar (l : List Bool) (s : Set ℝ) (hs : volume s ≠ ⊤) : IntegrableOn (haar l) s :=
-  ((integrable_word (false::l) s hs).sub (integrable_word (true::l) s hs)).const_mul _
+theorem integrableOn_haar (l : List Bool) (s : Set ℝ) (hs : volume s ≠ ⊤) :
+    IntegrableOn (haar l) s :=
+  ((integrableOn_indicator_wordCell (false::l) s hs).sub
+      (integrableOn_indicator_wordCell (true::l) s hs)).const_mul _
 
 /-- The primitive of a Haar function. -/
-theorem primitive_haar (l : List Bool) (x : I) : ∫ u in Ioc (0 : ℝ) x, haar l u = dyadicTent l x/(2*(√2)^l.length) := by
+theorem integral_restrict_volume_eq_dyadicTent (l : List Bool) (x : I) : ∫ u in Ioc (0 : ℝ) x,
+    haar l u = dyadicTent l x/(2*(√2)^l.length) := by
   have hx : volume (Ioc (0 : ℝ) x) ≠ ⊤ := measure_Ioc_lt_top.ne
   unfold haar
-  rw [integral_const_mul,integral_sub (integrable_word _ _ hx) (integrable_word _ _ hx),primitive_word,primitive_word,dyadicTent,List.length_cons,List.length_cons]
+  rw [integral_const_mul,
+      integral_sub (integrableOn_indicator_wordCell _ _ hx)
+        (integrableOn_indicator_wordCell _ _
+          hx),integral_restrict_volume_eq_dyadicRamp,integral_restrict_volume_eq_dyadicRamp,dyadicTent,List.length_cons,List.length_cons]
   have h : (√2)^l.length*(√2)^l.length = (2 : ℝ)^l.length := by rw [← mul_pow,Real.mul_self_sqrt zero_le_two]
   have hp : (√2 : ℝ)^l.length ≠ 0 := by positivity
   rw [pow_succ,← h]
   field_simp
 
-theorem primitive_center {n : ℕ} (K : ℕ) (l₀ m : ℝ → ℝ) (d : Fin n → ℝ × Bool) (x : I) :
+theorem integral_restrict_volume_eq_centerCoefficient {n : ℕ} (K : ℕ) (l₀ m : ℝ → ℝ)
+    (d : Fin n → ℝ × Bool) (x : I) :
     ∫ u in Ioc (0 : ℝ) x, center K l₀ m d u = centerCoefficient l₀ m d base*x+∑ k ∈ Finset.range K, tentLevel (fun l => centerCoefficient l₀ m d (haar l)) k x := by
   have hx : volume (Ioc (0 : ℝ) x) ≠ ⊤ := measure_Ioc_lt_top.ne
   have i₁ : IntegrableOn (fun u => centerCoefficient l₀ m d base*base u) (Ioc (0 : ℝ) x) := ((integrableOn_const (C := (1 : ℝ)) hx).indicator measurableSet_Ioc).const_mul _
-  have i₂ (l : List Bool) : IntegrableOn (fun u => centerCoefficient l₀ m d (haar l)*haar l u) (Ioc (0 : ℝ) x) := (integrable_haar l _ hx).const_mul _
+  have i₂ (l : List Bool) :
+      IntegrableOn (fun u => centerCoefficient l₀ m d (haar l)*haar l u) (Ioc (0 : ℝ) x) :=
+        (integrableOn_haar l _ hx).const_mul _
   have i₃ (k : ℕ) : IntegrableOn (fun u => ∑ l ∈ binaryLevel k, centerCoefficient l₀ m d (haar l)*haar l u) (Ioc (0 : ℝ) x) := integrable_finsetSum _ fun l _ => i₂ l
   unfold center
   rw [integral_add i₁ (integrable_finsetSum _ fun k _ => i₃ k),integral_const_mul,integral_finsetSum _ fun k _ => i₃ k,base]
@@ -77,7 +88,8 @@ theorem primitive_center {n : ℕ} (K : ℕ) (l₀ m : ℝ → ℝ) (d : Fin n �
   · refine Finset.sum_congr rfl fun k _ => ?_
     rw [integral_finsetSum _ fun l _ => i₂ l,tentLevel]
     refine Finset.sum_congr rfl fun l hl => ?_
-    rw [integral_const_mul,primitive_haar,mem_binaryLevel.mp hl]
+    rw [integral_const_mul,integral_restrict_volume_eq_dyadicTent,
+        mem_binaryLevel_iff_length_eq.mp hl]
     ring
 
 variable {n K : ℕ} {l₀ m l b : ℝ → ℝ} {d : Fin n → ℝ × Bool}
@@ -99,10 +111,10 @@ theorem tentLevel_smul_sub (r : ℝ) (y z : List Bool → ℝ) (k : ℕ) (x : I)
   exact Finset.sum_congr rfl fun l _ => by ring
 
 theorem integrable_mul_haar (hl : Integrable l unit) (w : List Bool) : Integrable (fun x => l x*haar w x) unit := by
-  refine integrable_mul (B := (√2)^w.length) hl ?_ (haar_bound w)
+  refine integrable_mul (B := (√2)^w.length) hl ?_ (abs_haar_le_sqrt w)
   exact ((measurable_one.indicator (measurableSet_wordCell _)).sub (measurable_one.indicator (measurableSet_wordCell _))).const_mul _
 
-theorem mul_base (f : ℝ → ℝ) : (fun x => f x*base x) =ᵐ[unit] f := by
+theorem base_ae_eq (f : ℝ → ℝ) : (fun x => f x*base x) =ᵐ[unit] f := by
   refine (ae_restrict_iff' measurableSet_Ioc).mpr (Filter.Eventually.of_forall fun x hx => ?_)
   change f x*(Ioc (0 : ℝ) 1).indicator 1 x = f x
   rw [indicator_of_mem (s := Ioc (0 : ℝ) 1) hx,Pi.one_apply,mul_one]
@@ -111,13 +123,15 @@ theorem mul_base (f : ℝ → ℝ) : (fun x => f x*base x) =ᵐ[unit] f := by
 theorem path_eq (hn : 0 < n) (hs : IsStep K l) (hl : Integrable l unit) (hl₀ : Integrable l₀ unit) (x : I) :
     path K l₀ m d l x = coefficient unit d l₀ base (fun x => base x/m x) l*x+∑ k ∈ Finset.range K, tentLevel (fun w => coefficient unit d l₀ (haar w) (fun x => haar w x/m x) l) k x := by
   have h₁ : √(n : ℝ)*((∫ u in Ioc (0 : ℝ) 1, l u)-centerCoefficient l₀ m d base) = coefficient unit d l₀ base (fun x => base x/m x) l := by
-    have i {f : ℝ → ℝ} (hf : Integrable f unit) : Integrable (fun x => f x*base x) unit := hf.congr (mul_base f).symm
-    rw [← coefficient_eq (m := m) (d := d) (b := base) hn (i hl) (i hl₀),integral_congr_ae (mul_base l)]
+    have i {f : ℝ → ℝ} (hf : Integrable f unit) : Integrable (fun x => f x*base x) unit :=
+        hf.congr (base_ae_eq f).symm
+    rw [← coefficient_eq (m := m) (d := d) (b := base) hn (i hl) (i hl₀),
+        integral_congr_ae (base_ae_eq l)]
     rfl
   have h₂ (w : List Bool) : √(n : ℝ)*(haarMass (cellMass l) w-centerCoefficient l₀ m d (haar w)) = coefficient unit d l₀ (haar w) (fun x => haar w x/m x) l := by
     rw [haarMass_eq hl]
     exact coefficient_eq hn (integrable_mul_haar hl w) (integrable_mul_haar hl₀ w)
-  rw [path,primitive_sum hs hl,primitive_center,← h₁]
+  rw [path,primitive_sum_eq hs hl,integral_restrict_volume_eq_centerCoefficient,← h₁]
   simp only [← h₂,← tentLevel_smul_sub]
   rw [← Finset.mul_sum,Finset.sum_sub_distrib]
   ring

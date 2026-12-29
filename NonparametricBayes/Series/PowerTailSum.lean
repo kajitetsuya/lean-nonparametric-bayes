@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
-theorem next_power_bound {x s : ℝ} (hx : 0 < x) (hs : 0 < s) :
+theorem next_power_le {x s : ℝ} (hx : 0 < x) (hs : 0 < s) :
     (x+1)^(-s-1) ≤ x^(-s)/s - (x+1)^(-s)/s := by
   have hy : 0 < x+1 := by positivity
   have hl : 1/(x+1) ≤ -log (x/(x+1)) := by
@@ -36,7 +36,7 @@ theorem next_power_bound {x s : ℝ} (hx : 0 < x) (hs : 0 < s) :
   rw [div_mul_eq_mul_div,mul_comm _ s]
   linarith
 
-theorem power_tail_sum {s : ℝ} (hs : 0 < s) (J : ℕ) (hj : 0 < J)
+theorem tsum_le {s : ℝ} (hs : 0 < s) (J : ℕ) (hj : 0 < J)
     (w : ℕ → ℝ≥0∞) (hz : ∀ i < J, w i = 0)
     (hh : ∀ i ≥ J, w i ≤ ENNReal.ofReal (((i:ℝ)+1)^(-s-1))) :
     (∑' i, w i) ≤ ENNReal.ofReal ((J:ℝ)^(-s)/s) := by
@@ -46,7 +46,7 @@ theorem power_tail_sum {s : ℝ} (hs : 0 < s) (J : ℕ) (hj : 0 < J)
     · simp only [hz i hi,P,max_eq_left hi.le,max_eq_left (show i+1 ≤ J from hi)]
       simp
     have hu : J ≤ i := le_of_not_gt hi
-    have hx := next_power_bound (by exact_mod_cast (hj.trans_le hu) : 0 < (i:ℝ)) hs
+    have hx := next_power_le (by exact_mod_cast (hj.trans_le hu) : 0 < (i:ℝ)) hs
     simp only [P,max_eq_right hu,max_eq_right (show J ≤ i+1 by omega),Nat.cast_add,Nat.cast_one]
     exact ⟨(hh i hu).trans (ENNReal.ofReal_le_ofReal hx),le_trans (by positivity) hx⟩
   rw [ENNReal.tsum_eq_iSup_nat]
@@ -55,10 +55,10 @@ theorem power_tail_sum {s : ℝ} (hs : 0 < s) (J : ℕ) (hj : 0 < J)
   refine ENNReal.ofReal_le_ofReal ((sub_le_self _ (show 0 ≤ P n by unfold P;positivity)).trans_eq ?_)
   simp [P]
 
-theorem high_energy_decay {β : ℝ} (hb : 0 < β) {J : ℕ} (hj : 0 < J)
+theorem high_energy_decay_le {β : ℝ} (hb : 0 < β) {J : ℕ} (hj : 0 < J)
     {w : ℕ → ℝ} (hs : ∀ i ≥ J, |w i| ≤ ((i:ℝ)+1)^(-(1/2+β))) :
     highEnergy (Finset.range J) w ≤ ENNReal.ofReal ((J:ℝ)^(-(2*β))/(2*β)) := by
-  refine power_tail_sum (by positivity) J hj _
+  refine tsum_le (by positivity) J hj _
     (fun i hi => by simp [hi]) ?_
   intro i hi
   rw [ite_eq_right (show i ∉ Finset.range J by simp [hi])]

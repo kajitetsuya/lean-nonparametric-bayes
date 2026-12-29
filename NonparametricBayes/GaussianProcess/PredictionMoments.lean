@@ -55,14 +55,14 @@ theorem score_second (hi : ∀ i j, Integrable (fun x => ξ i x*ξ j x) P)
   rw [integral_finsetSum _ (ht i)]
   simp [integral_const_mul,h,mul_ite,sq]
 
-theorem averaged_square {d : ℝ} {c : ℝ≥0} {f : Ω → ℝ}
+theorem averaged_square_eq {d : ℝ} {c : ℝ≥0} {f : Ω → ℝ}
     (hi : Integrable f P) (h₂ : Integrable (fun x => f x ^ 2) P)
     (h : (∫ x, f x ∂P) = 0) (m : ℝ) :
     (∫⁻ x, ∫⁻ z, ENNReal.ofReal ((z-m)^2) ∂gaussianReal (m-d+f x) c ∂P) =
       ENNReal.ofReal (d^2 + (∫ x, f x ^ 2 ∂P) + c) := by
   have he (x) : (∫⁻ z, ENNReal.ofReal ((z-m)^2) ∂gaussianReal (m-d+f x) c) =
       ENNReal.ofReal ((f x-d)^2+(c:ℝ)) := by
-    have ht := normal_affine_mse (m-d+f x) (f x-d) 1 c
+    have ht := normal_affine_mse_eq (m-d+f x) (f x-d) 1 c
     have hh (z : ℝ) : f x-d+1*(z-(m-d+f x)) = z-m := by ring
     simp_rw [hh] at ht
     simpa only [one_pow,one_mul] using ht

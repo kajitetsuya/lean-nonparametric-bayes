@@ -51,7 +51,8 @@ theorem tendsto_of_tight {T : Type*} {k : Filter T} {f : (Σ i, X i) → T}
   · exact Or.inl hs
 
 /-- Sets whose sections have uniformly small probabilities, for almost every value of the first variable, are negligible under an independent product. -/
-theorem eventually_of_sections {E : I → Type*} [∀ i, MeasurableSpace (E i)] {R : ∀ i, Measure (E i)} [∀ i, IsProbabilityMeasure (R i)]
+theorem eventually_notMem_of_sections {E : I → Type*} [∀ i, MeasurableSpace (E i)]
+    {R : ∀ i, Measure (E i)} [∀ i, IsProbabilityMeasure (R i)]
     [∀ i, SFinite (P i)] {N : ∀ i, Set (E i × X i)} (hN : ∀ i, MeasurableSet (N i)) {r : I → ℝ≥0∞} (hr : Tendsto r L (𝓝 0))
     (h : ∀ᶠ i in L, ∀ᵐ e ∂R i, P i {x | (e,x) ∈ N i} ≤ r i) : ∀ᶠ p in outerLimit L (fun i => (R i).prod (P i)), p.2 ∉ N p.1 := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hr (.of_forall fun _ => bot_le) ?_

@@ -35,8 +35,9 @@ def spread {n : ℕ} (c : Fin n → ℕ) (x : Fin (height c) → S) (i : Fin n) 
 theorem measurable_spread {n : ℕ} (c : Fin n → ℕ) : Measurable (spread (S := S) c) := Measurable.of_eval fun i => measurable_place _ (c i)
 
 omit [MeasurableSpace S] in
-theorem value_spread {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) (x : Fin (height c) → S) (j : Fin (height c)) : value c (spread c x) j = x j := by
-  have h := hc.exists_label j.2
+theorem spread_eq {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) (x : Fin (height c) → S)
+    (j : Fin (height c)) : value c (spread c x) j = x j := by
+  have h := hc.exists_label_eq j.2
   rw [value,dite_eq_left h,spread,h.choose_spec]
   exact place_of_lt j.2 x
 
@@ -112,13 +113,17 @@ theorem total_add {K : ℕ} (y : Fin K → S × ℝ≥0) (N : Measure (S × ℝ�
 section Swap
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B] {μ : Measure A} [SFinite μ] {ν : Measure B} [SFinite ν]
 
-theorem swap_constant {k : ℝ≥0∞} (hk : k ≠ ⊤) {P : B → ℝ≥0∞} {u : A → ℝ≥0∞} (hu : Measurable u) {W : A → B → ℝ≥0∞} (hW : Measurable fun p : A × B => W p.1 p.2) (h : ∀ y, k*P y = ∫⁻ l, u l*W l y ∂μ) :
+theorem swap_constant_eq {k : ℝ≥0∞} (hk : k ≠ ⊤) {P : B → ℝ≥0∞} {u : A → ℝ≥0∞} (hu : Measurable u)
+    {W : A → B → ℝ≥0∞} (hW : Measurable fun p : A × B => W p.1 p.2)
+      (h : ∀ y, k*P y = ∫⁻ l, u l*W l y ∂μ) :
     k*∫⁻ y, P y ∂ν = ∫⁻ l, u l*∫⁻ y, W l y ∂ν ∂μ := by
   have m : Measurable fun p : B × A => u p.2*W p.2 p.1 := (hu.comp measurable_snd).mul (hW.comp measurable_swap)
   rw [← lintegral_const_mul' _ _ hk,lintegral_congr h,lintegral_lintegral_swap m.aemeasurable]
   exact lintegral_congr fun l => lintegral_const_mul _ (hW.comp measurable_prodMk_left)
 
-theorem swap_mixture {s : Set A} (hs : MeasurableSet s) {u V : A → ℝ≥0∞} {W : A → B → ℝ≥0∞} (hu : Measurable u) (hW : Measurable fun p : A × B => W p.1 p.2) (h : ∀ l ∈ s, V l = ∫⁻ x, W l x ∂ν) :
+theorem swap_mixture_eq {s : Set A} (hs : MeasurableSet s) {u V : A → ℝ≥0∞} {W : A → B → ℝ≥0∞}
+    (hu : Measurable u) (hW : Measurable fun p : A × B => W p.1 p.2)
+      (h : ∀ l ∈ s, V l = ∫⁻ x, W l x ∂ν) :
     ∫⁻ l in s, u l*V l ∂μ = ∫⁻ x, (∫⁻ l in s, u l*W l x ∂μ) ∂ν := by
   have m : Measurable fun p : A × B => u p.1*W p.1 p.2 := (hu.comp measurable_fst).mul hW
   refine Eq.trans ?_ (lintegral_lintegral_swap m.aemeasurable)
@@ -154,7 +159,8 @@ theorem measurable_innerMean [SFinite α] (c : Fin n → ℕ) {F : (Fin n → S)
 omit [Nonempty S] [IsSFiniteKernel ρ] [SigmaFinite α] [SigmaFinite (α ⊗ₘ ρ)] in
 include h₀ h₁ hn in
 /-- The gamma integral at the total mass, for fixed jumps y. -/
-theorem gamma_point [SFinite α] {K : ℕ} (y : Fin K → S × ℝ≥0) {B : Measure (S × ℝ≥0) → ℝ≥0∞} (hB : Measurable B) :
+theorem gamma_point_eq [SFinite α] {K : ℕ} (y : Fin K → S × ℝ≥0) {B : Measure (S × ℝ≥0) → ℝ≥0∞}
+    (hB : Measurable B) :
     ((n-1).factorial : ℝ≥0∞)*∫⁻ N, (total (points y+N))⁻¹^n*B N ∂PoissonProcess.law (α ⊗ₘ ρ) =
       ∫⁻ l in Ioi (0 : ℝ), ∫⁻ N, ENNReal.ofReal (l^(n-1))*expNeg (ENNReal.ofReal l*total (points y+N))*B N ∂PoissonProcess.law (α ⊗ₘ ρ) := by
   have m₀ : Measurable fun p : ℝ × Measure (S × ℝ≥0) => ENNReal.ofReal (p.1^(n-1))*expNeg (ENNReal.ofReal p.1*total (points y+p.2)) :=
@@ -170,14 +176,15 @@ theorem gamma_point [SFinite α] {K : ℕ} (y : Fin K → S × ℝ≥0) {B : Mea
     rw [total_add]
     exact ENNReal.add_ne_top.mpr ⟨(ENNReal.sum_lt_top.mpr fun j _ => ENNReal.coe_lt_top).ne,hN'⟩
   have m₂ : Measurable fun l : ℝ => ENNReal.ofReal (l^(n-1))*expNeg (ENNReal.ofReal l*total (points y+N)) := m₀.comp (measurable_id.prodMk measurable_const)
-  rw [lintegral_mul_const _ m₂,gamma_integral hn t₀ t₁,mul_assoc]
+  rw [lintegral_mul_const _ m₂,lintegral_restrict_volume_eq_factorial hn t₀ t₁,mul_assoc]
 
 omit [Nonempty S] [IsSFiniteKernel ρ] [SigmaFinite α] [SigmaFinite (α ⊗ₘ ρ)] in
 /-- The exponential tilt for fixed jumps y. -/
-theorem tilt_point [SFinite α] {K : ℕ} (y : Fin K → S × ℝ≥0) {B : Measure (S × ℝ≥0) → ℝ≥0∞} (hB : Measurable B) (a : ℝ≥0∞) (l : ℝ) :
+theorem tilt_point_eq [SFinite α] {K : ℕ} (y : Fin K → S × ℝ≥0) {B : Measure (S × ℝ≥0) → ℝ≥0∞}
+    (hB : Measurable B) (a : ℝ≥0∞) (l : ℝ) :
     ∫⁻ N, a*expNeg (ENNReal.ofReal l*total (points y+N))*B N ∂PoissonProcess.law (α ⊗ₘ ρ) =
       a*(∏ j, expNeg (ENNReal.ofReal l*(y j).2))*(expNeg (cumulant (α ⊗ₘ ρ) l)*∫⁻ N, B N ∂PoissonProcess.law (tilted (α ⊗ₘ ρ) (scale l))) := by
-  have h₂ := tilt (ν := α ⊗ₘ ρ) (measurable_scale l) hB
+  have h₂ := lintegral_law_eq_expNeg (ν := α ⊗ₘ ρ) (measurable_scale l) hB
   simp_rw [lintegral_scale] at h₂
   have m₇ : Measurable fun N : Measure (S × ℝ≥0) => expNeg (ENNReal.ofReal l*total N)*B N := (measurable_expNeg.comp ((measurable_size measurable_jump).const_mul _)).mul hB
   change _ = _*(expNeg (exponent (α ⊗ₘ ρ) (scale l))*_)
@@ -199,15 +206,16 @@ theorem measurable_weightedMean [SFinite α] (c : Fin n → ℕ) {F : (Fin n →
 omit [SigmaFinite α] [SigmaFinite (α ⊗ₘ ρ)] in
 include h₀ h₁ hn in
 /-- The integrand for the labels c, as an integral over λ. -/
-theorem integrand_gamma [SFinite α] {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) (y : Fin (height c) → S × ℝ≥0) :
+theorem factorial_sub_one_eq [SFinite α] {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞}
+    (hF : Measurable F) (y : Fin (height c) → S × ℝ≥0) :
     ((n-1).factorial : ℝ≥0∞)*((∏ i, (jump (place (height c) y (c i)) : ℝ≥0∞))*∫⁻ N, (total (points y+N))⁻¹^n*F (fun i => (place (height c) y (c i)).1,normalize (points y+N)) ∂PoissonProcess.law (α ⊗ₘ ρ)) =
       ∫⁻ l in Ioi (0 : ℝ), ENNReal.ofReal (l^(n-1))*expNeg (cumulant (α ⊗ₘ ρ) l)*weightedMean α ρ c F l y := by
   have hB : Measurable fun N : Measure (S × ℝ≥0) => F (fun i => (place (height c) y (c i)).1,normalize (points y+N)) :=
     hF.comp (measurable_const.prodMk (measurable_normalize.comp (measurable_const.add measurable_id)))
   have hA : ∏ i, (jump (place (height c) y (c i)) : ℝ≥0∞) ≠ ⊤ := (ENNReal.prod_lt_top fun i _ => ENNReal.coe_lt_top).ne
-  rw [mul_left_comm,gamma_point h₀ h₁ hn y hB,← lintegral_const_mul' _ _ hA]
+  rw [mul_left_comm,gamma_point_eq h₀ h₁ hn y hB,← lintegral_const_mul' _ _ hA]
   refine lintegral_congr fun l => ?_
-  rw [tilt_point y hB]
+  rw [tilt_point_eq y hB]
   have e₄ : ∏ i, (jump (place (height c) y (c i)) : ℝ≥0∞) = ∏ j : Fin (height c), ((y j).2 : ℝ≥0∞)^labelCount c j := by
     refine (prod_labels c fun k => (jump (place (height c) y k) : ℝ≥0∞)).trans (Finset.prod_congr rfl fun j _ => ?_)
     rw [place_of_lt j.2 y]
@@ -217,27 +225,32 @@ theorem integrand_gamma [SFinite α] {F : (Fin n → S) × ProbabilityMeasure S 
 
 include h₀ h₁ hn in
 /-- The gamma integral replaces the power of the total mass by an exponential tilt. -/
-theorem part_gamma {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) :
+theorem part_gamma_eq {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) :
     ((n-1).factorial : ℝ≥0∞)*part jump (α ⊗ₘ ρ) (fun p => (total p.2)⁻¹^n*F (fun i => (p.1 i).1,normalize p.2)) (height c) c =
       ∫⁻ l in Ioi (0 : ℝ), ENNReal.ofReal (l^(n-1))*expNeg (cumulant (α ⊗ₘ ρ) l)*
         ∫⁻ y, weightedMean α ρ c F l y ∂(Measure.pi fun _ : Fin (height c) => α ⊗ₘ ρ) := by
   have hu : Measurable fun l : ℝ => ENNReal.ofReal (l^(n-1))*expNeg (cumulant (α ⊗ₘ ρ) l) := (ENNReal.measurable_ofReal.comp (measurable_id.pow_const _)).mul (measurable_expNeg.comp (measurable_cumulant _))
-  exact swap_constant (ENNReal.natCast_ne_top _) hu (measurable_weightedMean h₁ c hF) (integrand_gamma h₀ h₁ hn hF)
+  exact swap_constant_eq (ENNReal.natCast_ne_top _) hu (measurable_weightedMean h₁ c hF)
+      (factorial_sub_one_eq h₀ h₁ hn hF)
 
 include h₁ in
 /-- The split into the different observations and their jumps, for a fixed λ. -/
-theorem part_split (hc : IsPath c) {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) {l : ℝ} (hl : 0 < l) :
+theorem lintegral_pi_compProd_eq_lintegral_pi (hc : IsPath c)
+    {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) {l : ℝ} (hl : 0 < l) :
     ∫⁻ y, weightedMean α ρ c F l y ∂(Measure.pi fun _ : Fin (height c) => α ⊗ₘ ρ) =
       ∫⁻ x, (∏ j : Fin (height c), jumpMass ρ (labelCount c j) (l,x j))*∫⁻ s, innerMean α ρ c F l (fun j => (x j,s j)) ∂fixedJumps ρ c (spread c x,l) ∂(Measure.pi fun _ : Fin (height c) => α) := by
   let J (j : Fin (height c)) : Kernel S ℝ≥0 := (jumpKernel ρ (labelCount c j)).comap (fun x => (l,x)) measurable_prodMk_left
-  have h₂ := split_marks (α := α) (ρ := ρ) (K := height c) (w := fun j s => (s : ℝ≥0∞)^labelCount c j*expNeg (ENNReal.ofReal l*s)) (κ := fun j x => jumpMass ρ (labelCount c j) (l,x))
+  have h₂ :=
+      WeightedKernels.lintegral_pi_compProd_eq_lintegral_pi (α := α) (ρ := ρ) (K := height c)
+        (w := fun j s => (s : ℝ≥0∞)^labelCount c j*expNeg (ENNReal.ofReal l*s))
+          (κ := fun j x => jumpMass ρ (labelCount c j) (l,x))
     (fun j => (measurable_coe_nnreal_ennreal.pow_const _).mul (measurable_expNeg.comp (measurable_coe_nnreal_ennreal.const_mul _))) (fun j => (measurable_jumpMass ρ _).comp measurable_prodMk_left) J
     (fun j => (jumpMass_ne_top h₁ hl (labelCount_pos hc j.2)).mono fun x hx f hf => lintegral_weight (κ := ρ.comap Prod.snd measurable_snd) (measurable_jumpWeight (labelCount c j)) 0 (θ := (l,x)) hx hf)
     ((measurable_innerMean h₁ c hF).comp (measurable_prodMk_left (x := l)))
   refine h₂.trans (lintegral_congr fun x => ?_)
   have h₃ : fixedJumps ρ c (spread c x,l) = marks J x := by
     change Measure.pi (fun j : Fin (height c) => jumpKernel ρ (labelCount c j) (l,value c (spread c x) j)) = Measure.pi fun j : Fin (height c) => jumpKernel ρ (labelCount c j) (l,x j)
-    simp_rw [value_spread hc]
+    simp_rw [spread_eq hc]
   rw [h₃]
   rfl
 
@@ -248,12 +261,13 @@ theorem inner_eq [SFinite α] (hc : IsPath c) (F : (Fin n → S) × ProbabilityM
   have h₂ : (fun i => (place (height c) (fun j => (x j,s j)) (c i)).1) = spread c x := by
     funext i
     rw [spread,place_of_lt (lt_height c i),place_of_lt (lt_height c i)]
-  simp_rw [value_spread hc]
+  simp_rw [spread_eq hc]
   rw [innerMean,h₂]
 
 include h₀ h₁ hn in
 /-- The mean for the labels c as an integral over the different observations and λ. -/
-theorem part_mixture (hc : IsPath c) {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) :
+theorem part_mixture_eq (hc : IsPath c) {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞}
+    (hF : Measurable F) :
     ((n-1).factorial : ℝ≥0∞)*part jump (α ⊗ₘ ρ) (fun p => (total p.2)⁻¹^n*F (fun i => (p.1 i).1,normalize p.2)) (height c) c =
       ∫⁻ x, (∫⁻ l in Ioi (0 : ℝ), mixWeight α ρ c (spread c x,l)*∫⁻ s, innerMean α ρ c F l (fun j => (x j,s j)) ∂fixedJumps ρ c (spread c x,l)) ∂(Measure.pi fun _ : Fin (height c) => α) := by
   have m₁ : Measurable fun p : ℝ × (Fin (height c) → S) => ∫⁻ s, innerMean α ρ c F p.1 (fun j => (p.2 j,s j)) ∂fixedJumps ρ c (spread c p.2,p.1) := by
@@ -263,20 +277,22 @@ theorem part_mixture (hc : IsPath c) {F : (Fin n → S) × ProbabilityMeasure S 
   have m₂ : Measurable fun p : ℝ × (Fin (height c) → S) => (∏ j : Fin (height c), jumpMass ρ (labelCount c j) (p.1,p.2 j))*∫⁻ s, innerMean α ρ c F p.1 (fun j => (p.2 j,s j)) ∂fixedJumps ρ c (spread c p.2,p.1) :=
     (Finset.measurable_fun_prod _ fun j _ => (measurable_jumpMass ρ _).comp (measurable_fst.prodMk ((measurable_pi_apply j).comp measurable_snd))).mul m₁
   have hu : Measurable fun l : ℝ => ENNReal.ofReal (l^(n-1))*expNeg (cumulant (α ⊗ₘ ρ) l) := (ENNReal.measurable_ofReal.comp (measurable_id.pow_const _)).mul (measurable_expNeg.comp (measurable_cumulant _))
-  refine (part_gamma h₀ h₁ hn hF).trans ((swap_mixture measurableSet_Ioi hu m₂ fun l hl => part_split h₁ hc hF hl).trans ?_)
+  refine (part_gamma_eq h₀ h₁ hn hF).trans
+      ((swap_mixture_eq measurableSet_Ioi hu m₂ fun l hl => lintegral_pi_compProd_eq_lintegral_pi h₁
+        hc hF hl).trans ?_)
   refine lintegral_congr fun x => lintegral_congr fun l => ?_
   simp only [mixWeight]
-  simp_rw [value_spread hc]
+  simp_rw [spread_eq hc]
   simp only [mul_assoc]
 
 include h₀ h₁ hn in
 theorem mass_ne_top (hc : IsPath c) : ∀ᵐ x ∂(Measure.pi fun _ : Fin (height c) => α), mass (Kernel.const _ (volume.restrict (Ioi (0 : ℝ)))) (mixWeight α ρ c) (spread c x) ≠ ⊤ := by
-  have h₂ := part_mixture h₀ h₁ hn hc (F := fun _ => 1) measurable_const
+  have h₂ := part_mixture_eq h₀ h₁ hn hc (F := fun _ => 1) measurable_const
   have h₃ (l : ℝ) (y : Fin (height c) → S × ℝ≥0) : innerMean α ρ c (fun _ => 1) l y = 1 := by simp [innerMean]
   simp_rw [h₃] at h₂
   simp only [lintegral_const,measure_univ,mul_one] at h₂
   have h₄ : part jump (α ⊗ₘ ρ) (fun p : (Fin n → S × ℝ≥0) × Measure (S × ℝ≥0) => (total p.2)⁻¹^n) (height c) c ≤ 1 := by
-    have h₅ := joint_sum (n := n) h₀ h₁ (F := fun _ => 1) measurable_const (by simp)
+    have h₅ := lintegral_ncrmLaw_eq (n := n) h₀ h₁ (F := fun _ => 1) measurable_const (by simp)
     simp only [lintegral_const,measure_univ,mul_one] at h₅
     rw [h₅]
     refine le_trans (le_of_eq ?_) (le_tsum _ c)
@@ -289,10 +305,11 @@ theorem mass_ne_top (hc : IsPath c) : ∀ᵐ x ∂(Measure.pi fun _ : Fin (heigh
 
 include h₀ hn in
 /-- The mean for the labels c, written with the posterior. -/
-theorem part_posterior (hc : IsPath c) {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) :
+theorem part_posterior_eq (hc : IsPath c) {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞}
+    (hF : Measurable F) :
     ((n-1).factorial : ℝ≥0∞)*part jump (α ⊗ₘ ρ) (fun p => (total p.2)⁻¹^n*F (fun i => (p.1 i).1,normalize p.2)) (height c) c =
       ∫⁻ x, mass (Kernel.const _ (volume.restrict (Ioi (0 : ℝ)))) (mixWeight α ρ c) (spread c x)*∫⁻ P, F (spread c x,P) ∂labelPosterior h₁ c (spread c x) ∂(Measure.pi fun _ : Fin (height c) => α) := by
-  rw [part_mixture h₀ h₁ hn hc hF]
+  rw [part_mixture_eq h₀ h₁ hn hc hF]
   refine lintegral_congr_ae ((mass_ne_top h₀ h₁ hn hc).mono fun x hx => ?_)
   beta_reduce
   have h₂ : Measurable fun P : ProbabilityMeasure S => F (spread c x,P) := hF.comp measurable_prodMk_left
@@ -348,11 +365,12 @@ theorem ae_injective [MeasurableEq S] [NullSingletonClass α] (K : ℕ) : ∀ᵐ
     exact Fin.cons_injective_iff.mpr ⟨fun ⟨j,hj⟩ => hy j hj,hy'⟩
 
 omit [MeasurableSpace S] in
-theorem labels_spread {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) {x : Fin (height c) → S} (hx : Function.Injective x) : labels (spread c x) = c := by
+theorem labels_eq {n : ℕ} {c : Fin n → ℕ} (hc : IsPath c) {x : Fin (height c) → S}
+    (hx : Function.Injective x) : labels (spread c x) = c := by
   have h : Setoid.ker (spread c x) = Setoid.ker c := Setoid.ext fun i j => by
     change spread c x i = spread c x j ↔ c i = c j
     rw [spread,spread,place_of_lt (lt_height c i),place_of_lt (lt_height c j),hx.eq_iff,Fin.mk.injEq]
-  rw [labels,h,blockLabels_ker hc]
+  rw [labels,h,blockLabels_eq hc]
 
 /-- The posterior of a normalized completely random measure. The labels are the labels of the observations. -/
 def ncrmPosterior [MeasurableEq S] (h : ∀ᵐ N ∂PoissonProcess.law (α ⊗ₘ ρ), total N ≠ ⊤) (n : ℕ) : Kernel (Fin n → S) (ProbabilityMeasure S) where
@@ -368,7 +386,7 @@ theorem ncrm_posterior [StandardBorelSpace S] [NullSingletonClass α] [SigmaFini
   have hj {F : (Fin n → S) × ProbabilityMeasure S → ℝ≥0∞} (hF : Measurable F) :
       ∫⁻ P, ∫⁻ x, F (x,P) ∂K P ∂ncrmLaw (α ⊗ₘ ρ) = ∑' c : Fin n → ℕ, {c | IsPath c}.indicator (fun c => part jump (α ⊗ₘ ρ) (fun p => (total p.2)⁻¹^n*F (fun i => (p.1 i).1,normalize p.2)) (height c) c) c := by
     have hF' : Measurable fun p : ProbabilityMeasure S × (Fin n → S) => F (p.2,p.1) := hF.comp measurable_swap
-    exact joint_sum h₀ h₁ hF (hF'.lintegral_kernel_prod_right' (κ := K))
+    exact lintegral_ncrmLaw_eq h₀ h₁ hF (hF'.lintegral_kernel_prod_right' (κ := K))
   refine Measure.ext_of_lintegral _ fun F hF => ?_
   have hF' : Measurable fun p : ProbabilityMeasure S × (Fin n → S) => F (p.2,p.1) := hF.comp measurable_swap
   have hH : Measurable fun x : Fin n → S => ∫⁻ P, F (x,P) ∂ncrmPosterior h₁ n x := hF.lintegral_kernel_prod_right'
@@ -381,12 +399,12 @@ theorem ncrm_posterior [StandardBorelSpace S] [NullSingletonClass α] [SigmaFini
   rw [indicator_of_mem (s := {c | IsPath c}) hc,indicator_of_mem (s := {c | IsPath c}) hc]
   have hf₀ : ((n-1).factorial : ℝ≥0∞) ≠ 0 := by exact_mod_cast (n-1).factorial_ne_zero
   refine (ENNReal.mul_right_inj hf₀ (ENNReal.natCast_ne_top _)).mp ?_
-  rw [part_posterior h₀ h₁ hn hc hF]
-  refine (part_posterior h₀ h₁ hn hc (hH.comp measurable_fst)).trans ?_
+  rw [part_posterior_eq h₀ h₁ hn hc hF]
+  refine (part_posterior_eq h₀ h₁ hn hc (hH.comp measurable_fst)).trans ?_
   refine lintegral_congr_ae ((ae_injective (α := α) (height c)).mono fun x hx => ?_)
   have h₂ : ncrmPosterior h₁ n (spread c x) = labelPosterior h₁ c (spread c x) := by
     change labelPosterior h₁ (labels (spread c x)) (spread c x) = _
-    rw [labels_spread hc hx]
+    rw [labels_eq hc hx]
   simp only [Function.comp_apply,lintegral_const,measure_univ,mul_one]
   rw [h₂]
 

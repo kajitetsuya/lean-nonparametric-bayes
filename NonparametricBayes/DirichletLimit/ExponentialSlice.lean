@@ -40,7 +40,7 @@ theorem bootstrap_eq {f : I → X → ℝ} (hf : ∀ j, Measurable (f j))
     (fun k => (hy.2 k).1) (hf _).stronglyMeasurable]
   rfl
 
-theorem noise_mean (hn : 0 < n) (y : Fin n → ℝ) :
+theorem noise_mean_eq (hn : 0 < n) (y : Fin n → ℝ) :
     sampleMean (noise y) = sampleMean y-1 := by
   simp only [sampleMean,noise,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,
     Fintype.card_fin,nsmul_eq_mul,mul_one,mul_sub,inv_mul_cancel₀ (by positivity : (n:ℝ) ≠ 0)]
@@ -61,17 +61,17 @@ theorem raw_eq (hn : 0 < n) (x : Fin n → X) (y : Fin n → ℝ)
     rw [sampleMean,h,mul_zero] at hy
     exact hy.false
   have hp : 0 < (n:ℝ) := by positivity
-  rw [noise_mean hn]
+  rw [noise_mean_eq hn]
   simp only [noise,sub_sub_sub_cancel_right,sub_mul,← Finset.mul_sum,Finset.sum_sub_distrib]
   simp only [raw,empirical,sampleMean,div_mul_eq_mul_div,← Finset.sum_div]
   field_simp
   rw [sq_sqrt hp.le]
 
 omit [MeasurableSpace X] in
-theorem raw_good (hn : 0 < n) (x : Fin n → X) (y : Fin n → ℝ)
+theorem abs_raw_le (hn : 0 < n) (x : Fin n → X) (y : Fin n → ℝ)
     (hy : |sampleMean (noise y)| ≤ 1/2) (f : X → ℝ) :
     |raw x y f| ≤ 2*|(√(n:ℝ))⁻¹*∑ i, (noise y i - sampleMean (noise y))*f (x i)| := by
-  rw [noise_mean hn] at hy
+  rw [noise_mean_eq hn] at hy
   have hp : 0 < sampleMean y := by linarith [(abs_le.mp hy).1]
   rw [raw_eq hn x y hp,abs_mul,abs_of_pos (inv_pos.mpr hp)]
   exact mul_le_mul_of_nonneg_right ((inv_le_iff_one_le_mul₀ hp).mpr

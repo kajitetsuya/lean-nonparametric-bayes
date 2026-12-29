@@ -18,7 +18,8 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P μ : Measure X} {π : Measure Θ} [IsFiniteMeasure π]
     {p : Θ → X → ℝ} {r : X → ℝ} {n : ℕ}
 
-theorem ac_of_positive_density (hP : P ≪ μ) {f : X → ℝ} (hm : Measurable f)
+theorem absolutelyContinuous_withDensity_ofReal_of_positive_density (hP : P ≪ μ) {f : X → ℝ}
+    (hm : Measurable f)
     (hp : ∀ᵐ x ∂P, 0 < f x) : P ≪ μ.withDensity (fun x => ENNReal.ofReal (f x)) := by
   apply Measure.ae_le_iff_absolutelyContinuous.mp
   intro s hs
@@ -30,14 +31,14 @@ variable [IsProbabilityMeasure P] [SigmaFinite μ] {Q : Θ → Measure X}
     {K : Kernel Θ (Fin n → X)} [IsMarkovKernel K]
     {R : Kernel (Fin n → X) Θ} [IsMarkovKernel R]
 
-theorem sampleLaw_density (hp : Measurable (Function.uncurry p)) (hn : ∀ θ x, 0 ≤ p θ x)
+theorem sampleLaw_density_eq (hp : Measurable (Function.uncurry p)) (hn : ∀ θ x, 0 ≤ p θ x)
     {θ : Θ} (hd : Q θ = μ.withDensity (fun x => ENNReal.ofReal (p θ x))) (n : ℕ) :
     sampleLaw (Q θ) n = (sampleLaw μ n).withDensity (fun x => repeatedWeight p n x θ) := by
   have he (x : Fin n → X) : repeatedWeight p n x θ = ∏ i, ENNReal.ofReal (p θ (x i)) :=
     ENNReal.ofReal_prod_of_nonneg fun _ _ => hn _ _
   have hm : Measurable (p θ) := hp.comp measurable_prodMk_left
   simp_rw [he]
-  exact (pi_withDensity_sigma (P := fun _ : Fin n => Q θ) (Q := fun _ => μ)
+  exact (pi_withDensity_sigma_eq (P := fun _ : Fin n => Q θ) (Q := fun _ => μ)
     (f := fun _ x => ENNReal.ofReal (p θ x)) (fun _ => hm.ennreal_ofReal)
     (fun _ => hd.symm)).symm
 
@@ -54,7 +55,7 @@ theorem IsPosterior.relative_ae [MeasurableSpace.CountableOrCountablyGenerated (
   refine EventuallyEq.trans ?_ (relative_update_ae hp hr hx R).symm
   apply hR.ae_eq (isPosterior_updateKernel (ν := sampleLaw μ n)
     (repeatedWeight_measurable hp n) ?_ R)
-  · apply ac_predictive_of_mass
+  · apply absolutelyContinuous_bind_of_mass
     intro hz
     apply hw
     refine measure_mono_null_ae ?_ hz
@@ -64,12 +65,13 @@ theorem IsPosterior.relative_ae [MeasurableSpace.CountableOrCountablyGenerated (
     rw [hkθ]
     have ha : P ≪ Q θ := by
       rw [hθ]
-      apply ac_of_positive_density hP (hp.comp measurable_prodMk_left)
+      apply absolutelyContinuous_withDensity_ofReal_of_positive_density hP
+          (hp.comp measurable_prodMk_left)
       obtain ⟨f,_,_,_,he⟩ := hc θ hθw
       filter_upwards [he,hx] with x he' hx'
       have ht : 0 < p θ x / r x := lt_of_lt_of_eq (Real.exp_pos _) he'.symm
       exact (div_pos_iff_of_pos_right hx').mp ht
-    exact ac_pi (fun _ : Fin n => ha)
-  · filter_upwards [hd,hk] with θ hθ hkθ using hkθ.trans (sampleLaw_density hp hn hθ n)
+    exact absolutelyContinuous_pi (fun _ : Fin n => ha)
+  · filter_upwards [hd,hk] with θ hθ hkθ using hkθ.trans (sampleLaw_density_eq hp hn hθ n)
 
 end NonparametricBayes

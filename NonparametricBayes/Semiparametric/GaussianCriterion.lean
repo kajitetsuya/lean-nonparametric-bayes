@@ -17,7 +17,7 @@ namespace NonparametricBayes.WhiteNoise
 open scoped Topology
 variable {A : Type*} {l : Filter A}
 
-theorem normal_shape (m u : ℝ) {v w : ℝ≥0} (hv : 0 < v) (hw : 0 < w) :
+theorem normalOverlap_eq_sqrt (m u : ℝ) {v w : ℝ≥0} (hv : 0 < v) (hw : 0 < w) :
     normalOverlap m u v w =
       √(√(1-|((v:ℝ)-w)/((v:ℝ)+w)|^2))*exp (-(((m-u)^2/((v:ℝ)+w))/4)) := by
   have hs : 0 < (v:ℝ)+w := by positivity
@@ -30,15 +30,15 @@ theorem normal_shape (m u : ℝ) {v w : ℝ≥0} (hv : 0 < v) (hw : 0 < w) :
   congr 3
   field_simp
 
-theorem gaussian_criterion {m u : A → ℝ} {v w : A → ℝ≥0}
+theorem tendsto_tvDist_gaussianReal_iff {m u : A → ℝ} {v w : A → ℝ≥0}
     (hp : ∀ᶠ n in l, 0 < v n ∧ 0 < w n) :
     Tendsto (fun n => tvDist (gaussianReal (m n) (v n)) (gaussianReal (u n) (w n))) l (𝓝 0) ↔
     Tendsto (fun n => |((v n:ℝ)-w n)/((v n:ℝ)+w n)|) l (𝓝 0) ∧
     Tendsto (fun n => (m n-u n)^2/((v n:ℝ)+w n)) l (𝓝 0) := by
   rw [variation_iff (fun n => gaussianReal (m n) (v n)) (fun n => gaussianReal (u n) (w n))]
-  refine Iff.trans (tendsto_congr' ?_) (shape_location ?_ (.of_forall fun n => by positivity))
+  refine Iff.trans (tendsto_congr' ?_) (tendsto_sqrt_iff ?_ (.of_forall fun n => by positivity))
   · filter_upwards [hp] with n hn
-    rw [normal_affinity _ _ hn.1.ne' hn.2.ne',normal_shape _ _ hn.1 hn.2]
+    rw [affinity_eq_normalOverlap _ _ hn.1.ne' hn.2.ne',normalOverlap_eq_sqrt _ _ hn.1 hn.2]
   filter_upwards [hp] with n hn
   have hv : 0 < (v n:ℝ) := hn.1
   have hw : 0 < (w n:ℝ) := hn.2

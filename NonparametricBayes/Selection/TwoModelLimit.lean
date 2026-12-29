@@ -58,7 +58,7 @@ theorem posterior_wrongModel_tendsto_zero {X : Type*} [MeasurableSpace X]
     simpa only [compl_compl] using he.2
   let ν := fun n (_ : Unit) => prior n
   let B := fun n (_ : Unit) => innerModel (S n) (d n) (M*x n)
-  refine adaptive_iid_limit (Y := Y) (W := W) (ν := ν) (B := B)
+  refine tendsto_adaptive_iid (Y := Y) (W := W) (ν := ν) (B := B)
     (v := fun n => (ε n)^2) hR hQ hs ht ht ?_ ?_ ?_
   · have hu := ENNReal.Tendsto.mul (tendsto_const_nhds (x := (2:ℝ≥0∞)))
       (Or.inr ENNReal.zero_ne_top) hb (Or.inr (by finiteness))
@@ -67,7 +67,7 @@ theorem posterior_wrongModel_tendsto_zero {X : Type*} [MeasurableSpace X]
       (.of_forall fun _ => bot_le) ?_
     filter_upwards [hw] with n hn
     obtain ⟨_,ha,hf,hW,_⟩ := hn
-    simpa [ν,B] using model_inner_charge (u := prior n (B n ())) ha hf hW (measure_ne_top _ _)
+    simpa [ν,B] using inv_witnessBudget_mul_le (u := prior n (B n ())) ha hf hW (measure_ne_top _ _)
   · filter_upwards [hw] with n hn
     obtain ⟨hW,ha,_,hh,hi⟩ := hn
     exact ⟨sq_nonneg _,hW,lt_of_lt_of_le (ENNReal.mul_pos ha.ne'
@@ -78,7 +78,7 @@ theorem posterior_wrongModel_tendsto_zero {X : Type*} [MeasurableSpace X]
   obtain ⟨e,u,ξ,htri,hnet,hT⟩ := hcn
   have hv := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hε.le hx 2) (Nat.cast_nonneg (α := ℝ) n)
   have he := wrong_model_covers (hs n) (hd n) e u (hε.trans_le hx) (by positivity) hv
-    hm hE hk (weighted_model_ratio hv hW hS) htri hnet hT
+    hm hE hk (weighted_model_ratio_le hv hW hS) htri hnet hT
   exact ⟨_,_,_,_,_,_,_,_,_,_,he⟩
 
 end NonparametricBayes

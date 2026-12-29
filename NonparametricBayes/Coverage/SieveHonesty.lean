@@ -47,13 +47,13 @@ structure GoodRow (D s T e : ℝ) (P : Measure Y) (w : ℕ → Y → X → ℝ�
     (∫⁻ y, (1-φ y)*w i y z ∂P) ≤ ENNReal.ofReal (exp (-(D*s)))
   good_radius : ∀ i ∈ G, t i ≤ T*e
 
-theorem oracle_evidence {f : Y → X → ℝ≥0∞} (hf : Measurable (Function.uncurry f)) (hs : 0 < s)
+theorem oracle_evidence_le {f : Y → X → ℝ≥0∞} (hf : Measurable (Function.uncurry f)) (hs : 0 < s)
     (h : ∃ V, MeasurableSet V ∧ ENNReal.ofReal (exp (-(c₄*s))) ≤ ρ j V ∧
       ∀ z ∈ V, LogWeightBudget P (fun y => f y z) (c₃*s) (ENNReal.ofReal (c₅*s))) :
     P {y | evidence (ρ j) f y < ENNReal.ofReal (exp (-((c₃+c₄+1)*s)))} ≤ ENNReal.ofReal (c₅/s) := by
   obtain ⟨V,hV,hm,hb⟩ := h
   have hp : ρ j V ≠ 0 := ((ENNReal.ofReal_pos.mpr (exp_pos _)).trans_le hm).ne'
-  refine (measure_mono fun y hy => ?_).trans ((log_weight_evidence hf hV hp hs hb).trans_eq ?_)
+  refine (measure_mono fun y hy => ?_).trans ((log_weight_evidence_le hf hV hp hs hb).trans_eq ?_)
   · refine hy.le.trans (le_trans ?_ (mul_le_mul' le_rfl hm))
     rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
     exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by linarith))
@@ -75,7 +75,7 @@ theorem budget_le {w : ℕ → Y → X → ℝ≥0∞}
   rename_i hg
   exact h.bad_mass i hi (by simpa using hg)
 
-theorem search_price {r : ℝ} (hr : 0 < r) {V : ℕ → ℝ≥0∞} (hI : (I.card:ℝ) ≤ exp (H*s))
+theorem search_price_le {r : ℝ} (hr : 0 < r) {V : ℕ → ℝ≥0∞} (hI : (I.card:ℝ) ≤ exp (H*s))
     (hV : ∀ i ∈ I, V i ≤ ENNReal.ofReal (3*exp (-(D*s)))) :
     (∑ i ∈ I, V i)/((1/2)*ENNReal.ofReal r*ENNReal.ofReal (exp (-(b*s)))) ≤
       ENNReal.ofReal (6/r*exp (-((D-H-b)*s))) := by
@@ -98,7 +98,7 @@ theorem search_price {r : ℝ} (hr : 0 < r) {V : ℕ → ℝ≥0∞} (hI : (I.ca
   rw [hx,he]
   ring
 
-theorem mixture_price {r : ℝ} (hr : 0 < r) {ω V : ℕ → ℝ≥0∞} (hω : ∑' i, ω i = 1)
+theorem tsum_le {r : ℝ} (hr : 0 < r) {ω V : ℕ → ℝ≥0∞} (hω : ∑' i, ω i = 1)
     (hI : (∑' i, if i ∈ I then 0 else ω i) ≤ ENNReal.ofReal (exp (-(D*s))))
     (hV : ∀ i ∈ I, V i ≤ ENNReal.ofReal (3*exp (-(D*s)))) (hV' : ∀ i, i ∉ I → V i ≤ 1) :
     (∑' i, ω i*V i)/((1/2)*ENNReal.ofReal r*ENNReal.ofReal (exp (-(b*s)))) ≤
@@ -131,7 +131,7 @@ theorem mixture_price {r : ℝ} (hr : 0 < r) {ω V : ℕ → ℝ≥0∞} (hω : 
   ring
 
 omit [IsProbabilityMeasure P] [∀ i, IsProbabilityMeasure (ρ i)] in
-theorem remainder_miss {w : ℕ → Y → X → ℝ≥0∞}
+theorem remainder_miss_le {w : ℕ → Y → X → ℝ≥0∞}
     (h : GlobalRow c₃ c₄ c₅ D s P ρ w S I G j d x φ u t) {i : ℕ} (hi : i ∈ I)
     (hn : (remainderSet (G : Set ℕ) S i ∩ S i).Nonempty) : ∀ z ∈ S i, t i < d z x →
       (∫⁻ y, (1-φ y)*w i y z ∂P) ≤ ENNReal.ofReal (exp (-(D*s))) := by
@@ -141,7 +141,7 @@ theorem remainder_miss {w : ℕ → Y → X → ℝ≥0∞}
   exact hz hs
 
 omit [IsProbabilityMeasure P] [∀ i, IsProbabilityMeasure (ρ i)] in
-theorem every_miss {w : ℕ → Y → X → ℝ≥0∞}
+theorem every_miss_le {w : ℕ → Y → X → ℝ≥0∞}
     (h : GlobalRow c₃ c₄ c₅ D s P ρ w S I G j d x φ u t) (h' : GoodRow D s T e P w S G d x φ t)
     {i : ℕ} (hi : i ∈ I) : ∀ z ∈ S i, t i < d z x →
       (∫⁻ y, (1-φ y)*w i y z ∂P) ≤ ENNReal.ofReal (exp (-(D*s))) := by
@@ -150,14 +150,14 @@ theorem every_miss {w : ℕ → Y → X → ℝ≥0∞}
   exact h.test_miss i hi hg
 
 omit [MeasurableSpace X] in
-theorem remainder_far (i : ℕ) (hi : i ∈ (G : Set ℕ)) :
+theorem remainder_far_lt (i : ℕ) (hi : i ∈ (G : Set ℕ)) :
     ∀ z ∈ remainderSet G S i, z ∈ S i → t i < d z x := by
   intro z hz hs
   rw [remainderSet,ite_eq_left hi] at hz
   exact (hz hs).elim
 
 /-- Honest inflated balls for every maximizing empirical Bayes rule. -/
-theorem empirical_honesty {β : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq : 0 < q)
+theorem exists_empirical_honesty {β : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq : 0 < q)
     (hr : 0 < r) (ha : 0 < a) (hA : 0 ≤ A) (hC : 0 ≤ C) (hp : p ∈ Ioo (0:ℝ) 1) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ ∈ Ioc (0:ℝ) 1, ∀ {X : Type u₁} {Y : Type u₂} [MeasurableSpace X] [MeasurableSpace Y]
       {n e K s : ℝ} {P : Measure Y} [IsProbabilityMeasure P]
@@ -172,30 +172,30 @@ theorem empirical_honesty {β : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq : 0 < q)
           (ENNReal.ofReal ε + P (steep l S G d x ((C+1)*e) fun i => β*i)) +
           (ENNReal.ofReal (c₅/s) +
             (u/(1/2) + ENNReal.ofReal (6/(p/2)*exp (-((D-H-(c₃+c₄+1))*s))))) := by
-  obtain ⟨δ,hδ,hh⟩ := local_inflation (κ := κ) (C := C) (β := β) hv hα hq hr ha hA hp.1 hε
+  obtain ⟨δ,hδ,hh⟩ := exists_local_inflation (κ := κ) (C := C) (β := β) hv hα hq hr ha hA hp.1 hε
   refine ⟨δ,hδ,fun {X Y} _ _ {n e K s P} _ {ρ} _ {w l S W I G j d x φ u t} c h h₁ g hI => ?_⟩
-  have hf := evidence_finite (ρ := ρ) h.weight_measurable h.weight_mean
+  have hf := ae_evidence_lt (ρ := ρ) h.weight_measurable h.weight_mean
   have hδ' := hδ.1
-  refine (empirical_failure (s := δ*e/√(log n)) (G := (G : Set ℕ)) (S := S)
+  refine (empirical_failure_le (s := δ*e/√(log n)) (G := (G : Set ℕ)) (S := S)
     (b := ENNReal.ofReal (exp (-((c₃+c₄+1)*s)))) g.oracle_mem
     ⟨ENNReal.ofReal_pos.mpr (exp_pos _),ENNReal.ofReal_lt_top⟩
     (fun i _ => h.weight_measurable i) h.sieve_measurable (hf.mono fun y hy i _ => hy i)
     h.distance_measurable hp (by positivity) g.test_measurable g.test_size
-    (fun i hi => label_budget (G := (G : Set ℕ)) (t := t)
+    (fun i hi => lintegral_restrict_le_labelBudget (G := (G : Set ℕ)) (t := t)
       (β := fun _ => ENNReal.ofReal (exp (-(D*s)))) (h.sieve_measurable i) (h.distance_measurable x)
-      (h.weight_mean i) (remainder_miss g hi) (remainder_far i))).trans ?_
+      (h.weight_mean i) (remainder_miss_le g hi) (remainder_far_lt i))).trans ?_
   exact add_le_add (hh c h h₁) (add_le_add
-    (oracle_evidence (h.weight_measurable j) g.scale_pos g.oracle)
-    (add_le_add le_rfl (search_price (half_pos hp.1) hI fun i hi => budget_le g hi)))
+    (oracle_evidence_le (h.weight_measurable j) g.scale_pos g.oracle)
+    (add_le_add le_rfl (search_price_le (half_pos hp.1) hI fun i hi => budget_le g hi)))
 
 omit [IsProbabilityMeasure P] in
-theorem trivial_budget {f : Y → X → ℝ≥0∞} (hu : ∀ z, (∫⁻ y, f y z ∂P) ≤ 1) (A : Set X) (i : ℕ) :
+theorem trivial_budget_le {f : Y → X → ℝ≥0∞} (hu : ∀ z, (∫⁻ y, f y z ∂P) ≤ 1) (A : Set X) (i : ℕ) :
     (∫⁻ z in A, ∫⁻ y, (1-φ y)*f y z ∂P ∂ρ i) ≤ 1 :=
   (setLIntegral_le_lintegral _ _).trans ((lintegral_mono fun z => (lintegral_mono fun y =>
     mul_le_of_le_one_left bot_le tsub_le_self).trans (hu z)).trans_eq (by simp))
 
 omit [∀ i, IsProbabilityMeasure (ρ i)] [IsProbabilityMeasure P] in
-theorem mixture_evidence {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0∞} {c₂ : ℝ}
+theorem mixture_evidence_le {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0∞} {c₂ : ℝ}
     (hj : ENNReal.ofReal (exp (-(c₂*s))) ≤ ω j) :
     P {y | evidence (mix ω ρ) f y < ENNReal.ofReal (exp (-((c₂+b)*s)))} ≤
       P {y | evidence (ρ j) f y < ENNReal.ofReal (exp (-(b*s)))} := by
@@ -203,7 +203,7 @@ theorem mixture_evidence {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0∞} 
   change evidence (mix ω ρ) f y < ENNReal.ofReal (exp (-((c₂+b)*s))) at hy
   change evidence (ρ j) f y < ENNReal.ofReal (exp (-(b*s)))
   refine lt_of_not_ge fun h => hy.not_ge ?_
-  refine le_trans ?_ ((mul_le_mul' hj h).trans (anchor ρ ω (f y) j))
+  refine le_trans ?_ ((mul_le_mul' hj h).trans (lintegral_le_lintegral_mix ρ ω (f y) j))
   rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (by linarith))
 
@@ -213,7 +213,7 @@ def mixtureBudget (ρ : ℕ → Measure X) (S : ℕ → Set X) (I G : Finset ℕ
   if i ∈ I then labelBudget ρ S G d x t (fun _ => g) i else 1
 
 /-- Honest inflated balls for the hierarchical posterior, with any fallback. -/
-theorem hierarchical_honesty {β c₂ : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq : 0 < q)
+theorem exists_hierarchical_honesty {β c₂ : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq : 0 < q)
     (hr : 0 < r) (ha : 0 < a) (hA : 0 ≤ A) (hC : 0 ≤ C) (hp : p ∈ Ioo (0:ℝ) 1) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ ∈ Ioc (0:ℝ) 1, ∀ {X : Type u₁} {Y : Type u₂} [MeasurableSpace X] [MeasurableSpace Y]
       {n e K s : ℝ} {P : Measure Y} [IsProbabilityMeasure P]
@@ -230,37 +230,37 @@ theorem hierarchical_honesty {β c₂ : ℝ} (hv : 0 ≤ v) (hα : 0 < α) (hq :
           (ENNReal.ofReal ε + P (steep l S G d x ((C+1)*e) fun i => β*i)) +
           (ENNReal.ofReal (c₅/s) +
             (u/(1/2) + ENNReal.ofReal (8/(p/2)*exp (-((D-(c₂+(c₃+c₄+1)))*s))))) := by
-  obtain ⟨δ,hδ,hh⟩ := local_inflation (κ := κ) (C := C) (β := β) hv hα hq hr ha hA hp.1 hε
+  obtain ⟨δ,hδ,hh⟩ := exists_local_inflation (κ := κ) (C := C) (β := β) hv hα hq hr ha hA hp.1 hε
   refine ⟨δ,hδ,fun {X Y} _ _ {n e K s P} _ {ρ} _ {f l S W I G j d x φ u t ω} c F _ h h₁ g hω hj hI => ?_⟩
   have hδ' := hδ.1
-  have := mix_mass (Q := ρ) hω
-  have hn := evidence_finite (P := P) (ρ := fun _ => mix ω ρ) h.weight_measurable h.weight_mean
-  refine (hierarchical_failure (s := δ*e/√(log n)) (G := (G : Set ℕ)) (S := S)
+  have := isProbabilityMeasure_mix_weights (Q := ρ) hω
+  have hn := ae_evidence_lt (P := P) (ρ := fun _ => mix ω ρ) h.weight_measurable h.weight_mean
+  refine (hierarchical_failure_le (s := δ*e/√(log n)) (G := (G : Set ℕ)) (S := S)
     (b := ENNReal.ofReal (exp (-((c₂+(c₃+c₄+1))*s)))) F
     ⟨ENNReal.ofReal_pos.mpr (exp_pos _),ENNReal.ofReal_lt_top⟩
     (h.weight_measurable 0) h.sieve_measurable
-    (evidence_finite (ρ := ρ) h.weight_measurable h.weight_mean) (hn.mono fun y hy => hy 0)
+    (ae_evidence_lt (ρ := ρ) h.weight_measurable h.weight_mean) (hn.mono fun y hy => hy 0)
     h.distance_measurable hp (by positivity) g.test_measurable g.test_size
     (v := mixtureBudget ρ S I G d x t (ENNReal.ofReal (exp (-(D*s))))) fun i => ?_).trans ?_
   · unfold mixtureBudget
     split
     · rename_i hi
-      exact label_budget (w := fun _ => f) (G := (G : Set ℕ)) (t := t)
+      exact lintegral_restrict_le_labelBudget (w := fun _ => f) (G := (G : Set ℕ)) (t := t)
         (β := fun _ => ENNReal.ofReal (exp (-(D*s)))) (h.sieve_measurable i)
-        (h.distance_measurable x) (h.weight_mean i) (remainder_miss g hi) (remainder_far i)
-    exact trivial_budget (h.weight_mean i) _ i
-  exact add_le_add (hh c h h₁) (add_le_add ((mixture_evidence hj).trans
-    (oracle_evidence (h.weight_measurable j) g.scale_pos g.oracle))
-    (add_le_add le_rfl (mixture_price (half_pos hp.1) hω hI
+        (h.distance_measurable x) (h.weight_mean i) (remainder_miss_le g hi) (remainder_far_lt i)
+    exact trivial_budget_le (h.weight_mean i) _ i
+  exact add_le_add (hh c h h₁) (add_le_add ((mixture_evidence_le hj).trans
+    (oracle_evidence_le (h.weight_measurable j) g.scale_pos g.oracle))
+    (add_le_add le_rfl (tsum_le (half_pos hp.1) hω hI
       (fun i hi => by rw [mixtureBudget,ite_eq_left hi];exact budget_le g hi)
       fun i hi => by rw [mixtureBudget,ite_eq_right hi])))
 
-theorem small_diameter {Q : Measure X} [IsProbabilityMeasure Q] {m : X} {r : ℝ}
+theorem small_diameter_le {Q : Measure X} [IsProbabilityMeasure Q] {m : X} {r : ℝ}
     (hd : ∀ y, Measurable (fun z => d z y)) (ht : ∀ y z w, d y w ≤ d y z+d z w)
     (hs : ∀ y z, d y z = d z y) (hp : p ∈ Ioo (0:ℝ) 1) (hm : d x m ≤ b)
     (hq : Q {z | r < d z x} < ENNReal.ofReal (1-p)) :
     ∀ y ∈ region Q d m p 1, ∀ z ∈ region Q d m p 1, d y z ≤ 2*(r+b) := by
-  refine diameter_control (hd m) hp ht (hs m) hm ?_
+  refine diameter_control_le (hd m) hp ht (hs m) hm ?_
   have he := measureReal_compl (μ := Q) (measurableSet_le (hd x) (measurable_const (a := r)))
   rw [probReal_univ] at he
   have hu : Q.real {z | d z x ≤ r}ᶜ < 1-p := by
@@ -270,7 +270,7 @@ theorem small_diameter {Q : Measure X} [IsProbabilityMeasure Q] {m : X} {r : ℝ
   linarith
 
 /-- The uninflated empirical Bayes ball has diameter of order `e`, which is the oracle order when `e` is the oracle rate. -/
-theorem empirical_diameter {w : ℕ → Y → X → ℝ≥0∞} (hp : p ∈ Ioo (0:ℝ) 1)
+theorem empirical_diameter_le {w : ℕ → Y → X → ℝ≥0∞} (hp : p ∈ Ioo (0:ℝ) 1)
     (h : BaseRow P w S d) (g' : GoodRow D s T e P w S G d x φ t)
     (g : GlobalRow c₃ c₄ c₅ D s P ρ w S I G j d x φ u t) (hI : (I.card:ℝ) ≤ exp (H*s)) :
     P {y | ∃ k, best ρ w I y k ∧ ∃ z₁ ∈ region (weightedUpdate (ρ k) (w k y) (ρ k)) d (c y) p 1,
@@ -278,28 +278,29 @@ theorem empirical_diameter {w : ℕ → Y → X → ℝ≥0∞} (hp : p ∈ Ioo 
       P {y | C*e < d x (c y)} + (ENNReal.ofReal (c₅/s) +
         (u/(1/2) + ENNReal.ofReal (6/(1-p)*exp (-((D-H-(c₃+c₄+1))*s))))) := by
   have hq : 0 < 1-p := sub_pos.mpr hp.2
-  have hf := evidence_finite (P := P) (ρ := ρ) h.weight_measurable h.weight_mean
-  have ht := tested_search (P := P) (ρ := ρ) (w := w) (A := fun _ => {z | T*e < d z x})
+  have hf := ae_evidence_lt (P := P) (ρ := ρ) h.weight_measurable h.weight_mean
+  have ht := tested_search_le (P := P) (ρ := ρ) (w := w) (A := fun _ => {z | T*e < d z x})
     (b := ENNReal.ofReal (exp (-((c₃+c₄+1)*s)))) (p := ENNReal.ofReal (1-p)) g.oracle_mem
     ⟨ENNReal.ofReal_pos.mpr (exp_pos _),ENNReal.ofReal_lt_top⟩
     ⟨ENNReal.ofReal_pos.mpr hq,ENNReal.ofReal_lt_top⟩ (fun i _ => h.weight_measurable i)
     (fun _ _ => measurableSet_lt measurable_const (h.distance_measurable x))
     (hf.mono fun y hy i _ => hy i) g.test_measurable g.test_size
-    (fun i hi => label_budget (G := (G : Set ℕ)) (t := t)
+    (fun i hi => lintegral_restrict_le_labelBudget (G := (G : Set ℕ)) (t := t)
       (β := fun _ => ENNReal.ofReal (exp (-(D*s)))) (h.sieve_measurable i)
-      (h.distance_measurable x) (h.weight_mean i) (fun _ => every_miss g g' hi)
+      (h.distance_measurable x) (h.weight_mean i) (fun _ => every_miss_le g g' hi)
       fun hg z hz _ => (g'.good_radius i hg).trans_lt hz)
   refine le_trans (measure_mono ?_) ((measure_union_le _ _).trans (add_le_add le_rfl
-    (ht.trans (add_le_add (oracle_evidence (h.weight_measurable j) g.scale_pos g.oracle)
-      (add_le_add le_rfl (search_price hq hI fun i hi => budget_le g hi))))))
+    (ht.trans (add_le_add (oracle_evidence_le (h.weight_measurable j) g.scale_pos g.oracle)
+      (add_le_add le_rfl (search_price_le hq hI fun i hi => budget_le g hi))))))
   rintro y ⟨k,hk,z₁,h₁,z₂,h₂,hz⟩
   by_cases hc : C*e < d x (c y)
   · exact Or.inl hc
   refine Or.inr ⟨k,hk,le_of_not_gt fun hu => hz.not_ge ?_⟩
-  exact small_diameter h.distance_measurable h.triangle h.symm hp (le_of_not_gt hc) hu z₁ h₁ z₂ h₂
+  exact small_diameter_le h.distance_measurable h.triangle h.symm hp (le_of_not_gt hc) hu z₁ h₁ z₂
+      h₂
 
 /-- The uninflated hierarchical ball has diameter of order `e`, which is the oracle order when `e` is the oracle rate. -/
-theorem hierarchical_diameter {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0∞} {c₂ : ℝ}
+theorem hierarchical_diameter_le {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0∞} {c₂ : ℝ}
     (F : Y → Measure X) [∀ y, IsProbabilityMeasure (F y)] (hp : p ∈ Ioo (0:ℝ) 1)
     (h : BaseRow P (fun _ => f) S d) (g' : GoodRow D s T e P (fun _ => f) S G d x φ t)
     (g : GlobalRow c₃ c₄ c₅ D s P ρ (fun _ => f) S I G j d x φ u t) (hω : ∑' i, ω i = 1)
@@ -310,11 +311,11 @@ theorem hierarchical_diameter {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0
       P {y | C*e < d x (c y)} + (ENNReal.ofReal (c₅/s) +
         (u/(1/2) + ENNReal.ofReal (8/(1-p)*exp (-((D-(c₂+(c₃+c₄+1)))*s))))) := by
   have hq : 0 < 1-p := sub_pos.mpr hp.2
-  have := mix_mass (Q := ρ) hω
-  have hf := evidence_finite (P := P) (ρ := ρ) h.weight_measurable h.weight_mean
-  have hn := evidence_finite (P := P) (ρ := fun _ => mix ω ρ) h.weight_measurable h.weight_mean
+  have := isProbabilityMeasure_mix_weights (Q := ρ) hω
+  have hf := ae_evidence_lt (P := P) (ρ := ρ) h.weight_measurable h.weight_mean
+  have hn := ae_evidence_lt (P := P) (ρ := fun _ => mix ω ρ) h.weight_measurable h.weight_mean
   have hA : MeasurableSet {z | T*e < d z x} := measurableSet_lt measurable_const (h.distance_measurable x)
-  have ht := weighted_test (P := P) (ρ := ρ) (f := f) (w := ω) (A := fun _ => {z | T*e < d z x})
+  have ht := weighted_test_le (P := P) (ρ := ρ) (f := f) (w := ω) (A := fun _ => {z | T*e < d z x})
     (b := ENNReal.ofReal (exp (-((c₂+(c₃+c₄+1))*s)))) (q := ENNReal.ofReal (1-p))
     ⟨ENNReal.ofReal_pos.mpr hq,ENNReal.ofReal_lt_top⟩
     ⟨ENNReal.ofReal_pos.mpr (exp_pos _),ENNReal.ofReal_lt_top⟩ (h.weight_measurable 0)
@@ -323,15 +324,15 @@ theorem hierarchical_diameter {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0
       unfold mixtureBudget
       split
       · rename_i hi
-        exact label_budget (w := fun _ => f) (G := (G : Set ℕ)) (t := t)
+        exact lintegral_restrict_le_labelBudget (w := fun _ => f) (G := (G : Set ℕ)) (t := t)
           (β := fun _ => ENNReal.ofReal (exp (-(D*s)))) (h.sieve_measurable i)
-          (h.distance_measurable x) (h.weight_mean i) (fun _ => every_miss g g' hi)
+          (h.distance_measurable x) (h.weight_mean i) (fun _ => every_miss_le g g' hi)
           fun hg z hz _ => (g'.good_radius i hg).trans_lt hz
-      exact trivial_budget (h.weight_mean i) _ i)
+      exact trivial_budget_le (h.weight_mean i) _ i)
   refine le_trans (measure_mono_ae ?_) ((measure_union_le _ _).trans (add_le_add le_rfl
-    (ht.trans (add_le_add ((mixture_evidence hj).trans
-      (oracle_evidence (h.weight_measurable j) g.scale_pos g.oracle))
-      (add_le_add le_rfl (mixture_price hq hω hI
+    (ht.trans (add_le_add ((mixture_evidence_le hj).trans
+      (oracle_evidence_le (h.weight_measurable j) g.scale_pos g.oracle))
+      (add_le_add le_rfl (tsum_le hq hω hI
         (fun i hi => by rw [mixtureBudget,ite_eq_left hi];exact budget_le g hi)
         fun i hi => by rw [mixtureBudget,ite_eq_right hi]))))))
   filter_upwards [hf,hn] with y hy hny hx
@@ -341,10 +342,11 @@ theorem hierarchical_diameter {f : Y → X → ℝ≥0∞} {ω : ℕ → ℝ≥0
   right
   by_contra hh
   obtain ⟨h₀,hr⟩ := not_or.mp hh
-  refine hz.not_ge (small_diameter h.distance_measurable h.triangle h.symm hp
+  refine hz.not_ge (small_diameter_le h.distance_measurable h.triangle h.symm hp
     (le_of_not_gt hc) ?_ z₁ h₁ z₂ h₂)
   refine lt_of_eq_of_lt ?_ (lt_of_not_ge hr)
-  rw [mix_update ⟨(ENNReal.ofReal_pos.mpr (exp_pos _)).trans_le (le_of_not_gt h₀),hny 0⟩ hy,
+  rw [weightedUpdate_eq_mix ⟨(ENNReal.ofReal_pos.mpr (exp_pos _)).trans_le (le_of_not_gt h₀),hny 0⟩
+      hy,
     mix,Measure.sum_apply _ hA]
   rfl
 

@@ -16,7 +16,8 @@ namespace NonparametricBayes.StickNeighborhood
 open AtomicMixture StickMixture
 
 /-- A lower bound for the mass of an interval under a beta law. -/
-theorem beta_interval {m : ℝ≥0} (hm : 0 < m) {a b c : ℝ} (ha : 0 < a) (hb : b < 1) (hc : 0 ≤ c) (h : ∀ x ∈ Icc a b, c ≤ (1-x)^((m : ℝ)-1)) :
+theorem beta_interval_le {m : ℝ≥0} (hm : 0 < m) {a b c : ℝ} (ha : 0 < a) (hb : b < 1) (hc : 0 ≤ c)
+    (h : ∀ x ∈ Icc a b, c ≤ (1-x)^((m : ℝ)-1)) :
     ENNReal.ofReal (1/beta 1 m*c*(b-a)) ≤ betaMeasure 1 m (Icc a b) := by
   have h₀ : 0 < beta 1 (m : ℝ) := beta_pos zero_lt_one (NNReal.coe_pos.mpr hm)
   unfold betaMeasure
@@ -30,7 +31,8 @@ theorem beta_interval {m : ℝ≥0} (hm : 0 < m) {a b c : ℝ} (ha : 0 < a) (hb 
       exact mul_le_mul_of_nonneg_left (h x hx) (by positivity)
 
 /-- An interval around an interior point. -/
-theorem beta_inner {m : ℝ≥0} (hm : 0 < m) {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) : ∃ c > 0, ∃ s₀ > 0, ∀ s ∈ Ioc 0 s₀, ENNReal.ofReal (c*s) ≤ betaMeasure 1 m (Icc (v-s) (v+s)) := by
+theorem exists_beta_inner {m : ℝ≥0} (hm : 0 < m) {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) : ∃ c > 0,
+    ∃ s₀ > 0, ∀ s ∈ Ioc 0 s₀, ENNReal.ofReal (c*s) ≤ betaMeasure 1 m (Icc (v-s) (v+s)) := by
   have h₀ : 0 < beta 1 (m : ℝ) := beta_pos zero_lt_one (NNReal.coe_pos.mpr hm)
   set r := min v (1-v)/2 with hr
   have hr₀ : 0 < r := half_pos (lt_min hv.1 (sub_pos.mpr hv.2))
@@ -40,12 +42,15 @@ theorem beta_inner {m : ℝ≥0} (hm : 0 < m) {v : ℝ} (hv : v ∈ Ioo (0 : ℝ
   obtain ⟨x₀,hx₀,hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.mpr (by linarith)) h₃
   have h₄ : 0 < (1-x₀)^((m : ℝ)-1) := Real.rpow_pos_of_pos (by linarith [hx₀.2,hv.2]) _
   refine ⟨1/beta 1 m*(1-x₀)^((m : ℝ)-1)*2,by positivity,r,hr₀,fun s hs => ?_⟩
-  have h₅ := beta_interval hm (a := v-s) (b := v+s) (by linarith [hs.2,hv.1]) (by linarith [hs.2,hv.2]) h₄.le fun x hx => hmin ⟨by linarith [hx.1,hs.2],by linarith [hx.2,hs.2]⟩
+  have h₅ :=
+      beta_interval_le hm (a := v-s) (b := v+s) (by linarith [hs.2,hv.1]) (by linarith [hs.2,hv.2])
+        h₄.le fun x hx => hmin ⟨by linarith [hx.1,hs.2],by linarith [hx.2,hs.2]⟩
   refine le_trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_)) h₅
   ring
 
 /-- An interval at one. -/
-theorem beta_upper {m : ℝ≥0} (hm : 0 < m) : ∃ c > 0, ∀ s ∈ Ioc (0 : ℝ) (1/2), ENNReal.ofReal (c*s^(m : ℝ)) ≤ betaMeasure 1 m (Icc (1-s) 1) := by
+theorem exists_beta {m : ℝ≥0} (hm : 0 < m) : ∃ c > 0, ∀ s ∈ Ioc (0 : ℝ) (1/2),
+    ENNReal.ofReal (c*s^(m : ℝ)) ≤ betaMeasure 1 m (Icc (1-s) 1) := by
   have h₀ : 0 < beta 1 (m : ℝ) := beta_pos zero_lt_one (NNReal.coe_pos.mpr hm)
   set q := min 1 ((1/2 : ℝ)^((m : ℝ)-1)) with hq
   have hq₀ : 0 < q := lt_min one_pos (by positivity)
@@ -59,7 +64,9 @@ theorem beta_upper {m : ℝ≥0} (hm : 0 < m) : ∃ c > 0, ∀ s ∈ Ioc (0 : �
     rcases le_total 0 ((m : ℝ)-1) with h | h
     · exact (min_le_right _ _).trans (Real.rpow_le_rpow (by norm_num) h₃ h)
     · exact (min_le_left _ _).trans (Real.one_le_rpow_of_pos_of_le_one_of_nonpos (by linarith) h₄ h)
-  have h₅ := beta_interval hm (a := 1-s) (b := 1-s/2) (by linarith [hs.2]) (by linarith [hs.1]) (by have := Real.rpow_nonneg hs.1.le ((m : ℝ)-1); positivity) h₁
+  have h₅ :=
+      beta_interval_le hm (a := 1-s) (b := 1-s/2) (by linarith [hs.2]) (by linarith [hs.1])
+        (by have := Real.rpow_nonneg hs.1.le ((m : ℝ)-1); positivity) h₁
   refine (le_trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_)) h₅).trans (measure_mono (Icc_subset_Icc_right (by linarith [hs.1])))
   have h₆ := hs.1.ne'
   rw [Real.rpow_sub_one h₆]
@@ -67,7 +74,9 @@ theorem beta_upper {m : ℝ≥0} (hm : 0 < m) : ∃ c > 0, ∀ s ∈ Ioc (0 : �
   ring
 
 /-- Close breaks give close remainders. -/
-theorem remainder_close {v v' : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) {s : ℝ} : ∀ n, (∀ i < n, v' i ∈ Icc (0 : ℝ) 1 ∧ abs (v i-v' i) ≤ s) → abs (stickRemainder v n-stickRemainder v' n) ≤ n*s := by
+theorem abs_stickRemainder_le {v v' : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) {s : ℝ} : ∀ n,
+    (∀ i < n, v' i ∈ Icc (0 : ℝ) 1 ∧ abs (v i-v' i) ≤ s) →
+      abs (stickRemainder v n-stickRemainder v' n) ≤ n*s := by
   intro n
   induction n with
   | zero => intro _; simp [stickRemainder]
@@ -85,8 +94,10 @@ theorem remainder_close {v v' : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 
     linarith
 
 /-- Close breaks give close weights. -/
-theorem weight_close {v v' : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) {s : ℝ} (n : ℕ) (h : ∀ i ≤ n, v' i ∈ Icc (0 : ℝ) 1 ∧ abs (v i-v' i) ≤ s) : abs (stickWeight v n-stickWeight v' n) ≤ (n+1)*s := by
-  have h₁ := remainder_close hv n fun i hi => h i hi.le
+theorem abs_stickWeight_le {v v' : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) {s : ℝ} (n : ℕ)
+    (h : ∀ i ≤ n, v' i ∈ Icc (0 : ℝ) 1 ∧ abs (v i-v' i) ≤ s) :
+      abs (stickWeight v n-stickWeight v' n) ≤ (n+1)*s := by
+  have h₁ := abs_stickRemainder_le hv n fun i hi => h i hi.le
   have h₂ := stickRemainder_mem hv n
   obtain ⟨h₃,h₄⟩ := h n le_rfl
   rw [stickWeight,stickWeight,show stickRemainder v n*v n-stickRemainder v' n*v' n = (stickRemainder v n-stickRemainder v' n)*v' n+stickRemainder v n*(v n-v' n) by ring]
@@ -146,10 +157,11 @@ theorem measurableSet_near (v : ℕ → ℝ) (a : ℕ → E) (K : ℕ) (s : ℝ)
   split_ifs <;> exact measurableSet_Icc
 
 /-- **The prior mass of the neighborhood.** -/
-theorem near_mass {m : ℝ≥0} (hm : 0 < m) {G : Measure E} [IsProbabilityMeasure G] {D : ℕ} {v : ℕ → ℝ} {a : ℕ → E} {K : ℕ} (hv : ∀ k < K, v k ∈ Ioo (0 : ℝ) 1)
+theorem exists_near_mass {m : ℝ≥0} (hm : 0 < m) {G : Measure E} [IsProbabilityMeasure G] {D : ℕ}
+    {v : ℕ → ℝ} {a : ℕ → E} {K : ℕ} (hv : ∀ k < K, v k ∈ Ioo (0 : ℝ) 1)
     (hG : ∀ k ≤ K, ∃ c > 0, ∃ s₀ > 0, ∀ s ∈ Ioc 0 s₀, ENNReal.ofReal (c*s^D) ≤ G (Metric.closedBall (a k) s)) :
     ∃ c > 0, ∃ s₀ > 0, ∀ s ∈ Ioc 0 s₀, ENNReal.ofReal (c*s^((K : ℝ)+m+(K+1)*D)) ≤ sticks m G (near v a K s) := by
-  have := factor_probability G hm
+  have := isProbabilityMeasure_prod_betaMeasure_one G hm
   have h₁ : ∀ k, ∃ c > 0, ∃ s₀ > 0, k ≤ K → ∀ s ∈ Ioc 0 s₀, ENNReal.ofReal (c*s^((if k < K then 1 else (m : ℝ))+D)) ≤ (betaMeasure 1 (m : ℝ)).prod G ((if k < K then Icc (v k-s) (v k+s) else Icc (1-s) 1) ×ˢ Metric.closedBall (a k) s) := by
     intro k
     by_cases hk : k ≤ K
@@ -157,8 +169,8 @@ theorem near_mass {m : ℝ≥0} (hm : 0 < m) {G : Measure E} [IsProbabilityMeasu
       obtain ⟨c₁,hc₁,s₁,hs₁,h₁⟩ := hG k hk
       obtain ⟨c₂,hc₂,s₂,hs₂,h₂⟩ : ∃ c > 0, ∃ s₀ > 0, ∀ s ∈ Ioc 0 s₀, ENNReal.ofReal (c*s^(if k < K then 1 else (m : ℝ))) ≤ betaMeasure 1 (m : ℝ) (if k < K then Icc (v k-s) (v k+s) else Icc (1-s) 1) := by
         split_ifs with h
-        · simpa only [Real.rpow_one] using beta_inner hm (hv k h)
-        · obtain ⟨c,hc,h⟩ := beta_upper hm
+        · simpa only [Real.rpow_one] using exists_beta_inner hm (hv k h)
+        · obtain ⟨c,hc,h⟩ := exists_beta hm
           exact ⟨c,hc,1/2,by norm_num,h⟩
       refine ⟨c₂*c₁,by positivity,min s₁ s₂,lt_min hs₁ hs₂,fun _ s hs => ?_⟩
       rw [Measure.prod_prod]
@@ -196,7 +208,8 @@ theorem near_close {v w : ℕ → ℝ} {a : ℕ → E} {K : ℕ} (hv : ∀ k < K
       exact ⟨⟨zero_le_one,le_rfl⟩,abs_le.mpr ⟨by linarith [h₄.1],by linarith [h₄.2]⟩⟩
   refine ⟨fun k hk => ?_,fun k hk => by simpa [dist_eq_norm] using (h₂ k hk).2,?_⟩
   · rw [← hw k hk]
-    refine (weight_close hu k fun i hi => h₃ i (hi.trans hk)).trans (mul_le_mul_of_nonneg_right ?_ hs)
+    refine (abs_stickWeight_le hu k fun i hi => h₃ i (hi.trans hk)).trans
+        (mul_le_mul_of_nonneg_right ?_ hs)
     exact_mod_cast Nat.succ_le_succ hk
   · have h₄ := hz.remainder_mem K
     have h₅ := (h₂ K le_rfl).1

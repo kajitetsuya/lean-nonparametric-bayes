@@ -39,7 +39,7 @@ theorem PowerTable.surjective (h : PowerTable B w) : Function.Surjective (powerT
   rw [Finset.sum_comm]
   simp_rw [← Finset.sum_mul,he,zero_mul,Finset.sum_const_zero]
 
-theorem PowerTable.unique (h : PowerTable B w) (i : Fin n) (u : Fin n → ℝ)
+theorem PowerTable.eq_ite (h : PowerTable B w) (i : Fin n) (u : Fin n → ℝ)
     (he : ∀ k, (∑ j, w k j*u j) = w k i) (j : Fin n) :
     u j = if i = j then 1 else 0 := by
   obtain ⟨v,hv⟩ := h.surjective (fun l => if l = j then 1 else 0)
@@ -51,11 +51,11 @@ theorem PowerTable.unique (h : PowerTable B w) (i : Fin n) (u : Fin n → ℝ)
       rw [Finset.sum_comm]
     _ = _ := by simp_rw [he,hh]
 
-theorem PowerTable.dual (h : PowerTable B w) (i : Fin n) (g : ℝ → ℝ)
+theorem PowerTable.integral_unitBase_eq_ite (h : PowerTable B w) (i : Fin n) (g : ℝ → ℝ)
     (hg : ∀ k : Fin n, (∫ x, g x*x^k.val ∂unitBase) = w k i)
     (hi : ∀ j, Integrable (fun x => g x*B j x) unitBase) (j : Fin n) :
     (∫ x, g x*B j x ∂unitBase) = if i = j then 1 else 0 := by
-  refine h.unique i (fun l => ∫ x, g x*B l x ∂unitBase) ?_ j
+  refine h.eq_ite i (fun l => ∫ x, g x*B l x ∂unitBase) ?_ j
   intro k
   have ht (l : Fin n) := (hi l).const_mul (w k l)
   simp_rw [← integral_const_mul]

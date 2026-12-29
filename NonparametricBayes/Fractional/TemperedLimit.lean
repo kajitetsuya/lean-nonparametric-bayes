@@ -19,11 +19,12 @@ namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
 open scoped Topology
-attribute [local instance] scalar_markov observe_markov data_markov array_markov
+attribute [local instance] isMarkovKernel_scalar isMarkovKernel_observe isMarkovKernel_dataLaw
+    isMarkovKernel_array
 
 variable {ρ n r : ℝ} {M : ℕ → Measure ℝ} [∀ i, IsProbabilityMeasure (M i)]
 
-theorem prefix_limit {X : Type*} [MeasurableSpace X] {P : Measure X}
+theorem prefix_le {X : Type*} [MeasurableSpace X] {P : Measure X}
     {R : Kernel X (ℕ → ℝ)} [IsMarkovKernel R] (g : ℕ → ℝ)
     (hn : 0 < n) (hr : 0 ≤ r) {v : ℝ≥0∞}
     (h : ∀ j : ℕ, (∫⁻ y, R y {f | n*r < weighted (Finset.range j) (fun _ => √n) g f} ∂P) ≤ v) :
@@ -53,22 +54,22 @@ theorem prefix_limit {X : Type*} [MeasurableSpace X] {P : Measure X}
 def posterior (M : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)] (ρ : ℝ) (n : ℕ) :=
   array M ρ (fun _ => √(n:ℝ))
 
-theorem posterior_markov (M : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)]
-    (ρ : ℝ) (n : ℕ) : IsMarkovKernel (posterior M ρ n) := array_markov _ _ _
+theorem isMarkovKernel_posterior (M : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (M i)]
+    (ρ : ℝ) (n : ℕ) : IsMarkovKernel (posterior M ρ n) := isMarkovKernel_array _ _ _
 
-attribute [local instance] posterior_markov direct_markov
+attribute [local instance] isMarkovKernel_posterior isMarkovKernel_directData
 
 def Pays (M : ℕ → Measure ℝ) (ρ : ℝ) (n : ℕ) (g : ℕ → ℝ) (b : ℝ) : Prop :=
   ∀ j : ℕ, e (-b) ≤ ∏ i ∈ Finset.range j, comparisonMass (M i) ρ (√(n:ℝ)) (g i)
 
-theorem tail_bound (hρ : 0 < ρ) (hu : ρ < 1) {n : ℕ} (hn : 0 < n)
+theorem lintegral_directData_le_e (hρ : 0 < ρ) (hu : ρ < 1) {n : ℕ} (hn : 0 < n)
     {g : ℕ → ℝ} {b : ℝ} (hm : Pays M ρ n g b) (hr : 0 ≤ r) :
     (∫⁻ y, posterior M ρ n y {f | ENNReal.ofReal r < sequenceLoss g f} ∂directData n g) ≤
       e (2*b-benefit ρ*(n*r)) :=
-  prefix_limit g (by positivity : 0 < (n:ℝ)) hr
-    (fun j => array_tail M hρ hu (fun _ => √(n:ℝ)) g _ (hm j))
+  prefix_le g (by positivity : 0 < (n:ℝ)) hr
+    (fun j => lintegral_dataLaw_le_e M hρ hu (fun _ => √(n:ℝ)) g _ (hm j))
 
-theorem norm_limit (hρ : 0 < ρ) (hu : ρ < 1) {g b R : ℕ → ℝ}
+theorem tendsto_norm (hρ : 0 < ρ) (hu : ρ < 1) {g b R : ℕ → ℝ}
     (hm : ∀ᶠ n in atTop, Pays M ρ n g (b n))
     (hr : ∀ᶠ n in atTop, 0 ≤ R n)
     (he : Tendsto (fun n : ℕ => benefit ρ*(n*(R n)^2)-2*b n) atTop atTop) :
@@ -79,7 +80,7 @@ theorem norm_limit (hρ : 0 < ρ) (hu : ρ < 1) {g b R : ℕ → ℝ}
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ht
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [hm,hr,eventually_gt_atTop (0:ℕ)] with n hn hv hp
-  refine le_trans ?_ ((tail_bound hρ hu hp hn (sq_nonneg (R n))).trans_eq ?_)
+  refine le_trans ?_ ((lintegral_directData_le_e hρ hu hp hn (sq_nonneg (R n))).trans_eq ?_)
   · refine lintegral_mono fun y => measure_mono fun f hf => ?_
     rw [mem_ofPred_eq,ENNReal.ofReal_pow hv,← sequenceDistance_sq,
       ← ENNReal.rpow_natCast,← ENNReal.rpow_natCast]

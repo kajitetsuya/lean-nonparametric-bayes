@@ -18,7 +18,7 @@ namespace NonparametricBayes
 open Hellinger
 variable {X : Type*} [MeasurableSpace X] {μ P Q : Measure X} {S : Set (Measure X)}
 
-theorem probability_law_hull (hf : ∀ R ∈ S, IsProbabilityMeasure R)
+theorem isProbabilityMeasure_law_hull (hf : ∀ R ∈ S, IsProbabilityMeasure R)
     (h : Q ∈ convexHull ℝ≥0 S) : IsProbabilityMeasure Q := by
   suffices convexHull ℝ≥0 S ⊆ {R | IsProbabilityMeasure R} from this h
   apply convexHull_min (fun R hR => hf R hR)
@@ -29,7 +29,7 @@ theorem probability_law_hull (hf : ∀ R ∈ S, IsProbabilityMeasure R)
   rw [add_apply,smul_apply,smul_apply,measure_univ,measure_univ]
   simp [ENNReal.smul_def,← ENNReal.coe_add,hab]
 
-theorem repeated_weighted_risk [SigmaFinite μ] [IsProbabilityMeasure P]
+theorem exists_repeated_weighted_risk [SigmaFinite μ] [IsProbabilityMeasure P]
     (n : ℕ) (hp : P ≪ μ) (hf : ∀ R ∈ S, IsProbabilityMeasure R)
     (hq : ∀ R ∈ S, R ≪ μ) {d : ℝ}
     (hd : ∀ R ∈ convexHull ℝ≥0 S, d ≤ (hellingerSq P R).toReal)
@@ -39,19 +39,19 @@ theorem repeated_weighted_risk [SigmaFinite μ] [IsProbabilityMeasure P]
         b * (∫ x, 1-φ x ∂Measure.pi fun _ : Fin n => R) ≤
           √(a*b) * exp (-(n*d)/2) := by
   let T := convexHull ℝ≥0 S
-  have hT : ∀ R ∈ T, IsProbabilityMeasure R := fun _ hR => probability_law_hull hf hR
+  have hT : ∀ R ∈ T, IsProbabilityMeasure R := fun _ hR => isProbabilityMeasure_law_hull hf hR
   have hi : ∀ R ∈ T, IsFiniteMeasure R := by
     intro R hR
     have := hT R hR
     infer_instance
-  have hac : ∀ R ∈ T, R ≪ μ := fun _ hR => ac_law_hull hq hR
-  have h := product_minimax_test (fun _ : Fin n => μ) (fun _ => P) (fun _ => hp)
+  have hac : ∀ R ∈ T, R ≪ μ := fun _ hR => absolutelyContinuous_law_hull hq hR
+  have h := rpow_mul_rpow_mem_attainableRisks (fun _ : Fin n => μ) (fun _ => P) (fun _ => hp)
     (S := fun _ => T) (fun _ => hi) (fun _ => hac) ha hb
     (show (1/2:ℝ) ∈ Ioo (0:ℝ) 1 by constructor <;> norm_num)
     (U := fun _ => exp (-(d/2))) (fun _ => (exp_pos _).le)
     (fun _ g hg => by
       rw [show (1:ℝ)-1/2=1/2 by norm_num]
-      exact convex_half_power_bound hp (convex_convexHull _ _) hT hac hd hg)
+      exact convex_half_power_le hp (convex_convexHull _ _) hT hac hd hg)
   rw [show (1:ℝ)-1/2=1/2 by norm_num, ← Real.sqrt_eq_rpow,← Real.sqrt_eq_rpow,
     ← Real.sqrt_mul ha,← Real.exp_sum,Finset.sum_const,Finset.card_univ,Fintype.card_fin,
     nsmul_eq_mul,show (n:ℝ)*(-(d/2)) = -(n*d)/2 by ring] at h

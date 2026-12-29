@@ -24,7 +24,7 @@ theorem distinctSum_abs_le (f : S → ℝ) (x : ℕ → S) (n : ℕ) : abs (dist
 def cutoff (f : S → ℝ) (k : ℕ) : S → ℝ := {s | abs (f s) ≤ k}.indicator f
 
 omit [MeasurableSpace S] in
-theorem cutoff_bound (f : S → ℝ) (k : ℕ) (s : S) : abs (cutoff f k s) ≤ k := by
+theorem abs_cutoff_le (f : S → ℝ) (k : ℕ) (s : S) : abs (cutoff f k s) ≤ k := by
   unfold cutoff
   by_cases h : abs (f s) ≤ k
   · rwa [indicator_of_mem (s := {s | abs (f s) ≤ k}) h]
@@ -41,7 +41,8 @@ theorem cutoff_gap_le (f : S → ℝ) (k : ℕ) (s : S) : abs (f s-cutoff f k s)
     exact abs_nonneg _
   · rw [indicator_of_notMem (s := {s | abs (f s) ≤ k}) h,sub_zero]
 
-theorem cutoff_limit {P : Measure S} {f : S → ℝ} (hf : Measurable f) (hi : Integrable f P) : Tendsto (fun k => ∫ s, abs (f s-cutoff f k s) ∂P) atTop (𝓝 0) := by
+theorem tendsto_integral_abs_sub_cutoff {P : Measure S} {f : S → ℝ} (hf : Measurable f)
+    (hi : Integrable f P) : Tendsto (fun k => ∫ s, abs (f s-cutoff f k s) ∂P) atTop (𝓝 0) := by
   have h := tendsto_integral_of_dominated_convergence (μ := P) (F := fun k s => abs (f s-cutoff f k s)) (f := fun _ => 0) (fun s => abs (f s)) (fun k => ((hf.sub (measurable_cutoff hf k)).norm).aestronglyMeasurable) hi.abs
     (fun k => ae_of_all _ fun s => by rw [Real.norm_eq_abs,abs_abs]; exact cutoff_gap_le f k s) (ae_of_all _ fun s => ?_)
   · simpa using h
@@ -55,19 +56,23 @@ theorem cutoff_limit {P : Measure S} {f : S → ℝ} (hf : Measurable f) (hi : I
 variable [MeasurableSingletonClass S]
 
 /-- The sum of an integrable function over the different observations, divided by the sample size, converges almost surely to the integral over the part without atoms. -/
-theorem distinctSum_integrable [StandardBorelSpace S] (P : Measure S) [IsProbabilityMeasure P] {f : S → ℝ} (hf : Measurable f) (hi : Integrable f P) :
+theorem tendsto_distinctSum_integrable [StandardBorelSpace S] (P : Measure S)
+    [IsProbabilityMeasure P] {f : S → ℝ} (hf : Measurable f) (hi : Integrable f P) :
     ∀ᵐ x ∂Measure.infinitePi (fun _ : ℕ => P), Tendsto (fun n : ℕ => distinctSum f x n/n) atTop (𝓝 (∫ s, f s ∂diffusePart P)) := by
   have hc (k : ℕ) := measurable_cutoff hf k
   have hg (k : ℕ) : Integrable (fun s => abs (f s-cutoff f k s)) P := hi.abs.mono' ((hf.sub (hc k)).norm).aestronglyMeasurable
     (ae_of_all _ fun s => by rw [Real.norm_eq_abs,abs_abs]; exact cutoff_gap_le f k s)
-  have h₁ := ae_all_iff.mpr fun k => distinctSum_limit P (hc k) (cutoff_bound f k)
-  have h₂ := ae_all_iff.mpr fun k => average_limit P (hf.sub (hc k)).norm (hg k)
+  have h₁ := ae_all_iff.mpr fun k => tendsto_distinctSum_limit P (hc k) (abs_cutoff_le f k)
+  have h₂ := ae_all_iff.mpr fun k => ae_tendsto_average P (hf.sub (hc k)).norm (hg k)
   filter_upwards [h₁,h₂] with x h₃ h₄
   rw [Metric.tendsto_nhds]
   intro ε hε
-  obtain ⟨k,hk⟩ := ((cutoff_limit hf hi).eventually (gt_mem_nhds (show 0 < ε/3 by positivity))).exists
+  obtain ⟨k,hk⟩ :=
+      ((tendsto_integral_abs_sub_cutoff hf hi).eventually
+        (gt_mem_nhds (show 0 < ε/3 by positivity))).exists
   have h₅ : abs (∫ s, cutoff f k s ∂diffusePart P-∫ s, f s ∂diffusePart P) ≤ ∫ s, abs (f s-cutoff f k s) ∂P := by
-    have h₆ : Integrable (cutoff f k) P := Integrable.of_bound (hc k).aestronglyMeasurable k (ae_of_all _ (cutoff_bound f k))
+    have h₆ : Integrable (cutoff f k) P :=
+        Integrable.of_bound (hc k).aestronglyMeasurable k (ae_of_all _ (abs_cutoff_le f k))
     have h₇ : Integrable f (diffusePart P) := hi.restrict
     have h₈ : Integrable (cutoff f k) (diffusePart P) := h₆.restrict
     rw [abs_sub_comm,← integral_sub h₇ h₈]

@@ -22,11 +22,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 section Information
 variable (R : Measure (Obs E)) (β₀ : E)
 
-/-- The efficient information operator, the integral over the failures of the covariance matrix M₂/M₀-M₁M₁ᵀ/M₀² of the covariates at risk, where M_j(x) is the j-th moment of Z with the weight exp⟨β₀,Z⟩1{T≥x}. In the proportional hazard model it is the integral of M₂-M₁M₁ᵀ/M₀ under the baseline hazard measure, by `CoxModel.information_formula`. Its quadratic form is `CoxTypical.informationLimit`. In (13.29) of the book, e₀ must be read as M₁/M₀ and not as the cumulated function e₀ of the theorem. -/
+/-- The efficient information operator, the integral over the failures of the covariance matrix
+M₂/M₀-M₁M₁ᵀ/M₀² of the covariates at risk, where M_j(x) is the j-th moment of Z with the weight
+exp⟨β₀,Z⟩1{T≥x}. In the proportional hazard model it is the integral of M₂-M₁M₁ᵀ/M₀ under the
+baseline hazard measure, by `CoxModel.informationLimit_eq_integral_hazardOf`. Its quadratic form is
+`CoxTypical.informationLimit`. In (13.29) of the book, e₀ must be read as M₁/M₀ and not as the
+cumulated function e₀ of the theorem. -/
 def information : E →L[ℝ] E := ∑ i, ∑ j, (∫ z, atFailure (riskCross R β₀ (basis E i) (basis E j)) z ∂R) • (innerSL ℝ (basis E j)).smulRight (basis E i)
 
 omit [BorelSpace E] in
-theorem information_inner (u v : E) : inner ℝ u (information R β₀ v) = ∑ i, ∑ j, inner ℝ u (basis E i)*inner ℝ v (basis E j)*∫ z, atFailure (riskCross R β₀ (basis E i) (basis E j)) z ∂R := by
+theorem information_inner_eq (u v : E) : inner ℝ u (information R β₀ v) = ∑ i, ∑ j,
+    inner ℝ u (basis E i)*inner ℝ v (basis E j)*∫ z,
+      atFailure (riskCross R β₀ (basis E i) (basis E j)) z ∂R := by
   simp only [information,sum_apply,smul_apply,ContinuousLinearMap.smulRight_apply,innerSL_apply_apply,inner_sum,inner_smul_right]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   rw [real_inner_comm v]
@@ -36,7 +43,7 @@ omit [BorelSpace E] in
 theorem information_symmetric : (information R β₀ : E →ₗ[ℝ] E).IsSymmetric := by
   intro u v
   change inner ℝ (information R β₀ u) v = inner ℝ u (information R β₀ v)
-  rw [real_inner_comm,information_inner,information_inner,Finset.sum_comm]
+  rw [real_inner_comm,information_inner_eq,information_inner_eq,Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   have h₁ : riskCross R β₀ (basis E j) (basis E i) = riskCross R β₀ (basis E i) (basis E j) := by
     funext x
@@ -46,35 +53,41 @@ theorem information_symmetric : (information R β₀ : E →ₗ[ℝ] E).IsSymmet
 
 variable {R β₀} [IsProbabilityMeasure R] {a b K : ℝ}
 
-theorem information_form (h : Model R β₀ a b K) (v : E) : inner ℝ v (information R β₀ v) = informationLimit R β₀ v := by
-  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := limit_bounds h
+theorem inner_eq_informationLimit (h : Model R β₀ a b K) (v : E) : inner ℝ v (information R β₀ v) =
+    informationLimit R β₀ v := by
+  obtain ⟨c,M,hc,hM,h₁,h₂⟩ := exists_limit_bounds h
   have hi (u w : E) : Integrable (atFailure (riskCross R β₀ u w)) R := by
     have m₀ : Measurable (riskLimit R β₀ fun _ => 1) := measurable_riskLimit measurable_const
     have m₁ : Measurable (riskCross R β₀ u w) := ((measurable_riskLimit (measurable_product u w)).div m₀).sub (((measurable_riskLimit (measurable_inner u)).div m₀).mul ((measurable_riskLimit (measurable_inner w)).div m₀))
-    have b₁ (u : E) (x : ℝ) (hx : x ≤ b) := quotient_bound hc (h₁ x hx) (riskLimit_bound h (fun z hz => inner_bound u hz) x) 1
-    have b₂ (x : ℝ) (hx : x ≤ b) := quotient_bound hc (h₁ x hx) (riskLimit_bound h (product_bound u w) x) 1
+    have b₁ (u : E) (x : ℝ) (hx : x ≤ b) :=
+        quotient_le hc (h₁ x hx) (abs_riskLimit_le_exp h (fun z hz => inner_le u hz) x) 1
+    have b₂ (x : ℝ) (hx : x ≤ b) :=
+        quotient_le hc (h₁ x hx) (abs_riskLimit_le_exp h (product_le u w) x) 1
     simp only [pow_one] at b₁ b₂
-    refine Integrable.of_bound (measurable_atFailure m₁).aestronglyMeasurable (Real.exp (‖β₀‖*K)*(‖u‖*K*(‖w‖*K))/c+Real.exp (‖β₀‖*K)*(‖u‖*K)/c*(Real.exp (‖β₀‖*K)*(‖w‖*K)/c)) (atFailure_bound h fun x hx => ?_)
+    refine Integrable.of_bound (measurable_atFailure m₁).aestronglyMeasurable
+        (Real.exp (‖β₀‖*K)*(‖u‖*K*(‖w‖*K))/c+Real.exp
+          (‖β₀‖*K)*(‖u‖*K)/c*(Real.exp (‖β₀‖*K)*(‖w‖*K)/c)) (ae_abs_atFailure_le h fun x hx => ?_)
     refine (abs_sub _ _).trans (add_le_add (b₂ x hx) ?_)
     rw [abs_mul]
     exact mul_le_mul (b₁ u x hx) (b₁ w x hx) (abs_nonneg _) ((abs_nonneg _).trans (b₁ u x hx))
   have e₁ (z : Obs E) : atFailure (riskVariance R β₀ v) z = ∑ i, ∑ j, inner ℝ v (basis E i)*inner ℝ v (basis E j)*atFailure (riskCross R β₀ (basis E i) (basis E j)) z := by
     by_cases hz : z ∈ {z : Obs E | z.1.2 = true}
     · simp only [atFailure,indicator_of_mem hz]
-      exact variance_expand h v _
+      exact riskVariance_eq_sum h v _
     · simp only [atFailure,indicator_of_notMem hz,mul_zero,Finset.sum_const_zero]
-  rw [information_inner,informationLimit]
+  rw [information_inner_eq,informationLimit]
   simp only [e₁]
   rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => (hi _ _).const_mul _]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [integral_finsetSum _ fun j _ => (hi _ _).const_mul _]
   exact Finset.sum_congr rfl fun j _ => (integral_const_mul _ _).symm
 
-theorem exists_inverse (h : Model R β₀ a b K) : ∃ V : E → E, ∀ y, information R β₀ (V y) = y := by
+theorem exists_information_eq (h : Model R β₀ a b K) : ∃ V : E → E, ∀ y, information R β₀ (V y) =
+    y := by
   have hinj : Function.Injective (information R β₀ : E →ₗ[ℝ] E) := (injective_iff_map_eq_zero _).mpr fun v hv => by
     by_contra hne
     have h₁ := information_pos h hne
-    rw [← information_form h] at h₁
+    rw [← inner_eq_informationLimit h] at h₁
     have h₂ : information R β₀ v = 0 := hv
     rw [h₂,inner_zero_right] at h₁
     exact lt_irrefl _ h₁
@@ -115,7 +128,11 @@ theorem exists_posterior (hI : Intensity α q q₀ a b l A B C γ κ) (hf : ∀ 
       · exact hp.1 h
       · exact hp.2 h
     exact h₁.mono fun w hw => ⟨fun h => hw (Or.inl h),fun h => absurd (Or.inr h) hw⟩
-  obtain ⟨Q,hQ,hpost,hform⟩ := CoxTheorem.cox_posterior (measurable_rate (E := E) (n := n)) (τ := noTimes) noLaws (ρ := sizeKernel q) (α := α) (fun e => e.elim) (fun t => Set.toFinite _) (fun t => by rw [chance_eq α hq]; exact hf t) (fun e => e.elim) (sizeKernel_unit hq) Pi 0 0 (designLaw M n) hG
+  obtain ⟨Q,hQ,hpost,hform⟩ :=
+      CoxTheorem.cox_posterior (measurable_rate (E := E) (n := n)) (τ := noTimes) noLaws
+        (ρ := sizeKernel q) (α := α) (fun e => e.elim) (fun t => Set.toFinite _)
+          (fun t => by rw [chance_eq α hq]; exact hf t) (fun e => e.elim)
+            (ae_sizeKernel_unit_mem_Icc hq) Pi 0 0 (designLaw M n) hG
   refine ⟨Q,hQ,hpost,fun Z d ht hd => Measure.ext_of_lintegral _ fun f hm => ?_⟩
   rw [hform Z d f hm,Measure.lintegral_compProd hm]
   have h₁ : CoxFormulas.proportional Pi (CoxTheorem.likelihood rate noTimes noLaws (sizeKernel q) (α ⊗ₘ sizeKernel q) Z d) 0 = coefficientLaw α q b Pi d Z :=
@@ -153,9 +170,10 @@ theorem bernstein_von_mises (hI : Intensity α q q₀ a b l A B C γ κ) (hf : �
     exact ⟨h₁,fun h' => absurd (h'.symm.trans_le h₂) (not_le.mpr (EReal.coe_lt_top b))⟩
   choose Q hQ hpost hform using exists_posterior hI hf Pi M hM
   have hmod := model (β₀ := β₀) h
-  obtain ⟨V,hV⟩ := exists_inverse hmod
-  have hU : varianceLimit (observationLaw M F β₀) β₀ = varianceFunction M F β₀ := funext (variance_formula h)
-  have he : driftLimit (observationLaw M F β₀) β₀ = driftFunction M F β₀ := funext (drift_formula h)
+  obtain ⟨V,hV⟩ := exists_information_eq hmod
+  have hU : varianceLimit (observationLaw M F β₀) β₀ = varianceFunction M F β₀ :=
+      funext (varianceLimit_eq h)
+  have he : driftLimit (observationLaw M F β₀) β₀ = driftFunction M F β₀ := funext (driftLimit_eq h)
   have hlim : ∀ᵐ ω ∂Measure.infinitePi fun _ : ℕ => observationLaw M F β₀,
       (∀ᶠ n : ℕ in atTop, ∀ β, IsMaximum (fun i : Fin n => (ω i).1) (fun i : Fin n => (ω i).2) β ↔ β = estimator (fun i : Fin n => (ω i).1) fun i : Fin n => (ω i).2) ∧
       ∀ k (w : Fin k → E), ∃ ν : Measure (LInf (Icc a b ⊕ Fin k)), IsJointLimit (varianceFunction M F β₀) (driftFunction M F β₀) V w ν ∧
@@ -164,7 +182,9 @@ theorem bernstein_von_mises (hI : Intensity α q q₀ a b l A B C γ κ) (hf : �
     obtain ⟨h₁,h₂,h₃⟩ := hω
     rw [hU,he] at h₂
     refine ⟨h₃,fun k w => ?_⟩
-    obtain ⟨ν,hν,hw⟩ := joint_limit h₁ hI hf h₂ hab hγ hε hp hpm hpc hp₀ (information_symmetric (observationLaw M F β₀) β₀) (information_form hmod) hV w
+    obtain ⟨ν,hν,hw⟩ :=
+        joint_limit h₁ hI hf h₂ hab hγ hε hp hpm hpc hp₀
+          (information_symmetric (observationLaw M F β₀) β₀) (inner_eq_informationLimit hmod) hV w
     refine ⟨ν,hν,fun g => (hw g).congr fun n => ?_⟩
     exact congrArg (fun μ : Measure (E × Measure (ℝ × ℝ)) => outerExp μ _) (hform n (fun i => (ω i).2) (fun i => (ω i).1) (h₁.times n) (h₁.distinct n)).symm
   refine ⟨Q,hQ,hpost,hform,V,hV,fun k w => ?_,hlim.mono fun ω hω => ⟨hω.1,fun k w ν hν => ?_⟩⟩
@@ -175,10 +195,14 @@ theorem bernstein_von_mises (hI : Intensity α q q₀ a b l A B C γ κ) (hf : �
     rwa [hν.unique hν']
 
 omit [NullSingletonClass α] in
-/-- Beta processes satisfy the conditions on the prior intensity, with the exponent γ = 1. The function c is measurable, positive, and between two positive constants on the interval, and the measure α is finite up to every time and has no mass before the time a. If α has no atoms, the prior law of the cumulative hazard function is that of the beta process, by `HazardTheorem.beta_prior`. -/
+/-- Beta processes satisfy the conditions on the prior intensity, with the exponent γ = 1. The
+function c is measurable, positive, and between two positive constants on the interval, and the
+measure α is finite up to every time and has no mass before the time a. If α has no atoms, the prior
+law of the cumulative hazard function is that of the beta process, by
+`HazardTheorem.priorLaw_eq_betaProcess`. -/
 theorem beta_intensity {c : ℝ → ℝ} (hc : Measurable c) (hc₀ : ∀ x, 0 < c x) (hab : a ≤ b) (hl : 0 < l) (hcl : ∀ x ∈ Icc a b, l ≤ c x) (hcA : ∀ x ∈ Icc a b, c x ≤ A) (hα : α (Iio a) = 0) (hα' : ∀ t, α (Iic t) ≠ ⊤) :
     Intensity α (HazardTheorem.betaFunction c) c a b l A 1 (A*(1+A)) 1 1 ∧ ∀ t, cumulative (α ⊗ₘ sizeKernel (HazardTheorem.betaFunction c)) t ≠ ⊤ := by
-  have h := HazardTheorem.beta_conditions hc hc₀ hab hl hcl hcA hα hα'
+  have h := HazardTheorem.smoothConditions_betaFunction hc hc₀ hab hl hcl hcA hα hα'
   have hA : 0 ≤ A := hl.le.trans ((hcl a ⟨le_rfl,hab⟩).trans (hcA a ⟨le_rfl,hab⟩))
   have h₁ (x : ℝ) : ∫⁻ s in Ioo (0 : ℝ) 1, ENNReal.ofReal (HazardTheorem.betaFunction c x s) = 1 := by
     have h₂ (s : ℝ) : ENNReal.ofReal (HazardTheorem.betaFunction c x s) = ENNReal.ofReal (c x)*ENNReal.ofReal (s^((1 : ℝ)-1)*(1-s)^(c x-1)) := by

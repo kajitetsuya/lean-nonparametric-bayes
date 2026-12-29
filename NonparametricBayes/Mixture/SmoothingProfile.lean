@@ -25,7 +25,7 @@ def smoothProfile (μ : Measure X) (k : X → Y → ℝ) (p : X → ℝ) (y : Y)
   ∫ x, p x*k x y ∂μ
 
 omit [MeasurableSpace Y] in
-theorem smoothProfile_scale (μ : Measure X) (k : X → Y → ℝ)
+theorem smoothProfile_scale_eq (μ : Measure X) (k : X → Y → ℝ)
     (p : X → ℝ) (a : ℝ) (y : Y) :
     smoothProfile μ k (fun x => a*p x) y = a*smoothProfile μ k p y := by
   simp only [smoothProfile,mul_assoc,integral_const_mul]
@@ -42,7 +42,7 @@ theorem SmoothingDensity.measurable [SFinite μ] (h : SmoothingDensity ν k)
 variable [SFinite μ] [SFinite ν]
 
 omit [SFinite μ] in
-theorem SmoothingDensity.joint (h : SmoothingDensity ν k)
+theorem SmoothingDensity.integrable_joint (h : SmoothingDensity ν k)
     (hp : Measurable p) (hi : Integrable p μ) :
     Integrable (fun z : X × Y => p z.1*k z.1 z.2) (μ.prod ν) := by
   have hm : Measurable (fun z : X × Y => p z.1*k z.1 z.2) := (hp.comp measurable_fst).mul h.1
@@ -52,26 +52,29 @@ theorem SmoothingDensity.joint (h : SmoothingDensity ν k)
   simp only [Real.norm_eq_abs,abs_mul,abs_of_nonneg (h.2.1 x _),
     integral_const_mul,(h.2.2 x).2.2.2,mul_one]
 
-theorem SmoothingDensity.mass (h : SmoothingDensity ν k)
+theorem SmoothingDensity.integral_smoothProfile_eq_integral (h : SmoothingDensity ν k)
     (hp : Measurable p) (hi : Integrable p μ) :
     (∫ y, smoothProfile μ k p y ∂ν) = ∫ x, p x ∂μ := by
-  refine (integral_integral_swap (f := fun x y => p x*k x y) (h.joint hp hi)).symm.trans ?_
+  refine (integral_integral_swap (f := fun x y => p x*k x y) (h.integrable_joint hp hi)).symm.trans
+      ?_
   exact integral_congr_ae (ae_of_all _ fun x => by
     change (∫ y, p x*k x y ∂ν) = p x
     rw [integral_const_mul,(h.2.2 x).2.2.2,mul_one])
 
-theorem SmoothingDensity.unit (h : SmoothingDensity ν k) (hp : IsUnitDensity μ p) :
+theorem SmoothingDensity.isUnitDensity_smoothProfile (h : SmoothingDensity ν k)
+    (hp : IsUnitDensity μ p) :
     IsUnitDensity ν (smoothProfile μ k p) :=
   ⟨h.measurable hp.1,ae_of_all _ (h.nonneg hp.2.1),
-    (h.joint hp.1 hp.2.2.1).integral_prod_right,(h.mass hp.1 hp.2.2.1).trans hp.2.2.2⟩
+    (h.integrable_joint hp.1 hp.2.2.1).integral_prod_right,(h.integral_smoothProfile_eq_integral
+      hp.1 hp.2.2.1).trans hp.2.2.2⟩
 
-theorem SmoothingDensity.compare (h : SmoothingDensity ν k)
+theorem SmoothingDensity.ae_abs_smoothProfile_le_smoothProfile (h : SmoothingDensity ν k)
     (hp : Measurable p) (hi : Integrable p μ)
     (hq : Measurable q) (hj : Integrable q μ)
     (hd : Measurable d) (hl : Integrable d μ) (he : ∀ᵐ x ∂μ, |p x-q x| ≤ d x) :
     ∀ᵐ y ∂ν, |smoothProfile μ k p y-smoothProfile μ k q y| ≤ smoothProfile μ k d y := by
-  filter_upwards [(h.joint hp hi).prod_left_ae,(h.joint hq hj).prod_left_ae,
-    (h.joint hd hl).prod_left_ae] with y hy hy' hy''
+  filter_upwards [(h.integrable_joint hp hi).prod_left_ae,(h.integrable_joint hq hj).prod_left_ae,
+    (h.integrable_joint hd hl).prod_left_ae] with y hy hy' hy''
   unfold smoothProfile
   rw [← integral_sub hy hy']
   refine abs_integral_le_integral_abs.trans (integral_mono_ae (hy.sub hy').abs hy'' ?_)

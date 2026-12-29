@@ -23,7 +23,7 @@ def full (s : ℝ) (Z : E →ₗ[ℝ] ℝ) (r : E → ℝ) (x : E) :=
 
 def drift (s d : ℝ) (x b : E) := s^2 * ⟪x-d • b,d • b⟫
 
-theorem contrast (θ t s : ℝ) (Z : E →ₗ[ℝ] ℝ) (r : E → ℝ) (x b : E) :
+theorem full_sub_full_eq_quadratic (θ t s : ℝ) (Z : E →ₗ[ℝ] ℝ) (r : E → ℝ) (x b : E) :
     full s Z r x - full s Z r (x-(t-θ) • b) =
       quadratic θ s (‖b‖^2) (Z b) t +
       (r x - r (x-(t-θ) • b) - drift s (t-θ) x b) := by
@@ -32,11 +32,11 @@ theorem contrast (θ t s : ℝ) (Z : E →ₗ[ℝ] ℝ) (r : E → ℝ) (x b : E
     real_inner_self_eq_norm_sq,norm_smul,Real.norm_eq_abs,mul_pow,sq_abs]
   ring
 
-theorem drift_exact {d : ℝ} {x b : E} (h : ⟪x-d • b,b⟫ = 0) (s : ℝ) :
+theorem drift_eq_zero {d : ℝ} {x b : E} (h : ⟪x-d • b,b⟫ = 0) (s : ℝ) :
     drift s d x b = 0 := by
   rw [drift,real_inner_smul_right,h,mul_zero,mul_zero]
 
-theorem drift_difference {d : ℝ} {x b₀ : E} (h : ⟪x-d • b₀,b₀⟫ = 0) (s : ℝ) (b : E) :
+theorem drift_eq {d : ℝ} {x b₀ : E} (h : ⟪x-d • b₀,b₀⟫ = 0) (s : ℝ) (b : E) :
     drift s d x b = s^2*d*⟪x,b-b₀⟫ - (s*d)^2*(‖b‖^2-‖b₀‖^2) := by
   have he : ⟪x,b₀⟫ = d*‖b₀‖^2 := by
     rw [inner_sub_left,real_inner_smul_left,real_inner_self_eq_norm_sq] at h
@@ -45,11 +45,11 @@ theorem drift_difference {d : ℝ} {x b₀ : E} (h : ⟪x-d • b₀,b₀⟫ = 0
     real_inner_self_eq_norm_sq,inner_sub_right,he]
   ring
 
-theorem drift_bound {s d : ℝ} (hs : 0 ≤ s) {x b₀ : E} (h : ⟪x-d • b₀,b₀⟫ = 0)
+theorem abs_drift_le {s d : ℝ} (hs : 0 ≤ s) {x b₀ : E} (h : ⟪x-d • b₀,b₀⟫ = 0)
     (b : E) :
     |drift s d x b| ≤
       (s*‖x‖*‖b-b₀‖/2+|‖b‖^2-‖b₀‖^2|)*(1+(s*d)^2) := by
-  rw [drift_difference h]
+  rw [drift_eq h]
   refine (abs_sub _ _).trans ?_
   rw [abs_mul,abs_mul,abs_of_nonneg (sq_nonneg s),abs_mul,abs_of_nonneg (sq_nonneg (s*d)),add_mul]
   refine add_le_add ?_ ?_
@@ -61,12 +61,12 @@ theorem drift_bound {s d : ℝ} (hs : 0 ≤ s) {x b₀ : E} (h : ⟪x-d • b₀
       (show 0 ≤ s^2*|d| by positivity)]
   nlinarith [abs_nonneg (‖b‖^2-‖b₀‖^2)]
 
-theorem contrast_error {θ t s a b : ℝ} {r : E → ℝ} {x v : E}
+theorem abs_full_le {θ t s a b : ℝ} {r : E → ℝ} {x v : E}
     (hr : |r x-r (x-(t-θ) • v)| ≤ a*weight θ s t)
     (hd : |drift s (t-θ) x v| ≤ b*weight θ s t) (Z : E →ₗ[ℝ] ℝ) :
     |full s Z r x-full s Z r (x-(t-θ) • v)-quadratic θ s (‖v‖^2) (Z v) t| ≤
       (a+b)*weight θ s t := by
-  rw [contrast,add_sub_cancel_left,add_mul]
+  rw [full_sub_full_eq_quadratic,add_sub_cancel_left,add_mul]
   exact (abs_sub _ _).trans (add_le_add hr hd)
 
 end NonparametricBayes.LocalAsymptoticNormality

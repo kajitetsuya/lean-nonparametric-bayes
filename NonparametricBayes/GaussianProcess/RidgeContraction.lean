@@ -27,7 +27,7 @@ variable {X F : Type*} [MeasurableSpace X] [MeasurableSpace F]
 def lossTail (P : Measure X) (loss : X → F → ℝ≥0∞) (t : ℝ) :=
   {f | ENNReal.ofReal t < ∫⁻ x, loss x f ∂P}
 
-theorem tail_measurable (P : Measure X) [IsProbabilityMeasure P]
+theorem measurableSet_lossTail (P : Measure X) [IsProbabilityMeasure P]
     (hl : Measurable (Function.uncurry loss)) (t : ℝ) :
     MeasurableSet (lossTail P loss t) :=
   measurableSet_lt measurable_const hl.lintegral_prod_left
@@ -55,12 +55,13 @@ theorem randomDesign_contraction
     {M : ℕ → ℝ} (hm : Tendsto M atTop atTop) :
     Tendsto (fun n => ∫⁻ x,
       Q n x (lossTail P loss ((M n*(n:ℝ)^(-(β/2)))^2)) ∂sample P n) atTop (𝓝 0) := by
-  refine any_diverging_multiplier hm (L := riskConstant A D C V B) ?_
+  refine tendsto_any_diverging_multiplier hm (L := riskConstant A D C V B) ?_
   filter_upwards [h,hm.eventually (eventually_gt_atTop 0),eventually_gt_atTop (0:ℕ)] with n h₀ hm' hn
   obtain ⟨E,U,W,b,j,t,hi,hu,hw,ht,h₁,h₂,h₃,h₄⟩ := h₀
-  refine le_trans (risk_budget hl (tail_measurable P hl _) (by positivity)
+  refine le_trans
+      (lintegral_sample_le_ofReal_oracle hl (measurableSet_lossTail P hl _) (by positivity)
     (fun _ hf => le_of_lt hf) hi hu hw h₄) (ENNReal.ofReal_le_ofReal ?_)
-  exact scaled_budget hβ hn hm' (by unfold riskConstant;positivity)
-    (oracle_growth (by linarith [Nat.cast_nonneg (α := ℝ) n]) hex hc hv ht hb hd h₁ h₂ h₃)
+  exact scaled_budget_le hβ hn hm' (by unfold riskConstant;positivity)
+    (oracle_le_riskConstant (by linarith [Nat.cast_nonneg (α := ℝ) n]) hex hc hv ht hb hd h₁ h₂ h₃)
 
 end NonparametricBayes.RidgeRegression

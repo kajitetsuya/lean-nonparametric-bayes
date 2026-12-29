@@ -21,7 +21,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {ρ : ℕ → Measure X} [∀ i, IsProbabilityMeasure (ρ i)]
     {w : ℕ → Y → X → ℝ≥0∞} {A : ℕ → Set X}
 
-theorem selected_test_failure {S : Finset ℕ} {j : ℕ} {p b : ℝ≥0∞}
+theorem selected_test_failure_le {S : Finset ℕ} {j : ℕ} {p b : ℝ≥0∞}
     (hw : ∀ i, Measurable (Function.uncurry (w i)))
     {f : Y → ℕ} (hf : Measurable f) (hmax : ∀ᵐ y ∂P, best ρ w S y (f y))
     (hj : j ∈ S) (hb : b ∈ Ioo (0:ℝ≥0∞) ∞) (hp : p ∈ Ioo (0:ℝ≥0∞) ∞)
@@ -32,13 +32,13 @@ theorem selected_test_failure {S : Finset ℕ} {j : ℕ} {p b : ℝ≥0∞}
     (hv : ∀ i ∈ S, (∫⁻ x in A i, ∫⁻ y, (1-φ y)*w i y x ∂P ∂ρ i) ≤ v i) :
     P {y | p ≤ empirical ρ hw hf y (A (f y))} ≤
       P {y | evidence (ρ j) (w j) y < b} + (u/(1/2) + (∑ i ∈ S, v i)/((1/2)*p*b)) := by
-  refine (measure_mono_ae ?_).trans (tested_search hj hb hp (fun i _ => hw i) ha hfin hφ hu hv)
+  refine (measure_mono_ae ?_).trans (tested_search_le hj hb hp (fun i _ => hw i) ha hfin hφ hu hv)
   filter_upwards [hmax] with y hy h
   exact ⟨f y,hy,h⟩
 
 variable {d : X → X → ℝ} {x : X} {c : Y → X} {s r L p : ℝ}
 
-theorem radius_success {K : Measure X} [IsProbabilityMeasure K] {m : X}
+theorem radius_success_mem_region {K : Measure X} [IsProbabilityMeasure K] {m : X}
     {S : Set X} (hm : Measurable (fun z => d z m)) (hp : p ∈ Ioo (0:ℝ) 1)
     (hl : 0 ≤ L) (hx : d x m ≤ L*s)
     (ht : K Sᶜ < ENNReal.ofReal (p/2))

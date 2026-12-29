@@ -52,7 +52,8 @@ variable {I : Type*} {l : Filter I} {Θ : I → Type*} [∀ i, MeasurableSpace (
   [IsProbabilityMeasure F] {a b : Z → ℝ} {A V : ℝ} {δ c : I → ℝ} {v : ℝ≥0}
 
 /-- The posterior of the scaled mean response is asymptotically normal when the samples satisfy the bounds along the filter. -/
-theorem causal_limit (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichletProcess (α+∑ j, Measure.dirac (x i j).1) (Q i))
+theorem tendsto_causal (hN : Tendsto N l atTop)
+    (hQ : ∀ᶠ i in l, IsDirichletProcess (α+∑ j, Measure.dirac (x i j).1) (Q i))
     (hη : ∀ i, Measurable (Function.uncurry (η i))) (hu : ∀ i, Measurable (u i)) (hH : ∀ i, MeasurableSet (H i)) (ha : ∀ z, |a z| ≤ A)
     (hb : Measurable b) (hb₁ : ∀ z, b z ∈ Icc (0:ℝ) 1) (hδ : Tendsto δ l (𝓝 0)) (hs : ∀ᶠ i in l, CenteredSample F a b (δ i) V (c i) (x i))
     (hr : ∀ᶠ i in l, ∀ θ ∈ H i, Retained F a b (δ i) (x i) (η i θ))
@@ -64,7 +65,8 @@ theorem causal_limit (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichletPr
       (((measurable_meanResponse (hη i)).sub_const (c i)).const_mul √(N i))) l (𝓝 (centered v)) := by
   have hw (i : I) := measurable_causalWeight (hu i) (hη i) (x i)
   let R := fun i => weightedUpdate (ρ i) (causalWeight (u i) (η i) (x i)) (G i)
-  refine retained_gaussian (P := fun i => (R i).prod (Q i)) (S := fun i => H i ×ˢ univ) _ (fun i => (hH i).prod .univ) ?_ fun t => ?_
+  refine tendsto_retained_gaussian (P := fun i => (R i).prod (Q i)) (S := fun i => H i ×ˢ univ) _
+      (fun i => (hH i).prod .univ) ?_ fun t => ?_
   · have h (i : I) : (R i).prod (Q i) (H i ×ˢ univ)ᶜ = 1-R i (H i) := by
       rw [prob_compl_eq_one_sub ((hH i).prod .univ),Measure.prod_prod,measure_univ,mul_one]
     simp only [h]
@@ -82,7 +84,7 @@ theorem causal_limit (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichletPr
       measurable_exp.comp (((measurable_meanResponse (hη i)).sub ((hE i).comp measurable_fst)).const_mul _)
     exact h.stronglyMeasurable.integral_prod_right.measurable
   have hd : Tendsto (fun i => 5*δ i) l (𝓝 0) := by simpa using hδ.const_mul 5
-  obtain ⟨r,hr₀,hr₁⟩ := dirichlet_limit (P := F) hN (x := z) hQ hd (show 0 < |t|+1 by positivity)
+  obtain ⟨r,hr₀,hr₁⟩ := exists_dirichlet (P := F) hN (x := z) hQ hd (show 0 < |t|+1 by positivity)
   let e : I → ℝ := fun i => 2*abs t*δ i+t^2/2*(A^2+1)*δ i+|t|^3*A^3/√(N i)+(2*r i+t^2/2*(4*δ i))
   have he₀ : Tendsto e l (𝓝 0) := by
     have h₁ : Tendsto (fun i => |t|^3*A^3/√(N i)) l (𝓝 0) :=
@@ -95,7 +97,7 @@ theorem causal_limit (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichletPr
     filter_upwards [hs,hr,hr₁,hr₀.eventually_le_const (by norm_num : (0:ℝ) < 1/2),hN.eventually_gt_atTop 0] with i h₁ h₂ h₃ h₄ hn θ hθ
     have hδ₀ : 0 ≤ δ i := (abs_nonneg _).trans h₁.information
     have h₅ := h₂ θ hθ
-    obtain ⟨m₁,m₂⟩ := empirical_close hb hb₁ (hη₁ i θ) hδ₀ hn h₅ h₁
+    obtain ⟨m₁,m₂⟩ := empirical_close_le hb hb₁ (hη₁ i θ) hδ₀ hn h₅ h₁
     have m₃ := (population_close hb hb₁ (hη₁ i θ) hδ₀ h₅.distance).2.2
     obtain ⟨h₆,h₇⟩ := h₃ (fun z => sigmoid (η i θ z)) (continuous_sigmoid.measurable.comp (hη₁ i θ))
       (fun z => abs_le.mpr ⟨by linarith [sigmoid_nonneg (η i θ z)],sigmoid_le_one _⟩) m₁ m₂ t (by linarith)
@@ -114,7 +116,7 @@ theorem causal_limit (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichletPr
       change _ = ENNReal.ofReal (_*exp (log (transform _ _ _ _)))
       rw [exp_log h₈]
       rfl
-    · have k₁ := exponent_bound hn ha hb₁ hδ₀ (x i) h₅.multiplier h₅.squares h₁.information h₁.center t
+    · have k₁ := exponent_le hn ha hb₁ hδ₀ (x i) h₅.multiplier h₅.squares h₁.information h₁.center t
       have k₂ : |t^2/2*(variance (fun z => sigmoid (η i θ z)) F-variance b F)| ≤ t^2/2*(4*δ i) := by
         rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ t^2/2)]
         exact mul_le_mul_of_nonneg_left m₃ (by positivity)
@@ -136,7 +138,9 @@ theorem causal_limit (hN : Tendsto N l atTop) (hQ : ∀ᶠ i in l, IsDirichletPr
       ← exp_add,← exp_add]
     refine congrArg _ (congrArg _ (congrArg exp ?_))
     ring
-  refine (Tendsto.congr' ?_ (InverseProblem.retained_transform (F := G) hw hg hH he he₀ hm (hshift t)))
+  refine (Tendsto.congr' ?_
+      (InverseProblem.tendsto_lintegral_restrict_weightedUpdate (F := G) hw hg hH he he₀ hm
+        (hshift t)))
   filter_upwards [key] with i hi
   rw [← Measure.prod_restrict,Measure.restrict_univ,lintegral_prod]
   · exact (setLIntegral_congr_fun (hH i) fun θ hθ => (hi θ hθ).1).symm

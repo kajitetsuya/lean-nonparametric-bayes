@@ -18,7 +18,7 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem residual_exponential_bound {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
+theorem residual_exponential_le {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsFiniteMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
@@ -43,11 +43,11 @@ theorem residual_exponential_bound {X Θ : Type*} [MeasurableSpace X] [Measurabl
   refine le_trans (measure_mono
     (t := {x | ENNReal.ofReal (Real.exp (-(γ*t))) ≤ R x (toMeasurable π A)})
     fun x hx => le_trans hx (measure_mono (subset_toMeasurable π A))) ?_
-  refine (hR.tail_residual (measurableSet_toMeasurable π A)
-    (measurable_ratio P K).lintegral_prod_right (predictive_lower P K π)
+  refine (hR.tail_residual_le (measurableSet_toMeasurable π A)
+    (measurable_ratio P K).lintegral_prod_right (withDensity_lintegral_ratio_le_bind P K π)
     hz hz' (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top hA).trans ?_
   refine add_le_add ?_ le_rfl
-  refine (evidence_full_moment (measurable_ratio P K) hw (fun θ _ => ratio_ae _ _ θ)
+  refine (measure_lintegral_lt_le_of_moment (measurable_ratio P K) hw (fun θ _ => ratio_ae _ _ θ)
     (mul_pos ha ht) hk hm).trans_eq ?_
   rw [← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos (mul_pos ha ht) k),
     ← Real.div_rpow (Real.sqrt_nonneg _) (mul_pos ha ht).le,Real.rpow_neg (by positivity),
@@ -58,7 +58,7 @@ theorem residual_exponential_bound {X Θ : Type*} [MeasurableSpace X] [Measurabl
     exact Real.sq_sqrt ht.le
   rw [h]
 
-theorem residual_two_bound {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
+theorem residual_two_le {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     [MeasurableSpace.CountableOrCountablyGenerated Θ X]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsFiniteMeasure π]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
@@ -70,7 +70,7 @@ theorem residual_two_bound {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace �
     P {x | ENNReal.ofReal (Real.exp (-(γ*t))) ≤ R x A} ≤
       ENNReal.ofReal (((1-γ)/2*Real.sqrt t)^(-k)) +
         ENNReal.ofReal (Real.exp (-((1-γ)/2*t))) := by
-  apply residual_exponential_bound hR hw hp ht hk (by linarith) hm
+  apply residual_exponential_le hR hw hp ht hk (by linarith) hm
   rwa [show 1+(1-γ)/2+γ+(1-γ)/2=2 by ring]
 
 end NonparametricBayes

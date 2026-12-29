@@ -23,7 +23,8 @@ def scaled (e : ℝ≥0) (a : ℝ × Y → ℝ≥0∞) (z : ℝ × Y) : ℝ≥0�
 
 theorem measurable_scaled (ha : Measurable a) (e : ℝ≥0) : Measurable (scaled e a) := ha.const_mul _
 
-theorem before_scaled (ha : Measurable a) (e : ℝ≥0) (N : Measure (ℝ × Y)) (t : ℝ) : before (scaled e a) N t = e*before a N t := by
+theorem before_scaled_eq (ha : Measurable a) (e : ℝ≥0) (N : Measure (ℝ × Y)) (t : ℝ) :
+    before (scaled e a) N t = e*before a N t := by
   have h : Measurable ({z : ℝ × Y | z.1 < t}.indicator a) := ha.indicator (measurableSet_lt measurable_fst measurable_const)
   rw [before,before,← lintegral_const_mul _ h]
   refine lintegral_congr fun z => ?_
@@ -31,7 +32,8 @@ theorem before_scaled (ha : Measurable a) (e : ℝ≥0) (N : Measure (ℝ × Y))
   · simp only [indicator_of_mem (s := {z : ℝ × Y | z.1 < t}) hz,scaled]
   · simp only [indicator_of_notMem (s := {z : ℝ × Y | z.1 < t}) hz,mul_zero]
 
-theorem through_scaled (ha : Measurable a) (e : ℝ≥0) (N : Measure (ℝ × Y)) (t : ℝ) : through (scaled e a) N t = e*through a N t := by
+theorem through_scaled_eq (ha : Measurable a) (e : ℝ≥0) (N : Measure (ℝ × Y)) (t : ℝ) :
+    through (scaled e a) N t = e*through a N t := by
   rw [through,through,← lintegral_const_mul _ (measurable_upto ha t)]
   refine lintegral_congr fun z => ?_
   by_cases hz : z.1 ≤ t
@@ -69,7 +71,7 @@ theorem measurable_slice (ha : Measurable a) (j : ℕ) : Measurable (slice a j) 
   exact Measurable.ite ((Nat.measurable_ceil.comp measurable_fst) (measurableSet_singleton j)) (measurable_chance ha).ennreal_toNNReal measurable_const
 
 omit [MeasurableSpace Y] in
-theorem tsum_slice (z : ℝ × Y) : ∑' j, (slice a j z : ℝ≥0∞) = chance a z := by
+theorem tsum_slice_eq_chance (z : ℝ × Y) : ∑' j, (slice a j z : ℝ≥0∞) = chance a z := by
   classical
   rw [tsum_eq_single ⌈z.1⌉₊ fun j hj => by rw [slice,ite_eq_right hj.symm,ENNReal.coe_zero],slice,ite_eq_left rfl]
   exact ENNReal.coe_toNNReal (ne_top_of_le_ne_top ENNReal.one_ne_top (chance_le_one z))
@@ -106,7 +108,7 @@ theorem lintegral_base (ha : Measurable a) {N : Measure (ℝ × Y)} (hN : Tame a
   have h (j : ℕ) : Measurable fun z => (slice a j z : ℝ≥0∞)*f z := (measurable_slice ha j).coe_nnreal_ennreal.mul hf
   rw [← lintegral_tsum fun j => (h j).aemeasurable]
   refine lintegral_congr fun z => ?_
-  rw [ENNReal.tsum_mul_right,tsum_slice]
+  rw [ENNReal.tsum_mul_right,tsum_slice_eq_chance]
 
 /-- The density of the failure times. -/
 def failureDensity (a : ℝ × Y → ℝ≥0∞) (p : ℝ≥0 × Measure (ℝ × Y)) (z : ℝ × Y) : ℝ≥0∞ := expNeg (p.1*before a p.2 z.1)*(chance (scaled p.1 a) z/chance a z)
@@ -120,8 +122,10 @@ theorem measurable_failureDensity (ha : Measurable a) : Measurable fun q : (ℝ�
 /-- The law of the failure times on the real line, which can have a mass less than one. -/
 def failureTimes (ha : Measurable a) : Kernel (ℝ≥0 × Measure (ℝ × Y)) ℝ := (((base ha).comap Prod.snd measurable_snd).withDensity (failureDensity a)).map Prod.fst
 
-theorem chance_density (ha : Measurable a) (e : ℝ≥0) (N : Measure (ℝ × Y)) (z : ℝ × Y) : chance a z*failureDensity a (e,N) z = expNeg (before (scaled e a) N z.1)*chance (scaled e a) z := by
-  rw [before_scaled ha]
+theorem chance_mul_failureDensity_eq_expNeg (ha : Measurable a) (e : ℝ≥0) (N : Measure (ℝ × Y))
+    (z : ℝ × Y) : chance a z*failureDensity a (e,N) z =
+      expNeg (before (scaled e a) N z.1)*chance (scaled e a) z := by
+  rw [before_scaled_eq ha]
   change chance a z*(expNeg (e*before a N z.1)*(chance (scaled e a) z/chance a z)) = _
   rw [mul_left_comm]
   congr 1
@@ -142,13 +146,14 @@ theorem mul_indicator {T : Type*} (s : Set T) {c f g : T → ℝ≥0∞} (h : �
   · rw [indicator_of_mem hz,indicator_of_mem hz,h]
   · rw [indicator_of_notMem hz,indicator_of_notMem hz,mul_zero]
 
-theorem failureTimes_upto (ha : Measurable a) (e : ℝ≥0) {N : Measure (ℝ × Y)} (hN : Tame a N) (t : ℝ) : failureTimes ha (e,N) (Iic t) = failures (scaled e a) N t := by
+theorem measure_failureTimes_Iic_eq_failures (ha : Measurable a) (e : ℝ≥0) {N : Measure (ℝ × Y)}
+    (hN : Tame a N) (t : ℝ) : failureTimes ha (e,N) (Iic t) = failures (scaled e a) N t := by
   have h₁ : Measurable (failureDensity a (e,N)) := measurable_section (measurable_failureDensity ha) (e,N)
   have h₂ : Measurable ((Prod.fst ⁻¹' Iic t : Set (ℝ × Y)).indicator (failureDensity a (e,N))) := h₁.indicator (measurable_fst measurableSet_Iic)
   have h₃ := lintegral_base ha hN h₂
   have h₄ := failureTimes_apply ha (e,N) (measurableSet_Iic (a := t))
   have h₅ : ∫⁻ z, chance a z*(Prod.fst ⁻¹' Iic t : Set (ℝ × Y)).indicator (failureDensity a (e,N)) z ∂N = ∫⁻ z, (Prod.fst ⁻¹' Iic t : Set (ℝ × Y)).indicator (fun z => expNeg (before (scaled e a) N z.1)*chance (scaled e a) z) z ∂N :=
-    lintegral_congr fun z => mul_indicator _ (chance_density ha e N) z
+    lintegral_congr fun z => mul_indicator _ (chance_mul_failureDensity_eq_expNeg ha e N) z
   exact h₄.trans (h₃.trans h₅)
 
 open Classical in
@@ -164,7 +169,9 @@ def hazardLaw (ha : Measurable a) : Kernel (ℝ≥0 × Measure (ℝ × Y)) EReal
     simp_rw [h₁]
     exact ((failureTimes ha).measurable_coe (measurable_coe_real_ereal hA)).add ((measurable_const.sub hu).mul_const _)
 
-theorem hazardLaw_of (ha : Measurable a) {p : ℝ≥0 × Measure (ℝ × Y)} (h : failureTimes ha p univ ≤ 1) : hazardLaw ha p = (failureTimes ha p).map Real.toEReal+(1-failureTimes ha p univ) • Measure.dirac ⊤ := by
+theorem hazardLaw_eq_map_failureTimes (ha : Measurable a) {p : ℝ≥0 × Measure (ℝ × Y)}
+    (h : failureTimes ha p univ ≤ 1) : hazardLaw ha p =
+      (failureTimes ha p).map Real.toEReal+(1-failureTimes ha p univ) • Measure.dirac ⊤ := by
   classical
   exact ite_eq_left h
 
@@ -174,7 +181,7 @@ theorem hazardLaw_of_not (ha : Measurable a) {p : ℝ≥0 × Measure (ℝ × Y)}
 
 instance (ha : Measurable a) : IsMarkovKernel (hazardLaw ha) := ⟨fun p => by
   by_cases h : failureTimes ha p univ ≤ 1
-  · rw [hazardLaw_of ha h]
+  · rw [hazardLaw_eq_map_failureTimes ha h]
     refine ⟨?_⟩
     rw [add_apply,Measure.map_apply measurable_coe_real_ereal .univ,preimage_univ,smul_apply,smul_eq_mul,measure_univ (μ := (Measure.dirac ⊤ : Measure EReal)),mul_one]
     exact add_tsub_cancel_of_le h
@@ -182,14 +189,16 @@ instance (ha : Measurable a) : IsMarkovKernel (hazardLaw ha) := ⟨fun p => by
     infer_instance⟩
 
 /-- The survival function is exp(-e A(t)) at every time at which the failure masses add up. -/
-theorem hazardLaw_survival (ha : Measurable a) {e : ℝ≥0} {N : Measure (ℝ × Y)} (hN : Tame a N) (hq : ∀ k : ℕ, failures (scaled e a) N k+expNeg (through (scaled e a) N k) = 1) {t : ℝ} (ht : failures (scaled e a) N t+expNeg (through (scaled e a) N t) = 1) :
+theorem measure_hazardLaw_Ioi_eq_expNeg (ha : Measurable a) {e : ℝ≥0} {N : Measure (ℝ × Y)}
+    (hN : Tame a N) (hq : ∀ k : ℕ, failures (scaled e a) N k+expNeg (through (scaled e a) N k) = 1)
+      {t : ℝ} (ht : failures (scaled e a) N t+expNeg (through (scaled e a) N t) = 1) :
     hazardLaw ha (e,N) (Ioi (t : EReal)) = expNeg (through (scaled e a) N t) := by
   have h₁ : failureTimes ha (e,N) univ ≤ 1 := by
     have h₂ : (univ : Set ℝ) = ⋃ k : ℕ, Iic (k : ℝ) := (eq_univ_of_forall fun x => mem_iUnion.mpr (exists_nat_ge x)).symm
     have h₃ : Monotone fun k : ℕ => Iic (k : ℝ) := fun i j h => Iic_subset_Iic.mpr (Nat.cast_le.mpr h)
     rw [h₂,h₃.measure_iUnion]
     refine iSup_le fun k => ?_
-    rw [failureTimes_upto ha e hN]
+    rw [measure_failureTimes_Iic_eq_failures ha e hN]
     exact le_self_add.trans (hq k).le
   have h₂ := prob_add_prob_compl (μ := hazardLaw ha (e,N)) (measurableSet_Iic (a := (t : EReal)))
   have h₃ : hazardLaw ha (e,N) (Iic (t : EReal)) = failures (scaled e a) N t := by
@@ -197,7 +206,11 @@ theorem hazardLaw_survival (ha : Measurable a) {e : ℝ≥0} {N : Measure (ℝ �
       ext x
       exact EReal.coe_le_coe_iff
     have h₅ : (⊤ : EReal) ∉ Iic (t : EReal) := fun h => EReal.coe_ne_top t (top_le_iff.mp h)
-    rw [hazardLaw_of ha h₁,add_apply,Measure.map_apply measurable_coe_real_ereal measurableSet_Iic,h₄,failureTimes_upto ha e hN,smul_apply,Measure.dirac_apply' _ measurableSet_Iic,indicator_of_notMem h₅,smul_zero,add_zero]
+    rw [hazardLaw_eq_map_failureTimes ha h₁,add_apply,
+        Measure.map_apply measurable_coe_real_ereal
+          measurableSet_Iic,h₄,measure_failureTimes_Iic_eq_failures ha e
+            hN,smul_apply,Measure.dirac_apply' _ measurableSet_Iic,indicator_of_notMem
+              h₅,smul_zero,add_zero]
   rw [compl_Iic,h₃,← ht] at h₂
   have h₆ : failures (scaled e a) N t ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (le_self_add.trans ht.le)
   exact (ENNReal.add_right_inj h₆).mp h₂

@@ -52,13 +52,13 @@ theorem splitScale_le_prior (hd : 0 < d) (hc : 0 < c) (hh : 0 < H) (n j : ℕ) :
 theorem splitScale_nonneg (hd : 0 < d) (hc : 0 < c) (hh : 0 < H) (n j : ℕ) :
     0 ≤ splitScale n d c H j := by unfold splitScale;positivity
 
-theorem splitScale_scaled (hc : 0 < c) (hh : 0 < H) (hn : 0 < n) (d : ℝ) (j : ℕ) :
+theorem splitScale_scaled_le (hc : 0 < c) (hh : 0 < H) (hn : 0 < n) (d : ℝ) (j : ℕ) :
     √(n:ℝ)*splitScale n d c H j ≤ H/√c*√(j+1:ℝ)*(√2)^j := by
   have he := mul_le_mul_of_nonneg_left (min_le_right (d^j) ((√2)^j/√(n:ℝ)))
     (by positivity : 0 ≤ H/√c*√(j+1:ℝ))
   exact (mul_le_mul_of_nonneg_left he (sqrt_nonneg _)).trans_eq (by field_simp)
 
-theorem splitScale_sqrt_bound {x A : ℝ} (hx : 0 ≤ x) (hA : 0 < A)
+theorem splitScale_sqrt_le {x A : ℝ} (hx : 0 ≤ x) (hA : 0 < A)
     (hc : 0 < c) (hh : 0 < H) (j : ℕ) (he : c ≤ A*x^2) :
     H*√((j+1:ℝ)/A) ≤ H/√c*√(j+1:ℝ)*x := by
   have ht : √c ≤ √A*x := by
@@ -70,7 +70,7 @@ theorem splitScale_sqrt_bound {x A : ℝ} (hx : 0 ≤ x) (hA : 0 < A)
       ((div_le_iff₀ (by positivity)).mpr (by rwa [mul_comm])) (by positivity)
 
 omit [IsProbabilityMeasure P] in
-theorem ProcessRegular.radius (h : ProcessRegular P a b d c C)
+theorem ProcessRegular.branchRadius_le_splitScale (h : ProcessRegular P a b d c C)
     (hd : 0 < d) (hc : 0 < c) (hh : 0 < H) (hn : 0 < n)
     (ha : ∀ j, 0 < a j) (l : List Bool) :
     branchRadius P a n H l ≤ splitScale n d c H l.length := by
@@ -79,10 +79,10 @@ theorem ProcessRegular.radius (h : ProcessRegular P a b d c C)
   unfold splitScale
   rw [mul_min_of_nonneg _ _ (by positivity)]
   apply le_min
-  · apply splitScale_sqrt_bound (by positivity) hA hc hh
+  · apply splitScale_sqrt_le (by positivity) hA hc hh
     refine (h l).2.2.trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
     exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) measureReal_nonneg)
-  apply splitScale_sqrt_bound (by positivity) hA hc hh
+  apply splitScale_sqrt_le (by positivity) hA hc hh
   rw [div_pow,sq_sqrt (Nat.cast_nonneg _),← pow_mul,mul_comm l.length 2,pow_mul,
     sq_sqrt (by norm_num : (0:ℝ) ≤ 2),← mul_div_assoc,le_div_iff₀ (by positivity)]
   unfold A expectedShape

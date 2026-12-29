@@ -34,7 +34,8 @@ theorem ratio_le {w s : ℝ} (hw : 0 ≤ w) (hs : s ∈ Ioo (0 : ℝ) 1) : ratio
   linarith
 
 /-- Near zero, the ratio is close to w. -/
-theorem ratio_near {w s : ℝ} (hw : 0 < w) (hs : s ∈ Ioo (0 : ℝ) 1) : |ratio w s-w| ≤ w*(1+w)*(s*(1-s)⁻¹) := by
+theorem abs_ratio_sub_le {w s : ℝ} (hw : 0 < w) (hs : s ∈ Ioo (0 : ℝ) 1) : |ratio w s-w| ≤
+    w*(1+w)*(s*(1-s)⁻¹) := by
   have hd (z : ℝ) (hz : z ∈ Icc (0 : ℝ) s) : HasDerivAt (fun s => 1-(1-s)^w) (w*(1-z)^(w-1)) z := by
     have p : 1-z ≠ 0 := by linarith [hz.2,hs.2]
     have h := (((hasDerivAt_id z).const_sub 1).rpow_const (p := w) (Or.inl p)).const_sub 1
@@ -94,7 +95,7 @@ theorem failed_near {q : ℝ → ℝ} {q₀ A C α κ W w : ℝ} (h : Near q q�
     exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (by linarith) e₂) (mul_nonneg hC hs₀)
   have h₂ : |q₀*(ratio w s-w)| ≤ A*(W*(1+W)*(s^α*((1-s)^(-κ)*(1-s)⁻¹))) := by
     rw [abs_mul]
-    refine mul_le_mul hq₀ ((ratio_near hw hs).trans ?_) (abs_nonneg _) hA
+    refine mul_le_mul hq₀ ((abs_ratio_sub_le hw hs).trans ?_) (abs_nonneg _) hA
     refine mul_le_mul (mul_le_mul hW (by linarith) (by linarith) hW₀.le) (mul_le_mul e₄ (le_mul_of_one_le_left (by linarith) e₃) (by linarith) hs₀) (mul_nonneg hs.1.le (by linarith)) (by positivity)
   rw [failed,show ratio w s*q s-w*q₀ = ratio w s*(q s-q₀)+q₀*(ratio w s-w) by ring,e₁]
   refine (abs_add_le _ _).trans ((add_le_add h₁ h₂).trans_eq ?_)

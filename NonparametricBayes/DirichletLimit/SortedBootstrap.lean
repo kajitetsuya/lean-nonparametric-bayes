@@ -44,7 +44,7 @@ theorem sorted_measurable {x p : Ω → Fin n → ℝ} (hx : Measurable x) (hp :
   rw [he]
   exact Measurable.piecewise (hp (measurableSet_onFace _)) hm (hd i)
 
-theorem sorted_law (i : Fin n) (x : Fin n → ℝ) :
+theorem measurePreserving_sortedDraw (i : Fin n) (x : Fin n → ℝ) :
     MeasurePreserving (sortedDraw i x) (uniformLaw n) (bayesianBootstrap x i) := by
   have he : ∑ j, Measure.dirac (ordered x j) = ∑ j, Measure.dirac (x j) :=
     Equiv.sum_comp (Tuple.sort x) (fun j => Measure.dirac (x j))
@@ -57,13 +57,13 @@ theorem sorted_law (i : Fin n) (x : Fin n → ℝ) :
 
 def cdf (p : ProbabilityMeasure ℝ) (t : ℝ) := (p : Measure ℝ).real (Iic t)
 
-theorem sorted_cdf (i : Fin n) (x : Fin n → ℝ) {p : Fin n → ℝ}
+theorem cdf_eq_massTo (i : Fin n) (x : Fin n → ℝ) {p : Fin n → ℝ}
     (hp : OnFace (fun _ => 1) p) (t : ℝ) :
     cdf (sortedDraw i x p) t = massTo p (rankAt x t).val := by
   rw [cdf,sortedDraw,atomicDraw_coe _ _ _ hp,measureReal_def]
   simp only [atomicMass,sum_apply,smul_apply,smul_eq_mul,
     Measure.dirac_apply' _ measurableSet_Iic,indicator_apply,Pi.one_apply,mem_Iic,
-    ordered_le,mul_ite,mul_one,mul_zero]
+    ordered_le_iff_val_lt_val_rankAt,mul_ite,mul_one,mul_zero]
   have h (j : Fin n) : 0 ≤ if j.val < (rankAt x t).val then p j else 0 := by
     split_ifs <;> first | exact (hp.2 j).1 | exact le_rfl
   have hs := ENNReal.ofReal_sum_of_nonneg (s := Finset.univ) (fun j _ => h j)

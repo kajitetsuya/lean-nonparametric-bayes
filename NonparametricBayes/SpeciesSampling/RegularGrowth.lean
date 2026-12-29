@@ -25,7 +25,8 @@ variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
 def atomCount (P : Measure S) (u : ℝ) : ℕ := {x | P.real {x} ≠ 0 ∧ 1/P.real {x} ≤ u}.ncard
 
 omit [MeasurableSingletonClass S] in
-theorem atomCount_set (P : Measure S) {u : ℝ} (hu : 0 < u) : {x | P.real {x} ≠ 0 ∧ 1/P.real {x} ≤ u} = {x | u⁻¹ ≤ P.real {x}} := by
+theorem atomCount_set_eq (P : Measure S) {u : ℝ} (hu : 0 < u) :
+    {x | P.real {x} ≠ 0 ∧ 1/P.real {x} ≤ u} = {x | u⁻¹ ≤ P.real {x}} := by
   ext x
   constructor
   · rintro ⟨h₁,h₂⟩
@@ -41,7 +42,8 @@ theorem finite_large (P : Measure S) [IsFiniteMeasure P] {ε : ℝ} (hε : 0 < �
   exact ENNReal.ofReal_le_of_le_toReal hx
 
 /-- The counts grow at most like a power along powers of two. -/
-theorem count_powers {N : ℝ → ℕ} {κ : ℝ} (hN : Tendsto (fun u => (N (2*u) : ℝ)/N u) atTop (𝓝 (2^κ))) {κ' : ℝ} (hκ : κ < κ') :
+theorem exists_count_powers_le {N : ℝ → ℕ} {κ : ℝ}
+    (hN : Tendsto (fun u => (N (2*u) : ℝ)/N u) atTop (𝓝 (2^κ))) {κ' : ℝ} (hκ : κ < κ') :
     ∃ m : ℕ, ∀ k : ℕ, (N (2^(m+k)) : ℝ) ≤ (2^κ')^k*N (2^m) := by
   have h₁ := hN.eventually (gt_mem_nhds (Real.rpow_lt_rpow_of_exponent_lt one_lt_two hκ))
   have h₀ : ∀ᶠ u in atTop, N u ≠ 0 := (hN.eventually (lt_mem_nhds (show (0 : ℝ) < 2^κ by positivity))).mono fun u hu h => by simp [h] at hu
@@ -92,19 +94,20 @@ theorem power_le_levels {p θ : ℝ} (hp : 0 ≤ p) (hp₁ : p ≤ 1) (hθ : 0 <
     ring
 
 /-- Regular variation with exponent below one half gives a summable power of the masses. -/
-theorem regular_summable (P : Measure S) [IsProbabilityMeasure P] {κ : ℝ} (hκ : κ < 1/2) (h : Tendsto (fun u => (atomCount P (2*u) : ℝ)/atomCount P u) atTop (𝓝 (2^κ))) :
+theorem exists_regular_summable (P : Measure S) [IsProbabilityMeasure P] {κ : ℝ} (hκ : κ < 1/2)
+    (h : Tendsto (fun u => (atomCount P (2*u) : ℝ)/atomCount P u) atTop (𝓝 (2^κ))) :
     ∃ θ : ℝ, 0 ≤ θ ∧ θ < 1/2 ∧ Summable fun x : atoms P => (P.real {(x : S)})^θ := by
   obtain ⟨κ',h₁,h₂⟩ := exists_between (max_lt hκ (show (0 : ℝ) < 1/2 by norm_num))
   obtain ⟨θ,h₃,h₄⟩ := exists_between h₂
   have hθ : 0 < θ := ((le_max_right _ _).trans_lt h₁).trans h₃
   have hF {u : ℝ} (hu : 0 < u) : {x | u⁻¹ ≤ P.real {x}}.Finite := finite_large P (inv_pos.mpr hu)
-  obtain ⟨m,hm⟩ := count_powers h ((le_max_left _ _).trans_lt h₁)
+  obtain ⟨m,hm⟩ := exists_count_powers_le h ((le_max_left _ _).trans_lt h₁)
   have hc (k : ℕ) (c : ℝ≥0∞) : ∑' x : S, {q : ℝ | ((2 : ℝ)^k)⁻¹ ≤ q}.indicator (fun _ => c) (P.real {x}) = atomCount P (2^k)*c := by
     have h₅ : (0 : ℝ) < 2^k := by positivity
     have h₆ : ∑' x : S, {q : ℝ | ((2 : ℝ)^k)⁻¹ ≤ q}.indicator (fun _ => c) (P.real {x}) = ∑' x : S, {x | ((2 : ℝ)^k)⁻¹ ≤ P.real {x}}.indicator (fun _ => c) x := rfl
     rw [h₆,← tsum_subtype,ENNReal.tsum_set_const]
     unfold atomCount
-    rw [atomCount_set P h₅,← (hF h₅).cast_ncard_eq]
+    rw [atomCount_set_eq P h₅,← (hF h₅).cast_ncard_eq]
     rfl
   have h₅ : ∑' x : S, ENNReal.ofReal ((P.real {x})^θ) ≠ ∞ := by
     refine ne_top_of_le_ne_top ?_ (tsum_le_tsum fun x => power_le_levels measureReal_nonneg measureReal_le_one hθ m)

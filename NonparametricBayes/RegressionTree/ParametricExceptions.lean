@@ -53,7 +53,7 @@ theorem countable_fast (hd : ∀ n u, Measurable fun θ => D n θ u)
   rw [ofPred_exists]
   refine Set.countable_iUnion fun K => ?_
   let B := C*((2*(K:ℝ)+1)^2+1)
-  obtain ⟨δ,hδ,hsep⟩ := separation_level B (by unfold B;positivity)
+  obtain ⟨δ,hδ,hsep⟩ := exists_separation_level B (by unfold B;positivity)
   let A := fun (n : ℕ) u => {θ | (K:ℝ) < √(n:ℝ)*D n θ u}
   have hm (n u) : MeasurableSet (A n u) := measurableSet_lt measurable_const
     (measurable_const.mul (hd n u))
@@ -62,7 +62,7 @@ theorem countable_fast (hd : ∀ n u, Measurable fun θ => D n θ u)
     apply countable_spacing _ m
     intro u hu v hv hne
     by_contra! he
-    obtain ⟨n,hn,hr,hb⟩ := comparison_size hne he K
+    obtain ⟨n,hn,hr,hb⟩ := exists_size hne he K
     have hkl : klDiv (R n ∘ₘ P n u) (R n ∘ₘ P n v) ≤ ENNReal.ofReal B := by
       refine (klDiv_comp_right_le _ _ _).trans ((hk n u v).trans (ENNReal.ofReal_le_ofReal ?_))
       rw [mul_assoc]

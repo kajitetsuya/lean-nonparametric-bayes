@@ -24,7 +24,7 @@ open scoped Topology
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {Z B : ℕ → Ω → ℝ} {v : ℝ≥0}
 
-theorem normal_mismatch (hv : v ≠ 0) (hz : ∀ n, Measurable (Z n))
+theorem not_ae_tendsto_normal_mismatch (hv : v ≠ 0) (hz : ∀ n, Measurable (Z n))
     (hb : ∀ n, Measurable (B n)) (hl : ∀ᶠ n in atTop, P.map (B n) = gaussianReal 0 v)
     (ht : Tendsto (fun n => P {ω | 1 ≤ |Z n ω|}) atTop (𝓝 0)) :
     ¬ ∀ᵐ ω ∂P, Tendsto (fun n => Z n ω-B n ω) atTop (𝓝 0) := by
@@ -48,7 +48,7 @@ variable {Y X : Type*} [MeasurableSpace Y] [MeasurableSpace X]
     {S : Set Y} {F : ℕ → Ω → ProbabilityMeasure Y}
     {R : ℕ → Kernel X (ProbabilityMeasure Y)} [∀ n, IsMarkovKernel (R n)]
 
-theorem inflated_mismatch {Z : ℕ → Ω → X} {m : ℕ → X → ℝ}
+theorem not_ae_tendsto_sqrt_mul_evaluate_sub {Z : ℕ → Ω → X} {m : ℕ → X → ℝ}
     {a : ℕ → X → Measure Y} [∀ n x, IsFiniteMeasure (a n x)]
     (hz : ∀ n, Measurable (Z n)) (hf : ∀ n, Measurable (F n)) (hs : MeasurableSet S)
     (he : ∀ n, Measurable (m n))
@@ -59,7 +59,7 @@ theorem inflated_mismatch {Z : ℕ → Ω → X} {m : ℕ → X → ℝ}
     (hl : ∀ᶠ n in atTop, P.map (B n) = gaussianReal 0 v) :
     ¬ ∀ᵐ ω ∂P, Tendsto (fun n : ℕ =>
       √(n:ℝ)*(evaluate S (F n ω)-m n (Z n ω))-B n ω) atTop (𝓝 0) := by
-  refine normal_mismatch hv (fun n => measurable_const.mul
+  refine not_ae_tendsto_normal_mismatch hv (fun n => measurable_const.mul
     (((measurable_evaluate hs).comp (hf n)).sub ((he n).comp (hz n)))) hb hl ?_
   have ht := ENNReal.tendsto_ofReal
     ((tendsto_const_nhds (x := (1:ℝ))).div_atTop (tendsto_natCast_atTop_atTop (R := ℝ)))
@@ -68,7 +68,7 @@ theorem inflated_mismatch {Z : ℕ → Ω → X} {m : ℕ → X → ℝ}
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [h,eventually_gt_atTop (0:ℕ)] with n hn hp
   simpa only [one_pow,mul_one,Function.comp_apply] using
-    inflated_joint (a := a n) hn.1 (hz n) (hf n) hs (he n)
+    inflated_joint_le (a := a n) hn.1 (hz n) (hf n) hs (he n)
       (fun x => (hn.2 x).1) (fun x => (hn.2 x).2.1) (fun x => (hn.2 x).2.2) hp zero_lt_one
 
 end NonparametricBayes.BridgeLimit

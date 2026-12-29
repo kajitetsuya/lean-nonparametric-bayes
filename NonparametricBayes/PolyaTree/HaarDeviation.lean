@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Set Real Filter
 open scoped NNReal ENNReal
 namespace NonparametricBayes
 
-theorem haar_of_mass_error {q r : List Bool → ℝ} {n : ℕ} {K : ℝ}
+theorem haar_le_of_mass_error {q r : List Bool → ℝ} {n : ℕ} {K : ℝ}
     (h : ∀ l, √(n:ℝ)*|2^l.length*q l-2^l.length*r l| ≤
       K*√(l.length+1:ℝ)*(√2)^l.length) (l : List Bool) :
     √(n:ℝ)*|haarMass q l-haarMass r l| ≤ K*√2*√(l.length+2:ℝ) := by
@@ -49,7 +49,7 @@ def posteriorHaar (a : ℕ → ℝ≥0) (y : TreeData n) (u : SplitArray) (l : L
   √(n:ℝ)*(haarMass (binaryMass (dirichletTree Bool u)) l -
     haarMass (binaryMass (meanPosteriorLaw a y)) l)
 
-theorem ProcessRegular.haar_bound (hP : ProcessRegular P a b d c C)
+theorem ProcessRegular.measure_compProd_sampleLaw_le (hP : ProcessRegular P a b d c C)
     (hb : b ∈ Ioo (0:ℝ) 1) (hd : d ∈ Ioo (0:ℝ) 1) (hc : 0 < c) (hC : 0 ≤ C)
     (hn : 0 < n) (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:ℝ)⁻¹))
     (hp : P ≪ uniformPaths Bool)
@@ -63,16 +63,16 @@ theorem ProcessRegular.haar_bound (hP : ProcessRegular P a b d c C)
   have h₁ : μ (Prod.fst ⁻¹' B) ≤ ENNReal.ofReal (16*exp (-(H^2/256))) := by
     refine (Measure.le_map_apply measurable_fst.aemeasurable B).trans ?_
     rw [← Measure.fst,show μ = sampleLaw P n ⊗ₘ updatedTree (symmetricShapes a) n from rfl,Measure.fst_compProd]
-    exact sample_centered_splits P n ha hh ht
+    exact sample_centered_splits_le P n ha hh ht
   have h₂ : μ (Prod.snd ⁻¹' A) ≤ ENNReal.ofReal (16*exp (-(H^2/256))) := by
     refine (Measure.le_map_apply measurable_snd.aemeasurable A).trans ?_
     rw [← Measure.snd,show μ = sampleLaw P n ⊗ₘ updatedTree (symmetricShapes a) n from rfl,Measure.snd_compProd]
-    exact averaged_centered_splits P ha hs hp n hh ht
+    exact measure_averagedTree_le P ha hs hp n hh ht
   have hf : ∀ᵐ w ∂μ, BinaryFlow (binaryMass (dirichletTree Bool w.2)) (fun l => w.2 l false) := by
     have he : ∀ᵐ u ∂μ.map Prod.snd,
         BinaryFlow (binaryMass (dirichletTree Bool u)) (fun l => u l false) := by
       rw [← Measure.snd,show μ = sampleLaw P n ⊗ₘ updatedTree (symmetricShapes a) n from rfl,Measure.snd_compProd]
-      exact (averagedTree_ac ha hs hp n).ae_le (tree_flow_ae ha)
+      exact (absolutelyContinuous_averagedTree ha hs hp n).ae_le (ae_binaryFlow_tree ha)
     exact ae_of_ae_map measurable_snd.aemeasurable he
   refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans
     ((add_le_add h₁ h₂).trans_eq ?_))
@@ -84,8 +84,8 @@ theorem ProcessRegular.haar_bound (hP : ProcessRegular P a b d c C)
     have hr : CenteredSplits P a n H (posteriorSplit a w.1) :=
       Classical.byContradiction fun h => he (Or.inl h)
     rw [posteriorHaar,abs_mul,abs_of_nonneg (sqrt_nonneg _)] at hl
-    exact hl.not_ge (haar_of_mass_error
-      (hq.mass_error hr hw (meanPosteriorLaw_flow ha _) hP hb hd hc hC hh hn ha) l)
+    exact hl.not_ge (haar_le_of_mass_error
+      (hq.sqrt_le_scaleFactor hr hw (binaryFlow_meanPosteriorLaw ha _) hP hb hd hc hC hh hn ha) l)
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1
   ring

@@ -30,26 +30,27 @@ theorem transform_endpoints_le :
     hellingerTransform P Q 0 ≤ 1 ∧ hellingerTransform P Q 1 ≤ 1 := by
   have hp : P ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right Q
   have hq : Q ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right' P
-  rw [transform_zero hp hq,transform_one hp hq]
+  rw [transform_zero_eq hp hq,transform_one_eq hp hq]
   exact ⟨(measureReal_mono (subset_univ _)).trans_eq probReal_univ,
     (measureReal_mono (subset_univ _)).trans_eq probReal_univ⟩
 
 theorem transform_le_one {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) :
     hellingerTransform P Q t ≤ 1 :=
-  unit_majorant (transform_convex P Q) (transform_endpoints_le P Q).1
+  unit_majorant_le (convexOn_transform P Q) (transform_endpoints_le P Q).1
     (transform_endpoints_le P Q).2 ht
 
-theorem transform_half : hellingerTransform P Q (1/2) = affinity P Q := by
+theorem hellingerTransform_half_eq_affinity : hellingerTransform P Q (1/2) = affinity P Q := by
   have hp : P ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right Q
   have hq : Q ≪ P+Q := Measure.AbsolutelyContinuous.rfl.add_right' P
-  rw [affinity_reference hp hq,hellingerTransform,
+  rw [affinity_eq hp hq,hellingerTransform,
     integral_eq_lintegral_of_nonneg_ae (f := transformDensity P Q (P+Q) (1/2)) (Filter.Eventually.of_forall fun _ =>
       geometricKernel_nonneg _ _ _) (measurable_transformDensity P Q (P+Q) (1/2)).aestronglyMeasurable]
   simp only [transformDensity,geometricKernel_half ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
     affinityDensity]
 
-theorem alpha_half : 2 * alphaDivergence P Q (1/2) = (hellingerSq P Q).toReal := by
-  rw [alphaDivergence,transform_half,affinity]
+theorem two_mul_alphaDivergence_eq_toReal_hellingerSq : 2 * alphaDivergence P Q (1/2) =
+    (hellingerSq P Q).toReal := by
+  rw [alphaDivergence,hellingerTransform_half_eq_affinity,affinity]
   ring
 
 theorem variation_affinity :
@@ -67,8 +68,8 @@ theorem variation_affinity :
 theorem alpha_bounds {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) :
     min t (1-t) * (hellingerSq P Q).toReal ≤ alphaDivergence P Q t ∧
     alphaDivergence P Q t ≤ (hellingerSq P Q).toReal := by
-  rw [← alpha_half]
-  exact convex_deficit (transform_convex P Q) (transform_endpoints_le P Q).1
+  rw [← two_mul_alphaDivergence_eq_toReal_hellingerSq]
+  exact convex_deficit_bounds (convexOn_transform P Q) (transform_endpoints_le P Q).1
     (transform_endpoints_le P Q).2 ht
 
 omit [IsProbabilityMeasure P] [IsProbabilityMeasure Q] in

@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory InformationTheory Set
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem entropy_transfer_scalar {r : ℝ≥0∞} (hr : r ≠ ∞) (d : ℝ≥0∞) :
+theorem entropy_transfer_scalar_le {r : ℝ≥0∞} (hr : r ≠ ∞) (d : ℝ≥0∞) :
     r*d ≤ ENNReal.ofReal (klFun r.toReal) + expLoss d := by
   by_cases hd : d = ∞
   · simp [hd,expLoss]
@@ -57,7 +57,7 @@ theorem kernel_klDiv_measurable [MeasurableSpace.CountableOrCountablyGenerated X
   exact Measurable.ite (Q.measurableSet_absolutelyContinuous R)
     hg.lintegral_kernel_prod_right measurable_const
 
-theorem entropy_transfer (Q R : Measure Θ) [IsFiniteMeasure Q] [IsFiniteMeasure R]
+theorem lintegral_le_klDiv (Q R : Measure Θ) [IsFiniteMeasure Q] [IsFiniteMeasure R]
     {d : Θ → ℝ≥0∞} (hd : Measurable d) :
     (∫⁻ θ, d θ ∂Q) ≤ klDiv Q R + ∫⁻ θ, expLoss (d θ) ∂R := by
   rw [klDiv_eq_lintegral_klFun]
@@ -65,25 +65,25 @@ theorem entropy_transfer (Q R : Measure Θ) [IsFiniteMeasure Q] [IsFiniteMeasure
   · rw [← lintegral_rnDeriv_mul ha hd.aemeasurable,
       ← lintegral_add_right _ (g := fun x => expLoss (d x)) (measurable_expLoss.comp hd)]
     refine lintegral_mono_ae ?_
-    filter_upwards [Measure.rnDeriv_ne_top Q R] with θ ht using entropy_transfer_scalar ht (d θ)
+    filter_upwards [Measure.rnDeriv_ne_top Q R] with θ ht using entropy_transfer_scalar_le ht (d θ)
   simp
 
-theorem kernel_entropy_transfer (P : Measure X) (Q R : Kernel X Θ)
+theorem kernel_entropy_transfer_le (P : Measure X) (Q R : Kernel X Θ)
     [IsFiniteKernel Q] [IsFiniteKernel R] {d : Θ → ℝ≥0∞} (hd : Measurable d) :
     (∫⁻ x, ∫⁻ θ, d θ ∂Q x ∂P) ≤ (∫⁻ x, klDiv (Q x) (R x) ∂P) +
       ∫⁻ x, ∫⁻ θ, expLoss (d θ) ∂R x ∂P := by
   rw [← lintegral_add_right _ (g := fun x => ∫⁻ θ, expLoss (d θ) ∂R x)
     ((measurable_expLoss.comp hd).lintegral_kernel (κ := R))]
-  exact lintegral_mono fun x => entropy_transfer _ _ hd
+  exact lintegral_mono fun x => lintegral_le_klDiv _ _ hd
 
-theorem variational_oracle (P : Measure X) (Q R : Kernel X Θ)
+theorem variational_oracle_le (P : Measure X) (Q R : Kernel X Θ)
     [IsFiniteKernel Q] [IsFiniteKernel R]
     {d : Θ → ℝ≥0∞} (hd : Measurable d) {B : ℝ≥0∞}
     (hb : (∫⁻ x, ∫⁻ θ, expLoss (d θ) ∂R x ∂P) ≤ B)
     (S : Set (Measure Θ)) (hQ : ∀ᵐ x ∂P, ∀ q ∈ S, klDiv (Q x) (R x) ≤ klDiv q (R x)) :
     (∫⁻ x, ∫⁻ θ, d θ ∂Q x ∂P) ≤
       (⨅ q ∈ S, ∫⁻ x, klDiv q (R x) ∂P) + B := by
-  refine (kernel_entropy_transfer P Q R hd).trans (add_le_add ?_ hb)
+  refine (kernel_entropy_transfer_le P Q R hd).trans (add_le_add ?_ hb)
   refine le_iInf fun q => le_iInf fun hq => lintegral_mono_ae ?_
   filter_upwards [hQ] with x hx using hx q hq
 

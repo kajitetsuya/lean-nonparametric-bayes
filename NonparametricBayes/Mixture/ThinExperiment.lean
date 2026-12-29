@@ -28,18 +28,18 @@ def mixingProjection : Kernel MixingPair ℝ where
   toFun θ := θ.1
   measurable' := measurable_subtypeVal.comp measurable_fst
 
-theorem mixingProjection_markov : IsMarkovKernel mixingProjection :=
+theorem isMarkovKernel_mixingProjection : IsMarkovKernel mixingProjection :=
   ⟨fun θ => inferInstanceAs (IsProbabilityMeasure (θ.1 : Measure ℝ))⟩
 
 def thinNoise : Kernel MixingPair ℝ :=
   normalKernel (f := fun _ => 0) measurable_const (measurable_positiveVariance.comp measurable_snd)
 
-theorem thinNoise_markov : IsMarkovKernel thinNoise := by
+theorem isMarkovKernel_thinNoise : IsMarkovKernel thinNoise := by
   unfold thinNoise
   infer_instance
 
-attribute [local instance] thinProduct_probability thinModel_probability
-  thinNoise_markov mixingProjection_markov
+attribute [local instance] isProbabilityMeasure_thinProduct isProbabilityMeasure_thinModel
+  isMarkovKernel_thinNoise isMarkovKernel_mixingProjection
 
 def thinSampling : Kernel MixingPair ℝ :=
   (mixingProjection ×ₖ thinNoise).map (fun z => z.1+z.2)
@@ -48,28 +48,28 @@ theorem thinSampling_eq (θ : MixingPair) : thinSampling θ = thinModel θ := by
   rw [thinSampling,Kernel.map_apply _ (by fun_prop),Kernel.prod_apply]
   rfl
 
-theorem thinSampling_markov : IsMarkovKernel thinSampling :=
+theorem isMarkovKernel_thinSampling : IsMarkovKernel thinSampling :=
   ⟨fun θ => by rw [thinSampling_eq];infer_instance⟩
 
-attribute [local instance] thinSampling_markov
+attribute [local instance] isMarkovKernel_thinSampling
 
 /-- The sampling kernel of `n` independent draws from the normal mixture. -/
 def thinExperiment (n : ℕ) : Kernel MixingPair (Fin n → ℝ) :=
   finiteExperiment (fun _ => thinSampling)
 
-theorem thinExperiment_markov (n : ℕ) : IsMarkovKernel (thinExperiment n) := by
+theorem isMarkovKernel_thinExperiment (n : ℕ) : IsMarkovKernel (thinExperiment n) := by
   unfold thinExperiment
   infer_instance
 
-attribute [local instance] thinExperiment_markov
+attribute [local instance] isMarkovKernel_thinExperiment
 
 theorem thinExperiment_eq (n : ℕ) (θ : MixingPair) :
     thinExperiment n θ = sampleLaw (thinModel θ) n := by
   rw [thinExperiment,finiteExperiment_apply]
   simp only [thinSampling_eq,sampleLaw]
 
-theorem thinModel_ac (θ : MixingPair) : thinModel θ ≪ volume := by
-  rw [thinModel,normalLocation_density _ (positiveVariance_pos _)]
+theorem absolutelyContinuous_thinModel (θ : MixingPair) : thinModel θ ≪ volume := by
+  rw [thinModel,normalLocationLaw_eq_withDensity_volume _ (positiveVariance_pos _)]
   exact withDensity_absolutelyContinuous _ _
 
 theorem exists_thin_posterior (n : ℕ) :
@@ -79,7 +79,7 @@ theorem exists_thin_posterior (n : ℕ) :
   obtain ⟨w,hw,he⟩ := exists_joint_density (thinExperiment n) M
   have hd (θ : MixingPair) : thinExperiment n θ ≪ M := by
     rw [thinExperiment_eq]
-    exact ac_pi_sigma (fun _ => thinModel_ac θ)
+    exact absolutelyContinuous_pi_sigma (fun _ => absolutelyContinuous_thinModel θ)
   exact ⟨updateKernel thinProduct w hw (Kernel.const _ thinProduct),inferInstance,
     isPosterior_updateKernel hw (ae_of_all _ fun θ => he θ (hd θ)) _⟩
 

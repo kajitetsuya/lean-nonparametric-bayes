@@ -27,21 +27,24 @@ structure MeanEnvelope (F : S → ℝ) (f : T → S → ℝ) (G : Measure S) : P
   integrable : Integrable F G
   square : ∀ t, MemLp (f t) 2 G
 
-theorem MeanEnvelope.process_mean (h : MeanEnvelope F f G) (r : StickParameters) (t : T) : ∫ P, cutMean F (f t) P ∂r.law G = ∫ x, f t x ∂G :=
-  (integral_congr_ae (cutMean_ae (process_integrable r G (h.integrable)) _)).trans (SpeciesSampling.process_mean r G ((h.square t).integrable one_le_two))
+theorem MeanEnvelope.process_mean_eq (h : MeanEnvelope F f G) (r : StickParameters) (t : T) : ∫ P,
+    cutMean F (f t) P ∂r.law G = ∫ x, f t x ∂G :=
+  (integral_congr_ae (cutMean_ae (process_integrable r G (h.integrable)) _)).trans
+      (SpeciesSampling.process_mean_eq r G ((h.square t).integrable one_le_two))
 
 theorem MeanEnvelope.process_memLp (hf : MeanEnvelope F f G) (r : StickParameters) (t : T) : MemLp (cutMean F (f t)) 2 (r.law G) :=
   (memLp_congr_ae (cutMean_ae (process_integrable r G hf.integrable) _)).mpr (SpeciesSampling.process_memLp r G (hf.measurable t) (hf.square t))
 
 /-- The integral of the envelope is integrable under the Pitman–Yor law. -/
-theorem MeanEnvelope.process_envelope (hf : MeanEnvelope F f G) (r : StickParameters) : Integrable (cutMean F F) (r.law G) := by
+theorem MeanEnvelope.integrable_cutMean (hf : MeanEnvelope F f G) (r : StickParameters) :
+    Integrable (cutMean F F) (r.law G) := by
   refine ⟨(measurable_cutMean hf.envelope_measurable hf.envelope_measurable).aestronglyMeasurable,?_⟩
   have h : ∫⁻ P, ‖cutMean F F P‖ₑ ∂r.law G ≤ ∫⁻ P : ProbabilityMeasure S, ∫⁻ x, ‖F x‖ₑ ∂(P : Measure S) ∂r.law G := by
     refine lintegral_mono fun P => ?_
     by_cases hi : Integrable F (P : Measure S)
-    · rw [cutMean_of hi]
+    · rw [cutMean_eq_atMeasure hi]
       exact eNorm_integral_le_lintegral_eNorm _
-    · rw [cutMean_not hi,eNorm_zero]
+    · rw [cutMean_eq_zero hi,eNorm_zero]
       exact zero_le
   refine h.trans_lt ?_
   rw [process_lintegral hf.envelope_measurable.eNorm]
@@ -57,15 +60,19 @@ theorem center_eq (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) (t : T) : Dir
     exact (Equiv.sum_comp finSumFinEquiv.symm fun i => (cellShape s (prefixSample n ω) i : ℝ)).trans h
   have h₃ (k : Fin (distinctCount (prefixSample n ω))) : ∫ P, cutMean F (f t) P ∂processLaw s G k = ∫ x, f t x ∂G := by
     unfold processLaw
-    split_ifs <;> exact hf.process_mean _ t
-  have h₄ (y : S) := dirac_mean hf.envelope_measurable (hf.measurable t) (u := fun x => x) measurable_id y
+    split_ifs <;> exact hf.process_mean_eq _ t
+  have h₄ (y : S) :=
+      integral_dirac_pointMass_eq hf.envelope_measurable (hf.measurable t) (u := fun x => x)
+        measurable_id y
   simp only [h₃,h₄] at h₁
   unfold DirichletAverages.center posteriorCenter
   rw [h₁,h₂,← Finset.sum_mul,processShape_sum s hK]
   refine congrArg (fun z => (z+(s.concentration+distinctCount (prefixSample n ω)*s.discount)*∫ x, f t x ∂G)/(s.concentration+n)) ?_
   exact observationShape_sum s (prefixSample n ω) (f t)
 
-theorem row_regular (hf : MeanEnvelope F f G) (n : ℕ) : ∀ᵐ x ∂rowLaw (shapes s ω) (laws s G ω) n, ∀ i, 0 ≤ (x i).1 ∧ Integrable F ((x i).2 : Measure S) := by
+theorem ae_fst_nonneg_and_integrable_snd (hf : MeanEnvelope F f G) (n : ℕ) :
+    ∀ᵐ x ∂rowLaw (shapes s ω) (laws s G ω) n, ∀ i, 0 ≤ (x i).1 ∧
+      Integrable F ((x i).2 : Measure S) := by
   refine ae_all_iff.mpr fun i => ?_
   have h₁ : ∀ᵐ P : ProbabilityMeasure S ∂laws s G ω n i, Integrable F (P : Measure S) := by
     refine law_cases (p := fun ρ => ∀ᵐ P : ProbabilityMeasure S ∂ρ, Integrable F (P : Measure S)) (fun y => ?_) (fun r => process_integrable r G (hf.integrable)) n i
@@ -76,28 +83,37 @@ theorem row_regular (hf : MeanEnvelope F f G) (n : ℕ) : ∀ᵐ x ∂rowLaw (sh
   exact (measurePreserving_eval (fun i => (gammaCell (shapes s ω n i)).prod (laws s G ω n i)) i).quasiMeasurePreserving.ae h₂
 
 /-- The integral under the random measure is a weighted average. -/
-theorem assemble_average (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) {x : Fin (size ω n) → ℝ × ProbabilityMeasure S} (hx : ∀ i, 0 ≤ (x i).1 ∧ Integrable F ((x i).2 : Measure S)) (hs : 0 < ∑ i, (x i).1) (t : T) :
+theorem cutMean_eq (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n)
+    {x : Fin (size ω n) → ℝ × ProbabilityMeasure S}
+      (hx : ∀ i, 0 ≤ (x i).1 ∧ Integrable F ((x i).2 : Measure S)) (hs : 0 < ∑ i, (x i).1) (t : T) :
     cutMean F (f t) (assemble G ω n x) = (∑ i, (x i).1*cutMean F (f t) (x i).2)/∑ i, (x i).1 := by
   have : Nonempty (Fin n ⊕ Fin (distinctCount (prefixSample n ω))) := ⟨Sum.inl ⟨0,hn⟩⟩
   let e : Fin n ⊕ Fin (distinctCount (prefixSample n ω)) ≃ Fin (size ω n) := finSumFinEquiv
   have h₁ : ∑ j, (x (e j)).1 = ∑ i, (x i).1 := Equiv.sum_comp e fun i => (x i).1
   have h₂ : assemble G ω n x = mixture (proportions fun i => (x (e i)).1,fun i => (x (e i)).2) := assemble_eq G ω hn x
   have h₃ : (proportions fun i => (x (e i)).1) = fun i => (x (e i)).1/∑ i, (x i).1 := funext fun i => congrArg ((x (e i)).1/·) h₁
-  rw [h₂,h₃,cutMean_mixture (F := F) (fun i => div_nonneg (hx _).1 hs.le) (by rw [← Finset.sum_div,h₁,div_self hs.ne']) (fun i => (hx _).2) (hf.measurable t) (hf.bound t)]
+  rw [h₂,h₃,
+      cutMean_eq_sum (F := F) (fun i => div_nonneg (hx _).1 hs.le)
+        (by rw [← Finset.sum_div,h₁,div_self hs.ne']) (fun i => (hx _).2) (hf.measurable t)
+          (hf.bound t)]
   rw [Finset.sum_div]
   refine Eq.trans (Finset.sum_congr rfl fun i _ => div_mul_eq_mul_div (x (e i)).1 (∑ i, (x i).1) (cutMean F (f t) (x (e i)).2)) ?_
   exact Equiv.sum_comp e fun i => (x i).1*cutMean F (f t) (x i).2/∑ i, (x i).1
 
 /-- The distance of the means is small. -/
-theorem MeanEnvelope.mean_gap (hf : MeanEnvelope F f G) (t u : T) : √s.discount*abs (∫ x, f t x ∂G-∫ x, f u x ∂G) ≤ processGap s G F f t u := by
+theorem MeanEnvelope.sqrt_discount_le_processGap (hf : MeanEnvelope F f G) (t u : T) :
+    √s.discount*abs (∫ x, f t x ∂G-∫ x, f u x ∂G) ≤ processGap s G F f t u := by
   let r := withConcentration s s.discount
   have h₁ : ∫ x, f t x ∂G-∫ x, f u x ∂G = ∫ P, (cutMean F (f t) P-cutMean F (f u) P) ∂baseLaw s G := by
-    rw [integral_sub ((hf.process_memLp r t).integrable one_le_two) ((hf.process_memLp r u).integrable one_le_two),hf.process_mean r t,hf.process_mean r u]
+    rw [integral_sub ((hf.process_memLp r t).integrable one_le_two)
+        ((hf.process_memLp r u).integrable one_le_two),hf.process_mean_eq r t,hf.process_mean_eq r
+          u]
   rw [h₁]
   exact mul_le_mul_of_nonneg_left (abs_integral_le_integral_abs.trans (mean_le_gap (hf.process_memLp r t) (hf.process_memLp r u))) (Real.sqrt_nonneg _)
 
 /-- The part from the random measures after the first one. -/
-theorem process_small (hf : MeanEnvelope F f G) (hd : ProcessDonsker s G F f) (P₀ : Measure S) {ε : ℝ} (he : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∃ B : ℝ≥0∞, B ≠ ⊤ ∧ ∀ δ' ≤ δ, ∀ K : ℕ,
+theorem exists_process (hf : MeanEnvelope F f G) (hd : ProcessDonsker s G F f) (P₀ : Measure S)
+    {ε : ℝ} (he : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∃ B : ℝ≥0∞, B ≠ ⊤ ∧ ∀ δ' ≤ δ, ∀ K : ℕ,
     outerLIntegral ((Measure.pi fun _ : Fin K => baseLaw s G).prod (Measure.pi fun _ : Fin K => gammaCell s.discount.toNNReal))
       (fun z => ⨆ p : {p : T × T // Close s G P₀ F f δ' p.1 p.2}, ‖∑ i, z.2 i*(cutMean F (f p.1.1) (z.1 i)-cutMean F (f p.1.2) (z.1 i)-(∫ x, f p.1.1 x ∂G-∫ x, f p.1.2 x ∂G))‖ₑ) ≤ B+ENNReal.ofReal √K*ENNReal.ofReal ε := by
   let r := withConcentration s s.discount
@@ -118,8 +134,12 @@ theorem process_small (hf : MeanEnvelope F f G) (hd : ProcessDonsker s G F f) (P
         exact le_top
     · rw [lintegral_indicator hA.compl,setLIntegral_const,show ((Measure.pi fun _ : Fin K => baseLaw s G).prod (Measure.pi fun _ : Fin K => gammaCell s.discount.toNNReal)) Aᶜ = 0 from h₂,mul_zero]
       exact zero_le
-  · obtain ⟨δ,hδ,B,hB,h₁⟩ := weighted_tail (P := baseLaw s G) (hd h₀) (measurable_cutMean hf.envelope_measurable hf.envelope_measurable).aemeasurable (hf.process_envelope r)
-      (by rintro _ ⟨t,rfl⟩ P; exact abs_cutMean_le (hf.bound t) P) (gamma_lorentz s.discount.toNNReal) he
+  · obtain ⟨δ,hδ,B,hB,h₁⟩ :=
+      exists_weighted_tail (P := baseLaw s G) (hd h₀)
+        (measurable_cutMean hf.envelope_measurable hf.envelope_measurable).aemeasurable
+          (hf.integrable_cutMean r)
+      (by rintro _ ⟨t,rfl⟩ P; exact abs_cutMean_le (hf.bound t) P)
+        (lorentzNorm_gammaCell_ne_top s.discount.toNNReal) he
     refine ⟨√s.discount*δ,by positivity,B,hB,fun δ' hδ' K => (outerLIntegral_mono fun z => iSup_le fun p => ?_).trans (h₁ K)⟩
     have h₂ := lt_of_lt_of_le p.2.2 hδ'
     have h₃ := lt_of_mul_lt_mul_left h₂ (Real.sqrt_nonneg _)
@@ -129,35 +149,42 @@ theorem process_small (hf : MeanEnvelope F f G) (hd : ProcessDonsker s G F f) (P
     · rw [← ENNReal.ofReal_toReal h₄.eLpNorm_ne_top]
       exact (ENNReal.ofReal_lt_ofReal_iff hδ).mpr h₃
     · have h₅ : ∫ Q, (cutMean F (f p.1.1)-cutMean F (f p.1.2)) Q ∂baseLaw s G = ∫ x, f p.1.1 x ∂G-∫ x, f p.1.2 x ∂G := by
-        rw [← hf.process_mean r p.1.1,← hf.process_mean r p.1.2]
+        rw [← hf.process_mean_eq r p.1.1,← hf.process_mean_eq r p.1.2]
         exact integral_sub ((hf.process_memLp r p.1.1).integrable one_le_two) ((hf.process_memLp r p.1.2).integrable one_le_two)
       rw [h₅]
       rfl
 
 /-- The part from the first random measure. -/
-theorem first_finite (hf : MeanEnvelope F f G) (r : StickParameters) (b : ℝ≥0) : ∫⁻ z : ℝ × ProbabilityMeasure S, ‖z.1*(2*(cutMean F F z.2+∫ x, F x ∂G))‖ₑ ∂(gammaCell b).prod (r.law G) ≠ ⊤ := by
-  have h₁ : Integrable (fun P : ProbabilityMeasure S => 2*(cutMean F F P+∫ x, F x ∂G)) (r.law G) := (((hf.process_envelope r)).add (integrable_const _)).const_mul 2
+theorem lintegral_prod_gammaCell_ne_top (hf : MeanEnvelope F f G) (r : StickParameters) (b : ℝ≥0) :
+    ∫⁻ z : ℝ × ProbabilityMeasure S,
+      ‖z.1*(2*(cutMean F F z.2+∫ x, F x ∂G))‖ₑ ∂(gammaCell b).prod (r.law G) ≠ ⊤ := by
+  have h₁ : Integrable (fun P : ProbabilityMeasure S => 2*(cutMean F F P+∫ x, F x ∂G)) (r.law G) :=
+      (((hf.integrable_cutMean r)).add (integrable_const _)).const_mul 2
   have h₂ : Integrable (fun x : ℝ => x) (gammaCell b) := (gamma_memLp b).integrable one_le_two
   exact (h₂.mul_prod h₁).2.ne
 
-theorem MeanEnvelope.center_equation (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) (t u : T) :
+theorem MeanEnvelope.center_eq (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) (t u : T) :
     (∑ i : Fin n, (observationShape s (prefixSample n ω) i : ℝ)+∑ k : Fin (distinctCount (prefixSample n ω)), (processShape s k : ℝ))*centerGap s G F f ω n t u =
       ∑ i : Fin n, (observationShape s (prefixSample n ω) i : ℝ)*(f t (ω i)-f u (ω i))+meanGap G f t u*∑ k : Fin (distinctCount (prefixSample n ω)), (processShape s k : ℝ) := by
   have h₁ (t : T) : (s.concentration+n)*DirichletAverages.center (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n t =
       ∑ i : Fin n, (observationShape s (prefixSample n ω) i : ℝ)*f t (ω i)+(∑ k : Fin (distinctCount (prefixSample n ω)), (processShape s k : ℝ))*∫ x, f t x ∂G := by
     have h₂ : ∑ i, (shapes s ω n i : ℝ) = s.concentration+n := by
       rw [sum_index]
-      simp only [shapes_point,shapes_process]
-      exact shapes_total s hn
+      simp only [shapes_eq_observationShape,shapes_eq_processShape]
+      exact sum_eq_concentration_add s hn
     unfold DirichletAverages.center
     rw [h₂,mul_div_cancel₀ _ (total_pos s hn).ne',sum_index,Finset.sum_mul]
-    simp only [shapes_point,shapes_process,laws_point,laws_process]
+    simp only
+        [shapes_eq_observationShape,shapes_eq_processShape,laws_eq_dirac_pointMass,
+          laws_eq_processLaw]
     refine congrArg₂ (·+·) (Finset.sum_congr rfl fun i _ => ?_) (Finset.sum_congr rfl fun k _ => ?_)
-    · exact congrArg _ (dirac_mean hf.envelope_measurable (hf.measurable t) (u := fun x => x) measurable_id _)
+    · exact congrArg _
+        (integral_dirac_pointMass_eq hf.envelope_measurable (hf.measurable t) (u := fun x => x)
+          measurable_id _)
     · refine congrArg _ ?_
       unfold processLaw
-      split_ifs <;> exact hf.process_mean _ t
-  rw [shapes_total s hn]
+      split_ifs <;> exact hf.process_mean_eq _ t
+  rw [sum_eq_concentration_add s hn]
   unfold centerGap meanGap
   rw [mul_sub,h₁,h₁]
   simp only [mul_sub,Finset.sum_sub_distrib]
@@ -167,10 +194,10 @@ theorem MeanEnvelope.center_equation (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0
 theorem MeanEnvelope.centerGap_le (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) (hM : 2*abs s.concentration ≤ n) (t u : T) :
     abs (centerGap s G F f ω n t u) ≤ 2*((∑ i ∈ Finset.range n, abs (f t (ω i)-f u (ω i)))/n)+2*(abs (meanGap G f t u)*(abs s.concentration/n+s.discount)) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have h₁ := hf.center_equation (s := s) (ω := ω) hn t u
-  rw [shapes_total s hn] at h₁
+  have h₁ := hf.center_eq (s := s) (ω := ω) hn t u
+  rw [sum_eq_concentration_add s hn] at h₁
   have h₂ : (n : ℝ)/2 ≤ s.concentration+n := by linarith [neg_abs_le s.concentration]
-  obtain ⟨h₃,h₄⟩ := process_total (ω := ω) s hn
+  obtain ⟨h₃,h₄⟩ := sum_nonneg_and_sum_le (ω := ω) s hn
   have h₅ : abs (∑ i : Fin n, (observationShape s (prefixSample n ω) i : ℝ)*(f t (ω i)-f u (ω i))) ≤ ∑ i ∈ Finset.range n, abs (f t (ω i)-f u (ω i)) := by
     rw [Finset.sum_range]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
@@ -188,7 +215,9 @@ theorem MeanEnvelope.centerGap_le (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < 
   exact h₆
 
 /-- The parts of the difference of two scaled sums. -/
-theorem difference_split (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) {x : Fin (size ω n) → ℝ × ProbabilityMeasure S} (hx : ∀ i : Fin n, (x (pointIndex ω n i)).2 = pointMass (ω i)) (t u : T) :
+theorem sqrt_mul_scaledSum_eq (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n)
+    {x : Fin (size ω n) → ℝ × ProbabilityMeasure S}
+      (hx : ∀ i : Fin n, (x (pointIndex ω n i)).2 = pointMass (ω i)) (t u : T) :
     √(n : ℝ)*(scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u) =
       ∑ i : Fin n, ((x (pointIndex ω n i)).1-observationShape s (prefixSample n ω) i)*(f t (ω i)-f u (ω i)-(∫ x, f t x ∂P₀-∫ x, f u x ∂P₀))
       +(x (processIndex ω n ⟨0,distinctCount_pos hn _⟩)).1*(cutMean F (f t) (x (processIndex ω n ⟨0,distinctCount_pos hn _⟩)).2-cutMean F (f u) (x (processIndex ω n ⟨0,distinctCount_pos hn _⟩)).2-meanGap G f t u)
@@ -196,22 +225,29 @@ theorem difference_split (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) {x : F
       +(∫ x, f t x ∂P₀-∫ x, f u x ∂P₀-centerGap s G F f ω n t u)*(∑ i : Fin n, (x (pointIndex ω n i)).1-∑ i : Fin n, (observationShape s (prefixSample n ω) i : ℝ))
       +(meanGap G f t u-centerGap s G F f ω n t u)*(∑ k, (x (processIndex ω n k)).1-∑ k : Fin (distinctCount (prefixSample n ω)), (processShape s k : ℝ)) := by
   have hn' : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.mpr (by exact_mod_cast hn)).ne'
-  rw [← centered_split (distinctCount_pos hn (prefixSample n ω)) (fun i => (x (pointIndex ω n i)).1) (fun i => (observationShape s (prefixSample n ω) i : ℝ)) (fun i => f t (ω i)-f u (ω i)) (fun k => (x (processIndex ω n k)).1)
-    (fun k => (processShape s k : ℝ)) (fun k => cutMean F (f t) (x (processIndex ω n k)).2-cutMean F (f u) (x (processIndex ω n k)).2) (∫ x, f t x ∂P₀-∫ x, f u x ∂P₀) (meanGap G f t u) (centerGap s G F f ω n t u) (hf.center_equation hn t u)]
+  rw [← centered_split_eq (distinctCount_pos hn (prefixSample n ω))
+      (fun i => (x (pointIndex ω n i)).1) (fun i => (observationShape s (prefixSample n ω) i : ℝ))
+        (fun i => f t (ω i)-f u (ω i)) (fun k => (x (processIndex ω n k)).1)
+    (fun k => (processShape s k : ℝ))
+      (fun k => cutMean F (f t) (x (processIndex ω n k)).2-cutMean F (f u)
+        (x (processIndex ω n k)).2) (∫ x, f t x ∂P₀-∫ x, f u x ∂P₀) (meanGap G f t u)
+          (centerGap s G F f ω n t u) (hf.center_eq hn t u)]
   unfold scaledSum
   rw [← mul_sub,mul_inv_cancel_left₀ hn',← Finset.sum_sub_distrib,sum_index]
   refine congrArg₂ (·+·) (Finset.sum_congr rfl fun i _ => ?_) (Finset.sum_congr rfl fun k _ => ?_)
   · rw [hx i]
     beta_reduce
-    rw [cutMean_pointMass hf.envelope_measurable (hf.measurable t),cutMean_pointMass hf.envelope_measurable (hf.measurable u)]
+    rw [SpeciesSampling.cutMean_eq hf.envelope_measurable (hf.measurable t),
+        SpeciesSampling.cutMean_eq hf.envelope_measurable (hf.measurable u)]
     unfold centerGap
     ring
   · unfold centerGap
     ring
 
 omit hG in
-theorem MeanEnvelope.first_bound (hf : MeanEnvelope F f G) (P : ProbabilityMeasure S) (t u : T) : abs (cutMean F (f t) P-cutMean F (f u) P-meanGap G f t u) ≤ 2*(cutMean F F P+∫ x, F x ∂G) := by
-  have h₁ (t : T) := abs_cutMean_le (hf.bound t) P
+theorem MeanEnvelope.abs_cutMean_le (hf : MeanEnvelope F f G) (P : ProbabilityMeasure S) (t u : T) :
+    abs (cutMean F (f t) P-cutMean F (f u) P-meanGap G f t u) ≤ 2*(cutMean F F P+∫ x, F x ∂G) := by
+  have h₁ (t : T) := SpeciesSampling.abs_cutMean_le (hf.bound t) P
   have h₂ (t : T) : abs (∫ x, f t x ∂G) ≤ ∫ x, F x ∂G := norm_integral_le_of_norm_le (f := f t) (hf.integrable) (ae_of_all _ (hf.bound t))
   have a₁ := abs_le.mp (h₁ t)
   have a₂ := abs_le.mp (h₁ u)
@@ -222,7 +258,8 @@ theorem MeanEnvelope.first_bound (hf : MeanEnvelope F f G) (P : ProbabilityMeasu
   constructor <;> linarith [a₁.1,a₁.2,a₂.1,a₂.2,a₃.1,a₃.2,a₄.1,a₄.2]
 
 /-- The outer probability of a large difference for close functions, for one number of observations. -/
-theorem deviation_bound [StandardBorelSpace S] (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) {δ ε U₁ U₂ : ℝ}
+theorem deviation_le [StandardBorelSpace S] (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n)
+    {δ ε U₁ U₂ : ℝ}
     (h₁ : ∀ t u, Close s G P₀ F f δ t u → abs (∫ x, f t x ∂P₀-∫ x, f u x ∂P₀-centerGap s G F f ω n t u) ≤ U₁)
     (h₂ : ∀ t u, Close s G P₀ F f δ t u → abs (meanGap G f t u-centerGap s G F f ω n t u) ≤ U₂) :
     ENNReal.ofReal (√(n : ℝ)*ε)*rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤
@@ -247,10 +284,10 @@ theorem deviation_bound [StandardBorelSpace S] (hf : MeanEnvelope F f G) {n : �
   have m₃ : Measurable A₃ := measurable_measurableCover _ _
   have m₄ : Measurable A₄ := by unfold A₄; fun_prop
   have m₅ : Measurable A₅ := by unfold A₅; fun_prop
-  have q₁ := point_weights s G ω n
-  have q₂ := first_process s G ω hK
-  have q₃ := other_processes s G ω n
-  have q₅ := process_weights s G ω n
+  have q₁ := measurePreserving_point_weights s G ω n
+  have q₂ := measurePreserving_rowLaw s G ω hK
+  have q₃ := measurePreserving_other_processes s G ω n
+  have q₅ := measurePreserving_process_weights s G ω n
   let r₁ (x : Fin (size ω n) → ℝ × ProbabilityMeasure S) (i : Fin n) := (x (pointIndex ω n i)).1
   let r₂ (x : Fin (size ω n) → ℝ × ProbabilityMeasure S) := x (processIndex ω n ⟨0,hK⟩)
   let r₃ (x : Fin (size ω n) → ℝ × ProbabilityMeasure S) := (fun j : Fin (K-1) => (x (processIndex ω n ⟨j+1,by omega⟩)).2,fun j : Fin (K-1) => (x (processIndex ω n ⟨j+1,by omega⟩)).1)
@@ -266,9 +303,9 @@ theorem deviation_bound [StandardBorelSpace S] (hf : MeanEnvelope F f G) {n : �
     rw [lintegral_add_right _ c₅,lintegral_add_right _ c₄,lintegral_add_right _ c₃,lintegral_add_right _ c₂,lintegral_const_mul (ENNReal.ofReal U₁) (show Measurable fun x => A₄ (r₁ x) from m₄.comp q₁.measurable),lintegral_const_mul (ENNReal.ofReal U₂) (show Measurable fun x => A₅ (r₅ x) from m₅.comp q₅.measurable)]
   have h₃ : rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤ μ {x | ENNReal.ofReal (√(n : ℝ)*ε) ≤ M x} := by
     refine measure_mono_ae ?_
-    filter_upwards [point_values s G ω n] with x hx hx'
+    filter_upwards [ae_snd_eq_pointMass s G ω n] with x hx hx'
     obtain ⟨t,u,h₄,h₅⟩ := hx'
-    have h₆ := difference_split (P₀ := P₀) (s := s) hf hn hx t u
+    have h₆ := sqrt_mul_scaledSum_eq (P₀ := P₀) (s := s) hf hn hx t u
     change ENNReal.ofReal (√(n : ℝ)*ε) ≤ M x
     refine (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left h₅.le hn'.le)).trans ?_
     rw [← abs_of_pos hn',← abs_mul,h₆,← Real.eNorm_eq_ofReal_abs]
@@ -278,7 +315,7 @@ theorem deviation_bound [StandardBorelSpace S] (hf : MeanEnvelope F f G) {n : �
       rw [eNorm_mul,eNorm_mul]
       refine mul_le_mul_right ?_ _
       rw [Real.eNorm_eq_ofReal_abs,Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal ((hf.first_bound _ t u).trans (le_abs_self _))
+      exact ENNReal.ofReal_le_ofReal ((hf.abs_cutMean_le _ t u).trans (le_abs_self _))
     · refine le_trans ?_ (le_measurableCover ν (processSup s G P₀ F f δ (K-1)) (r₃ x))
       exact le_iSup (fun p : {p : T × T // Close s G P₀ F f δ p.1 p.2} => ‖∑ i, (r₃ x).2 i*(cutMean F (f p.1.1) ((r₃ x).1 i)-cutMean F (f p.1.2) ((r₃ x).1 i)-(∫ x, f p.1.1 x ∂G-∫ x, f p.1.2 x ∂G))‖ₑ) ⟨(t,u),h₄⟩
     · rw [eNorm_mul,Real.eNorm_eq_ofReal_abs]
@@ -294,37 +331,51 @@ theorem deviation_bound [StandardBorelSpace S] (hf : MeanEnvelope F f G) {n : �
   · exact (q₂.lintegral_comp m₂).le
   · refine (q₃.lintegral_comp m₃).trans_le ?_
     rw [outerLIntegral_eq_lintegral_measurableCover]
-  · refine (q₁.lintegral_comp m₄).trans_le ((gamma_deviation a).trans (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)))
+  · refine (q₁.lintegral_comp m₄).trans_le
+      ((lintegral_pi_gammaCell_le a).trans (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)))
     refine (Finset.sum_le_sum fun i _ => (show (a i : ℝ) ≤ 1 by exact_mod_cast point_shape_le s n i)).trans ?_
     simp
-  · exact (q₅.lintegral_comp m₅).trans_le ((gamma_deviation b).trans (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt (process_total s hn).2)))
+  · exact (q₅.lintegral_comp m₅).trans_le
+      ((lintegral_pi_gammaCell_le b).trans
+        (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt (sum_nonneg_and_sum_le s hn).2)))
 
 omit hG in
-theorem MeanEnvelope.mean_bound (hf : MeanEnvelope F f G) (t u : T) : abs (meanGap G f t u) ≤ 2*∫ x, F x ∂G := by
+theorem MeanEnvelope.abs_meanGap_le (hf : MeanEnvelope F f G) (t u : T) : abs (meanGap G f t u) ≤
+    2*∫ x, F x ∂G := by
   have h₂ (t : T) : abs (∫ x, f t x ∂G) ≤ ∫ x, F x ∂G := norm_integral_le_of_norm_le (f := f t) (hf.integrable) (ae_of_all _ (hf.bound t))
   exact (abs_sub _ _).trans ((add_le_add (h₂ t) (h₂ u)).trans_eq (two_mul _).symm)
 
 /-- A uniform bound for the differences of the means. -/
-theorem MeanEnvelope.uniform_gap (hf : MeanEnvelope F f G) (P₀ : Measure S) {δ : ℝ} (hδ : 0 < δ) : ∃ g : ℝ, 0 ≤ g ∧ g ≤ 2*∫ x, F x ∂G ∧ √s.discount*g ≤ δ ∧ ∀ t u, Close s G P₀ F f δ t u → abs (meanGap G f t u) ≤ g := by
+theorem MeanEnvelope.exists_uniform_gap (hf : MeanEnvelope F f G) (P₀ : Measure S) {δ : ℝ}
+    (hδ : 0 < δ) : ∃ g : ℝ, 0 ≤ g ∧ g ≤ 2*∫ x, F x ∂G ∧ √s.discount*g ≤ δ ∧ ∀ t u,
+      Close s G P₀ F f δ t u → abs (meanGap G f t u) ≤ g := by
   have h₀ : 0 ≤ 2*∫ x, F x ∂G := mul_nonneg (by norm_num) (integral_nonneg hf.nonneg)
   rcases (Real.sqrt_nonneg s.discount).eq_or_lt with h | h
-  · refine ⟨_,h₀,le_rfl,?_,fun t u _ => hf.mean_bound t u⟩
+  · refine ⟨_,h₀,le_rfl,?_,fun t u _ => hf.abs_meanGap_le t u⟩
     rw [← h,zero_mul]
     exact hδ.le
-  · refine ⟨min (2*∫ x, F x ∂G) (δ/√s.discount),le_min h₀ (by positivity),min_le_left _ _,?_,fun t u h₁ => le_min (hf.mean_bound t u) ?_⟩
+  · refine ⟨min (2*∫ x, F x ∂G) (δ/√s.discount),le_min h₀ (by positivity),min_le_left _ _,?_,
+      fun t u h₁ => le_min (hf.abs_meanGap_le t u) ?_⟩
     · exact (mul_le_mul_of_nonneg_left (min_le_right _ _) h.le).trans_eq (mul_div_cancel₀ _ h.ne')
     · rw [le_div_iff₀' h]
-      exact (hf.mean_gap t u).trans h₁.2.le
+      exact (hf.sqrt_discount_le_processGap t u).trans h₁.2.le
 
-theorem posterior_regular [MeasurableEq S] (hf : MeanEnvelope F f G) {n : ℕ} (hn : 0 < n) : ∀ᵐ P : ProbabilityMeasure S ∂speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω), Integrable F (P : Measure S) := by
+theorem ae_integrable_posterior_regular [MeasurableEq S] (hf : MeanEnvelope F f G) {n : ℕ}
+    (hn : 0 < n) : ∀ᵐ P :
+      ProbabilityMeasure S ∂speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω),
+        Integrable F (P : Measure S) := by
   have : Nonempty (Fin n ⊕ Fin (distinctCount (prefixSample n ω))) := ⟨Sum.inl ⟨0,hn⟩⟩
-  rw [← posterior_image s G ω hn,ae_map_iff (measurable_assemble G ω n).aemeasurable (measurableSet_integrable hf.envelope_measurable)]
+  rw [← map_assemble_eq_speciesPosterior_prefixSample s G ω hn,
+      ae_map_iff (measurable_assemble G ω n).aemeasurable
+        (measurableSet_integrable hf.envelope_measurable)]
   have hs : 0 < ∑ i, (shapes s ω n i : ℝ) := by
     have h := cellShape_sum s hn (prefixSample n ω)
     rw [NNReal.coe_sum] at h
     rw [show ∑ i, (shapes s ω n i : ℝ) = s.concentration+n from (Equiv.sum_comp finSumFinEquiv.symm fun i => (cellShape s (prefixSample n ω) i : ℝ)).trans h]
     exact total_pos s hn
-  filter_upwards [row_regular (s := s) (ω := ω) hf n,total_positive (ρ := laws s G ω) hs] with x hx h₁
+  filter_upwards
+      [ae_fst_nonneg_and_integrable_snd (s := s) (ω := ω) hf n,total_positive (ρ := laws s G ω) hs]
+        with x hx h₁
   have h₂ : ∑ j : Fin n ⊕ Fin (distinctCount (prefixSample n ω)), (x (finSumFinEquiv j)).1 = ∑ i, (x i).1 := Equiv.sum_comp finSumFinEquiv fun i => (x i).1
   let w := proportions fun i : Fin n ⊕ Fin (distinctCount (prefixSample n ω)) => (x (finSumFinEquiv i)).1
   have hw (i) : 0 ≤ w i := div_nonneg (hx _).1 (h₂ ▸ h₁.le)
@@ -343,18 +394,20 @@ def WeightBound (P₀ : Measure S) (f : T → S → ℝ) (ω : ℕ → S) (δ : 
   ∫⁻ x, supSum (pointValue P₀ f ω δ n) (fun i => x i-1) ∂(Measure.pi fun _ : Fin n => gammaCell 1) ≤ ENNReal.ofReal √n*ENNReal.ofReal e
 
 /-- The oscillation of the scaled sum is small for every data sequence with the two bounds. -/
-theorem row_oscillation [StandardBorelSpace S] [IsProbabilityMeasure P₀] (hf : MeanEnvelope F f G) (hl : ∀ t, MemLp (f t) 2 P₀) (hd : ProcessDonsker s G F f) {ε κ δ₁ : ℝ} (hε : 0 < ε) (hκ : 0 < κ) (hδ₁ : 0 < δ₁) :
+theorem exists_eventually_measure_rowLaw_le [StandardBorelSpace S] [IsProbabilityMeasure P₀]
+    (hf : MeanEnvelope F f G) (hl : ∀ t, MemLp (f t) 2 P₀) (hd : ProcessDonsker s G F f)
+      {ε κ δ₁ : ℝ} (hε : 0 < ε) (hκ : 0 < κ) (hδ₁ : 0 < δ₁) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ᶠ n in atTop, ∀ ω : ℕ → S, AverageBound P₀ f ω n (ε*κ/20) → WeightBound P₀ f ω δ₁ n (ε*κ/20) →
       rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤ ENNReal.ofReal κ := by
   let e := ε*κ/20
   have he : 0 < e := by positivity
-  obtain ⟨δ₂,hδ₂,B,hB,h₂⟩ := process_small hf hd P₀ he
+  obtain ⟨δ₂,hδ₂,B,hB,h₂⟩ := exists_process hf hd P₀ he
   let δ := min e (min δ₁ δ₂)
   have hδ : 0 < δ := lt_min he (lt_min hδ₁ hδ₂)
   have d₀ : δ ≤ e := min_le_left _ _
   have d₁ : δ ≤ δ₁ := (min_le_right _ _).trans (min_le_left _ _)
   have d₂ : δ ≤ δ₂ := (min_le_right _ _).trans (min_le_right _ _)
-  obtain ⟨g,hg,hg₁,hg₂,hg₃⟩ := hf.uniform_gap (s := s) P₀ hδ
+  obtain ⟨g,hg,hg₁,hg₂,hg₃⟩ := hf.exists_uniform_gap (s := s) P₀ hδ
   let I := ∫ x, F x ∂G
   let m := abs s.concentration
   let c := (firstMean s G F).toReal+B.toReal
@@ -395,12 +448,12 @@ theorem row_oscillation [StandardBorelSpace S] [IsProbabilityMeasure P₀] (hf :
     unfold q
     change 2*_+2*(abs (meanGap G f t u)*(m/n+s.discount)) ≤ _
     linarith
-  have h₇ := deviation_bound (s := s) (P₀ := P₀) (ω := ω) (ε := ε) (U₁ := δ+q n) (U₂ := g+q n) hf hn
+  have h₇ := deviation_le (s := s) (P₀ := P₀) (ω := ω) (ε := ε) (U₁ := δ+q n) (U₂ := g+q n) hf hn
     (fun t u hc => (abs_sub _ _).trans (add_le_add (h₅ t u hc).1 (h₆ t u hc))) (fun t u hc => (abs_sub _ _).trans (add_le_add (hg₃ t u hc) (h₆ t u hc)))
   have h₈ : ∫⁻ x, supSum (pointValue P₀ f ω δ n) (fun i => x i-1) ∂(Measure.pi fun _ : Fin n => gammaCell 1) ≤ ENNReal.ofReal √n*ENNReal.ofReal e :=
     (lintegral_mono fun x => iSup_le fun p => le_iSup (fun p : {p : T × T // pointGap P₀ f p.1 p.2 < δ₁} => ‖∑ i, (x i-1)*pointValue P₀ f ω δ₁ n p i‖ₑ) ⟨p.1,p.2.trans_le d₁⟩).trans k₁
   have h₉ := h₂ δ d₂ (distinctCount (prefixSample n ω)-1)
-  have hC : firstMean s G F ≠ ⊤ := first_finite hf _ _
+  have hC : firstMean s G F ≠ ⊤ := lintegral_prod_gammaCell_ne_top hf _ _
   have hK : √((distinctCount (prefixSample n ω)-1 : ℕ) : ℝ) ≤ √(n : ℝ) := by
     refine Real.sqrt_le_sqrt ?_
     have hK₁ := distinctSum_abs_le (fun _ => (1 : ℝ)) ω n
@@ -419,7 +472,10 @@ theorem row_oscillation [StandardBorelSpace S] [IsProbabilityMeasure P₀] (hf :
   have hR : ENNReal.ofReal (z*ε)*rowLaw (shapes s ω) (laws s G ω) n {x | ∃ t u, Close s G P₀ F f δ t u ∧ ε < abs (scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x t-scaledSum (shapes s ω) (laws s G ω) (fun P t => cutMean F (f t) P) n x u)} ≤
       ENNReal.ofReal (z*e+(firstMean s G F).toReal+(B.toReal+z*e)+(δ+q n)*z+(g+q n)*(√m+z*√s.discount)) := by
     refine h₇.trans ?_
-    rw [ofReal_parts hz.le he.le ENNReal.toReal_nonneg ENNReal.toReal_nonneg (add_nonneg hδ.le (hq n)) (add_nonneg hg (hq n)) (show 0 ≤ √m+z*√s.discount by positivity),ENNReal.ofReal_toReal hC,ENNReal.ofReal_toReal hB]
+    rw [ofReal_parts_eq hz.le he.le ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+        (add_nonneg hδ.le (hq n)) (add_nonneg hg (hq n))
+          (show 0 ≤ √m+z*√s.discount by positivity),ENNReal.ofReal_toReal hC,ENNReal.ofReal_toReal
+            hB]
     exact add_le_add (add_le_add (add_le_add (add_le_add h₈ le_rfl) (h₉.trans (add_le_add le_rfl (mul_le_mul_left (ENNReal.ofReal_le_ofReal hK) _)))) le_rfl) (mul_le_mul_right (ENNReal.ofReal_le_ofReal hr) _)
   have hS : z*e+(firstMean s G F).toReal+(B.toReal+z*e)+(δ+q n)*z+(g+q n)*(√m+z*√s.discount) ≤ z*(ε*κ) := by
     have l₁ : z*(2*e+c*z⁻¹+(δ+q n)+((g+q n)*(√m*z⁻¹)+(δ+q n))) = 2*(z*e)+c+(δ+q n)*z+(g+q n)*√m+z*(δ+q n) := by

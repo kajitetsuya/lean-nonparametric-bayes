@@ -24,14 +24,14 @@ def localFailure (ρ : ℕ → Measure X) (w : ℕ → Y → X → ℝ≥0∞) (
     (G : Set ℕ) (d : X → X → ℝ) (c : Y → X) (s p : ℝ) :=
   {y | ∃ i ∈ G, ENNReal.ofReal (p/2) < weightedUpdate (ρ i) (w i y) (ρ i) (inside d (c y) s (S i))}
 
-theorem remainder_measurable (hS : ∀ i, MeasurableSet (S i)) (i : ℕ) :
+theorem measurableSet_remainderSet (hS : ∀ i, MeasurableSet (S i)) (i : ℕ) :
     MeasurableSet (remainderSet G S i) := by
   unfold remainderSet
   split
   · exact (hS i).compl
   exact MeasurableSet.univ
 
-theorem weighted_test {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {A : ℕ → Set X}
+theorem weighted_test_le {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {A : ℕ → Set X}
     {q b : ℝ≥0∞} (hq : q ∈ Ioo (0:ℝ≥0∞) ∞) (hb : b ∈ Ioo (0:ℝ≥0∞) ∞)
     (hw : Measurable (Function.uncurry f)) (ha : ∀ i, MeasurableSet (A i))
     (hf : ∀ᵐ y ∂P, ∀ i, evidence (ρ i) f y < ∞)
@@ -61,7 +61,7 @@ theorem weighted_test {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {A :
     refine tsum_le_tsum fun i => ?_
     rw [lintegral_const_mul _ (hi i)]
     exact mul_le_mul' le_rfl
-      ((miss_integral (w := fun _ => f) (i := i) hφ hw).trans_le (hv i))
+      ((lintegral_portion_eq_lintegral_restrict (w := fun _ => f) (i := i) hφ hw).trans_le (hv i))
   refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans (add_le_add le_rfl
     ((measure_union_le _ _).trans (add_le_add h₁ h₂))))
   filter_upwards [hf,hn] with y hy hny h
@@ -72,7 +72,7 @@ theorem weighted_test {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {A :
   · exact Or.inl he
   right
   replace h := h.resolve_left h₀.not_gt
-  rw [weighted_identity ha y hy,ENNReal.le_div_iff_mul_le
+  rw [tsum_modelWeights_eq_weightedLoss ha y hy,ENNReal.le_div_iff_mul_le
     (Or.inl (hb.1.trans_le h₀).ne') (Or.inl hny.ne)] at h
   have hs : (1/2:ℝ≥0∞) ≤ 1-φ y := (ENNReal.sub_half ENNReal.one_ne_top).symm.trans_le
     (tsub_le_tsub_left (le_of_not_ge he) _)
@@ -80,7 +80,7 @@ theorem weighted_test {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {A :
     unfold g weightedLoss
     rw [← ENNReal.tsum_mul_left]
     refine tsum_congr fun i => ?_
-    rw [miss_factor (w := fun _ => f) i y]
+    rw [miss_factor_eq (w := fun _ => f) i y]
     ac_rfl
   change U ≤ g y
   rw [hk]
@@ -88,7 +88,7 @@ theorem weighted_test {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {A :
   rw [mul_assoc]
   exact mul_le_mul' hs ((mul_le_mul' le_rfl h₀).trans h)
 
-theorem hierarchical_failure {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {b : ℝ≥0∞}
+theorem hierarchical_failure_le {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0∞} {b : ℝ≥0∞}
     (F : Y → Measure X) [∀ y, IsProbabilityMeasure (F y)]
     (hb : b ∈ Ioo (0:ℝ≥0∞) ∞) (hw : Measurable (Function.uncurry f))
     (hS : ∀ i, MeasurableSet (S i))
@@ -104,8 +104,8 @@ theorem hierarchical_failure {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0�
         (u/(1/2) + (∑' i, w i*v i)/((1/2)*ENNReal.ofReal (p/2)*b))) := by
   have hq : ENNReal.ofReal (p/2) ∈ Ioo (0:ℝ≥0∞) ∞ :=
     ⟨ENNReal.ofReal_pos.mpr (half_pos hp.1),ENNReal.ofReal_lt_top⟩
-  have ht := weighted_test (P := P) (ρ := ρ) (w := w) hq hb hw
-    (remainder_measurable (G := G) hS) hf hn hφ hu hv
+  have ht := weighted_test_le (P := P) (ρ := ρ) (w := w) hq hb hw
+    (measurableSet_remainderSet (G := G) hS) hf hn hφ hu hv
   refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans
     (add_le_add le_rfl ht))
   filter_upwards [hf,hn] with y hy hny hx
@@ -119,7 +119,7 @@ theorem hierarchical_failure {f : Y → X → ℝ≥0∞} {w : ℕ → ℝ≥0�
   exact hx (hierarchical_coverage ⟨hb.1.trans_le (le_of_not_gt h₀),hny⟩ hy (F y) (hm _) hp hl
     (le_of_not_gt h₁) (lt_of_not_ge hr) fun i hi => le_of_not_gt fun h => h₂ ⟨i,hi,h⟩)
 
-theorem empirical_failure {w : ℕ → Y → X → ℝ≥0∞} {I : Finset ℕ} {j : ℕ} {b : ℝ≥0∞}
+theorem empirical_failure_le {w : ℕ → Y → X → ℝ≥0∞} {I : Finset ℕ} {j : ℕ} {b : ℝ≥0∞}
     (hj : j ∈ I) (hb : b ∈ Ioo (0:ℝ≥0∞) ∞)
     (hw : ∀ i ∈ I, Measurable (Function.uncurry (w i)))
     (hS : ∀ i, MeasurableSet (S i))
@@ -135,8 +135,8 @@ theorem empirical_failure {w : ℕ → Y → X → ℝ≥0∞} {I : Finset ℕ} 
   have hq : ENNReal.ofReal (p/2) ∈ Ioo (0:ℝ≥0∞) ∞ :=
     ⟨ENNReal.ofReal_pos.mpr (half_pos hp.1),ENNReal.ofReal_lt_top⟩
   refine le_trans (measure_mono ?_) ((measure_union_le _ _).trans
-    (add_le_add le_rfl (tested_search hj hb hq hw
-      (fun i _ => remainder_measurable (G := G) hS i) hf hφ hu hv)))
+    (add_le_add le_rfl (tested_search_le hj hb hq hw
+      (fun i _ => measurableSet_remainderSet (G := G) hS i) hf hφ hu hv)))
   rintro y ⟨k,hk,hx⟩
   by_cases h₁ : L*s < d x (c y)
   · exact Or.inl (Or.inl h₁)
@@ -148,7 +148,7 @@ theorem empirical_failure {w : ℕ → Y → X → ℝ≥0∞} {I : Finset ℕ} 
     rw [remainderSet,ite_eq_right hg,measure_univ] at hr
     exact hr.not_ge (ENNReal.ofReal_le_one.mpr (by linarith [hp.2,hp.1]))
   rw [remainderSet,ite_eq_left hg] at hr
-  exact radius_success (hm _) hp hl (le_of_not_gt h₁) hr
+  exact radius_success_mem_region (hm _) hp hl (le_of_not_gt h₁) hr
     (le_of_not_gt fun h => h₂ ⟨k,hg,h⟩)
 
 end NonparametricBayes.SieveCoverage

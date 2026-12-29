@@ -35,20 +35,21 @@ theorem allocation_nonneg (N : ℕ) (hp : 0 ≤ p) (hu : p ≤ 1) (i) :
   · linarith
   positivity
 
-theorem allocation_total (hN : 0 < N) (p : ℝ) : ∑ i, allocation N p i = 1 := by
+theorem allocation_total_eq_one (hN : 0 < N) (p : ℝ) : ∑ i, allocation N p i = 1 := by
   rw [Fintype.sum_option]
   simp only [allocation,Option.elim,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
   field_simp
   ring
 
-theorem prior_probability (hN : 0 < N) (hp : 0 ≤ p) (hu : p ≤ 1) :
+theorem isProbabilityMeasure_prior (hN : 0 < N) (hp : 0 ≤ p) (hu : p ≤ 1) :
     IsProbabilityMeasure (prior N p) := by
   constructor
-  rw [prior,atomicMass_total _ (allocation_nonneg _ hp hu),allocation_total hN,ENNReal.ofReal_one]
+  rw [prior,measure_atomicMass_univ_eq _ (allocation_nonneg _ hp hu),allocation_total_eq_one hN,
+      ENNReal.ofReal_one]
 
-theorem component_probability (hN : 0 < N) (m) : IsProbabilityMeasure (component N m) := by
+theorem isProbabilityMeasure_component (hN : 0 < N) (m) : IsProbabilityMeasure (component N m) := by
   unfold component
-  split <;> exact prior_probability hN (by norm_num) (by norm_num)
+  split <;> exact isProbabilityMeasure_prior hN (by norm_num) (by norm_num)
 
 theorem prior_integral (N : ℕ) (hp : 0 ≤ p) (hu : p ≤ 1) (g : Signal → ℝ) :
     (∫ f, g f ∂prior N p) = (1-p)*g 0 + p*((∑ i, g (live N i))/N) := by
@@ -56,13 +57,13 @@ theorem prior_integral (N : ℕ) (hp : 0 ≤ p) (hu : p ≤ 1) (g : Signal → �
   simp only [location,allocation,Option.elim,smul_eq_mul,← Finset.mul_sum]
   ring
 
-theorem mixture (ht : 2 ≤ t) (N : ℕ) (g : Signal → ℝ) :
+theorem hasSum_weight_mul_integral_component (ht : 2 ≤ t) (N : ℕ) (g : Signal → ℝ) :
     HasSum (fun m => weight t N m * ∫ f, g f ∂component N m)
       (∫ f, g f ∂prior N (weight t N (heavy N))) := by
   obtain ⟨hl,hu⟩ := heavy_weight ht N
   rw [prior_integral N (by linarith) hu]
   let u := (∑ i, g (live N i))/N
-  have h := ((weights_sum ht N).mul_right (g 0)).add
+  have h := ((hasSum_weight ht N).mul_right (g 0)).add
     (hasSum_ite_eq (heavy N) (weight t N (heavy N)*(u-g 0)))
   convert h using 1
   · ext m
@@ -74,26 +75,26 @@ theorem mixture (ht : 2 ≤ t) (N : ℕ) (g : Signal → ℝ) :
   unfold u
   ring
 
-theorem live_block (i j : Fin N) : block N (live N i) j = if j = i then 1 else 0 := by
+theorem ofLp_block_live_eq_ite (i j : Fin N) : block N (live N i) j = if j = i then 1 else 0 := by
   change (if N+j.val = N+i.val then (1:ℝ) else 0) = _
   simp [Fin.ext_iff]
 
 theorem live_norm (i : Fin N) : ‖block N (live N i)‖ = 1 := by
   have he : ‖block N (live N i)‖^2 = 1 := by
     rw [EuclideanSpace.real_norm_sq_eq]
-    simp [live_block]
+    simp [ofLp_block_live_eq_ite]
   nlinarith [norm_nonneg (block N (live N i))]
 
-theorem live_loss (i : Fin N) : loss N (live N i) 0 = 2 := by
+theorem loss_eq_two (i : Fin N) : loss N (live N i) 0 = 2 := by
   rw [loss,map_zero,sub_zero,live_norm]
   norm_num [live,spike]
 
 theorem live_mem (i : Fin N) : live N i ∈ model (heavy N) :=
-  (spike_mem _ _).mpr (by simp only [heavy];omega)
+  (spike_mem_model_iff_le_fst _ _).mpr (by simp only [heavy];omega)
 
-theorem live_escape (m : Label) (hm : m.1 < N) (i : Fin N) : live N i ∉ model m :=
+theorem live_notMem_model (m : Label) (hm : m.1 < N) (i : Fin N) : live N i ∉ model m :=
   fun he => by
-    have := (spike_mem (N+i.val) m).mp he
+    have := (spike_mem_model_iff_le_fst (N+i.val) m).mp he
     omega
 
 end NonparametricBayes.LatticeCounterexample

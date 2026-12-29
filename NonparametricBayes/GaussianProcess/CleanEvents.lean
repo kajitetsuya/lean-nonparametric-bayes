@@ -20,9 +20,9 @@ open Hellinger
 
 variable {X : Type*} [MeasurableSpace X] {G : Measure X} [IsProbabilityMeasure G]
     {n : ℕ} {B : ℝ}
-attribute [local instance] clean_probability
+attribute [local instance] isProbabilityMeasure_cleanLaw
 
-theorem tail_one (hb : 0 ≤ B) :
+theorem tail_one_le (hb : 0 ≤ B) :
     gaussianReal 0 1 {z | B < |z|} ≤ ENNReal.ofReal (2*exp (-(B^2/2))) := by
 
   let f := fun (a z : ℝ) => ENNReal.ofReal (exp (normalScore a z + -(B^2/2)))
@@ -39,18 +39,18 @@ theorem tail_one (hb : 0 ≤ B) :
   refine (meas_le_lintegral₀ hh.aemeasurable h).trans_eq ?_
   rw [lintegral_add_left (show Measurable (f B) by unfold f normalScore;fun_prop)]
   unfold f
-  rw [normal_identity,normal_identity,← ENNReal.ofReal_add (exp_pos _).le (exp_pos _).le,
+  rw [normal_eq,normal_eq,← ENNReal.ofReal_add (exp_pos _).le (exp_pos _).le,
     two_mul]
 
 
 def calm (n : ℕ) (B : ℝ) (X : Type*) :=
   {x : Fin n → X × ℝ | ∀ i, |(x i).2| ≤ B}
 
-theorem calm_measurable : MeasurableSet (calm n B X) := by
+theorem measurableSet_calm : MeasurableSet (calm n B X) := by
   simp only [calm,ofPred_forall]
   exact MeasurableSet.iInter fun i => measurableSet_le (by fun_prop) measurable_const
 
-theorem calm_error (G : Measure X) [IsProbabilityMeasure G] (n : ℕ) (hb : 0 ≤ B) :
+theorem calm_error_le (G : Measure X) [IsProbabilityMeasure G] (n : ℕ) (hb : 0 ≤ B) :
     sampleLaw (cleanLaw G) n (calm n B X)ᶜ ≤
       ENNReal.ofReal (n*(2*exp (-(B^2/2)))) := by
   let A := {z : ℝ | B < |z|}
@@ -71,14 +71,14 @@ theorem calm_error (G : Measure X) [IsProbabilityMeasure G] (n : ℕ) (hb : 0 �
   simp_rw [hx]
   rw [tsum_fintype,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
     ENNReal.ofReal_mul (Nat.cast_nonneg _),ENNReal.ofReal_natCast]
-  exact mul_le_mul' le_rfl (tail_one hb)
+  exact mul_le_mul' le_rfl (tail_one_le hb)
 
-theorem clean_moment {a : X → ℝ} (ha : Measurable a) :
+theorem lintegral_cleanLaw_eq_one {a : X → ℝ} (ha : Measurable a) :
     (∫⁻ z, ENNReal.ofReal (exp (normalScore (a z.1) z.2)) ∂cleanLaw G) = 1 := by
   rw [cleanLaw,lintegral_prod _ (by unfold normalScore;fun_prop)]
   have he (x : X) :
       (∫⁻ z, ENNReal.ofReal (exp (normalScore (a x) z)) ∂gaussianReal 0 1) = 1 := by
-    simpa using normal_identity (a x) 0
+    simpa using normal_eq (a x) 0
   simp_rw [he]
   simp
 

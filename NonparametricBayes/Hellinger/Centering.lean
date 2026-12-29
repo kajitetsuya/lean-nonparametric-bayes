@@ -28,7 +28,8 @@ theorem kl_toReal_eq_integral_llr (μ ν : Measure α)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hKL : FiniteKL μ ν) :
     (kl μ ν).toReal = ∫ x, llr μ ν x ∂μ := by
   simpa [kl, measureReal_def] using
-    (InformationTheory.toReal_klDiv (finiteKL_ac hKL) (finiteKL_integrable_llr hKL))
+    (InformationTheory.toReal_klDiv (absolutelyContinuous_finiteKL hKL)
+      (finiteKL_integrable_llr hKL))
 
 /-- The real-power triangle estimate obtained by convexity at the midpoint. -/
 theorem abs_sub_rpow_le_two_rpow_half_mul {k : ℝ} (hk : 1 ≤ k) (a b : ℝ) :
@@ -58,7 +59,7 @@ theorem abs_kl_toReal_rpow_le_logMoment (μ ν : Measure α)
     ENNReal.ofReal (|(kl μ ν).toReal| ^ k) ≤ logMoment μ ν k := by
   by_cases hV : logMoment μ ν k = ∞
   · simp [hV]
-  have hac := finiteKL_ac hKL
+  have hac := absolutelyContinuous_finiteKL hKL
   rw [logMoment_of_ac hac] at hV ⊢
   have hk0 : 0 ≤ k := by linarith
   have hpow_meas : Measurable (fun x ↦ |llr μ ν x| ^ k) :=
@@ -109,7 +110,7 @@ theorem centeredLogMoment_le_two_rpow_logMoment (μ ν : Measure α)
         (logMoment μ ν k + ENNReal.ofReal (|(kl μ ν).toReal| ^ k)) := by
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
         lintegral_add_right _ measurable_const]
-      simp [logMoment_of_ac (finiteKL_ac hKL)]
+      simp [logMoment_of_ac (absolutelyContinuous_finiteKL hKL)]
     _ ≤ ENNReal.ofReal ((2 : ℝ) ^ k / 2) * (logMoment μ ν k + logMoment μ ν k) :=
       mul_le_mul' le_rfl (add_le_add le_rfl hm)
     _ = _ := by rw [mul_add, ← add_mul, hcoeff]

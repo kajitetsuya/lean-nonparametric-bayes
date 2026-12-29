@@ -20,7 +20,7 @@ open UnseenBasis
 
 variable {Ω I : Type*} [Fintype I] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-theorem many_events {A : I → Set Ω} {B : Set Ω} {p : ℝ}
+theorem many_events_le {A : I → Set Ω} {B : Set Ω} {p : ℝ}
     (hi : 0 < Fintype.card I) (h₀ : 0 ≤ p) (ha : ∀ i, MeasurableSet (A i))
     (hp : ∀ i, p ≤ P.real (A i)) (hb : MeasurableSet B)
     (h : ∀ x ∉ B, ∑ i, flag (A i) x ≤ Fintype.card I*(p/2)) :
@@ -44,20 +44,22 @@ theorem many_events {A : I → Set Ω} {B : Set Ω} {p : ℝ}
   simp only [Pi.add_apply] at hu
   rw [integral_finsetSum _ hf,integral_add (integrable_const _)
     ((flag_integrable P hb).const_mul n),integral_const,probReal_univ,one_smul,
-    integral_const_mul,flag_mean P hb] at hu
+    integral_const_mul,integral_flag_eq_measureReal P hb] at hu
   have hh : n*p ≤ ∑ i, ∫ x, flag (A i) x ∂P := by
-    have hc := Finset.sum_le_sum (s := Finset.univ) (fun i _ => (hp i).trans_eq (flag_mean P (ha i)).symm)
+    have hc :=
+        Finset.sum_le_sum (s := Finset.univ)
+          (fun i _ => (hp i).trans_eq (integral_flag_eq_measureReal P (ha i)).symm)
     simpa [n] using hc
   apply le_of_mul_le_mul_left _ hn
   linarith
 
-theorem block_mass {Y : I → Ω → ℝ} {B : Set Ω} {p b : ℝ}
+theorem block_mass_le {Y : I → Ω → ℝ} {B : Set Ω} {p b : ℝ}
     (hi : 0 < Fintype.card I) (h₀ : 0 ≤ p) (hm : ∀ i, Measurable (Y i))
     (hp : ∀ i, p ≤ P.real {x | b ≤ Y i x}) (hb : MeasurableSet B)
     (hg : ∀ i x, 0 ≤ Y i x) (ht : 0 < b)
     (h : ∀ x ∉ B, ∑ i, Y i x ≤ Fintype.card I*(p/2)*b) :
     p/2 ≤ P.real B := by
-  refine many_events hi h₀ (fun i => measurableSet_le measurable_const (hm i)) hp hb ?_
+  refine many_events_le hi h₀ (fun i => measurableSet_le measurable_const (hm i)) hp hb ?_
   intro x hx
   apply le_of_mul_le_mul_right _ ht
   rw [Finset.sum_mul]

@@ -23,14 +23,14 @@ def SupportedApproximation {X : Type*} [MeasurableSpace X]
     ∃ q : X → ℝ, IsUnitDensity μ q ∧ (∀ x ∉ E s, q x = 0) ∧
       √(hellingerSq (profileLaw μ p) (profileLaw μ (smoothProfile μ (k s) q))).toReal ≤ C*s^β
 
-theorem small_power_budget {β : ℝ} (hb : 0 < β) (A : ℝ) :
+theorem eventually_power_budget_lt {β : ℝ} (hb : 0 < β) (A : ℝ) :
     ∀ᶠ s in 𝓝[>] (0:ℝ), A*s^(2*β) < 1/2 := by
   have he : Tendsto (fun s : ℝ => A*s^(2*β)) (𝓝 0) (𝓝 0) := by
     simpa only [zero_rpow (by positivity : 2*β ≠ 0),mul_zero] using
       ((continuous_rpow_const (by positivity : 0 ≤ 2*β)).tendsto 0).const_mul A
   exact (he.mono_left nhdsWithin_le_nhds).eventually (gt_mem_nhds (by norm_num))
 
-theorem Extrapolates.rate {X : Type*} [MeasurableSpace X]
+theorem Extrapolates.supportedApproximation_rate {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [SigmaFinite μ] {m : ℕ} {v w : Fin (m+1) → ℝ}
     {k : ℝ → X → X → ℝ} {p L : X → ℝ} {E : ℝ → Set X} {β W A D T : ℝ}
     (hw : Extrapolates m v w) (hW : W = ∑ i, |w i|) (hb : 0 < β)
@@ -51,10 +51,10 @@ theorem Extrapolates.rate {X : Type*} [MeasurableSpace X]
   have hB : 0 ≤ B := by unfold B; positivity
   refine ⟨√(B+1),by positivity,?_⟩
   filter_upwards [h,self_mem_nhdsWithin,
-    small_power_budget hb ((1+W)*((m+1:ℝ)*D)+2*T)] with s hs hs' hm
+    eventually_power_budget_lt hb ((1+W)*((m+1:ℝ)*D)+2*T)] with s hs hs' hm
   have hpos : 0 < s := hs'
   obtain ⟨hk,hE,ht,f,hf,h₁,h₂,he⟩ := hs
-  obtain ⟨q,hq,hu,hc⟩ := hw.approximate hW hk hp hi hf h₁ h₂ he hE ht (by linarith)
+  obtain ⟨q,hq,hu,hc⟩ := hw.exists_approximate hW hk hp hi hf h₁ h₂ he hE ht (by linarith)
   refine ⟨q,hq,hu,?_⟩
   have ht' : s^(2*β) = (s^β)^2 := by
     rw [mul_comm (2:ℝ),rpow_mul hpos.le,rpow_two]

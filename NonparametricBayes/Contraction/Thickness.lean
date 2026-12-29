@@ -21,7 +21,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
 /-- A whole observational equivalence class may provide the witness. Neither a
 point prior nor a measurable singleton is required. -/
-theorem predictive_dominates_of_fiber {W : Set Θ} (hW : MeasurableSet W)
+theorem predictive_dominates_le_of_fiber {W : Set Θ} (hW : MeasurableSet W)
     (hf : ∀ θ ∈ W, K θ = P) : π W • P ≤ K ∘ₘ π := by
   refine Measure.le_iff.mpr fun s hs => ?_
   rw [smul_apply, smul_eq_mul, mul_comm, ← setLIntegral_const,
@@ -35,7 +35,7 @@ variable [IsFiniteMeasure π] [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKern
 
 /-- Under a predictive lower bound, posterior risk is controlled by the weighted
 testing error, with no exceptional set or regularity conditions on either space. -/
-theorem IsPosterior.risk_of_domination (hR : IsPosterior π K R)
+theorem IsPosterior.risk_le_of_domination (hR : IsPosterior π K R)
     {m α β : ℝ≥0∞} (hm : m ≠ 0) (hf : m ≠ ∞) (hd : m • P ≤ K ∘ₘ π)
     {A : Set Θ} (ha : MeasurableSet A) (ht : Testable P K A α β) :
     (∫⁻ x, R x A ∂P) ≤ α + m⁻¹ * (β * π A) := by
@@ -53,11 +53,11 @@ theorem IsPosterior.risk_of_domination (hR : IsPosterior π K R)
 
 /-- Full rejection under perfect separation and a positive mass fiber.
 This includes noiseless experiments with overlapping parameter labels. -/
-theorem IsPosterior.zero_of_separated (hR : IsPosterior π K R)
+theorem IsPosterior.ae_zero_eq_zero_of_separated (hR : IsPosterior π K R)
     {W A : Set Θ} (hW : MeasurableSet W) (hm : π W ≠ 0) (h : ∀ θ ∈ W, K θ = P)
     (ha : MeasurableSet A) (ht : Testable P K A 0 0) : ∀ᵐ x ∂P, R x A = 0 := by
-  have hr := hR.risk_of_domination hm (measure_ne_top π W)
-    (predictive_dominates_of_fiber hW h) ha ht
+  have hr := hR.risk_le_of_domination hm (measure_ne_top π W)
+    (predictive_dominates_le_of_fiber hW h) ha ht
   apply (lintegral_eq_zero_iff (R.measurable_coe ha)).mp
   exact le_antisymm (by simpa using hr) bot_le
 

@@ -17,7 +17,7 @@ namespace NonparametricBayes.FractionalPosterior
 
 open scoped Topology
 
-theorem uninformative (P : Measure ℝ) [IsProbabilityMeasure P] (α : ℝ) :
+theorem uninformative_eq (P : Measure ℝ) [IsProbabilityMeasure P] (α : ℝ) :
     posterior P (fun _ => 1) α P = P := by
   have he : weight (fun _ : ℝ => 1) α = fun _ => 1 := by
     funext x
@@ -27,15 +27,15 @@ theorem uninformative (P : Measure ℝ) [IsProbabilityMeasure P] (α : ℝ) :
   rw [weightedUpdate_apply (by simp) hs]
   simp
 
-theorem constant_pivot (P : Measure ℝ) [IsProbabilityMeasure P] (s : ℝ) :
+theorem law_eq_centered (P : Measure ℝ) [IsProbabilityMeasure P] (s : ℝ) :
     law P ((scaled_measurable s 0).comp (measurable_const (a := (0:ℝ)))) = centered 0 := by
   apply Subtype.ext
   change P.map (scaled s 0 ∘ fun _ => 0) = gaussianReal 0 0
   simp [scaled,Function.comp_def,gaussianReal_zero_var]
 
-theorem misses_zero {a p d : ℝ} (ha : 0 < a) (hd : 0 < d)
+theorem zero_notMem_region_narrow {a p d : ℝ} (ha : 0 < a) (hd : 0 < d)
     (hp : p ∈ Ioo (0:ℝ) 1) (q : ℝ) : 0 ∉ region (narrow d) a 0 p q := by
-  have hx := mul_pos ha (narrow_crossing hd hp)
+  have hx := mul_pos ha (inverseCDF_pos hd hp)
   intro hh
   have hh' := hh.1
   simp only [corrected,sub_zero,zero_add] at hh'
@@ -49,8 +49,8 @@ theorem zero_boundary {a δ : ℝ} (ha : a ∈ Ioo (0:ℝ) 1) (hδ : δ ∈ Ioo 
     (∀ n, 0 < n → 0 ∉ region (narrow (d n)) a 0 (δ/2) (1-δ/2)) := by
   intro d s
   have hd (n : ℕ) (hn : 0 < n) : 0 < d n := by unfold d;positivity
-  refine ⟨narrow_shape ((eventually_gt_atTop 0).mono hd) ?_ ?_,fun n hn =>
-    narrow_ac (hd n hn),fun n hn => misses_zero ha.1 (hd n hn)
+  refine ⟨shapeLimit_narrow ((eventually_gt_atTop 0).mono hd) ?_ ?_,fun n hn =>
+    absolutelyContinuous_narrow (hd n hn),fun n hn => zero_notMem_region_narrow ha.1 (hd n hn)
       ⟨by linarith [hδ.1],by linarith [hδ.2]⟩ _⟩
   · filter_upwards [eventually_gt_atTop 0] with n hn
     exact mul_pos (by unfold s;positivity) ha.1

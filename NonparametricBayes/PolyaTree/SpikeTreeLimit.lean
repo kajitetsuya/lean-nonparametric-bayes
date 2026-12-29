@@ -24,7 +24,7 @@ section Deep
 
 variable {w : ℕ → I} {α C W κ T : ℝ} {n J : ℕ}
 
-theorem weight_ratio {v : I} (hv : (v:ℝ) ≤ 1/2) :
+theorem weight_ratio_le {v : I} (hv : (v:ℝ) ≤ 1/2) :
     (ENNReal.ofReal v/ENNReal.ofReal (1-v))^(1/2:ℝ) ≤ ENNReal.ofReal √(2*v) := by
   have h₀ : (0:ℝ) ≤ v := v.2.1
   have h₁ : ENNReal.ofReal v/ENNReal.ofReal (1-v) ≤ ENNReal.ofReal (2*v) := by
@@ -60,7 +60,7 @@ theorem deep_tail_le (hC : 0 ≤ C) (hW : 0 ≤ W) (hκ : 2*log 2 < κ) (hα : 0
   · exact zero_le
   rename_i hk
   have hk := not_lt.mp hk
-  obtain ⟨hb₀,hb₁⟩ := dyadic_decay hα
+  obtain ⟨hb₀,hb₁⟩ := dyadic_decay_mem_Ioo hα
   have h₃ : (n:ℝ)*(((2:ℝ)^(-α))^k)^2/2^k ≤ T := by
     refine le_trans ?_ hT
     have h₄ : ((2:ℝ)^(-α))^k ≤ ((2:ℝ)^(-α))^J := pow_le_pow_of_le_one hb₀.le hb₁.le hk
@@ -83,7 +83,8 @@ theorem deep_tail_le (hC : 0 ≤ C) (hW : 0 ≤ W) (hκ : 2*log 2 < κ) (hα : 0
         ENNReal.ofReal (exp (2*C^3*(n*(((2:ℝ)^(-α))^k)^2/2^k)))) ≤
       ENNReal.ofReal (2^k)*(ENNReal.ofReal (√(2*W)*exp (-(κ/2))^k)*ENNReal.ofReal (exp (2*C^3*T))) := by
         rw [ENNReal.ofReal_pow two_pos.le,ENNReal.ofReal_ofNat]
-        refine mul_le_mul_right (mul_le_mul' ((weight_ratio (h₁ k hk)).trans (ENNReal.ofReal_le_ofReal h₄)) ?_) _
+        refine mul_le_mul_right
+            (mul_le_mul' ((weight_ratio_le (h₁ k hk)).trans (ENNReal.ofReal_le_ofReal h₄)) ?_) _
         exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr (mul_le_mul_of_nonneg_left h₃ (by positivity)))
     _ = ENNReal.ofReal (√(2*W)*exp (2*C^3*T)*r^k) := by
         rw [← ENNReal.ofReal_mul (by positivity),← ENNReal.ofReal_mul (by positivity)]
@@ -109,7 +110,7 @@ theorem exists_cut {y : ℝ} (hy : 1 ≤ y) : ∃ J : ℕ, y ≤ 2^J ∧ 2^J ≤
   obtain ⟨m,h₁,h₂⟩ := exists_nat_pow_near hy one_lt_two
   exact ⟨m+1,h₂.le,by rw [pow_succ']; linarith⟩
 
-theorem cut_power (hG : 0 < G) (hz : 0 < z) (h : cutSize α G z ≤ 2^J) {s : ℝ} (hs : 0 ≤ s) :
+theorem cut_power_le (hG : 0 < G) (hz : 0 < z) (h : cutSize α G z ≤ 2^J) {s : ℝ} (hs : 0 ≤ s) :
     ((2:ℝ)^(-s))^J ≤ (z/G)^(s/(1+2*α)) := by
   have hy : 0 < cutSize α G z := rpow_pos_of_pos (by positivity) _
   calc ((2:ℝ)^(-s))^J = ((2:ℝ)^J)^(-s) := by
@@ -120,16 +121,16 @@ theorem cut_power (hG : 0 < G) (hz : 0 < z) (h : cutSize α G z ≤ 2^J) {s : �
         congr 1
         ring
 
-theorem cut_signal (hα : 0 < α) (hG : 0 < G) (hz : 0 < z) (h : cutSize α G z ≤ 2^J) :
+theorem cut_signal_le (hα : 0 < α) (hG : 0 < G) (hz : 0 < z) (h : cutSize α G z ≤ 2^J) :
     (((2:ℝ)^(-α))^J)^2/2^J ≤ z/G := by
-  have h₁ := cut_power hG hz h (s := 1+2*α) (by linarith)
+  have h₁ := cut_power_le hG hz h (s := 1+2*α) (by linarith)
   rw [div_self (by linarith),rpow_one] at h₁
   refine le_trans (le_of_eq ?_) h₁
   have h₂ : (2:ℝ)^(-(1+2*α)) = ((2:ℝ)^(-α))^2/2 := by
     rw [← rpow_mul_natCast two_pos.le,show -(1+2*α) = -α*(2:ℕ)-1 by push_cast; ring,rpow_sub_one two_pos.ne']
   rw [h₂,div_pow,← pow_mul,← pow_mul,mul_comm]
 
-theorem cut_variance (hα : 0 < α) (hG : 0 < G) (hz : 0 < z) (h : 2^J ≤ 2*cutSize α G z) :
+theorem cut_variance_le (hα : 0 < α) (hG : 0 < G) (hz : 0 < z) (h : 2^J ≤ 2*cutSize α G z) :
     √(2^J*z) ≤ √(2*G^(1/(1+2*α)))*z^(α/(1+2*α)) := by
   have h₁ : z^(α/(1+2*α)) = √(z^(2*α/(1+2*α))) := by
     rw [sqrt_eq_rpow,← rpow_mul hz.le]
@@ -149,15 +150,16 @@ def cutConstant (α C K G : ℝ) : ℝ := 3*K*√(2*G^(1/(1+2*α)))+C/(1-(2:ℝ)
 theorem tree_error_le (hα : 0 < α) (hC : 0 ≤ C) (hK : 0 ≤ K) (hG : 1 ≤ G) (hz : 0 < z) (h₁ : cutSize α G z ≤ 2^J)
     (h₂ : 2^J ≤ 2*cutSize α G z) (h₃ : cutConstant α C K G*z^(α/(1+2*α)) ≤ 1) :
     treeError α C K z J ≤ 2*C*cutConstant α C K G*exp (2*(C/(1-(2:ℝ)^(-α))+1))*z^(α/(1+2*α)) := by
-  have hb : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay hα).2]
+  have hb : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay_mem_Ioo hα).2]
   have hG₀ : 0 < G := one_pos.trans_le hG
   have h₄ : ((2:ℝ)^(-α))^J ≤ z^(α/(1+2*α)) :=
-    (cut_power hG₀ hz h₁ hα.le).trans (rpow_le_rpow (by positivity) (div_le_self hz.le hG) (by positivity))
+    (cut_power_le hG₀ hz h₁ hα.le).trans
+      (rpow_le_rpow (by positivity) (div_le_self hz.le hG) (by positivity))
   have h₅ : 3*K*√(2^J*z)+C*((2:ℝ)^(-α))^J/(1-(2:ℝ)^(-α)) ≤ cutConstant α C K G*z^(α/(1+2*α)) := by
     rw [cutConstant,add_mul]
     refine add_le_add ?_ ?_
     · rw [mul_assoc (3*K)]
-      exact mul_le_mul_of_nonneg_left (cut_variance hα hG₀ hz h₂) (by positivity)
+      exact mul_le_mul_of_nonneg_left (cut_variance_le hα hG₀ hz h₂) (by positivity)
     · rw [div_mul_eq_mul_div]
       gcongr
   have h₆ : 0 ≤ cutConstant α C K G := by unfold cutConstant; positivity
@@ -172,7 +174,8 @@ end Cutoff
 variable {ν : Measure (Bool → ℝ)} [IsProbabilityMeasure ν] {α c C κ κ₀ : ℝ} {w : ℕ → ℕ → I}
 
 /-- The posterior contracts at the optimal rate in the uniform norm, uniformly over the class of truths. -/
-theorem spike_rate (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) (hν : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1)
+theorem exists_spike_rate (hα : 0 < α) (hc : 0 < c) (hC : 0 < C)
+    (hν : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1)
     (hκ₀ : 0 < κ₀) (ht : ThickSlab ν (c/(4*C)) κ₀) (hκ : 2*log 2 < κ) (hw : DecayingWeights w κ) :
     ∃ M : ℝ, 0 < M ∧ ∃ e : ℕ → ℝ≥0∞, Tendsto e atTop (𝓝 0) ∧ ∀ᶠ n : ℕ in atTop,
       ∀ (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P], RegularPathTruth P α c C →
@@ -221,10 +224,10 @@ theorem spike_rate (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) (hν : ∀ᵐ p ∂�
   let K := 4*C*H/c+D
   have hK : 0 ≤ K := by positivity
   let S := cutConstant α C K G
-  have hb : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay hα).2]
+  have hb : 0 < 1-(2:ℝ)^(-α) := by linarith [(dyadic_decay_mem_Ioo hα).2]
   have hS : 0 < S := by simp only [S,cutConstant]; positivity
   let z := fun n : ℕ => log n/(n:ℝ)
-  have hz : Tendsto z atTop (𝓝 0) := log_sample_ratio_zero
+  have hz : Tendsto z atTop (𝓝 0) := tendsto_log_sample_ratio_zero
   let E := 2/(κ₀*(c/(4*C)))*exp 1
   let V := √(2*W)*(1-q)⁻¹
   let f := fun n : ℕ => 4*(n:ℝ)^(-1:ℝ)+E*(n:ℝ)^(-(1/2):ℝ)+V*(log n/(n:ℝ)^(1/2:ℝ))^(γ*s)
@@ -243,7 +246,7 @@ theorem spike_rate (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) (hν : ∀ᵐ p ∂�
   · have h := ENNReal.tendsto_ofReal hf
     rwa [ENNReal.ofReal_zero] at h
   let R := √(2*G^γ)
-  have hR : Tendsto (fun n => z n^(α/(1+2*α))) atTop (𝓝 0) := holderSupRate_zero hα
+  have hR : Tendsto (fun n => z n^(α/(1+2*α))) atTop (𝓝 0) := tendsto_holderSupRate hα
   have e₁ : ∀ᶠ n in atTop, S*z n^(α/(1+2*α)) < 1 := by
     have h := hR.const_mul S
     rw [mul_zero] at h
@@ -308,12 +311,14 @@ theorem spike_rate (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) (hν : ∀ᵐ p ∂�
     rw [div_mul_eq_mul_div,div_le_iff₀ (by positivity)]
     linarith
   have hx : z n = log n/n := rfl
-  have hv := cut_variance hα hG₀ hz₀ hJ₂
+  have hv := cut_variance_le hα hG₀ hz₀ hJ₂
   have a₁ : H*√(2^J*(log n/n)) ≤ 1 := (mul_le_mul_of_nonneg_left hv hH.le).trans h₂.le
   have a₂ : 4*C*H/c*√(2^J*(log n/n)) ≤ c/(4*C) := (mul_le_mul_of_nonneg_left hv (by positivity)).trans h₃.le
   have a₃ (k : ℕ) (hk : k < J) : (n:ℝ)^(-B) ≤ w n k :=
     h₈ k ((pow_le_pow_right₀ one_le_two hk.le).trans hJ₃)
-  have h₉ := hP.spike_error (w := w n) hα hc hν hκ₀ ht (by lia : 0 < n) (rpow_pos_of_pos hn₀ (-B)) a₃ hl₀ hH hD a₁ a₂
+  have h₉ :=
+      hP.spike_error_le (w := w n) hα hc hν hκ₀ ht (by lia : 0 < n) (rpow_pos_of_pos hn₀ (-B)) a₃
+        hl₀ hH hD a₁ a₂
   have h₀ := tree_error_le hα hC.le hK hG hz₀ hJ₁ hJ₂ h₁.le
   refine le_trans (measure_mono ?_) (h₉.trans ?_)
   · intro u hu hu₁
@@ -324,7 +329,7 @@ theorem spike_rate (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) (hν : ∀ᵐ p ∂�
     have h := hJ₅.trans (Nat.cast_le.mpr hk)
     gcongr
   have b₃ : (n:ℝ)*(((2:ℝ)^(-α))^J)^2/2^J ≤ log n/G := by
-    have h := mul_le_mul_of_nonneg_left (cut_signal hα hG₀ hz₀ hJ₁) hn₀.le
+    have h := mul_le_mul_of_nonneg_left (cut_signal_le hα hG₀ hz₀ hJ₁) hn₀.le
     rw [mul_div_assoc]
     refine h.trans_eq ?_
     simp only [z]
@@ -339,7 +344,7 @@ theorem spike_rate (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) (hν : ∀ᵐ p ∂�
         _ ≤ _ := h.trans_eq (by ring)
     have c₂ : q^J ≤ (z n)^(γ*s) := by
       rw [hqs]
-      refine (cut_power hG₀ hz₀ hJ₁ hs.le).trans ?_
+      refine (cut_power_le hG₀ hz₀ hJ₁ hs.le).trans ?_
       rw [show s/(1+2*α) = γ*s by simp only [γ]; ring]
       exact rpow_le_rpow (by positivity) (div_le_self hz₀.le hG) (by positivity)
     have c₃ : (n:ℝ)^(1/2:ℝ)*z n = log n/(n:ℝ)^(1/2:ℝ) := by

@@ -21,29 +21,29 @@ namespace NonparametricBayes.Hellinger
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
 variable [IsFiniteMeasure μ] [IsFiniteMeasure ν]
 
-theorem bernstein_lower_four {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+theorem ofReal_mul_tailPower_four_le_bernsteinSq {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ENNReal.ofReal ((1 - (4 : ℝ) ^ (-δ)) ^ 2) * tailPower μ ν 4 δ ≤
       bernsteinSq μ ν δ := by
   exact bernsteinLowerCoeff_mul_tailPower_le_bernsteinSq (by norm_num) hδ hδ1
 
-theorem bernstein_upper_four {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+theorem bernsteinSq_le_of_cutoff_four {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     bernsteinSq μ ν δ ≤ ENNReal.ofReal (18 * δ) * hellingerSq μ ν +
       2 * tailPower μ ν 4 δ := by
   simpa only [bernsteinUpperCoeff_four] using
     (bernsteinSq_le_hellinger_add_tailPower (μ := μ) (ν := ν) (c := 4)
       (by norm_num) hδ hδ1)
 
-theorem kl_upper_tailPower_four {δ : ℝ} (hδ : 0 < δ) :
+theorem kl_tailPower_four_le {δ : ℝ} (hδ : 0 < δ) :
     kl μ ν ≤ 3 * hellingerSq μ ν + ENNReal.ofReal δ⁻¹ * tailPower μ ν 4 δ := by
   simpa only [klUpperCoeff_four, ENNReal.ofReal_ofNat] using
     (kl_le_hellinger_add_tailPower μ ν (c := 4) (by norm_num) hδ)
 
-theorem kl_lower_tailLogMoment_four :
+theorem ofReal_mul_tailLogMoment_four_le_kl :
     ENNReal.ofReal (1 / 3 : ℝ) * tailLogMoment μ ν 4 1 ≤ kl μ ν := by
   simpa only [klTailLowerCoeff_four] using
     (klTailLowerCoeff_mul_tailLogMoment_le_kl (μ := μ) (ν := ν) (c := 4) (by norm_num))
 
-theorem kl_upper_tailLogMoment_four :
+theorem kl_tailLogMoment_four_le :
     kl μ ν ≤ 3 * hellingerSq μ ν + tailLogMoment μ ν 4 1 := by
   simpa only [klUpperCoeff_four, ENNReal.ofReal_ofNat] using
     (kl_le_hellinger_add_tailLogMoment (μ := μ) (ν := ν) (c := 4) (by norm_num))

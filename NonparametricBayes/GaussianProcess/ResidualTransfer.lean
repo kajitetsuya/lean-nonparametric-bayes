@@ -35,7 +35,7 @@ theorem UniformApprox.sub (hg : UniformApprox f g a) (hh : UniformApprox f h b) 
 
 variable [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
 
-theorem transfer (hn : 0 < n) (hf : Measurable f) (hb : ∀ᵐ y ∂P, f y ⬝ᵥ f y ≤ R)
+theorem transfer_le (hn : 0 < n) (hf : Measurable f) (hb : ∀ᵐ y ∂P, f y ⬝ᵥ f y ≤ R)
     (hs : Stable f (population P f) r s x)
     (hg : Integrable (fun y => g y ^ 2) P)
     (he : empiricalLoss x g ≤ n*e^2)
@@ -44,17 +44,17 @@ theorem transfer (hn : 0 < n) (hf : Measurable f) (hb : ∀ᵐ y ∂P, f y ⬝�
     (∫ y, g y ^ 2 ∂P) ≤ 8*e^2+8*a^2+2*b^2 := by
   have ht : form (population P f) v ≤ 4*(e^2+a^2) := by
     apply le_of_mul_le_mul_left _ (by positivity : 0 < (n:ℝ))
-    linarith [(hs v).2.2,empirical_proxy ha]
-  linarith [population_proxy hf hb hg hp]
+    linarith [(hs v).2.2,energy_le ha]
+  linarith [population_proxy_le hf hb hg hp]
 
-theorem uniform_transfer (hn : 0 < n) (hf : Measurable f) (hb : ∀ᵐ y ∂P, f y ⬝ᵥ f y ≤ R)
+theorem uniform_transfer_le (hn : 0 < n) (hf : Measurable f) (hb : ∀ᵐ y ∂P, f y ⬝ᵥ f y ≤ R)
     (hs : Stable f (population P f) r s x)
     (hg : Integrable (fun y => (g y-h y)^2) P)
     (he : empiricalLoss x (fun y => g y-h y) ≤ n*e^2)
     (ha : UniformApprox f g a) (hp : UniformApprox f h b) :
     (∫ y, (g y-h y)^2 ∂P) ≤ 8*e^2+10*(a+b)^2 := by
   obtain ⟨v,hv⟩ := ha.sub hp
-  exact (transfer (g := fun y => g y-h y) hn hf hb hs hg he v (fun i => hv (x i))
+  exact (transfer_le (g := fun y => g y-h y) hn hf hb hs hg he v (fun i => hv (x i))
     (ae_of_all _ hv)).trans_eq (by ring)
 
 end NonparametricBayes.EmpiricalGram

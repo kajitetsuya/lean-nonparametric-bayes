@@ -15,7 +15,7 @@ open MeasureTheory Set
 open scoped ENNReal NNReal
 namespace NonparametricBayes
 
-theorem dirichlet_prior_mass_all {A M : ℝ} (ha : 0 < A) (hm : 0 < M) (b : ℝ) :
+theorem exists_dirichlet_prior_mass_all {A M : ℝ} (ha : 0 < A) (hm : 0 < M) (b : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {I : Type*} [Fintype I] (a : I → ℝ≥0) (x : I → ℝ) {ε : ℝ},
       0 < ε → Fintype.card I * ε ≤ 1 →
       (∀ i, A * ε^b ≤ a i) → (∀ i, (a i : ℝ) ≤ M) →
@@ -23,7 +23,7 @@ theorem dirichlet_prior_mass_all {A M : ℝ} (ha : 0 < A) (hm : 0 < M) (b : ℝ)
       ENNReal.ofReal (Real.exp (-C * Fintype.card I * Real.log (1/ε))) ≤
         dirichletLaw a (thickRegion x ε (ε^2)) := by
   classical
-  obtain ⟨C,hC,h⟩ := dirichlet_prior_mass ha (le_max_right b 0) hm
+  obtain ⟨C,hC,h⟩ := exists_dirichlet_prior_mass ha (le_max_right b 0) hm
   refine ⟨C,hC,?_⟩
   intro I _ a x ε he hk hl hu hx hs
   have hi : Nonempty I := by
@@ -63,7 +63,7 @@ theorem dirichlet_prior_mass_all {A M : ℝ} (ha : 0 < A) (hm : 0 < M) (b : ℝ)
 
 /-- A dimension-uniform lower bound for any finite measurable partition
 of a Dirichlet process. It is enough to check the cell base masses. -/
-theorem process_prior_mass {A M : ℝ} (ha : 0 < A) (hm : 0 < M) (b : ℝ) :
+theorem exists_process_prior_mass {A M : ℝ} (ha : 0 < A) (hm : 0 < M) (b : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {X : Type*} [MeasurableSpace X] {α : Measure X} [IsFiniteMeasure α]
       {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D], IsDirichletProcess α D →
       ∀ {I : Type} [Fintype I] [MeasurableSpace I] [MeasurableSingletonClass I]
@@ -72,7 +72,7 @@ theorem process_prior_mass {A M : ℝ} (ha : 0 < A) (hm : 0 < M) (b : ℝ) :
       (∀ i, α.real (f ⁻¹' {i}) ≤ M) → (∀ i, 0 ≤ x i) → (∑ i, x i = 1) →
       ENNReal.ofReal (Real.exp (-C * Fintype.card I * Real.log (1/ε))) ≤
         D (partitionVector f ⁻¹' thickRegion x ε (ε^2)) := by
-  obtain ⟨C,hC,h⟩ := dirichlet_prior_mass_all ha hm b
+  obtain ⟨C,hC,h⟩ := exists_dirichlet_prior_mass_all ha hm b
   refine ⟨C,hC,?_⟩
   intro X _ α _ D _ hd I _ _ _ f hf x ε he hk hl hu hx hs
   rw [← Measure.map_apply (measurable_partitionVector hf) (measurableSet_thickRegion _ _ _),

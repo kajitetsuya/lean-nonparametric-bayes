@@ -15,18 +15,18 @@ open Real Set Filter
 open scoped Classical
 namespace NonparametricBayes.SignWalk
 
-theorem next_ratio {m k : ℕ} (h : k < m) :
+theorem next_ratio_eq {m k : ℕ} (h : k < m) :
     ratio m (k+1) = ratio m k * (((m:ℝ)-k)/(m+k+1:ℝ)) := by
   have he := congrArg (fun l : ℕ => (l:ℝ)) (Nat.choose_succ_right_eq (2*m) (m+k))
   rw [show 2*m-(m+k) = m-k by omega,Nat.cast_mul,Nat.cast_mul,Nat.cast_sub h.le,
     Nat.cast_add_one,Nat.cast_add] at he
   have hp := central_pos m
-  rw [central] at hp
+  rw [central_eq] at hp
   rw [ratio,ratio,← Nat.add_assoc]
   field_simp
   linarith
 
-theorem local_ratio {m k H : ℝ} (hk : 0 ≤ k) (hu : k+1 ≤ H) (hh : H ≤ m) :
+theorem local_ratio_bounds {m k H : ℝ} (hk : 0 ≤ k) (hu : k+1 ≤ H) (hh : H ≤ m) :
     exp (-((2*k+1)/(m-H+1))) ≤ (m-k)/(m+k+1) ∧
       (m-k)/(m+k+1) ≤ exp (-((2*k+1)/(m+H))) := by
   have h₁ : 0 < m-k := by linarith
@@ -50,9 +50,9 @@ theorem fixed_barrier {m H : ℕ} (hh : H ≤ m) (k : ℕ) (hk : k ≤ H) :
   | zero => simp [ratio_zero]
   | succ k ih =>
     have hi := ih (by omega)
-    have h := local_ratio (Nat.cast_nonneg (α := ℝ) k)
+    have h := local_ratio_bounds (Nat.cast_nonneg (α := ℝ) k)
       (by exact_mod_cast hk : (k:ℝ)+1 ≤ H) (by exact_mod_cast hh : (H:ℝ) ≤ m)
-    rw [next_ratio (by omega)]
+    rw [next_ratio_eq (by omega)]
     have he (a : ℝ) : exp (-((↑(k+1:ℕ):ℝ)^2/a)) =
         exp (-((k:ℝ)^2/a))*exp (-((2*k+1)/a)) := by
       rw [← exp_add,Nat.cast_add_one]
@@ -61,11 +61,11 @@ theorem fixed_barrier {m H : ℕ} (hh : H ≤ m) (k : ℕ) (hk : k ≤ H) :
     exact ⟨mul_le_mul hi.1 h.1 (exp_pos _).le (ratio_nonneg m k),
       mul_le_mul hi.2 h.2 ((exp_pos _).le.trans h.1) (exp_pos _).le⟩
 
-theorem ratio_envelope (m : ℕ) (k : ℕ) :
+theorem ratio_le_exp (m : ℕ) (k : ℕ) :
     ratio m k ≤ exp (-((k:ℝ)^2/(2*m))) := by
   rcases le_or_gt k m with h|h
   · have ht := (fixed_barrier (le_refl m) k h).2
     simpa only [two_mul] using ht
-  rw [ratio_outside h];exact (exp_pos _).le
+  rw [ratio_eq_zero h];exact (exp_pos _).le
 
 end NonparametricBayes.SignWalk

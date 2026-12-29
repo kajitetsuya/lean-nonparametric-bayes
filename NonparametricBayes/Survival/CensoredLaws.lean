@@ -50,7 +50,9 @@ theorem measurable_rate (ha : Measurable a) (N : Measure (ℝ × Y)) [SFinite N]
   (measurable_expNeg.comp ((measurable_before ha N).comp measurable_fst)).mul (measurable_chance ha)
 
 /-- The sum of the failure masses tends to zero in the distant past. -/
-theorem failures_atBot (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] (h : ∀ q : ℚ, failures a N q+expNeg (through a N q) = 1) : Tendsto (fun n : ℕ => failures a N ((-(n : ℚ) : ℚ) : ℝ)) atTop (𝓝 0) := by
+theorem tendsto_failures (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N]
+    (h : ∀ q : ℚ, failures a N q+expNeg (through a N q) = 1) :
+      Tendsto (fun n : ℕ => failures a N ((-(n : ℚ) : ℚ) : ℝ)) atTop (𝓝 0) := by
   have h₀ : failures a N ((0 : ℚ) : ℝ) ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (le_self_add.trans (h 0).le)
   have h₁ : Tendsto (fun n : ℕ => failures a N ((-(n : ℚ) : ℚ) : ℝ)) atTop (𝓝 (∫⁻ _, 0 ∂N)) := by
     refine tendsto_lintegral_of_dominated_convergence ({z : ℝ × Y | z.1 ≤ ((0 : ℚ) : ℝ)}.indicator (rate a N)) (fun n => (measurable_rate ha N).indicator (measurableSet_upto _)) (fun n => ae_of_all _ fun z => ?_) h₀ (ae_of_all _ fun z => ?_)
@@ -72,7 +74,8 @@ theorem failures_atBot (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] 
 /-- A survival time is not the infinite past. -/
 theorem no_bot (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P : Measure EReal} [IsProbabilityMeasure P] {C : ℝ} (hP : HasSurvival a N P C) (h : ∀ q : ℚ, failures a N q+expNeg (through a N q) = 1) : P {(⊥ : EReal)} = 0 := by
   obtain ⟨m,hm⟩ := exists_nat_gt (-C)
-  refine le_antisymm (ge_of_tendsto (failures_atBot ha h) ((eventually_ge_atTop m).mono fun n hn => ?_)) zero_le
+  refine le_antisymm
+      (ge_of_tendsto (tendsto_failures ha h) ((eventually_ge_atTop m).mono fun n hn => ?_)) zero_le
   have h₁ : ((-(n : ℚ) : ℚ) : ℝ) ≤ C := by
     have h₂ : (m : ℝ) ≤ n := Nat.cast_le.mpr hn
     push_cast
@@ -81,7 +84,8 @@ theorem no_bot (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P : Mea
   exact measure_mono (singleton_subset_iff.mpr (mem_Iic.mpr bot_le))
 
 /-- The law of the failure time on the observed failures. -/
-theorem failure_times (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P : Measure EReal} [IsProbabilityMeasure P] {C : ℝ} (hP : HasSurvival a N P C)
+theorem failure_times_eq (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P : Measure EReal}
+    [IsProbabilityMeasure P] {C : ℝ} (hP : HasSurvival a N P C)
     (hC : failures a N C+expNeg (through a N C) = 1) (hq : ∀ q : ℚ, failures a N q+expNeg (through a N q) = 1) :
     (P.restrict (Iic (C : EReal))).map EReal.toReal = (N.withDensity ({z : ℝ × Y | z.1 ≤ C}.indicator (rate a N))).map Prod.fst := by
   have h₀ : ∀ᵐ x ∂P, x ≠ ⊥ := measure_eq_zero_iff_ae_notMem.mp (no_bot ha hP hq)
@@ -114,7 +118,8 @@ theorem failure_times (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {
     rfl
 
 /-- The law of a censored observation. The jump identity is needed at the rational times and at the censoring time. -/
-theorem observe_law (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P : Measure EReal} [IsProbabilityMeasure P] {C : ℝ} (hP : HasSurvival a N P C)
+theorem map_observe_eq_failureLaw (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N]
+    {P : Measure EReal} [IsProbabilityMeasure P] {C : ℝ} (hP : HasSurvival a N P C)
     (hC : failures a N C+expNeg (through a N C) = 1) (hq : ∀ q : ℚ, failures a N q+expNeg (through a N q) = 1) :
     P.map (observe C) = failureLaw a N C+expNeg (through a N C) • Measure.dirac (C,false) := by
   have hm : Measurable (observe C) := measurable_observe.comp measurable_prodMk_left
@@ -124,7 +129,7 @@ theorem observe_law (ha : Measurable a) {N : Measure (ℝ × Y)} [SFinite N] {P 
       rw [Measure.map_map hp measurable_ereal_toReal]
       refine Measure.map_congr ((ae_restrict_mem measurableSet_Iic).mono fun x hx => ?_)
       exact ite_eq_left hx
-    rw [h₂,failure_times ha hP hC hq,Measure.map_map hp measurable_fst]
+    rw [h₂,failure_times_eq ha hP hC hq,Measure.map_map hp measurable_fst]
     rfl
   have h₂ : (P.restrict (Iic (C : EReal))ᶜ).map (observe C) = expNeg (through a N C) • Measure.dirac (C,false) := by
     have h₃ : (P.restrict (Iic (C : EReal))ᶜ).map (observe C) = (P.restrict (Iic (C : EReal))ᶜ).map fun _ => (C,false) :=

@@ -42,11 +42,12 @@ theorem exponent_add (hg : Measurable g) {f : X → ℝ≥0∞} (hf : Measurable
   exact (tsub_add_tsub_cancel (expNeg_le_one _) (mul_le_of_le_one_right' (expNeg_le_one _))).symm
 
 /-- The change of intensity under an exponential density. -/
-theorem tilt (hg : Measurable g) {H : Measure X → ℝ≥0∞} (hH : Measurable H) :
+theorem lintegral_law_eq_expNeg (hg : Measurable g) {H : Measure X → ℝ≥0∞} (hH : Measurable H) :
     ∫⁻ N, expNeg (∫⁻ x, g x ∂N)*H N ∂PoissonProcess.law ν = expNeg (exponent ν g)*∫⁻ N, H N ∂PoissonProcess.law (tilted ν g) := by
   let D (N : Measure X) := expNeg (∫⁻ x, g x ∂N)
   have hD : Measurable D := measurable_expNeg.comp (Measure.measurable_lintegral hg)
-  have hL : ∫⁻ N, D N ∂PoissonProcess.law ν = expNeg (exponent ν g) := PoissonProcess.laplace ν hg
+  have hL : ∫⁻ N, D N ∂PoissonProcess.law ν = expNeg (exponent ν g) :=
+      PoissonProcess.lintegral_law_eq_expNeg ν hg
   by_cases h : exponent ν g = ⊤
   · rw [h,expNeg_top] at hL
     rw [h,expNeg_top,zero_mul]
@@ -73,7 +74,9 @@ theorem tilt (hg : Measurable g) {H : Measure X → ℝ≥0∞} (hH : Measurable
       have h₃ (N : Measure X) : D N*expNeg (∫⁻ x, f x ∂N) = expNeg (∫⁻ x, g x+f x ∂N) := by
         rw [lintegral_add_left hg,expNeg_add]
       simp_rw [h₃]
-      have h₅ : ∫⁻ N, expNeg (∫⁻ x, g x+f x ∂N) ∂PoissonProcess.law ν = expNeg (∫⁻ x, 1-expNeg (g x+f x) ∂ν) := PoissonProcess.laplace ν (hg.add hf)
+      have h₅ : ∫⁻ N, expNeg (∫⁻ x, g x+f x ∂N) ∂PoissonProcess.law ν =
+          expNeg (∫⁻ x, 1-expNeg (g x+f x) ∂ν) :=
+            PoissonProcess.lintegral_law_eq_expNeg ν (hg.add hf)
       rw [h₅]
       change c⁻¹*expNeg (exponent ν fun x => g x+f x) = expNeg (exponent (tilted ν g) f)
       rw [exponent_add hg hf,expNeg_add,← mul_assoc,ENNReal.inv_mul_cancel hc hc',one_mul]

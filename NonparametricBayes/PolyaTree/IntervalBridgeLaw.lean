@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Filter Set
 open scoped unitInterval Topology
 namespace NonparametricBayes
 
-attribute [local instance] normalRows_probability
+attribute [local instance] isProbabilityMeasure_normalRows
 
 /-- The process `bridgeCdf P` is a Brownian bridge of `P`: it is almost surely continuous, and its
 finite linear combinations are centered normal with the bridge covariance. -/
@@ -34,13 +34,13 @@ variable {P : Measure I}
 theorem BridgeSupported.test_integrable (hs : BridgeSupported P)
     {T : (I → ℝ) → ℝ} (ht : ContinuousTest T) :
     Integrable (fun z => T (bridgeCdf P z)) (normalRows (List Bool)) := by
-  have hi := (ht.pullback.integrable primitiveWeight_pos
+  have hi := (ht.weightedTest_primitiveWeight.integrable primitiveWeight_pos
     (measurable_bridgeHaar (P.map dyadicCode)) hs).mul_const primitiveConstant
   refine hi.congr (ae_of_all _ fun z => ?_)
   change T (bridgeCdf P z) / primitiveConstant * primitiveConstant = _
   exact div_mul_cancel₀ _ primitiveConstant_pos.ne'
 
-theorem BridgeSupported.evaluation (hs : BridgeSupported P) (x : I) :
+theorem BridgeSupported.aemeasurable_bridgeCdf (hs : BridgeSupported P) (x : I) :
     AEMeasurable (fun z => bridgeCdf P z x) (normalRows (List Bool)) := by
   let Q := P.map dyadicCode
   let F := fun j z => levelIntegral (bridgeMass Q z) j x
@@ -49,12 +49,12 @@ theorem BridgeSupported.evaluation (hs : BridgeSupported P) (x : I) :
   refine (aestronglyMeasurable_of_tendsto_ae atTop
     (fun j => (hm j).aestronglyMeasurable) ?_).aemeasurable
   filter_upwards [hs] with z hz
-  have ht := WeightedNull.primitive_limit (q := bridgeMass Q z) hz (bridgeMass_add Q z) x
+  have ht := WeightedNull.tendsto_levelIntegral (q := bridgeMass Q z) hz (bridgeMass_add Q z) x
   rw [bridgeMass,zero_mul,zero_add] at ht
   exact ht
 
-theorem BridgeSupported.law [IsProbabilityMeasure P] (hs : BridgeSupported P)
+theorem BridgeSupported.intervalBridgeLaw_law [IsProbabilityMeasure P] (hs : BridgeSupported P)
     (hp : P ≪ volume) : IntervalBridgeLaw P :=
-  ⟨hs.continuous,hs.evaluation,fun _ => hs.test_integrable,fun _ => hs.brownian hp⟩
+  ⟨hs.continuous,hs.aemeasurable_bridgeCdf,fun _ => hs.test_integrable,fun _ => hs.brownian_eq hp⟩
 
 end NonparametricBayes

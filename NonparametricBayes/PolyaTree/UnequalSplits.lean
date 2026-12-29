@@ -52,13 +52,14 @@ theorem BalancedShapes.mean_mem (h : BalancedShapes a r δ) (l : List Bool) : sh
 
 variable {Ω : Type*} [MeasurableSpace Ω] {V : Measure Ω} {z : Ω → Bool → ℝ}
 
-theorem unequal_total {n : ℕ} (a : List Bool → Bool → ℝ≥0) (y : TreeData n) (l : List Bool) :
+theorem sum_eq_shapeSize {n : ℕ} (a : List Bool → Bool → ℝ≥0) (y : TreeData n) (l : List Bool) :
     ((∑ i, updatedNodeShape a y l i : ℝ≥0):ℝ) = shapeSize a l+visits y l := by
   rw [Fintype.sum_bool,shapeSize_eq]
-  simp only [updatedNodeShape,NNReal.coe_add,NNReal.coe_natCast,routed_count]
+  simp only [updatedNodeShape,NNReal.coe_add,NNReal.coe_natCast,count_routedLabels_eq_visits]
   linarith [visits_add y l]
 
-theorem unequal_risk {n : ℕ} {y : TreeData n} {l : List Bool} (h : BalancedShapes a r δ) (hz : Measurable z)
+theorem unequal_risk_le {n : ℕ} {y : TreeData n} {l : List Bool} (h : BalancedShapes a r δ)
+    (hz : Measurable z)
     (hV : V.map z = dirichletLaw (updatedNodeShape a y l)) (t : ℝ) :
     splitRisk V t (fun u => z u false) ≤
       (t-((a l false:ℝ)+visits y (false::l))/(shapeSize a l+visits y l))^2+1/(shapeSize a l+visits y l) := by
@@ -66,18 +67,21 @@ theorem unequal_risk {n : ℕ} {y : TreeData n} {l : List Bool} (h : BalancedSha
     have := h.pos l false
     unfold updatedNodeShape
     positivity
-  have he := dirichlet_coordinate_risk (a := updatedNodeShape a y l) ⟨false,hu⟩ false t
+  have he := dirichlet_coordinate_risk_le (a := updatedNodeShape a y l) ⟨false,hu⟩ false t
   dsimp only at he
-  rw [unequal_total,splitRisk,← hV,integral_map hz.aemeasurable (show Measurable (fun p : Bool → ℝ => (t-p false)^2) by
+  rw [sum_eq_shapeSize,splitRisk,← hV,
+      integral_map hz.aemeasurable (show Measurable (fun p : Bool → ℝ => (t-p false)^2) by
       fun_prop).aestronglyMeasurable] at he
-  simpa only [splitRisk,updatedNodeShape,NNReal.coe_add,NNReal.coe_natCast,routed_count] using he
+  simpa only
+      [splitRisk,updatedNodeShape,NNReal.coe_add,NNReal.coe_natCast,count_routedLabels_eq_visits]
+        using he
 
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P]
 
 def halfFloor (r : ℕ → ℝ≥0) (n : ℕ) : ℝ≥0 := r n/2
 
 omit [IsProbabilityMeasure P] in
-theorem unequal_decomposition (P : Measure (ℕ → Bool)) {x : ℕ → ℕ → Bool} {n : ℕ} {l : List Bool}
+theorem unequal_le (P : Measure (ℕ → Bool)) {x : ℕ → ℕ → Bool} {n : ℕ} {l : List Bool}
     (h : BalancedShapes a r δ) (hz : Measurable z)
     (hV : V.map z = dirichletLaw (updatedNodeShape a (prefixSample n x) l)) :
     let w := splitInverseSize (halfFloor r) x n l
@@ -109,7 +113,7 @@ theorem unequal_decomposition (P : Measure (ℕ → Bool)) {x : ℕ → ℕ → 
     rw [show S*d = S*t-a l false by unfold d; rw [mul_sub,hm]]
     field_simp
     ring
-  have hb := unequal_risk h hz hV t
+  have hb := unequal_risk_le h hz hV t
   change _ ≤ (t-((a l false:ℝ)+N₀)/(S+N))^2+1/(S+N) at hb
   rw [he] at hb
   have hq (c : ℝ) : (c*(1/(S+N)))^2 ≤ (c*w)^2 := by
@@ -129,7 +133,8 @@ theorem unequal_decomposition (P : Measure (ℕ → Bool)) {x : ℕ → ℕ → 
   constructor <;> nlinarith
 
 /-- Pathwise concentration in total variation from the marginal posterior laws of the splits. -/
-theorem tv_of_unequal_updates {B : Measure (ℕ → Bool)} [IsProbabilityMeasure B] (h : BalancedShapes a r δ)
+theorem ae_tendsto_measure_setOf_le_tvDist_of_unequal_updates {B : Measure (ℕ → Bool)}
+    [IsProbabilityMeasure B] (h : BalancedShapes a r δ)
     (hp : P ≪ B) (hB : BinaryFlow (binaryMass B) (shapeMean a))
     (Q : Ω → Measure (ℕ → Bool)) [∀ x, IsProbabilityMeasure (Q x)]
     {z : List Bool → Ω → Bool → ℝ} (hm : ∀ l, Measurable (z l))
@@ -161,7 +166,7 @@ theorem tv_of_unequal_updates {B : Measure (ℕ → Bool)} [IsProbabilityMeasure
   refine tv_consistency_base hp hB (δ := δ) (by exact_mod_cast h.share_pos) h.mean_mem Q
     (V := fun n => V n (prefixSample n x)) (u := fun y l => z l y false)
     (fun l => (measurable_pi_apply false).comp (hm l)) (fun n => (hu n _).1) ?_ (C := 2) ?_ hen
-    (binary_level_envelope hs (binaryMass_flow P) he)
+    (summable_levelCharge hs (binaryFlow_binaryMass P) he)
   · intro l hl
     obtain ⟨h1,h2⟩ := ht' l hl
     have hh := ((((h2.const_mul (shapeSize a l*(binaryTransition P l-shapeMean a l))).pow 2).const_mul 2).add
@@ -169,12 +174,13 @@ theorem tv_of_unequal_updates {B : Measure (ℕ → Bool)} [IsProbabilityMeasure
     simp only [mul_zero,zero_pow (by decide : 2 ≠ 0),add_zero] at hh
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hh
       (fun _ => integral_nonneg fun _ => sq_nonneg _) (fun n =>
-        (unequal_decomposition P h (hm l) ((hu n _).2 l)).1)
+        (unequal_le P h (hm l) ((hu n _).2 l)).1)
   intro n l _
-  refine (unequal_decomposition P h (hm l) ((hu n _).2 l)).2.trans ?_
+  refine (unequal_le P h (hm l) ((hu n _).2 l)).2.trans ?_
   have hf : splitFluctuation P b x n l^2 ≤ nodeEnvelope P (fun j => b j) x l :=
     (ratioEnvelope_bound (visitError_le (A := binaryCell l) (B := binaryCell (false::l))
-      (by rw [binaryCell_cons];exact inter_subset_left) ((binaryMass_flow P).2 l).2.1) (hb _) x).2 n
+      (by rw [binaryCell_cons];exact inter_subset_left) ((binaryFlow_binaryMass P).2 l).2.1) (hb _)
+        x).2 n
   have hv := visits_nonneg (prefixSample n x) l
   have hi : splitInverseSize b x n l ≤ (b l.length:ℝ)⁻¹ := by
     rw [splitInverseSize,inv_eq_one_div]

@@ -61,7 +61,9 @@ theorem summable_moments {C D ν ρ : ℝ} (hC : 0 ≤ C) (hρ : C < ρ) (hD : 0
         field_simp
 
 /-- The assumption A3 with a rate larger than C implies the moment condition. -/
-theorem moment_of_subfactorial {p : ℝ → ℝ} (hm : Measurable p) (hp : ∀ α, 0 ≤ p α) (hi : IntegrableOn p (Set.Ioi 0)) {C D ν ρ : ℝ} (hC : 0 ≤ C) (hρ : C < ρ) (hD : 0 ≤ D) (hν : 0 < ν) (h : Subfactorial p D ν ρ) (t : ℕ) :
+theorem integrableOn_pow_mul_exp_mul_of_subfactorial {p : ℝ → ℝ} (hm : Measurable p)
+    (hp : ∀ α, 0 ≤ p α) (hi : IntegrableOn p (Set.Ioi 0)) {C D ν ρ : ℝ} (hC : 0 ≤ C) (hρ : C < ρ)
+      (hD : 0 ≤ D) (hν : 0 < ν) (h : Subfactorial p D ν ρ) (t : ℕ) :
     IntegrableOn (fun α => α^t*Real.exp (C*α)*p α) (Set.Ioi 0) := by
   have me : Measurable fun α : ℝ => Real.exp (C*α) := Real.measurable_exp.comp (measurable_const.mul measurable_id)
   have mt (t : ℕ) : Measurable fun α : ℝ => α^t*Real.exp (C*α)*p α := ((measurable_id.pow_const t).mul me).mul hm
@@ -114,12 +116,15 @@ def modelPosterior (π₀ : Measure ℝ) (D : ℝ → Measure (ProbabilityMeasur
 
 theorem modelPosterior_eq {π₀ : Measure ℝ} {Q : Measure ℝ} [IsProbabilityMeasure Q] [NullSingletonClass Q] {D : ℝ → Measure (ProbabilityMeasure ℝ)} [∀ α, IsProbabilityMeasure (D α)]
     (hD : ∀ᵐ α ∂π₀, 0 < α ∧ IsDirichletProcess (α.toNNReal • Q) (D α)) {g : ℝ → ℝ} (hg : Measurable g) {n : ℕ} (x : Fin n → ℝ) (s : ℕ) : modelPosterior π₀ D g x s = posterior π₀ (likelihood g x) Q s :=
-  (posterior_model π₀ Q D hD (fun _ => (hg.comp (measurable_const.sub measurable_id)).ennreal_ofReal) s).symm
+  (posterior_model_eq π₀ Q D hD
+      (fun _ => (hg.comp (measurable_const.sub measurable_id)).ennreal_ofReal) s).symm
 
 variable {κ : Type*} [Fintype κ] {g : ℝ → ℝ} {a b m M H : ℝ} {τ : κ → ℝ} {Q : Measure ℝ} {w : κ → ℝ} {D : ℝ → Measure (ProbabilityMeasure ℝ)}
 
 /-- Consistency for the number of clusters in the Dirichlet mixture model with a random concentration parameter. -/
-theorem consistency [IsProbabilityMeasure Q] [Nonempty κ] (hw : Weights w) (h : ShiftKernel.Kernel g a b m M H) {η U L r C β ε δ : ℝ} {p : ℝ → ℝ} (hη : 0 < η) (hs : Separated a b η τ) (hU : 0 ≤ U) (hQU : Q ≤ ENNReal.ofReal U • volume)
+theorem tendsto_modelPosterior_clusterCount [IsProbabilityMeasure Q] [Nonempty κ] (hw : Weights w)
+    (h : ShiftKernel.Kernel g a b m M H) {η U L r C β ε δ : ℝ} {p : ℝ → ℝ} (hη : 0 < η)
+      (hs : Separated a b η τ) (hU : 0 ≤ U) (hQU : Q ≤ ENNReal.ofReal U • volume)
     (hQ : ∀ j, Thick Q L r (τ j)) (hL : 0 < L) (hr : 0 < r) (hp : Prior p β ε δ C) (hC : constant κ (max (1-m*η) 0) (2*U/m) ≤ C)
     [∀ α, IsProbabilityMeasure (D α)] (hD : ∀ α, 0 < α → IsDirichletProcess (α.toNNReal • Q) (D α)) {ζ : ℝ≥0∞} (hζ : ζ ≠ 0) :
     Tendsto (fun n : ℕ => Measure.pi (fun _ : Fin (n+1) => mixture w fun j => law g (τ j)) {x | modelPosterior (priorLaw p) D g x (Fintype.card κ)+ζ < 1}) atTop (𝓝 0) := by
@@ -130,7 +135,9 @@ theorem consistency [IsProbabilityMeasure Q] [Nonempty κ] (hw : Weights w) (h :
   exact MixtureData.consistency hw h hη hs hU hQU hQ hL hr hp hC hζ
 
 /-- Inconsistency for the number of clusters in the Dirichlet mixture model with a fixed concentration parameter. -/
-theorem inconsistency [IsProbabilityMeasure Q] [NullSingletonClass Q] [Nonempty κ] (hw : Weights w) (h : ShiftKernel.Kernel g a b m M H) (hQ : ∀ j, τ j ∈ interior Q.support) {α : ℝ} (hα : 0 < α)
+theorem exists_lt_one_modelPosterior_clusterCount_le [IsProbabilityMeasure Q] [NullSingletonClass Q]
+    [Nonempty κ] (hw : Weights w) (h : ShiftKernel.Kernel g a b m M H)
+      (hQ : ∀ j, τ j ∈ interior Q.support) {α : ℝ} (hα : 0 < α)
     [∀ α, IsProbabilityMeasure (D α)] (hD : IsDirichletProcess (α.toNNReal • Q) (D α)) {s : ℕ} (hs : 0 < s) :
     ∃ q : ℝ≥0∞, q < 1 ∧ ∀ n : ℕ, s ≤ n → ∀ᵐ x ∂Measure.pi (fun _ : Fin (n+1) => mixture w fun j => law g (τ j)), modelPosterior (Measure.dirac α) D g x s ≤ q := by
   have hD' : ∀ᵐ y ∂Measure.dirac α, 0 < y ∧ IsDirichletProcess (y.toNNReal • Q) (D y) := by

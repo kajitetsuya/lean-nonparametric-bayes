@@ -27,7 +27,7 @@ def attainableRisks (P : Measure X) (S : Set (Measure X)) (a b : ℝ) : Set ℝ 
 
 def riskDensity (μ P : Measure X) (x : X) := (P.rnDeriv μ x).toReal
 
-theorem risk_change_measure [IsFiniteMeasure P] [IsFiniteMeasure Q] [SigmaFinite μ]
+theorem risk_change_measure_eq [IsFiniteMeasure P] [IsFiniteMeasure Q] [SigmaFinite μ]
     (hp : P ≪ μ) (hq : Q ≪ μ) (φ : X → ℝ) (a b : ℝ) :
     densityRisk μ (riskDensity μ P) (riskDensity μ Q) φ a b =
       a * (∫ x, φ x ∂P) + b * (∫ x, 1 - φ x ∂Q) := by
@@ -59,17 +59,17 @@ theorem attainableRisks_eq [IsFiniteMeasure P] [SigmaFinite μ]
     refine ⟨φ,hm,hu,?_⟩
     rintro _ ⟨Q,hQ,rfl⟩
     let := hf Q hQ
-    rw [risk_change_measure hp (hq Q hQ)]
+    rw [risk_change_measure_eq hp (hq Q hQ)]
     exact he Q hQ
   rintro ⟨φ,hm,hu,he⟩
   refine ⟨φ,hm,hu,?_⟩
   intro Q hQ
   let := hf Q hQ
-  rw [← risk_change_measure hp (hq Q hQ)]
+  rw [← risk_change_measure_eq hp (hq Q hQ)]
   exact he _ ⟨Q,hQ,rfl⟩
 
 /-- A finite reference with bounded null density always exists. -/
-theorem testing_reference [IsFiniteMeasure P] [SFinite μ] (hp : P ≪ μ)
+theorem exists_testing_reference [IsFiniteMeasure P] [SFinite μ] (hp : P ≪ μ)
     (hq : ∀ Q ∈ S, Q ≪ μ) :
     ∃ R : Measure X, IsFiniteMeasure R ∧ P ≤ R ∧ R ≪ μ ∧ ∀ Q ∈ S, Q ≪ R := by
   obtain ⟨ν,hν,hm,hn⟩ := exists_isFiniteMeasure_absolutelyContinuous μ
@@ -77,7 +77,7 @@ theorem testing_reference [IsFiniteMeasure P] [SFinite μ] (hp : P ≪ μ)
     fun Q hQ => ((hq Q hQ).trans hm).add_right' P⟩
 
 /-- The right side is the supremum of the weighted overlaps. Use
-densityOverlap_L1 to expand each overlap as half the sum of weighted
+densityOverlap_L1_eq to expand each overlap as half the sum of weighted
 masses minus half the L¹ distance. -/
 theorem dominated_minimax [IsFiniteMeasure P] [SFinite μ] (hp : P ≪ μ)
     (hf : ∀ Q ∈ S, IsFiniteMeasure Q) (hq : ∀ Q ∈ S, Q ≪ μ) (hs : S.Nonempty)
@@ -86,13 +86,14 @@ theorem dominated_minimax [IsFiniteMeasure P] [SFinite μ] (hp : P ≪ μ)
       IsLeast (attainableRisks P S a b)
         (sSup ((fun q => densityOverlap R (riskDensity R P) q a b) ''
           convexHull ℝ (riskDensity R '' S))) := by
-  obtain ⟨R,hR,hpR,hRm,hqR⟩ := testing_reference hp hq
+  obtain ⟨R,hR,hpR,hRm,hqR⟩ := exists_testing_reference hp hq
   refine ⟨R,hR,hpR,hRm,hqR,?_⟩
   rw [attainableRisks_eq (Measure.absolutelyContinuous_of_le hpR) hf hqR]
   have hu : ∀ᵐ x ∂R, riskDensity R P x ≤ 1 := by
     filter_upwards [Measure.rnDeriv_le_one_of_le hpR] with x hx
     simpa [riskDensity] using ENNReal.toReal_mono ENNReal.one_ne_top hx
-  exact density_minimax Measure.integrable_toReal_rnDeriv hu (risk_image_integrable hf)
+  exact isLeast_setOf_exists_and_measurable Measure.integrable_toReal_rnDeriv hu
+      (risk_image_integrable hf)
     (risk_image_nonneg R S) (hs.image _) ha hb
 
 end NonparametricBayes

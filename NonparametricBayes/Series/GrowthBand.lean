@@ -17,7 +17,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem power_growth_budget {C L v : ℝ} {d : ℕ} (hc : 0 ≤ C) (hl : 0 ≤ L)
+theorem power_growth_budget_le {C L v : ℝ} {d : ℕ} (hc : 0 ≤ C) (hl : 0 ≤ L)
     (h : C * (1+8*L)^d ≤ Real.exp v) (hd : (d:ℝ) ≤ v)
     {j : ℝ} (hj : 1 ≤ j) :
     C * ((1+L)*j)^d ≤ Real.exp (2*v*j) := by
@@ -38,13 +38,13 @@ theorem power_growth_budget {C L v : ℝ} {d : ℕ} (hc : 0 ≤ C) (hl : 0 ≤ L
 variable {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {π : Measure E} [IsFiniteMeasure π] {S : Set E} {C L w v : ℝ} {d : ℕ} {z : E}
 
-theorem BallGrowth.cells (h : BallGrowth π S C d) (hπ : π ≠ 0)
+theorem BallGrowth.hasCells_cells (h : BallGrowth π S C d) (hπ : π ≠ 0)
     (hz : z ∈ S) (hc : 0 ≤ C) (hl : 0 ≤ L) (hw : 0 < w)
     (hv : C*(1+8*L)^d ≤ Real.exp v) {A : Set E}
     (hs : A ⊆ S) (ha : ∀ x ∈ A, dist x z ≤ L*w)
     {δ : E → E → ℝ} {b : ℝ}
     (hu : ∀ x ∈ A, ∀ y ∈ A, dist x y < w → δ x y ≤ b) : HasCells A δ b v := by
-  obtain ⟨F,_,hn,hf⟩ := h.net hπ hc hz (half_pos hw) (mul_nonneg hl hw.le) hs ha
+  obtain ⟨F,_,hn,hf⟩ := h.exists_net hπ hc hz (half_pos hw) (mul_nonneg hl hw.le) hs ha
   rw [show 1+4*(L*w)/(w/2) = 1+8*L by field_simp;ring] at hf
   let e := (Fintype.equivFin (↥F)).symm
   refine ⟨_,fun i => ball (e i : E) (w/2),by simpa using hf.trans hv,?_,?_⟩
@@ -58,7 +58,7 @@ theorem BallGrowth.cells (h : BallGrowth π S C d) (hπ : π ≠ 0)
     linarith [mem_ball.mp hx.2,mem_ball.mp hy.2,dist_comm y (e i : E)])
 
 omit [OpensMeasurableSpace E] [IsFiniteMeasure π] in
-theorem BallGrowth.shell_mass (h : BallGrowth π S C d) (hz : z ∈ S)
+theorem BallGrowth.shell_mass_le (h : BallGrowth π S C d) (hz : z ∈ S)
     (hc : 0 ≤ C) (hl : 0 ≤ L) (hw : 0 < w)
     (hv : C*(1+8*L)^d ≤ Real.exp v) (hd : (d:ℝ) ≤ v)
     {j : ℝ} (hj : 1 ≤ j) {A : Set E} (ha : ∀ x ∈ A, dist x z ≤ L*(j*w)) :
@@ -70,6 +70,6 @@ theorem BallGrowth.shell_mass (h : BallGrowth π S C d) (hz : z ∈ S)
     rw [mem_ball]
     linarith [ha x hx,mul_pos hp hw]
   rw [mul_comm]
-  exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (power_growth_budget hc hl hv hd hj))
+  exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (power_growth_budget_le hc hl hv hd hj))
 
 end NonparametricBayes

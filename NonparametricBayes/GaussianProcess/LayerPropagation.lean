@@ -20,7 +20,7 @@ namespace NonparametricBayes.DeepGaussianProcess
 
 def downstream (β : ℕ → ℝ) (i n : ℕ) := ∏ j ∈ Finset.Ico (i+1) n, β j
 
-theorem propagation {K ε : ℝ} {d e β : ℕ → ℝ} (hK : 1 ≤ K) (hε : 0 ≤ ε)
+theorem propagation_le {K ε : ℝ} {d e β : ℕ → ℝ} (hK : 1 ≤ K) (hε : 0 ≤ ε)
     (hd : ∀ i, 0 ≤ d i) (h₀ : d 0 = 0)
     (n : ℕ) (hb : ∀ i < n, β i ∈ Ioc (0:ℝ) 1)
     (he : ∀ i < n, 0 ≤ e i)
@@ -55,14 +55,14 @@ theorem propagation {K ε : ℝ} {d e β : ℕ → ℝ} (hK : 1 ≤ K) (hε : 0 
     push_cast
     linarith
 
-theorem stack_error {K ε : ℝ} {d e β : ℕ → ℝ} (hε : 0 ≤ ε)
+theorem stack_error_le {K ε : ℝ} {d e β : ℕ → ℝ} (hε : 0 ≤ ε)
     (hd : ∀ i, 0 ≤ d i) (h₀ : d 0 = 0)
     (n : ℕ) (hb : ∀ i < n, β i ∈ Ioc (0:ℝ) 1)
     (he : ∀ i < n, 0 ≤ e i)
     (hw : ∀ i < n, d (i+1) ≤ e i + K*(d i)^(β i))
     (hp : ∀ i < n, (e i)^(downstream β i n) ≤ ε) :
     d n ≤ n*(max 1 K)^n*ε := by
-  have h := propagation (le_max_left 1 K) hε hd h₀ n hb he
+  have h := propagation_le (le_max_left 1 K) hε hd h₀ n hb he
     (fun i hi => (hw i hi).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_right
       (le_max_right _ _) (rpow_nonneg (hd i) _))))
     (show (1:ℝ) ∈ Ioc (0:ℝ) 1 from ⟨zero_lt_one,le_rfl⟩) (by simpa using hp)

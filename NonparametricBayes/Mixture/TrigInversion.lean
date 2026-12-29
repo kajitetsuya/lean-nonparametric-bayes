@@ -42,7 +42,8 @@ theorem wave_mem {r : ℝ} {ξ : E} (h : ‖ξ‖ ≤ r) : wave ξ ∈ trig E r 
 
 theorem trig_mono {r s : ℝ} (h : r ≤ s) : trig E r ≤ trig E s := Submodule.span_mono (image_mono (Metric.closedBall_subset_closedBall h))
 
-theorem trig_mul {r s : ℝ} {φ ψ : E → ℂ} (hφ : φ ∈ trig E r) (hψ : ψ ∈ trig E s) : φ*ψ ∈ trig E (r+s) := by
+theorem mem_trig {r s : ℝ} {φ ψ : E → ℂ} (hφ : φ ∈ trig E r) (hψ : ψ ∈ trig E s) :
+    φ*ψ ∈ trig E (r+s) := by
   refine Submodule.span_induction₂ (p := fun φ ψ _ _ => φ*ψ ∈ trig E (r+s)) ?_ ?_ ?_ ?_ ?_ ?_ ?_ hφ hψ
   · rintro _ _ ⟨ξ,hξ,rfl⟩ ⟨ζ,hζ,rfl⟩
     rw [show wave ξ*wave ζ = wave (ξ+ζ) from funext (wave_mul ξ ζ)]
@@ -117,7 +118,8 @@ theorem exists_estimate {μ : Measure E} [IsProbabilityMeasure μ] {r : ℝ} (h�
       rw [integral_smul,h₁]
 
 /-- The characteristic function is not zero near the origin. -/
-theorem exists_radius (μ : Measure E) [IsProbabilityMeasure μ] : ∃ r : ℝ, 0 < r ∧ ∀ ξ : E, ‖ξ‖ ≤ r → charFun μ ξ ≠ 0 := by
+theorem exists_charFun_ne_zero (μ : Measure E) [IsProbabilityMeasure μ] : ∃ r : ℝ, 0 < r ∧ ∀ ξ : E,
+    ‖ξ‖ ≤ r → charFun μ ξ ≠ 0 := by
   have h : ∀ᶠ ξ in 𝓝 (0 : E), charFun μ ξ ≠ 0 := (continuous_charFun.tendsto 0).eventually_ne (by simp)
   obtain ⟨r,hr,h⟩ := Metric.eventually_nhds_iff.mp h
   exact ⟨r/2,by positivity,fun ξ hξ => h (by rw [dist_zero_right]; linarith)⟩

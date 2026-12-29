@@ -29,14 +29,14 @@ theorem envelopePrice_mono (C M : ℝ≥0∞) : Monotone (envelopePrice C M) := 
     (sqrt_le_sqrt (by exact_mod_cast h))) _)
   split_ifs <;> first | exact le_rfl | exact bot_le | omega
 
-theorem layer_price (h : ∀ S, β S ≤ envelopePrice C M S.card) (v : Fin n → ℝ) :
+theorem layer_price_le (h : ∀ S, β S ≤ envelopePrice C M S.card) (v : Fin n → ℝ) :
     ∑ S, layerMass v S * β S ≤ C * (⨆ i, ‖v i‖ₑ) + layerWeight v * M := by
   rw [← lintegral_levelSet_eq_sum v β]
   refine le_trans ?_ (lintegral_levelCount_le v C M)
   exact lintegral_mono fun t => (h _).trans
     (envelopePrice_mono C M (card_filter_lt_le_levelCount v t))
 
-theorem expected_price (h : ∀ S, β S ≤ envelopePrice C M S.card)
+theorem expected_price_le (h : ∀ S, β S ≤ envelopePrice C M S.card)
     (Q : Measure (Fin n → ℝ)) {ψ : ℝ → ℝ} (hm : Measurable ψ) (hψ : ∀ x, |ψ x| ≤ |x|) :
     ∑ S, meanLayerMass Q ψ S * β S ≤
       C * (∫⁻ w, ⨆ i, ‖w i‖ₑ ∂Q) + (∫⁻ w, layerWeight w ∂Q)*M := by
@@ -54,7 +54,7 @@ theorem expected_price (h : ∀ S, β S ≤ envelopePrice C M S.card)
     rw [lintegral_mul_const _ hS]
     rfl
   rw [he]
-  refine (lintegral_mono fun w => layer_price h (φ w)).trans ?_
+  refine (lintegral_mono fun w => layer_price_le h (φ w)).trans ?_
   refine le_trans ?_ (integrated_bound_mono hψ C M)
   have hl : Measurable (fun w => layerWeight (φ w)) := measurable_layerWeight.comp hf
   have hu' : Measurable (fun w => ⨆ i, ‖φ w i‖ₑ) := hu
@@ -69,7 +69,7 @@ def summed (H : T → X → ℝ) (n : ℕ) (x : Fin n → X) := ⨆ t, ‖∑ i,
 def blockMean (P : Measure X) (H : T → X → ℝ) (n : ℕ) :=
   outerLIntegral (Measure.pi fun _ : Fin n => P) (summed H n)
 
-theorem block_bound (S : Finset (Fin n)) :
+theorem subsetSupMean_pi_le_blockMean (S : Finset (Fin n)) :
     subsetSupMean (Measure.pi fun _ : Fin n => P)
       (fun x i t => H t (x i)) S ≤ blockMean P H S.card := by
   let e := S.equivFin
@@ -99,7 +99,7 @@ theorem block_bound (S : Finset (Fin n)) :
   simp_rw [he]
   exact le_measurableCover B (summed H S.card) (f x)
 
-theorem joint_bound (hb : ∀ k, blockMean P H k ≤ envelopePrice C M k)
+theorem outerLIntegral_prod_pi_le (hb : ∀ k, blockMean P H k ≤ envelopePrice C M k)
     (Q : Measure (Fin n → ℝ)) [IsProbabilityMeasure Q] :
     outerLIntegral ((Measure.pi fun _ : Fin n => P).prod Q)
       (fun z => ⨆ t, ‖∑ i, z.2 i * H t (z.1 i)‖ₑ) ≤
@@ -107,16 +107,16 @@ theorem joint_bound (hb : ∀ k, blockMean P H k ≤ envelopePrice C M k)
   let Z := fun (x : Fin n → X) i t => H t (x i)
   let μ := Measure.pi fun _ : Fin n => P
   have hh (S : Finset (Fin n)) : subsetSupMean μ Z S ≤ envelopePrice C M S.card :=
-    (block_bound P H S).trans (hb S.card)
+    (subsetSupMean_pi_le_blockMean P H S).trans (hb S.card)
   refine (outerLIntegral_prod_le_sum_layer μ Z Q).trans ?_
   rw [two_mul]
   simp only [mul_add,Finset.sum_add_distrib]
   simp_rw [mul_comm (subsetSupMean μ Z _)]
-  exact add_le_add (expected_price hh Q (measurable_id.max measurable_const) abs_max_zero_le)
-    (expected_price hh Q (measurable_neg.max measurable_const) abs_max_neg_zero_le)
+  exact add_le_add (expected_price_le hh Q (measurable_id.max measurable_const) abs_max_zero_le)
+    (expected_price_le hh Q (measurable_neg.max measurable_const) abs_max_neg_zero_le)
 
 
-theorem unscale (hn : 0 < n) :
+theorem blockMean_le (hn : 0 < n) :
     blockMean P H n ≤ ENNReal.ofReal √(n:ℝ) *
       outerLIntegral (Measure.pi fun _ : Fin n => P) (rowNorm H n) := by
   refine le_trans ?_ (outerLIntegral_const_mul_le _ _)
@@ -126,7 +126,7 @@ theorem unscale (hn : 0 < n) :
   rw [iSup_enorm_inv_sqrt_mul hn,← mul_assoc,
     ENNReal.mul_inv_cancel (by positivity) ENNReal.ofReal_ne_top,one_mul]
 
-theorem block_finite {G : X → ℝ} (hm : AEMeasurable G P) (hi : Integrable G P)
+theorem blockMean_ne_top {G : X → ℝ} (hm : AEMeasurable G P) (hi : Integrable G P)
     (hg : ∀ t x, |H t x| ≤ G x) (k : ℕ) : blockMean P H k ≠ ⊤ := by
   let R := fun _ : Fin k => P
   let A := fun (i : Fin k) (x : Fin k → X) => ENNReal.ofReal (G (x i))
@@ -145,21 +145,21 @@ theorem block_finite {G : X → ℝ} (hm : AEMeasurable G P) (hi : Integrable G 
   exact ENNReal.sum_ne_top.mpr fun i _ =>
     ((measurePreserving_eval R i).integrable_comp_of_integrable hi).lintegral_lt_top.ne
 
-theorem exists_envelopePrice {G : X → ℝ} (hm : AEMeasurable G P) (hi : Integrable G P)
+theorem exists_blockMean_le_envelopePrice {G : X → ℝ} (hm : AEMeasurable G P) (hi : Integrable G P)
     (hg : ∀ t x, |H t x| ≤ G x)
     (h : ∀ᶠ k : ℕ in atTop, outerLIntegral (Measure.pi fun _ : Fin k => P)
       (rowNorm H k) ≤ M) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ k, blockMean P H k ≤ envelopePrice C M k := by
   obtain ⟨K,hK⟩ := eventually_atTop.mp h
   refine ⟨∑ j ∈ Finset.range K, blockMean P H j,
-    ENNReal.sum_ne_top.mpr fun j _ => block_finite P H hm hi hg j,fun k => ?_⟩
+    ENNReal.sum_ne_top.mpr fun j _ => blockMean_ne_top P H hm hi hg j,fun k => ?_⟩
   rcases Nat.eq_zero_or_pos k with rfl|hk
   · have he : summed H 0 = fun _ => 0 := by funext x;simp [summed]
     rw [blockMean,he,outerLIntegral_of_measurable measurable_const,lintegral_zero]
     exact bot_le
   rw [envelopePrice,ite_eq_left (show 1 ≤ k from hk)]
   rcases le_or_gt K k with ht|ht
-  · exact (unscale P H hk).trans ((mul_le_mul_right (hK k ht) _).trans le_add_self)
+  · exact (blockMean_le P H hk).trans ((mul_le_mul_right (hK k ht) _).trans le_add_self)
   exact (Finset.single_le_sum (f := blockMean P H) (fun _ _ => bot_le)
     (Finset.mem_range.mpr ht)).trans le_self_add
 

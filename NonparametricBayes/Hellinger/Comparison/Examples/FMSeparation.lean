@@ -40,7 +40,7 @@ theorem modelLaw_eq_volume_withDensity (θ : Parameter) :
     modelLaw θ = volume.withDensity ((Ioo (0 : ℝ) 1).indicator (density θ)) :=
   (withDensity_indicator measurableSet_Ioo (density θ)).symm
 
-theorem uniformLaw_Iic {θ : ℝ} (_hθ : 0 ≤ θ) (hθ1 : θ < 1) :
+theorem measure_uniformLaw_Iic_eq {θ : ℝ} (_hθ : 0 ≤ θ) (hθ1 : θ < 1) :
     uniformLaw (Iic θ) = ENNReal.ofReal θ := by
   have hs : Iic θ ∩ Ioo (0 : ℝ) 1 = Ioc 0 θ := by
     ext x
@@ -52,7 +52,7 @@ theorem uniformLaw_Iic {θ : ℝ} (_hθ : 0 ≤ θ) (hθ1 : θ < 1) :
   rw [uniformLaw, Measure.restrict_apply measurableSet_Iic, hs, Real.volume_Ioc]
   simp
 
-theorem uniformLaw_Ioi {θ : ℝ} (hθ : 0 ≤ θ) (_hθ1 : θ < 1) :
+theorem measure_uniformLaw_Ioi_eq {θ : ℝ} (hθ : 0 ≤ θ) (_hθ1 : θ < 1) :
     uniformLaw (Ioi θ) = ENNReal.ofReal (1 - θ) := by
   have hs : Ioi θ ∩ Ioo (0 : ℝ) 1 = Ioo θ 1 := by
     ext x
@@ -70,7 +70,7 @@ theorem lintegral_two_piece {θ : ℝ} (hθ : 0 ≤ θ) (hθ1 : θ < 1) (a b : �
   change (∫⁻ x, (Iic θ).piecewise (fun _ ↦ a) (fun _ ↦ b) x ∂uniformLaw) = _
   rw [lintegral_piecewise measurableSet_Iic.nullMeasurableSet,
     setLIntegral_const, setLIntegral_const, compl_Iic,
-    uniformLaw_Iic hθ hθ1, uniformLaw_Ioi hθ hθ1]
+    measure_uniformLaw_Iic_eq hθ hθ1, measure_uniformLaw_Ioi_eq hθ hθ1]
 
 theorem lintegral_two_piece_ofReal {θ a b : ℝ} (hθ : 0 ≤ θ) (hθ1 : θ < 1)
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
@@ -280,7 +280,7 @@ theorem tailPower_half_four (θ : Parameter) :
 /-- One actual model family, with the source parameter range fixed once and for all. -/
 noncomputable def modelFamily : Set (Measure ℝ) := Set.range modelLaw
 
-theorem modelFamily_probability : ∀ ν ∈ modelFamily, IsProbabilityMeasure ν := by
+theorem isProbabilityMeasure_modelFamily : ∀ ν ∈ modelFamily, IsProbabilityMeasure ν := by
   rintro ν ⟨θ, rfl⟩
   infer_instance
 
@@ -312,7 +312,7 @@ theorem exists_small_parameter {q δ M : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hM : 
   nlinarith [Real.rpow_nonneg hx0.le δ]
 
 /-- Uniformly bounded full moments do not give NC for any fixed positive real exponent. -/
-theorem not_uniform_tailPower {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) :
+theorem not_uniformHellingerBound_tailPower {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) :
     ¬ UniformHellingerBound uniformLaw modelFamily (fun ν ↦ tailPower uniformLaw ν q δ) := by
   rintro ⟨M, hM⟩
   obtain ⟨θ, hθ, hθq, hsmall⟩ := exists_small_parameter hq hδ M.val_nonneg
@@ -341,11 +341,12 @@ theorem not_uniform_tailPower {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) :
       _ = θ.1 := mul_one _
   exact (not_lt_of_ge hmul) hstrict
 
-theorem not_uniform_bernsteinSq {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+theorem not_uniformHellingerBound_bernsteinSq {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ¬ UniformHellingerBound uniformLaw modelFamily (fun ν ↦ bernsteinSq uniformLaw ν δ) := by
   intro h
-  exact not_uniform_tailPower hq hδ
-    ((uniform_bernsteinSq_iff_tailPower uniformLaw modelFamily modelFamily_probability hq hδ hδ1).mp h)
+  exact not_uniformHellingerBound_tailPower hq hδ
+    ((uniform_bernsteinSq_iff_tailPower uniformLaw modelFamily isProbabilityMeasure_modelFamily hq
+      hδ hδ1).mp h)
 
 /-- The full source family separation, with both uniform and real-exponent quantifiers explicit. -/
 theorem fm_family_separation {q : ℝ} (hq : 1 < q) :
@@ -354,8 +355,10 @@ theorem fm_family_separation {q : ℝ} (hq : 1 < q) :
     ∀ δ : ℝ, 0 < δ → δ < 1 →
       (¬ UniformHellingerBound uniformLaw modelFamily (fun ν ↦ tailPower uniformLaw ν q δ)) ∧
       (¬ UniformHellingerBound uniformLaw modelFamily (fun ν ↦ bernsteinSq uniformLaw ν δ)) :=
-  ⟨modelFamily_probability, uniform_fullRatioMoment_le_two,
-    fun _ hδ hδ1 ↦ ⟨not_uniform_tailPower hq hδ, not_uniform_bernsteinSq hq hδ hδ1.le⟩⟩
+  ⟨isProbabilityMeasure_modelFamily, uniform_fullRatioMoment_le_two,
+    fun _ hδ hδ1 ↦
+      ⟨not_uniformHellingerBound_tailPower hq hδ,
+        not_uniformHellingerBound_bernsteinSq hq hδ hδ1.le⟩⟩
 
 /-- Every positive member has positive Hellinger distance, so the comparison is a
 literal ratio divergence as well as failure of a common multiplier. -/

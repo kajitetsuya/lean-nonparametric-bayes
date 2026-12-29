@@ -58,7 +58,7 @@ theorem semiparametric_bernstein_von_mises {J : Type*} {l : Filter J}
       (μ j).real {x | ¬ Slices (π₀ j) (K j) (Q j x) (L j x) (Λ j) (g j x)
         (θ j) (s j) (I j) (G j x) c U t} ≤ ε) :
     Tendsto (fun j => meanTV (μ j) (Q j) (comparison (θ j) (s j) (I j) (hm j))) l (𝓝 0) := by
-  refine chart_limit μ Q hm ?_
+  refine tendsto_chart μ Q hm ?_
   intro ε he
   obtain ⟨c,U,hc,h₁⟩ := h ε he
   refine ⟨c,U,hc,fun t ht => ?_⟩

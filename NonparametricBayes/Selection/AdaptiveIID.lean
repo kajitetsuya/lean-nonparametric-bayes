@@ -20,7 +20,7 @@ open Hellinger
 variable {Θ X I Y : Type*} [MeasurableSpace X] {P Q : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem adaptive_information {w : ℝ} (hw : 0 ≤ w) (n : ℕ)
+theorem exists_adaptive_information {w : ℝ} (hw : 0 ≤ w) (n : ℕ)
     (hk : kl P Q ≤ ENNReal.ofReal w) (hv : logMoment P Q 2 ≤ ENNReal.ofReal w) :
     ∃ hf : FiniteKL (sampleLaw P n) (sampleLaw Q n),
       (kl (sampleLaw P n) (sampleLaw Q n)).toReal ≤ n*w ∧
@@ -32,7 +32,7 @@ theorem adaptive_information {w : ℝ} (hw : 0 ≤ w) (n : ℕ)
   have hb := fun _ : Fin n => hp
   refine ⟨finiteKL_pi (P := fun _ : Fin n => P) (Q := fun _ => Q) hb,?_,?_⟩
   · have he : kl (sampleLaw P n) (sampleLaw Q n) ≤ ENNReal.ofReal (n*w) := by
-      rw [sampleLaw,sampleLaw,kl_pi,← hh]
+      rw [sampleLaw,sampleLaw,kl_eq_sum,← hh]
       exact Finset.sum_le_sum fun _ _ => hk
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top he).trans_eq
       (ENNReal.toReal_ofReal (mul_nonneg (Nat.cast_nonneg _) hw))
@@ -45,7 +45,7 @@ variable [MeasurableSpace Θ] [Countable I] {n : ℕ} {q : Kernel Θ X} [IsMarko
     {R : Kernel (Fin n → X) Θ} [IsMarkovKernel R]
     [MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
 
-theorem IsPosterior.adaptive_iid (hR : IsPosterior prior K R)
+theorem IsPosterior.lintegral_sampleLaw_le_adaptiveRisk (hR : IsPosterior prior K R)
     (hK : ∀ θ, K θ = sampleLaw (q θ) n)
     {A W : Set Θ} (hA : MeasurableSet A) (hW : MeasurableSet W) (hw : 0 < prior W)
     {v r : ℝ} (hv : 0 ≤ v) (ht : 0 < n*v) (hr : 0 ≤ r)
@@ -55,9 +55,9 @@ theorem IsPosterior.adaptive_iid (hR : IsPosterior prior K R)
     {w m E T L ξ : I → ℝ}
     (h : ModelCovers (sampleLaw P n) K prior A W ν B S d e u w m E T L ξ (n*v) r) :
     (∫⁻ x, R x A ∂sampleLaw P n) ≤ adaptiveRisk (n*v) r (prior W) (∑' i, ν i (B i)) := by
-  refine hR.risk_adaptive hA hW hw ht hr ?_ h.layers
+  refine hR.risk_adaptive_le hA hW hw ht hr ?_ h.adaptiveLayers_modelBand
   intro θ hθ
-  have he := adaptive_information hv n (hkl θ hθ).1 (hkl θ hθ).2
+  have he := exists_adaptive_information hv n (hkl θ hθ).1 (hkl θ hθ).2
   simpa only [centeredLogMoment,hK θ] using he
 
 end NonparametricBayes

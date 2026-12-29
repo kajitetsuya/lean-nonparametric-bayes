@@ -16,21 +16,24 @@ open MeasureTheory ProbabilityTheory Real Set Finset
 open scoped ENNReal NNReal unitInterval
 namespace NonparametricBayes
 
-theorem tree_split {u : SplitArray} (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1) (b : Bool) (l : List Bool) :
+theorem measure_dirichletTree_binaryCell_eq {u : SplitArray}
+    (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1) (b : Bool) (l : List Bool) :
     dirichletTree Bool u (binaryCell (b::l)) = dirichletTree Bool u (binaryCell l)*ENNReal.ofReal (u l b) := by
   obtain ⟨x,hx⟩ := binaryCell_nonempty (b::l)
   have h₁ : pathNode x (l.length+1) = b::l := hx
   have h₂ := List.cons.inj h₁
-  have h₃ : binaryCell (b::l) = pathCell x (l.length+1) := by rw [← binaryCell_path,h₁]
-  have h₄ : binaryCell l = pathCell x l.length := by rw [← binaryCell_path,h₂.2]
+  have h₃ : binaryCell (b::l) = pathCell x (l.length+1) := by rw [← binaryCell_eq_pathCell,h₁]
+  have h₄ : binaryCell l = pathCell x l.length := by rw [← binaryCell_eq_pathCell,h₂.2]
   have hf : OnFace (fun _ => 1) (u l) := ⟨(hu l).2,fun i => ⟨((hu l).1 i).le,iff_of_true ((hu l).1 i) one_pos⟩⟩
-  rw [h₃,h₄,dirichletTree,splitTree_cell,splitTree_cell,Finset.prod_range_succ,h₂.2,h₂.1,nodeChoice_onFace hf]
+  rw [h₃,h₄,dirichletTree,measure_splitTree_pathCell_eq_prod_range,
+      measure_splitTree_pathCell_eq_prod_range,Finset.prod_range_succ,h₂.2,h₂.1,measure_nodeChoice_singleton_eq hf]
 
-theorem tree_flow {u : SplitArray} (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1) :
+theorem binaryFlow_tree {u : SplitArray} (hu : ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1) :
     BinaryFlow (binaryMass (dirichletTree Bool u)) fun l => u l false := by
-  refine ⟨(binaryMass_flow _).1,fun l => ?_⟩
+  refine ⟨(binaryFlow_binaryMass _).1,fun l => ?_⟩
   have h₁ (b : Bool) : binaryMass (dirichletTree Bool u) (b::l) = binaryMass (dirichletTree Bool u) l*u l b := by
-    rw [binaryMass,measureReal_def,tree_split hu,ENNReal.toReal_mul,ENNReal.toReal_ofReal ((hu l).1 b).le]
+    rw [binaryMass,measureReal_def,measure_dirichletTree_binaryCell_eq hu,ENNReal.toReal_mul,
+        ENNReal.toReal_ofReal ((hu l).1 b).le]
     rfl
   have h₂ := (hu l).2
   rw [Fintype.sum_bool] at h₂
@@ -43,7 +46,9 @@ theorem posterior_interior {ρ : List Bool → Measure (Bool → ℝ)} [∀ l, I
     ∀ᵐ u ∂(nodePosterior ρ n ∘ₘ P), ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1 := by
   have h₁ (y : TreeData n) : ∀ᵐ u ∂nodePosterior ρ n y, ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1 := by
     rw [nodePosterior_apply]
-    exact nodePrior_interior fun l => (weightedUpdate_ac (split_evidence (hρ l) _)).ae_le (hρ l)
+    exact nodePrior_interior fun l =>
+        (absolutelyContinuous_weightedUpdate
+          (lintegral_categoricalWeight_mem_Ioo_zero (hρ l) _)).ae_le (hρ l)
   have hm : MeasurableSet {u : SplitArray | ∀ l, (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1} := by
     have h₂ (l : List Bool) : MeasurableSet {u : SplitArray | (∀ i, 0 < u l i) ∧ ∑ i, u l i = 1} := by
       have h₃ (i : Bool) : Measurable fun u : SplitArray => u l i := (measurable_pi_apply i).comp (measurable_pi_apply l)
@@ -59,15 +64,16 @@ theorem posterior_interior {ρ : List Bool → Measure (Bool → ℝ)} [∀ l, I
   exact (lintegral_congr fun y => ae_iff.mp (h₁ y)).trans (by simp)
 
 /-- A union bound over the nodes with a bound for every depth. -/
-theorem level_union {Y : Type*} [MeasurableSpace Y] {Q : Measure Y} (S : List Bool → Set Y) (g : ℕ → ℝ≥0∞)
+theorem level_union_le {Y : Type*} [MeasurableSpace Y] {Q : Measure Y} (S : List Bool → Set Y)
+    (g : ℕ → ℝ≥0∞)
     (h : ∀ l, Q (S l) ≤ g l.length) : Q (⋃ l, S l) ≤ ∑' k, 2^k*g k := by
   have he : (⋃ l, S l) ⊆ ⋃ k, ⋃ l ∈ binaryLevel k, S l := by
     intro y hy
     obtain ⟨l,hl⟩ := mem_iUnion.mp hy
-    exact mem_iUnion.mpr ⟨l.length,mem_iUnion₂.mpr ⟨l,mem_binaryLevel.mpr rfl,hl⟩⟩
+    exact mem_iUnion.mpr ⟨l.length,mem_iUnion₂.mpr ⟨l,mem_binaryLevel_iff_length_eq.mpr rfl,hl⟩⟩
   refine (measure_mono he).trans ((measure_iUnion_le _).trans (tsum_le_tsum fun k => ?_))
   refine (measure_biUnion_finset_le _ _).trans ((Finset.sum_le_sum (g := fun _ => g k) fun l hl => ?_).trans_eq ?_)
-  · exact (h l).trans_eq (by rw [mem_binaryLevel.mp hl])
+  · exact (h l).trans_eq (by rw [mem_binaryLevel_iff_length_eq.mp hl])
   · rw [Finset.sum_const,tree_level_card,nsmul_eq_mul]
     push_cast
     rfl
@@ -84,7 +90,7 @@ def treeError (α C K z : ℝ) (J : ℕ) : ℝ :=
 
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] {α c C : ℝ}
 
-theorem root_sum (J : ℕ) : ∑ k ∈ Finset.range J, √(2^k:ℝ) ≤ 3*√(2^J:ℝ) := by
+theorem root_sum_le (J : ℕ) : ∑ k ∈ Finset.range J, √(2^k:ℝ) ≤ 3*√(2^J:ℝ) := by
   induction J with
   | zero => simp
   | succ J ih =>
@@ -94,12 +100,13 @@ theorem root_sum (J : ℕ) : ∑ k ∈ Finset.range J, √(2^k:ℝ) ≤ 3*√(2^
     nlinarith [sqrt_nonneg (2^J:ℝ)]
 
 /-- Accurate shallow splits and fair deep splits give a uniform density error. -/
-theorem RegularPathTruth.flow_error (h : RegularPathTruth P α c C) (hα : 0 < α) (hC : 0 ≤ C) {q u : List Bool → ℝ}
+theorem RegularPathTruth.abs_two_pow_le_treeError (h : RegularPathTruth P α c C) (hα : 0 < α)
+    (hC : 0 ≤ C) {q u : List Bool → ℝ}
     (hq : BinaryFlow q u) {J : ℕ} {K z : ℝ} (hK : 0 ≤ K)
     (h₁ : ∀ l, l.length < J → |u l-binaryTransition P l| ≤ K*√(2^l.length*z)) (h₂ : ∀ l, J ≤ l.length → u l = 1/2)
     (l : List Bool) : |2^l.length*q l-2^l.length*binaryMass P l| ≤ treeError α C K z J := by
   let b := (2:ℝ)^(-α)
-  obtain ⟨hb₀,hb₁⟩ : b ∈ Ioo (0:ℝ) 1 := dyadic_decay hα
+  obtain ⟨hb₀,hb₁⟩ : b ∈ Ioo (0:ℝ) 1 := dyadic_decay_mem_Ioo hα
   have hb : 0 < 1-b := by linarith
   let d := fun k => C*b^k
   let e := fun k => if k < J then K*√(2^k*z) else C*b^k
@@ -125,14 +132,14 @@ theorem RegularPathTruth.flow_error (h : RegularPathTruth P α c C) (hα : 0 < �
         rw [ite_eq_left (Finset.mem_range.mp hk),sqrt_mul (by positivity)]
         ring
       rw [Finset.sum_congr rfl h₆,← Finset.mul_sum,sqrt_mul (by positivity)]
-      exact (mul_le_mul_of_nonneg_left (root_sum J) (by positivity)).trans_eq (by ring)
+      exact (mul_le_mul_of_nonneg_left (root_sum_le J) (by positivity)).trans_eq (by ring)
     · have h₆ (k) (_ : k ∈ Finset.range m) : e (J+k) = C*b^J*b^k := by
         simp only [e]
         rw [ite_eq_right (by omega),pow_add]
         ring
       rw [Finset.sum_congr rfl h₆,← Finset.mul_sum]
       exact (mul_le_mul_of_nonneg_left (hg m) (by positivity)).trans_eq (by ring)
-  have h₅ := (binaryMass_flow P).uniform_bound hq (C := C) (d := d) (e := e) hC
+  have h₅ := (binaryFlow_binaryMass P).uniform_le hq (C := C) (d := d) (e := e) hC
     (fun l => by rw [mul_comm];exact (h l).1.2) hd he (fun l => (h l).2) (fun l => by
       simp only [e]
       split
@@ -151,7 +158,7 @@ theorem RegularPathTruth.flow_error (h : RegularPathTruth P α c C) (hα : 0 < �
 variable {ν : Measure (Bool → ℝ)} [IsProbabilityMeasure ν] {n : ℕ} {w : ℕ → I}
 
 /-- The averaged posterior probability of a larger uniform density error. -/
-theorem RegularPathTruth.spike_error (h : RegularPathTruth P α c C) (hα : 0 < α) (hc : 0 < c)
+theorem RegularPathTruth.spike_error_le (h : RegularPathTruth P α c C) (hα : 0 < α) (hc : 0 < c)
     (hν : ∀ᵐ p ∂ν, (∀ i, 0 < p i) ∧ ∑ i, p i = 1) {κ : ℝ} (hκ : 0 < κ) (ht : ThickSlab ν (c/(4*C)) κ)
     (hn : 0 < n) {J : ℕ} {ω : ℝ} (hω : 0 < ω) (hw : ∀ k < J, ω ≤ w k) {x H D : ℝ} (hx : 0 < x) (hH : 0 < H)
     (hD : 0 ≤ D) (h₁ : H*√(2^J*(x/n)) ≤ 1) (h₂ : 4*C*H/c*√(2^J*(x/n)) ≤ c/(4*C)) :
@@ -176,13 +183,14 @@ theorem RegularPathTruth.spike_error (h : RegularPathTruth P α c C) (hα : 0 < 
         refine sqrt_le_sqrt (mul_le_mul_of_nonneg_right ?_ (by positivity))
         exact pow_le_pow_right₀ one_le_two hl.le
       have hw₀ := hω.trans_le (hw _ hl)
-      refine (h.shallow hc hν hκ ht hn l hw₀ hx hH hD ((mul_le_mul_of_nonneg_left h₄ hH.le).trans h₁)
+      refine (h.shallow_le hc hν hκ ht hn l hw₀ hx hH hD
+          ((mul_le_mul_of_nonneg_left h₄ hH.le).trans h₁)
         ((mul_le_mul_of_nonneg_left h₄ (by positivity)).trans h₂)).trans (ENNReal.ofReal_le_ofReal ?_)
       have := hw _ hl
       gcongr
     · simp only [S,ite_eq_right hl]
-      exact h.deep hc hν n w l
-  have h₄ := level_union S (fun k => if k < J then a else v k) h₃
+      exact h.deep_le hc hν n w l
+  have h₄ := level_union_le S (fun k => if k < J then a else v k) h₃
   have h₅ : ∑' k, 2^k*(if k < J then a else v k) ≤ 2^J*a+deepTail w α C n J := by
     have h₆ (k : ℕ) : 2^k*(if k < J then a else v k) = (if k < J then 2^k*a else 0)+(if k < J then 0 else 2^k*v k) := by
       split <;> simp
@@ -194,11 +202,12 @@ theorem RegularPathTruth.spike_error (h : RegularPathTruth P α c C) (hα : 0 < 
     have h₇ : ∑ k ∈ Finset.range J, 2^k ≤ 2^J := (Nat.geomSum_lt le_rfl fun _ hk => Finset.mem_range.mp hk).le
     exact_mod_cast h₇
   refine (measure_mono_ae ?_).trans (h₄.trans h₅)
-  filter_upwards [posterior_interior (spikeTree_interior w hν) (sampleLaw P n)] with u hu hb
+  filter_upwards [posterior_interior (interiorSplits_spikeTree w hν) (sampleLaw P n)] with u hu hb
   by_contra hn'
   refine hb ?_
   rw [mem_iUnion,not_exists] at hn'
-  refine h.flow_error hα hC.le (tree_flow hu) (K := K) (by positivity) (fun l hl => ?_) fun l hl => ?_
+  refine h.abs_two_pow_le_treeError hα hC.le (binaryFlow_tree hu) (K := K) (by positivity)
+      (fun l hl => ?_) fun l hl => ?_
   · have h₆ := hn' l
     simp only [S,ite_eq_left hl] at h₆
     rw [← mul_div_assoc]

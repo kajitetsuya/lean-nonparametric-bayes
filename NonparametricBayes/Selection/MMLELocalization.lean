@@ -39,7 +39,7 @@ def ExclusionGrid (P : Measure X) (prior : Λ → Measure Θ) (w : X → Θ → 
     ∀ b ∈ D, ∃ (i : Fin k) (ψ : Θ → Θ), Measurable ψ ∧
       prior b = (prior (a i)).map ψ ∧ ∀ x θ, w x (ψ θ) ≤ g i x θ
 
-theorem ExclusionGrid.mesh {P : Measure X} [IsProbabilityMeasure P]
+theorem ExclusionGrid.evidenceMesh_marginal {P : Measure X} [IsProbabilityMeasure P]
     {prior : Λ → Measure Θ} [∀ i, IsProbabilityMeasure (prior i)]
     {w : X → Θ → ℝ≥0∞} {D : Set Λ} {c B W L H t : ℝ}
     (h : ExclusionGrid P prior w D c B W L H) (hw : Measurable (Function.uncurry w))
@@ -51,7 +51,7 @@ theorem ExclusionGrid.mesh {P : Measure X} [IsProbabilityMeasure P]
     rcases Nat.eq_zero_or_pos k with h₀|h₀
     · subst k;rw [Nat.cast_zero];exact (exp_pos _).le
     exact entropy_le_quarter h₀ (hk.trans hh)
-  have hv (i) := inner_envelope_price hb
+  have hv (i) := inner_envelope_price_le hb
     (hl.trans (div_le_div_of_nonneg_right (hp i).1 (by positivity))) (hp i).2
   exact bad_evidence_mesh hw hζ hm hd ht hcard a hg hs
     (fun i => ⟨(hr i).1,hc.trans (hr i).2⟩) htest
@@ -60,7 +60,7 @@ theorem ExclusionGrid.mesh {P : Measure X} [IsProbabilityMeasure P]
 
 end
 
-theorem mmle_mem_oracleSet
+theorem tendsto_mmle_oracleSet
     {X Θ Λ : ℕ → Type*} [∀ n, MeasurableSpace (X n)] [∀ n, MeasurableSpace (Θ n)]
     {P : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)]
     {K : ∀ n, Kernel (Θ n) (X n)} [∀ n, IsMarkovKernel (K n)]
@@ -79,11 +79,11 @@ theorem mmle_mem_oracleSet
       ((v n)^2*I n) ((M n)^2*I n) (H n)) :
     Tendsto (fun n => P n {x | best n x ∉ D n}) atTop (𝓝 0) := by
   obtain ⟨ht,hp⟩ := mmle_bad_scale hc.1 hc.2 hb hI hv hm hslow hH C
-  refine mmle_locates (K := K) hsel ht hw ?_ ?_
+  refine tendsto_mmle_locates (K := K) hsel ht hw ?_ ?_
   · filter_upwards [ha,hp] with n hn h
     obtain ⟨a,hs⟩ := hn
     exact ⟨a,_,h.2.2.1,hs⟩
   filter_upwards [hg,hp,hw] with n hn h hw'
-  exact hn.mesh hw' hb h.1 h.2.1 h.2.2.2.2 h.2.2.2.1 (by exact le_of_eq (by ring))
+  exact hn.evidenceMesh_marginal hw' hb h.1 h.2.1 h.2.2.2.2 h.2.2.2.1 (by exact le_of_eq (by ring))
 
 end NonparametricBayes

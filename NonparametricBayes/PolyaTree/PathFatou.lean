@@ -20,7 +20,7 @@ namespace NonparametricBayes
 variable {X Ω : Type*} [MeasurableSpace X] [MeasurableSpace Ω]
     {ν : Measure Ω} {P : Measure X}
 
-theorem iterated_fatou {f : ℕ → Ω → X → ℝ≥0∞} {g : Ω → X → ℝ≥0∞}
+theorem iterated_fatou_le {f : ℕ → Ω → X → ℝ≥0∞} {g : Ω → X → ℝ≥0∞}
     (hm : ∀ n, Measurable (Function.uncurry (f n)))
     (h : ∀ᵐ u ∂ν, ∀ᵐ x ∂P, Tendsto (fun n => f n u x) atTop (𝓝 (g u x)))
     {B : ℝ≥0∞} (hb : ∃ᶠ n in atTop, (∫⁻ u, ∫⁻ x, f n u x ∂P ∂ν) ≤ B)
@@ -46,14 +46,14 @@ variable {A : Type*} [MeasurableSpace A] [Countable A] [MeasurableSingletonClass
     {μ T : Measure (ℕ → A)} [IsProbabilityMeasure μ] [IsProbabilityMeasure T]
     {K : Kernel Ω (ℕ → A)} [IsMarkovKernel K]
 
-theorem reciprocal_path_limit (ha : T ≪ μ) (hk : ∀ᵐ u ∂ν, K u ≪ μ)
+theorem reciprocal_path_le (ha : T ≪ μ) (hk : ∀ᵐ u ∂ν, K u ≪ μ)
     {c : ℕ → ℝ≥0∞} (hc : ∀ n, c n ≠ ∞)
     (hcell : ∀ n x, c n * μ (pathCell x n) = 1)
     {s : Ω → (ℕ → A) → ℝ≥0∞} (hs : Measurable (Function.uncurry s)) (ht : ∀ u x, s u x ≠ ∞)
     {B : ℝ≥0∞} (hb : ∃ᶠ n in atTop,
       (∫⁻ u, ∫⁻ x, s u x / (c n * K u (pathCell x n)) ∂T ∂ν) ≤ B) :
     (∫⁻ u, ∫⁻ x, s u x / (K u).rnDeriv μ x ∂T ∂ν) ≤ B := by
-  refine iterated_fatou (f := fun n u x => s u x / (c n * K u (pathCell x n)))
+  refine iterated_fatou_le (f := fun n u x => s u x / (c n * K u (pathCell x n)))
     (fun n => hs.div (measurable_const.mul (measurable_cell_mass K n))) ?_ hb
   filter_upwards [hk] with u hu
   filter_upwards [ha.ae_le (tendsto_path_density hu hc hcell)] with x hx

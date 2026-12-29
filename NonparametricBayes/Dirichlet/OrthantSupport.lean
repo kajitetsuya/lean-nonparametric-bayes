@@ -20,7 +20,7 @@ variable {I X : Type*} [Fintype I] [TopologicalSpace X] [MeasurableSpace X]
 
 /-- Finite lower-orthant brackets for continuous statistics whose
 individual level sets have target mass zero. -/
-theorem real_lowerCuts_brackets (hg : ∀ i, Continuous (g i))
+theorem hasContinuityBrackets_real_lowerCuts (hg : ∀ i, Continuous (g i))
     (hp : ∀ i t, (P : Measure X) {x | g i x = t} = 0) :
     HasContinuityBrackets P (range (lowerCuts g)) := by
   let u := fun i x => (g i x : EReal)
@@ -35,7 +35,7 @@ theorem real_lowerCuts_brackets (hg : ∀ i, Continuous (g i))
     rintro _ ⟨t,rfl⟩
     exact ⟨fun i => (t i : EReal), by ext; simp [u,lowerCuts]⟩
   intro ε he
-  obtain ⟨F,hF,h⟩ := lowerCuts_brackets hu hn ε he
+  obtain ⟨F,hF,h⟩ := hasContinuityBrackets_lowerCuts hu hn ε he
   exact ⟨F,hF,fun s hS => h s (hs hS)⟩
 
 /-- Uniform lower-orthant support at any weak support point with
@@ -48,7 +48,7 @@ theorem lowerCuts_support [HasOuterApproxClosed X]
     ∃ U : Set (ProbabilityMeasure X), IsOpen U ∧ P ∈ U ∧ 0 < D U ∧
       ∀ Q : ProbabilityMeasure X, Q ∈ U → ∀ t,
         |(Q : Measure X).real (lowerCuts g t) - (P : Measure X).real (lowerCuts g t)| < ε := by
-  obtain ⟨U,ho,hu,hr,ht⟩ := (real_lowerCuts_brackets hg hp).support h he
+  obtain ⟨U,ho,hu,hr,ht⟩ := (hasContinuityBrackets_real_lowerCuts hg hp).support h he
   exact ⟨U,ho,hu,hr, fun Q hq t => ht Q hq _ (mem_range_self t)⟩
 
 /-- The Dirichlet process conclusion in arbitrary finite dimension.

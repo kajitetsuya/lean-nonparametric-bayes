@@ -52,7 +52,7 @@ theorem contracts_of_kl_bands (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     have hl := layerSeries_tendsto ht
     have h₂ := ENNReal.Tendsto.mul (tendsto_const_nhds (x := (2:ℝ≥0∞)))
       (Or.inl (by norm_num)) hl (Or.inr (by finiteness))
-    have hlim := (hl.add (layerScale_kl_error hc hb hm hv)).add h₂
+    have hlim := (hl.add (tendsto_layerScale_kl_error hc hb hm hv)).add h₂
     rw [mul_zero,zero_add,zero_add] at hlim
     apply rejects_of_mean ha
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
@@ -61,8 +61,8 @@ theorem contracts_of_kl_bands (hR : ∀ i, IsPosterior (π i) (K i) (R i))
       hm.eventually (eventually_gt_atTop 0)] with i hi he hvt hti hj hm'
     obtain ⟨W,hW,hw,hk,hT,hp⟩ := hi
     let U := shell (S i) (d i) (m i*r i)
-    refine (hR i).risk_layers_kl (ha i) hW hw hti hk (U := U) ?_ ?_
-      (layerTests_of_bands he hj hvt hT) (layerMass_of_bands he hj hp)
+    refine (hR i).risk_layers_kl_le (ha i) hW hw hti hk (U := U) ?_ ?_
+      (layerTests_of_bands he hj hvt hT) (measure_shell_le_of_bands he hj hp)
     · intro k
       exact (hs i).inter ((measurableSet_lt measurable_const (hd i)).inter
         (measurableSet_le (hd i) measurable_const))

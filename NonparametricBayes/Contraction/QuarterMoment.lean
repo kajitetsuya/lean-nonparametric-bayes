@@ -19,7 +19,7 @@ open Hellinger
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
 
-theorem quarter_moment_affine (h : P ≪ Q) {M : ℝ} (hm : 1 ≤ M)
+theorem quarter_moment_affine_le (h : P ≪ Q) {M : ℝ} (hm : 1 ≤ M)
     (hc : ∀ᵐ x ∂Q, (P.rnDeriv Q x).toReal ≤ M) :
     (∫⁻ x, ENNReal.ofReal (exp ((1/4)*llr P Q x)) ∂P) + ENNReal.ofReal (1/4) ≤
       ENNReal.ofReal (5/4) + ENNReal.ofReal ((5/8)*M) * hellingerSq P Q := by
@@ -38,13 +38,13 @@ theorem quarter_moment_affine (h : P ≪ Q) {M : ℝ} (hm : 1 ≤ M)
   rw [← lintegral_add_left h1]
   refine lintegral_mono_ae ?_
   filter_upwards [hc,Measure.rnDeriv_ne_top P Q] with x hx ht
-  have hh := ENNReal.ofReal_le_ofReal (quarter_remainder ENNReal.toReal_nonneg hm hx)
+  have hh := ENNReal.ofReal_le_ofReal (quarter_remainder_le ENNReal.toReal_nonneg hm hx)
   rw [ENNReal.ofReal_add (by positivity) (by norm_num),
     ENNReal.ofReal_add (by positivity) (by positivity),ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 5/4),
     ENNReal.ofReal_toReal ht,ENNReal.ofReal_mul (by positivity : 0 ≤ (5/8)*M)] at hh
   exact hh
 
-theorem quarter_moment_bound {u : ℝ} (hu : 0 ≤ u)
+theorem absolutelyContinuous_and_lintegral_le_ofReal_exp {u : ℝ} (hu : 0 ≤ u)
     (h : likelihoodCap P Q * hellingerSq P Q ≤ ENNReal.ofReal u) :
     P ≪ Q ∧ (∫⁻ x, ENNReal.ofReal (exp ((1/4)*llr P Q x)) ∂P) ≤
       ENNReal.ofReal (exp ((5/8)*u)) := by
@@ -55,8 +55,8 @@ theorem quarter_moment_bound {u : ℝ} (hu : 0 ≤ u)
     exact ENNReal.ofReal_ne_top (top_unique h)
   have hm : 1 ≤ (likelihoodCap P Q).toReal := by
     simpa using ENNReal.toReal_mono ht (one_le_likelihoodCap P Q)
-  have ha := ac_of_cap_ne_top ht
-  have hh := quarter_moment_affine ha hm
+  have ha := absolutelyContinuous_of_cap_ne_top ht
+  have hh := quarter_moment_affine_le ha hm
     ((ae_le_likelihoodCap P Q).mono fun _ hx => ENNReal.toReal_mono ht hx)
   refine ⟨ha,?_⟩
   apply ENNReal.le_of_add_le_add_right (ENNReal.ofReal_ne_top (r := (1:ℝ)/4))

@@ -25,7 +25,7 @@ def SieveTests (P : Measure X) (K : Θ → Measure X) (S : Set Θ) (d : Θ → �
     Testable P K {z | z ∈ S ∧ e x z ≤ w}
       (layerDecay (6*c*v*j^2)) (layerDecay (6*c*v*j^2))
 
-theorem SieveTests.band {P : Measure X} {K : Θ → Measure X} {S : Set Θ}
+theorem SieveTests.hasTestCover_band {P : Measure X} {K : Θ → Measure X} {S : Set Θ}
     {d : Θ → ℝ} {e : Θ → Θ → ℝ} {w r v c : ℝ}
     (h : SieveTests P K S d e w r v c) (hc : HasCells S e w v)
     (j : ℕ) (hj : 1 ≤ j) :
@@ -50,7 +50,7 @@ variable {ι : Type*} {l : Filter ι} {Ω Δ : ι → Type*}
 
 open Hellinger
 
-theorem cell_sieve_limit (hR : ∀ i, IsPosterior (π i) (K i) (R i))
+theorem tendsto_cell_sieve (hR : ∀ i, IsPosterior (π i) (K i) (R i))
     {d : ∀ i, Δ i → ℝ} (hd : ∀ i, Measurable (d i))
     {S W : ∀ i, Set (Δ i)} (hs : ∀ i, MeasurableSet (S i))
     {r t v b : ι → ℝ} {c : ℝ} (hc : 0 < c)
@@ -63,9 +63,9 @@ theorem cell_sieve_limit (hR : ∀ i, IsPosterior (π i) (K i) (R i))
       HasCells (S i) e w (v i) ∧ SieveTests (P i) (K i) (S i) (d i) e w (r i) (v i) c)
     (M : ι → ℝ) (hm : Tendsto M l atTop) :
     Tendsto (fun i => ∫⁻ x, R i x {θ | M i*r i < d i θ} ∂P i) l (𝓝 0) := by
-  refine (contracts_global_sieve hR hd hs hc hr ht hb hv hw hu ?_).mean M hm
+  refine (contracts_global_sieve hR hd hs hc hr ht hb hv hw hu ?_).tendsto_mean M hm
   filter_upwards [hC] with i hi
   obtain ⟨_,_,hh,hT⟩ := hi
-  exact hT.band hh
+  exact hT.hasTestCover_band hh
 
 end NonparametricBayes

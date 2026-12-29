@@ -23,7 +23,7 @@ theorem signal_eq (r : ℝ) (k n i : ℕ) :
     mul_rpow (by positivity) (by positivity)]
   rw [mul_comm (((i:ℝ)+1)^(2*r))]
 
-theorem block_signal (hr : 0 < r) (hk : 0 < k) (hi : 0 < i) (hs : s < k) (n : ℕ) :
+theorem block_signal_bounds (hr : 0 < r) (hk : 0 < k) (hi : 0 < i) (hs : s < k) (n : ℕ) :
     signal r k n i ≤ signal r 1 n (k*i+s) ∧
     signal r 1 n (k*i+s) ≤ 2^(2*r)*signal r k n i := by
   let x := (k:ℝ)*(i+1)
@@ -46,17 +46,17 @@ theorem block_signal (hr : 0 < r) (hk : 0 < k) (hi : 0 < i) (hs : s < k) (n : �
   rw [← mul_div_assoc,div_le_div_iff₀ (by positivity) (by positivity)]
   exact (mul_le_mul_of_nonneg_left hh (Nat.cast_nonneg n)).trans_eq (by ring)
 
-theorem lower_precision (hb : 2 ≤ (b:ℝ)^(2*r)) (k n i : ℕ) :
+theorem two_mul_signal_le_signal (hb : 2 ≤ (b:ℝ)^(2*r)) (k n i : ℕ) :
     2*signal r (k*b) n i ≤ signal r k n i := by
   rw [signal_mul,← mul_div_assoc,div_le_iff₀ (by linarith)]
   exact (mul_comm _ _).trans_le (mul_le_mul_of_nonneg_left hb (signal_nonneg _ _ _ _))
 
-theorem block_charge (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hk : 0 < k)
+theorem block_charge_le (hr : 0 < r) (hb : 2 ≤ (b:ℝ)^(2*r)) (hk : 0 < k)
     (hi : 0 < i) (hs : s < k) (n : ℕ) :
     defect (signal r 1 n (k*i+s)) ≤
       2*2^(2*r)*(fit (signal r k n i) - fit (signal r (k*b) n i)) := by
-  obtain ⟨h₁,h₂⟩ := block_signal hr hk hi hs n
-  exact defect_charge (signal_nonneg _ _ _ _) h₁ (by positivity) h₂
-    (signal_nonneg _ _ _ _) (lower_precision hb k n i)
+  obtain ⟨h₁,h₂⟩ := block_signal_bounds hr hk hi hs n
+  exact defect_charge_le (signal_nonneg _ _ _ _) h₁ (by positivity) h₂
+    (signal_nonneg _ _ _ _) (two_mul_signal_le_signal hb k n i)
 
 end NonparametricBayes.WhiteNoise

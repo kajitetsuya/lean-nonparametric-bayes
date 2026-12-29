@@ -18,7 +18,8 @@ open scoped ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem common_interval_mass (D : Measure (ProbabilityMeasure ℝ)) [IsProbabilityMeasure D] :
+theorem exists_measure_setOf_le_one_pos (D : Measure (ProbabilityMeasure ℝ))
+    [IsProbabilityMeasure D] :
     ∃ r : ℝ, 0 < D {F | 1/2 ≤ (F : Measure ℝ).real (Icc (-r) r)} := by
   let S := fun n : ℕ => Icc (-(n:ℝ)) n
   have hm : Monotone S := fun _ _ h => Icc_subset_Icc (neg_le_neg (Nat.cast_le.mpr h))
@@ -41,20 +42,21 @@ theorem common_interval_mass (D : Measure (ProbabilityMeasure ℝ)) [IsProbabili
   rw [ha,measure_univ] at hz
   exact one_ne_zero hz
 
-attribute [local instance] thinProduct_probability thinModel_probability variancePrior_probability
+attribute [local instance] isProbabilityMeasure_thinProduct isProbabilityMeasure_thinModel
+    isProbabilityMeasure_variancePrior
 
-theorem BoundedSecond.thin_witness {P : Measure ℝ} [IsProbabilityMeasure P]
+theorem BoundedSecond.exists_thin_witness {P : Measure ℝ} [IsProbabilityMeasure P]
     (hp : BoundedSecond P) :
     ∃ (W : Set MixingPair) (B : ℝ), MeasurableSet W ∧ 0 < thinProduct W ∧ 0 < B ∧
       ∀ θ ∈ W, FiniteKL P (thinModel θ) ∧ (kl P (thinModel θ)).toReal ≤ B := by
-  obtain ⟨r,hr⟩ := common_interval_mass (thinDirichlet : Measure _)
+  obtain ⟨r,hr⟩ := exists_measure_setOf_le_one_pos (thinDirichlet : Measure _)
   let S := {F : ProbabilityMeasure ℝ | 1/2 ≤ (F : Measure ℝ).real (Icc (-r) r)}
   have hs : MeasurableSet S := measurableSet_le measurable_const
     (((Measure.measurable_coe measurableSet_Icc).comp measurable_subtypeVal).ennreal_toReal)
-  obtain ⟨B,hB,h⟩ := hp.uniform_kl (r := r) (show (0:ℝ) < 1/2 by norm_num)
+  obtain ⟨B,hB,h⟩ := hp.exists_uniform_kl (r := r) (show (0:ℝ) < 1/2 by norm_num)
   refine ⟨S ×ˢ Ioo 1 2,B,hs.prod measurableSet_Ioo,?_,hB,?_⟩
   · rw [thinProduct,Measure.prod_prod]
-    exact ENNReal.mul_pos hr.ne' (variancePrior_interval zero_lt_one one_lt_two).ne'
+    exact ENNReal.mul_pos hr.ne' (measure_variancePrior_Ioo_pos zero_lt_one one_lt_two).ne'
   intro θ hθ
   refine h θ.1 inferInstance hθ.1 (positiveVariance θ.2) ?_
   have hh : 0 < θ.2 := zero_lt_one.trans hθ.2.1

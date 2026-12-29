@@ -15,43 +15,50 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal unitInterval Topology
 namespace NonparametricBayes
 
-attribute [local instance] gammaSource_probability
+attribute [local instance] isProbabilityMeasure_gammaUniformLaw
 
 /-- Independent gamma and uniform variables at each child, with one shape for each side. -/
-def slabSource (a : Bool → ℝ≥0) : Measure SplitSource :=
-  Measure.infinitePi fun _ : List Bool => Measure.pi fun b : Bool => gammaSource (a b)
+def slabUniformLaw (a : Bool → ℝ≥0) : Measure SplitInput :=
+  Measure.infinitePi fun _ : List Bool => Measure.pi fun b : Bool => gammaUniformLaw (a b)
 
-theorem slabSource_probability (a : Bool → ℝ≥0) : IsProbabilityMeasure (slabSource a) := by
-  unfold slabSource
+theorem isProbabilityMeasure_slabUniformLaw (a : Bool → ℝ≥0) :
+    IsProbabilityMeasure (slabUniformLaw a) := by
+  unfold slabUniformLaw
   infer_instance
 
 /-- The normal coordinates of the source are independent standard normal variables. -/
-theorem slabSource_normal (a : Bool → ℝ≥0) : (slabSource a).map normalArray =
+theorem slabUniformLaw_normal_eq (a : Bool → ℝ≥0) : (slabUniformLaw a).map normalArray =
     Measure.infinitePi fun _ : List Bool => Measure.pi fun _ : Bool => gaussianReal 0 1 := by
   let f := fun _ : List Bool => fun z : Bool → ℝ × ℝ => fun i => normalCoordinate (z i)
   have hm (l) : Measurable (f l) := Measurable.of_eval fun i => measurable_normalCoordinate.comp (measurable_pi_apply _)
-  have he (l : List Bool) : (Measure.pi fun b : Bool => gammaSource (a b)).map (f l) =
+  have he (l : List Bool) : (Measure.pi fun b : Bool => gammaUniformLaw (a b)).map (f l) =
       Measure.pi fun _ : Bool => gaussianReal 0 1 := by
     rw [show f l = (fun z : Bool → ℝ × ℝ => fun i => normalCoordinate (z i)) from rfl,
       Measure.pi_map_pi (f := fun _ => normalCoordinate) (fun _ => measurable_normalCoordinate.aemeasurable)]
-    simp_rw [normalCoordinate_law]
+    simp_rw [map_normalCoordinate_eq_gaussianReal_zero]
   exact (Measure.infinitePi_map_pi _ (f := f) hm).trans (congrArg Measure.infinitePi (funext he))
 
-theorem slabSource_good (a : Bool → ℝ≥0) : ∀ᵐ u ∂slabSource a, GoodSource u := by
-  unfold slabSource GoodSource
+theorem ae_goodInput_slabUniformLaw (a : Bool → ℝ≥0) : ∀ᵐ u ∂slabUniformLaw a, GoodInput u := by
+  unfold slabUniformLaw GoodInput
   refine ae_all_iff.mpr fun l => ?_
-  have he := measurePreserving_eval_infinitePi (fun _ : List Bool => Measure.pi fun b : Bool => gammaSource (a b)) l
+  have he :=
+      measurePreserving_eval_infinitePi
+        (fun _ : List Bool => Measure.pi fun b : Bool => gammaUniformLaw (a b)) l
   apply he.quasiMeasurePreserving.ae (p := fun z => ∀ i : Bool, (z i).2 ∈ Ioo (0:ℝ) 1)
   refine ae_all_iff.mpr fun i => ?_
-  exact (measurePreserving_eval (fun b : Bool => gammaSource (a b)) i).quasiMeasurePreserving.ae (gammaSource_good _)
+  exact (measurePreserving_eval (fun b : Bool => gammaUniformLaw (a b)) i).quasiMeasurePreserving.ae
+      (ae_gammaUniformLaw_good_mem_Ioo _)
 
-theorem slabNode_law (a : Bool → ℝ≥0) (k : Bool → ℕ) :
-    (Measure.pi fun b : Bool => gammaSource (a b)).map (coupledNode k) = dirichletLaw fun i => a i+k i := by
+theorem slabNode_law_eq (a : Bool → ℝ≥0) (k : Bool → ℕ) :
+    (Measure.pi fun b : Bool => gammaUniformLaw (a b)).map (coupledNode k) =
+      dirichletLaw fun i => a i+k i := by
   let g := fun i => countDraw (k i)
   have hm (i) : Measurable (g i) := measurable_countDraw.comp (measurable_const.prodMk measurable_id)
-  have he := Measure.pi_map_pi (μ := fun b : Bool => gammaSource (a b)) (f := g) (fun i => (hm i).aemeasurable)
+  have he :=
+      Measure.pi_map_pi (μ := fun b : Bool => gammaUniformLaw (a b)) (f := g)
+        (fun i => (hm i).aemeasurable)
   unfold g at he
-  simp_rw [countDraw_law] at he
+  simp_rw [map_countDraw_eq_gammaCell] at he
   have hT : Measurable (fun x : Bool → ℝ × ℝ => fun i => countDraw (k i) (x i)) :=
     Measurable.of_eval fun i => (hm i).comp (measurable_pi_apply i)
   rw [dirichletLaw,← he,Measure.map_map measurable_proportions hT]
@@ -60,20 +67,22 @@ theorem slabNode_law (a : Bool → ℝ≥0) (k : Bool → ℕ) :
 variable {n : ℕ}
 
 /-- At the levels with weight one, the posterior splits have the law of the splits from the source. -/
-theorem first_levels {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) {w : ℕ → I} {N : ℕ} (hw : ∀ k < N, w k = 1) (y : TreeData n) :
+theorem first_levels_eq {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i) {w : ℕ → I} {N : ℕ}
+    (hw : ∀ k < N, w k = 1) (y : TreeData n) :
     (nodePosterior (spikeTree w (dirichletLaw a)) n y).map ({l : List Bool | l.length < N}.domRestrict) =
-      ((slabSource a).map (coupledSplits y)).map ({l : List Bool | l.length < N}.domRestrict) := by
-  have h₁ : (slabSource a).map (coupledSplits y) =
+      ((slabUniformLaw a).map (coupledSplits y)).map
+        ({l : List Bool | l.length < N}.domRestrict) := by
+  have h₁ : (slabUniformLaw a).map (coupledSplits y) =
       Measure.infinitePi fun l => dirichletLaw fun i => a i+nodeCounts y l i :=
     (Measure.infinitePi_map_pi _ (f := fun l => coupledNode (nodeCounts y l)) fun _ => measurable_coupledNode _).trans
-      (congrArg Measure.infinitePi (funext fun l => slabNode_law a _))
+      (congrArg Measure.infinitePi (funext fun l => slabNode_law_eq a _))
   rw [h₁,nodePosterior_apply,nodePrior,Measure.infinitePi_map_restrict',Measure.infinitePi_map_restrict']
   refine congrArg Measure.infinitePi (funext fun l => ?_)
   rw [spikeTree,hw _ l.2,Icc.coe_one,spikeSlab_one]
-  exact slab_conjugate ha _
+  exact splitUpdate_eq_dirichletLaw ha _
 
 /-- The label counts are close to their means with probability tending to one, uniformly over all laws. -/
-theorem counts_close (d : ℕ) {δ : ℝ} (hδ : 0 < δ) : ∃ e : ℕ → ℝ≥0∞, Tendsto e atTop (𝓝 0) ∧
+theorem exists_counts_close (d : ℕ) {δ : ℝ} (hδ : 0 < δ) : ∃ e : ℕ → ℝ≥0∞, Tendsto e atTop (𝓝 0) ∧
     ∀ᶠ n : ℕ in atTop, ∀ (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P],
       sampleLaw P n {y | ¬∀ j : List Bool, j.length ≤ d → ∀ i, |(nodeCounts y j i:ℝ)/n-binaryMass P (i::j)| ≤ δ} ≤ e n := by
   let t := min δ 1
@@ -94,12 +103,13 @@ theorem counts_close (d : ℕ) {δ : ℝ} (hδ : 0 < δ) : ∃ e : ℕ → ℝ�
     by_cases hl : l.length < d+2
     · simp only [S,q,ite_eq_left hl]
       rw [← ofReal_measureReal]
-      have h := event_count_deviation (P := P) (n := n) (A := n) (t := t) (measurableSet_binaryCell l)
+      have h :=
+          event_count_deviation_le (P := P) (n := n) (A := n) (t := t) (measurableSet_binaryCell l)
         (mul_le_of_le_one_right hn₀.le measureReal_le_one) ht (min_le_right _ _)
       refine ENNReal.ofReal_le_ofReal (h.trans_eq ?_)
       ring_nf
     · simp only [S,q,ite_eq_right hl,measure_empty,le_refl]
-  refine (measure_mono fun y hy => ?_).trans ((level_union S q h₁).trans ?_)
+  refine (measure_mono fun y hy => ?_).trans ((level_union_le S q h₁).trans ?_)
   · by_contra hc
     rw [mem_iUnion,not_exists] at hc
     refine hy fun j hj i => ?_
@@ -107,7 +117,7 @@ theorem counts_close (d : ℕ) {δ : ℝ} (hδ : 0 < δ) : ∃ e : ℕ → ℝ�
     simp only [S] at h₂
     rw [ite_eq_left (by simp only [List.length_cons]; lia)] at h₂
     have h₃ : |visits y (i::j)-n*binaryMass P (i::j)| < n*t := not_le.mp h₂
-    have h₄ : (nodeCounts y j i:ℝ) = visits y (i::j) := routed_count y j i
+    have h₄ : (nodeCounts y j i:ℝ) = visits y (i::j) := count_routedLabels_eq_visits y j i
     rw [h₄,show visits y (i::j)/n-binaryMass P (i::j) = (visits y (i::j)-n*binaryMass P (i::j))/n by field_simp,
       abs_div,abs_of_pos hn₀,div_le_iff₀ hn₀]
     have h₅ : n*t ≤ δ*n := by

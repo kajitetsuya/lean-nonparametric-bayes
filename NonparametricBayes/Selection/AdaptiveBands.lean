@@ -41,7 +41,7 @@ theorem modelBand_exists {S : Set Θ} {d : Θ → ℝ} {w : ℝ} (hw : 0 < w)
   | zero => simpa [stepFactor] using hd
   | succ k => exact le_of_not_gt (Nat.find_min hh (show k < Nat.find hh by omega))
 
-theorem modelBand_test {S : Set Θ} {d : Θ → ℝ} {w : ℝ} (hw : 0 < w)
+theorem exists_modelBand_test {S : Set Θ} {d : Θ → ℝ} {w : ℝ} (hw : 0 < w)
     {P : Measure X} {Q : Θ → Measure X} (e : Θ → Θ → ℝ) (u : Y → Θ → ℝ)
     {H ξ : ℝ}
     (htri : ∀ y, ∀ x ∈ S, ∀ z ∈ S, e x z ≤ u y x + u y z)
@@ -53,7 +53,7 @@ theorem modelBand_test {S : Set Θ} {d : Θ → ℝ} {w : ℝ} (hw : 0 < w)
     (j : ℕ) :
     ∃ N : ℕ, (N:ℝ) ≤ exp H ∧ Testable P Q (modelBand S d w j)
       (N * α (w*stepFactor j)) (β (w*stepFactor j)) := by
-  have hr : w ≤ w*stepFactor j := le_mul_of_one_le_right hw.le (stepFactor_one j)
+  have hr : w ≤ w*stepFactor j := le_mul_of_one_le_right hw.le (one_le_stepFactor j)
   obtain ⟨C,hC,hc⟩ := hcov _ hr
   have hu : w*stepFactor (j+1) ≤ (4/3)*(w*stepFactor j) := by
     rw [mul_left_comm]

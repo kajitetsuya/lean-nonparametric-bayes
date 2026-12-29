@@ -26,16 +26,16 @@ def powerPrior (r : ℝ) (i : ℕ) : ℝ≥0 := ⟨((i:ℝ)+1)^(-2*r),by positiv
 theorem power_pos (r : ℝ) (i : ℕ) : 0 < powerPrior r i :=
   show (0:ℝ) < ((i:ℝ)+1)^(-2*r) by positivity
 
-theorem power_upper {r : ℝ} (hr : 0 ≤ r) (i : ℕ) : (powerPrior r i:ℝ) ≤ 1 :=
+theorem powerPrior_le_one {r : ℝ} (hr : 0 ≤ r) (i : ℕ) : (powerPrior r i:ℝ) ≤ 1 :=
   Real.rpow_le_one_of_one_le_of_nonpos (by simp) (by linarith)
 
 variable {q β r : ℝ} {c t : ℕ → ℝ}
 
-theorem regular_square (hq : 0 ≤ q) (hc : regular q c) : Summable fun i => c i^2 := by
+theorem summable_regular_square (hq : 0 ≤ q) (hc : regular q c) : Summable fun i => c i^2 := by
   refine Summable.of_nonneg_of_le (fun i => sq_nonneg _) (fun i => ?_) hc
   exact le_mul_of_one_le_left (sq_nonneg _) (Real.one_le_rpow (by simp) (by positivity))
 
-theorem regular_product (hc : regular q c) (ht : regular β t) (hr : r ≤ q+β) :
+theorem controlled_powerPrior (hc : regular q c) (ht : regular β t) (hr : r ≤ q+β) :
     controlled c t (powerPrior r) := by
   unfold regular at hc ht
   refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_) (hc.add ht)
@@ -71,12 +71,12 @@ theorem sobolev_functional_bernstein_von_mises (hq : 0 ≤ q) (hβ : 0 ≤ β) (
     (hc : regular q c) (ht : regular β t) :
     compatible c (powerPrior r) ∧ (∀ σ, admissible c (powerPrior r) σ t) ∧
     Tendsto (fun n => gap c (powerPrior r) (noise n) t) atTop (𝓝 0) := by
-  have hl := regular_square hq hc
-  have hd := defined_of_summable (square_product hl (regular_square hβ ht))
-  have hu := regular_product hc ht h
+  have hl := summable_regular_square hq hc
+  have hd := definedAt_defined_of_summable (square_product hl (summable_regular_square hβ ht))
+  have hu := controlled_powerPrior hc ht h
   refine ⟨?_,controlled_admissible (power_pos r) hd hu,
-    controlled_gap (power_pos r) hl hu noise_limit⟩
+    tendsto_controlled_gap (power_pos r) hl hu tendsto_noise⟩
   exact Summable.of_nonneg_of_le (fun i => by positivity) (fun i =>
-    mul_le_of_le_one_right (sq_nonneg _) (power_upper hr i)) hl
+    mul_le_of_le_one_right (sq_nonneg _) (powerPrior_le_one hr i)) hl
 
 end NonparametricBayes.WhiteNoise

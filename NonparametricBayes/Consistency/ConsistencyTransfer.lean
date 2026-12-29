@@ -25,7 +25,7 @@ variable {Θ I Ω : Type*} [MeasurableSpace Θ]
 def kernelLaws (R : ∀ i, Kernel (X i) Θ) [∀ i, IsMarkovKernel (R i)]
     (i : I) (x : X i) : ProbabilityMeasure Θ := ⟨R i x,inferInstance⟩
 
-theorem posterior_laws_agree {π : I → Measure Θ} [∀ i, IsFiniteMeasure (π i)]
+theorem ae_kernelLaws_eq_kernelLaws {π : I → Measure Θ} [∀ i, IsFiniteMeasure (π i)]
     {K : ∀ i, Kernel Θ (X i)} [∀ i, IsFiniteKernel (K i)]
     {R S : ∀ i, Kernel (X i) Θ} [∀ i, IsMarkovKernel (R i)] [∀ i, IsMarkovKernel (S i)]
     [∀ i, MeasurableSpace.CountableOrCountablyGenerated (X i) Θ]

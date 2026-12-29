@@ -39,12 +39,12 @@ theorem CenteredBallMax.positive [IsProbabilityMeasure μ] (h : CenteredBallMax 
 theorem shifted_ball_pos (hc : (∫ x, x ∂μ) = 0) (h : CenteredBallMax μ)
     (hw : w ∈ closure (range (covDirection μ))) (hr : 0 < r) :
     0 < μ (ball w r) := by
-  have ht := shift_lower hc hw (half_pos hr)
+  have ht := le_shift hc hw (half_pos hr)
   rw [mul_div_cancel₀ _ (by norm_num : (2:ℝ) ≠ 0)] at ht
   exact lt_of_lt_of_le (ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
     (h.positive (half_pos hr)).ne') ht
 
-theorem ball_tilt_upper (hc : (∫ x, x ∂μ) = 0) (h : CenteredBallMax μ) (hr : 0 < r)
+theorem ball_tilt_le (hc : (∫ x, x ∂μ) = 0) (h : CenteredBallMax μ) (hr : 0 < r)
     (w : E) (L : StrongDual ℝ E) :
     ENNReal.ofReal (exp (L w-r*‖L‖-dualSize μ L^2/2))*μ (ball w r) ≤ μ (ball 0 r) := by
   have hu : normalTilt μ L (ball w r) = μ (ball (w-covDirection μ L) r) := by
@@ -61,7 +61,7 @@ theorem ball_tilt_upper (hc : (∫ x, x ∂μ) = 0) (h : CenteredBallMax μ) (hr
   rw [map_sub,Real.norm_eq_abs] at hd
   linarith [le_abs_self (L w-L x)]
 
-theorem log_ball_comparison {s t : ℝ≥0∞} {x : ℝ} (hs : 0 < s) (hf : s ≠ ∞)
+theorem log_ball_le {s t : ℝ≥0∞} {x : ℝ} (hs : 0 < s) (hf : s ≠ ∞)
     (ht : t ≠ ∞) (h : ENNReal.ofReal (exp x)*s ≤ t) :
     x+log s.toReal ≤ log t.toReal := by
   have hm := ENNReal.toReal_mono ht h
@@ -76,14 +76,14 @@ theorem shifted_ball_exponent (hc : (∫ x, x ∂μ) = 0) (h : CenteredBallMax �
       -log (μ.real (ball w r)) ≤ gaussianConcentration μ w (r/2) := by
   simp only [gaussianConcentration,measureReal_def]
   constructor
-  · rw [sub_le_iff_le_add,decentering_dual hc hw hr]
+  · rw [sub_le_iff_le_add,decentering_le_iff_dualShiftCost hc hw hr]
     intro L
-    have hh := log_ball_comparison (shifted_ball_pos hc h hw hr)
-      (measure_ne_top _ _) (measure_ne_top _ _) (ball_tilt_upper hc h hr w L)
+    have hh := log_ball_le (shifted_ball_pos hc h hw hr)
+      (measure_ne_top _ _) (measure_ne_top _ _) (ball_tilt_le hc h hr w L)
     linarith
-  have ht := shift_lower hc hw (half_pos hr)
+  have ht := le_shift hc hw (half_pos hr)
   rw [mul_div_cancel₀ _ (by norm_num : (2:ℝ) ≠ 0)] at ht
-  have hh := log_ball_comparison (h.positive (half_pos hr))
+  have hh := log_ball_le (h.positive (half_pos hr))
     (measure_ne_top _ _) (measure_ne_top _ _) ht
   linarith
 

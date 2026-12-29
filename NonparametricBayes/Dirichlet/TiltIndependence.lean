@@ -18,7 +18,7 @@ namespace NonparametricBayes
 
 /-- If all sufficiently small tilts by a real variable Y preserve the marginal
 law of X, then X and Y are independent. -/
-theorem indep_of_tilt_invariant {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+theorem indepFun_indep_of_tilt_invariant {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → E} {Y : Ω → ℝ}
     (hx : Measurable X) (hy : Measurable Y)
     (ht : ∀ᶠ t in 𝓝 (0:ℝ), 0 < mgf Y μ t ∧

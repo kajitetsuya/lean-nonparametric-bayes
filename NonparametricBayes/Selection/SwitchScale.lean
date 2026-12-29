@@ -17,19 +17,20 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Real Set Filter Metric
 open scoped ENNReal Topology
 namespace NonparametricBayes.SwitchGrid
-attribute [local instance] discreteOption optionPoints tokenLaw_probability
+attribute [local instance] discreteOption measurableSingletonClass_option
+    isProbabilityMeasure_tokenLaw
 
 def tokens (n : ℕ) := 2^n
 
-theorem tokens_ne (n : ℕ) : NeZero (tokens n) := ⟨by unfold tokens;positivity⟩
+theorem neZero_tokens (n : ℕ) : NeZero (tokens n) := ⟨by unfold tokens;positivity⟩
 
-attribute [local instance] tokens_ne
+attribute [local instance] neZero_tokens
 
 def meshWidth (n : ℕ) := 1/((n:ℝ)+1)
 
 def tag (n : ℕ) (i : Fin (tokens n)) := 2*(n:ℝ) + i.val/((tokens n:ℝ)*(n+1))
 
-theorem tag_interval (n : ℕ) (i : Fin (tokens n)) :
+theorem tag_mem_Ico_two_mul (n : ℕ) (i : Fin (tokens n)) :
     tag n i ∈ Ico (2*(n:ℝ)) (2*n+meshWidth n) := by
   have ht : 0 < (tokens n:ℝ) := by unfold tokens;positivity
   refine ⟨le_add_of_nonneg_right (by positivity),add_lt_add_right ?_ _⟩
@@ -42,7 +43,7 @@ theorem tag_injective : Function.Injective (fun p : Σ n, Fin (tokens n) => tag 
       tag n i < tag m j := by
     have hp : (n:ℝ)+1 ≤ m := by exact_mod_cast hn
     have hu : meshWidth n ≤ 1 := div_le_one_of_le₀ (by simp) (by positivity)
-    linarith [(tag_interval n i).2,(tag_interval m j).1]
+    linarith [(tag_mem_Ico_two_mul n i).2,(tag_mem_Ico_two_mul m j).1]
   rintro ⟨n,i⟩ ⟨m,j⟩ he
   change tag n i = tag m j at he
   rcases lt_trichotomy n m with hn|hn|hn
@@ -54,17 +55,17 @@ theorem tag_injective : Function.Injective (fun p : Σ n, Fin (tokens n) => tag 
     exact congrArg (Sigma.mk n) (Fin.ext (by exact_mod_cast hh))
   exact ((h m n j i hn).ne he.symm).elim
 
-theorem one_center (n : ℕ) (i j : Fin (tokens n)) :
+theorem dist_tag_lt_meshWidth (n : ℕ) (i j : Fin (tokens n)) :
     dist (tag n i) (tag n j) < meshWidth n := by
   rw [Real.dist_eq,abs_lt]
-  have hi := tag_interval n i
-  have hj := tag_interval n j
+  have hi := tag_mem_Ico_two_mul n i
+  have hj := tag_mem_Ico_two_mul n j
   constructor <;> linarith [hi.1,hi.2,hj.1,hj.2]
 
-theorem meshWidth_zero : Tendsto meshWidth atTop (𝓝 0) :=
+theorem tendsto_meshWidth : Tendsto meshWidth atTop (𝓝 0) :=
   tendsto_one_div_add_atTop_nhds_zero_nat
 
-theorem token_decay (n : ℕ) :
+theorem inv_tokens_le_layerDecay (n : ℕ) :
     (tokens n:ℝ≥0∞)⁻¹ ≤ layerDecay ((1/2:ℝ)*n) := by
   have hh := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
   rw [Real.log_inv] at hh
@@ -81,24 +82,24 @@ def radius (n : ℕ) := log n*rate n
 
 def nearMass (n : ℕ) := layerDecay ((n:ℝ)*rate n ^ 2)
 
-theorem rate_square {n : ℕ} (_hn : 0 < n) :
+theorem rate_square_eq {n : ℕ} (_hn : 0 < n) :
     (rate n)^2 = log n * log n / (n:ℝ) := by
   rw [rate,powerLogRate,rpow_one,mul_pow,← rpow_mul_natCast (Nat.cast_nonneg _),
     show -(1/2:ℝ)*((2:ℕ):ℝ) = -1 by norm_num,rpow_neg_one,sq]
   ring
 
-theorem radius_zero : Tendsto radius atTop (𝓝 0) := by
-  refine (powerLogRate_zero (by norm_num : (1:ℝ)/1024 < 1/2) 2).congr fun n => ?_
+theorem tendsto_radius : Tendsto radius atTop (𝓝 0) := by
+  refine (tendsto_powerLogRate (by norm_num : (1:ℝ)/1024 < 1/2) 2).congr fun n => ?_
   rw [radius,rate,powerLogRate,powerLogRate,rpow_one,rpow_two]
   ring
 
-theorem nearMass_zero : Tendsto nearMass atTop (𝓝 0) := by
+theorem tendsto_nearMass : Tendsto nearMass atTop (𝓝 0) := by
   have hl := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
   have ht : Tendsto (fun n : ℕ => n*(rate n)^2) atTop atTop := by
     refine ((tendsto_pow_atTop (α := ℝ) (by decide : 2 ≠ 0)).comp hl).congr' ?_
     filter_upwards [eventually_gt_atTop 0] with n hn
     change (log n)^2 = _
-    rw [rate_square hn,mul_div_cancel₀ _ (by positivity),sq]
+    rw [rate_square_eq hn,mul_div_cancel₀ _ (by positivity),sq]
   have he := ENNReal.tendsto_ofReal (tendsto_exp_neg_atTop_nhds_zero.comp ht)
   rw [ENNReal.ofReal_zero] at he
   exact he
@@ -108,8 +109,8 @@ theorem valid_rows :
       0 < radius n ∧ 3*radius n < 1 ∧ nearMass n < 1 := by
   have ht := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
   filter_upwards [ht.eventually (eventually_ge_atTop 1),eventually_gt_atTop 0,
-    powerLogRate_pos (1/2) 1,radius_zero.eventually (gt_mem_nhds
-      (by norm_num : (0:ℝ) < 1/3)),nearMass_zero.eventually (gt_mem_nhds zero_lt_one)]
+    powerLogRate_pos (1/2) 1,tendsto_radius.eventually (gt_mem_nhds
+      (by norm_num : (0:ℝ) < 1/3)),tendsto_nearMass.eventually (gt_mem_nhds zero_lt_one)]
       with n h hn hp hu hh
   have h₁ : 0 < rate n := hp
   have h₂ : rate n ≤ radius n := le_mul_of_one_le_left h₁.le h

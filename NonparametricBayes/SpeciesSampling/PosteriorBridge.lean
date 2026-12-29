@@ -19,8 +19,10 @@ variable {S : Type*} [MeasurableSpace S] {s : StickParameters} {G : Measure S} [
 section Paths
 variable [StandardBorelSpace S] (P₀ : Measure S) [IsProbabilityMeasure P₀]
 
-theorem pointAverage_limit (s : StickParameters) {g : S → ℝ} (hg : Measurable g) (hi : Integrable g P₀) : ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P₀), Tendsto (pointAverage s ω g) atTop (𝓝 (pointMean s P₀ g)) := by
-  filter_upwards [average_limit P₀ hg hi,distinctSum_integrable P₀ hg hi] with ω h₁ h₂
+theorem ae_tendsto_pointAverage (s : StickParameters) {g : S → ℝ} (hg : Measurable g)
+    (hi : Integrable g P₀) : ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P₀),
+      Tendsto (pointAverage s ω g) atTop (𝓝 (pointMean s P₀ g)) := by
+  filter_upwards [ae_tendsto_average P₀ hg hi,tendsto_distinctSum_integrable P₀ hg hi] with ω h₁ h₂
   refine (h₁.sub (h₂.const_mul s.discount)).congr fun n => ?_
   unfold pointAverage
   ring
@@ -33,10 +35,18 @@ theorem goodPath_ae [Countable T] (s : StickParameters) (hf : Envelope F f G) (h
   have hm (t : T) : MemLp (f t) 2 P₀ := hF.of_le (hf.measurable t).aestronglyMeasurable (ae_of_all _ fun x => by
     rw [Real.norm_eq_abs,Real.norm_eq_abs]
     exact (hf.bound t x).trans (le_abs_self _))
-  have h₁ := distinctSum_integrable P₀ (measurable_const (a := (1 : ℝ))) (integrable_const _)
-  have h₂ := ae_all_iff.mpr fun t => pointAverage_limit P₀ s (hf.measurable t) ((hm t).integrable one_le_two)
-  have h₃ := ae_all_iff.mpr fun t => ae_all_iff.mpr fun u => pointAverage_limit P₀ s ((hf.measurable t).mul (hf.measurable u)) ((hm t).integrable_mul (hm u))
-  have h₄ := ae_all_iff.mpr fun R : ℕ => pointAverage_limit P₀ s (g := fun x => excess R (F x)) (((measurable_id.pow_const 2).indicator measurableSet_Ioi).comp hf.envelope_measurable) (GammaMoments.integrable_tail hF R)
+  have h₁ :=
+      tendsto_distinctSum_integrable P₀ (measurable_const (a := (1 : ℝ))) (integrable_const _)
+  have h₂ :=
+      ae_all_iff.mpr fun t => ae_tendsto_pointAverage P₀ s (hf.measurable t)
+        ((hm t).integrable one_le_two)
+  have h₃ :=
+      ae_all_iff.mpr fun t => ae_all_iff.mpr fun u => ae_tendsto_pointAverage P₀ s
+        ((hf.measurable t).mul (hf.measurable u)) ((hm t).integrable_mul (hm u))
+  have h₄ := ae_all_iff.mpr fun R :
+      ℕ => ae_tendsto_pointAverage P₀ s (g := fun x => excess R (F x))
+        (((measurable_id.pow_const 2).indicator measurableSet_Ioi).comp hf.envelope_measurable)
+          (GammaMoments.integrable_tail hF R)
   filter_upwards [h₁,h₂,h₃,h₄] with ω h₅ h₆ h₇ h₈
   refine ⟨hF,?_,h₆,h₇,h₈⟩
   rwa [integral_const,smul_eq_mul,mul_one] at h₅
@@ -56,7 +66,9 @@ theorem sampleCenter_eq (g : S → ℝ) {n : ℕ} (hn : 0 < n) : sampleCenter s 
   ring
 
 omit hG in
-theorem center_gap (g : S → ℝ) {n : ℕ} (hn : 0 < n) : posteriorCenter s G g (prefixSample n ω)-sampleCenter s G g ω n = s.concentration*(∫ x, g x ∂G-sampleCenter s G g ω n)/(s.concentration+n) := by
+theorem posteriorCenter_sub_sampleCenter_eq_concentration (g : S → ℝ) {n : ℕ} (hn : 0 < n) :
+    posteriorCenter s G g (prefixSample n ω)-sampleCenter s G g ω n =
+      s.concentration*(∫ x, g x ∂G-sampleCenter s G g ω n)/(s.concentration+n) := by
   have h₁ : s.concentration+(n : ℝ) ≠ 0 := (total_pos s hn).ne'
   have h₂ : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have h₃ : ∑ i : Fin n, g (prefixSample n ω i) = ∑ i ∈ Finset.range n, g (ω i) := (Finset.sum_range fun i => g (ω i)).symm
@@ -76,7 +88,9 @@ theorem abs_pointAverage_le {g h : S → ℝ} (hg : ∀ x, abs (g x) ≤ h x) (n
 variable {T : Type*} {f : T → S → ℝ} {F : S → ℝ}
 
 /-- The centers are bounded along a good data sequence, uniformly over the class. -/
-theorem GoodPath.center_bounded {P₀ : Measure S} {ξ : ℝ} (hf : Envelope F f G) (h : GoodPath s F f P₀ ω ξ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n in atTop, ∀ t, abs (∫ x, f t x ∂G-sampleCenter s G (f t) ω n) ≤ C := by
+theorem GoodPath.exists_center {P₀ : Measure S} {ξ : ℝ} (hf : Envelope F f G)
+    (h : GoodPath s F f P₀ ω ξ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n in atTop, ∀ t,
+      abs (∫ x, f t x ∂G-sampleCenter s G (f t) ω n) ≤ C := by
   let c := ∫ x, F x ∂G
   have hc : 0 ≤ c := integral_nonneg hf.nonneg
   have hs := s.range
@@ -135,15 +149,21 @@ theorem toLInf_dist_le {g h : T → ℝ} {C : ℝ} (hC : 0 ≤ C) (hh : BddAbove
   rw [FunLike.coe_sub,Pi.sub_apply,toLInf_apply hg,toLInf_apply hh]
   exact hgh t
 
-theorem posterior_regular [MeasurableEq S] (hf : Envelope F f G) {n : ℕ} (hn : 0 < n) : ∀ᵐ P : ProbabilityMeasure S ∂speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω), Integrable F (P : Measure S) := by
+theorem ae_integrable_posterior_regular [MeasurableEq S] (hf : Envelope F f G) {n : ℕ} (hn : 0 < n)
+    : ∀ᵐ P : ProbabilityMeasure S ∂speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω),
+      Integrable F (P : Measure S) := by
   have : Nonempty (Fin n ⊕ Fin (distinctCount (prefixSample n ω))) := ⟨Sum.inl ⟨0,hn⟩⟩
-  rw [← posterior_image s G ω hn,ae_map_iff (measurable_assemble G ω n).aemeasurable (measurableSet_integrable hf.envelope_measurable)]
+  rw [← map_assemble_eq_speciesPosterior_prefixSample s G ω hn,
+      ae_map_iff (measurable_assemble G ω n).aemeasurable
+        (measurableSet_integrable hf.envelope_measurable)]
   have hs : 0 < ∑ i, (shapes s ω n i : ℝ) := by
     have h := cellShape_sum s hn (prefixSample n ω)
     rw [NNReal.coe_sum] at h
     rw [show ∑ i, (shapes s ω n i : ℝ) = s.concentration+n from (Equiv.sum_comp finSumFinEquiv.symm fun i => (cellShape s (prefixSample n ω) i : ℝ)).trans h]
     exact total_pos s hn
-  filter_upwards [row_regular (s := s) (ω := ω) hf n,total_positive (ρ := laws s G ω) hs] with x hx h₁
+  filter_upwards
+      [ae_fst_nonneg_and_integrable_snd (s := s) (ω := ω) hf n,total_positive (ρ := laws s G ω) hs]
+        with x hx h₁
   have h₂ : ∑ j : Fin n ⊕ Fin (distinctCount (prefixSample n ω)), (x (finSumFinEquiv j)).1 = ∑ i, (x i).1 := Equiv.sum_comp finSumFinEquiv fun i => (x i).1
   let w := proportions fun i : Fin n ⊕ Fin (distinctCount (prefixSample n ω)) => (x (finSumFinEquiv i)).1
   have hw (i) : 0 ≤ w i := div_nonneg (hx _).1 (h₂ ▸ h₁.le)
@@ -155,10 +175,11 @@ theorem posterior_regular [MeasurableEq S] (hf : Envelope F f G) {n : ℕ} (hn :
   exact integrable_finsetSum_measure.mpr fun i _ => (hx _).2.smul_measure ENNReal.ofReal_ne_top
 
 /-- The center can be replaced by the center of the paper. -/
-theorem GoodPath.recenter [MeasurableEq S] {P₀ : Measure S} {ξ : ℝ} (hf : Envelope F f G) (h : GoodPath s F f P₀ ω ξ) {W : Measure (LInf T)} [IsProbabilityMeasure W]
+theorem GoodPath.weakConv_recenter [MeasurableEq S] {P₀ : Measure S} {ξ : ℝ} (hf : Envelope F f G)
+    (h : GoodPath s F f P₀ ω ξ) {W : Measure (LInf T)} [IsProbabilityMeasure W]
     (hW : WeakConv (fun n => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω)) (posteriorProcess s G F f ω) atTop W) :
     WeakConv (fun n => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω)) (bridgeProcess s G f ω) atTop W := by
-  obtain ⟨C,hC,h₁⟩ := h.center_bounded hf
+  obtain ⟨C,hC,h₁⟩ := h.exists_center hf
   refine hW.of_distTendstoOuterProb fun ε hε => ?_
   refine tendsto_const_nhds.congr' ?_
   have h₂ : Tendsto (fun n : ℕ => √(n : ℝ)*(abs s.concentration*C/(s.concentration+n))) atTop (𝓝 0) := by
@@ -177,7 +198,8 @@ theorem GoodPath.recenter [MeasurableEq S] {P₀ : Measure S} {ξ : ℝ} (hf : E
     rw [h₆]
   filter_upwards [eventually_gt_atTop 0,h₁,h₂.eventually (gt_mem_nhds hε)] with n hn h₃ h₄
   symm
-  refine measure_mono_null (fun P hP => ?_) (ae_iff.mp (posterior_regular (s := s) (ω := ω) hf hn))
+  refine measure_mono_null (fun P hP => ?_)
+      (ae_iff.mp (ae_integrable_posterior_regular (s := s) (ω := ω) hf hn))
   intro hi
   have h₅ : ε < dist (posteriorProcess s G F f ω n P) (bridgeProcess s G f ω n P) := hP
   have hN : 0 < s.concentration+(n : ℝ) := total_pos s hn
@@ -193,10 +215,10 @@ theorem GoodPath.recenter [MeasurableEq S] {P₀ : Measure S} {ξ : ℝ} (hf : E
     have h₈ := h₃ t
     rw [abs_le] at h₆ h₇ h₈ ⊢
     constructor <;> linarith [h₆.1,h₆.2,h₇.1,h₇.2,h₈.1,h₈.2]
-  · rw [cutMean_of hi,← mul_sub,abs_mul,abs_of_nonneg (Real.sqrt_nonneg _)]
+  · rw [cutMean_eq_atMeasure hi,← mul_sub,abs_mul,abs_of_nonneg (Real.sqrt_nonneg _)]
     refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
     rw [show atMeasure (f t) P-posteriorCenter s G (f t) (prefixSample n ω)-(atMeasure (f t) P-sampleCenter s G (f t) ω n) = -(posteriorCenter s G (f t) (prefixSample n ω)-sampleCenter s G (f t) ω n) by ring,
-      abs_neg,center_gap _ hn,abs_div,abs_mul,abs_of_pos hN]
+      abs_neg,posteriorCenter_sub_sampleCenter_eq_concentration _ hn,abs_div,abs_mul,abs_of_pos hN]
     exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (h₃ t) (abs_nonneg _)) hN.le
 
 /-- The Bernstein–von Mises theorem for finitely many functions, for almost every data sequence. -/
@@ -206,12 +228,12 @@ theorem finite_bernstein_vonMises [StandardBorelSpace S] [Nonempty T] [Finite T]
       ∀ᵐ ω ∂Measure.infinitePi (fun _ : ℕ => P₀), WeakConv (fun n => speciesPosterior (pitmanYorWeights s) G n (prefixSample n ω)) (bridgeProcess s G f ω) atTop W := by
   have h₁ := goodPath_ae P₀ s hf hF
   obtain ⟨ω₀,h₀⟩ := h₁.exists
-  obtain ⟨W,hW,hK,hm,-⟩ := h₀.finite_limit hf
+  obtain ⟨W,hW,hK,hm,-⟩ := h₀.exists_finite_limit hf
   refine ⟨W,hW,hK,hm,h₁.mono fun ω h => ?_⟩
-  obtain ⟨W',hW',hK',hm',hc⟩ := h.finite_limit hf
+  obtain ⟨W',hW',hK',hm',hc⟩ := h.exists_finite_limit hf
   have h₂ : W' = W := measure_eq_of_map_coordVec_eq_of_isTight hK' hK fun k c => (hm' k c).trans (hm k c).symm
   rw [h₂] at hc
-  exact h.recenter hf hc
+  exact h.weakConv_recenter hf hc
 
 end NonparametricBayes.PosteriorArray
 end

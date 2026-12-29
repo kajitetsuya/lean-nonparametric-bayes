@@ -27,7 +27,7 @@ def BandCosts (P : Measure X) (K : Θ → Measure X) (π : Measure Θ) (W S : Se
     Testable P K (band S d (j*r)) (N * layerDecay (6*c*v*j^2)) β ∧
     β * π (band S d (j*r)) ≤ π W * layerDecay (3*c*v*j^2)
 
-theorem band_miss_decay {t : ℝ} (ht : 0 < t) (k : ℕ) :
+theorem band_miss_decay_le {t : ℝ} (ht : 0 < t) (k : ℕ) :
     layerDecay (3*t*((k:ℝ)+1)^2) ≤ layerDecay (t+t) * layerDecay t ^ (k+1) := by
   rw [layerDecay_pow,layerDecay,layerDecay,
     ← ENNReal.ofReal_mul (Real.exp_pos _).le,← Real.exp_add]
@@ -36,7 +36,7 @@ theorem band_miss_decay {t : ℝ} (ht : 0 < t) (k : ℕ) :
   push_cast
   linarith [mul_nonneg ht.le (sq_nonneg (k:ℝ)),mul_nonneg ht.le (Nat.cast_nonneg (α := ℝ) k)]
 
-theorem BandCosts.layers {P : Measure X} {K : Θ → Measure X} {π : Measure Θ}
+theorem BandCosts.exists_layers {P : Measure X} {K : Θ → Measure X} {π : Measure Θ}
     {W S : Set Θ} {d : Θ → ℝ} {r v c : ℝ} {J m : ℕ}
     (h : BandCosts P K π W S d r v c J) (hr : 0 < r) (hm : J ≤ m)
     (ht : 0 < layerScale c v m) (hv : v ≤ layerScale c v m) (k : ℕ) :
@@ -54,10 +54,10 @@ theorem BandCosts.layers {P : Measure X} {K : Θ → Measure X} {π : Measure Θ
       push_cast
       ring
     rw [layerDecay,heq]
-    exact layer_size ht (hN.trans (Real.exp_le_exp.mpr hv))
+    exact layer_size_le ht (hN.trans (Real.exp_le_exp.mpr hv))
   refine ((mul_le_mul' le_rfl (measure_mono hh)).trans hmiss).trans ?_
   rw [show 3*c*v*((((k+1)*m : ℕ) : ℝ)^2) = 3*t*((k:ℝ)+1)^2 by
     unfold t layerScale;push_cast;ring,one_mul,mul_comm _ (π W),mul_assoc (π W)]
-  exact mul_le_mul' le_rfl (band_miss_decay ht k)
+  exact mul_le_mul' le_rfl (band_miss_decay_le ht k)
 
 end NonparametricBayes

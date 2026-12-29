@@ -34,7 +34,7 @@ theorem tree_level_card (k : ℕ) : (binaryLevel k).card = 2^k := by
     rw [pow_succ]
     exact_mod_cast he
 
-theorem tree_union_bound {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
+theorem tree_union_le {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
     (S : List Bool → Set Y) {D : ℝ} (hd : 2*exp (-D) ≤ 1/2)
     (h : ∀ l, Q (S l) ≤ ENNReal.ofReal (8*exp (-D*(l.length+1:ℝ)))) :
     Q (⋃ l, S l) ≤ ENNReal.ofReal (16*exp (-D)) := by
@@ -45,7 +45,9 @@ theorem tree_union_bound {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
   have hl (k : ℕ) : Q (⋃ l ∈ binaryLevel k, S l) ≤ ENNReal.ofReal (8*exp (-D)*r^k) := by
     refine (measure_biUnion_finset_le _ _).trans ?_
     refine (Finset.sum_le_sum (fun l h₀ => (h l).trans_eq
-      (show _ = ENNReal.ofReal (8*exp (-D*(k+1:ℝ))) by rw [mem_binaryLevel.mp h₀]))).trans_eq ?_
+      (show _ =
+        ENNReal.ofReal (8*exp (-D*(k+1:ℝ))) by rw [mem_binaryLevel_iff_length_eq.mp h₀]))).trans_eq
+          ?_
     rw [Finset.sum_const,tree_level_card,nsmul_eq_mul,← ENNReal.ofReal_natCast,
       ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
     congr 1
@@ -56,7 +58,7 @@ theorem tree_union_bound {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
   have he : (⋃ l, S l) ⊆ ⋃ k, ⋃ l ∈ binaryLevel k, S l := by
     intro y hy
     obtain ⟨l,hl⟩ := mem_iUnion.mp hy
-    exact mem_iUnion.mpr ⟨l.length,mem_iUnion₂.mpr ⟨l,mem_binaryLevel.mpr rfl,hl⟩⟩
+    exact mem_iUnion.mpr ⟨l.length,mem_iUnion₂.mpr ⟨l,mem_binaryLevel_iff_length_eq.mpr rfl,hl⟩⟩
   refine (measure_mono he).trans ((measure_iUnion_le _).trans ((tsum_le_tsum hl).trans ?_))
   have hs := (hasSum_geometric_of_lt_one hr hu).mul_left (8*exp (-D))
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => by positivity) hs.summable,hs.tsum_eq]
@@ -67,25 +69,25 @@ theorem tree_union_bound {Y : Type*} [MeasurableSpace Y] {Q : Measure Y}
 variable {P : Measure (ℕ → Bool)} [IsProbabilityMeasure P] {a : ℕ → ℝ≥0}
     {b c C H : ℝ} {m n : ℕ}
 
-theorem RegularTree.split_tail (h : RegularTree P a b c C) (hb : 0 < b) (hu : b ≤ 1)
+theorem RegularTree.measure_averagedTree_le (h : RegularTree P a b c C) (hb : 0 < b) (hu : b ≤ 1)
     (hc : 0 < c) (hC : 0 ≤ C) (ha : ∀ j, 0 < a j)
     (hm : (m+1:ℝ)*2^m ≤ n*(b^m)^2) (hH : 0 < H) (ht : H*b^m ≤ 1)
     (hd : 2*exp (-(c*H^2/256)) ≤ 1/2) :
     averagedTree P a n (splitTube P b (2*H+C^2/c) m)ᶜ ≤ ENNReal.ofReal (16*exp (-(c*H^2/256))) := by
   let S := fun l : List Bool => {z : SplitArray |
     (2*H+C^2/c)*depthWidth b m l.length < |z l false-binaryTransition P l|}
-  have hi := averagedTree_probability P a n
+  have hi := isProbabilityMeasure_averagedTree P a n
   have he : (splitTube P b (2*H+C^2/c) m)ᶜ ⊆ ⋃ l, S l := by
     intro z hz
     rw [splitTube,mem_compl_iff,mem_ofPred_eq,not_forall] at hz
     obtain ⟨l,hl⟩ := hz
     exact mem_iUnion.mpr ⟨l,lt_of_not_ge hl⟩
-  refine (measure_mono he).trans (tree_union_bound S hd ?_)
+  refine (measure_mono he).trans (tree_union_le S hd ?_)
   intro l
   let w := depthWidth b m l.length
   have hw : 0 < w := depthWidth_pos hb m _
   have ht' : H*w ≤ 1 := (mul_le_mul_of_nonneg_left (depthWidth_le hb hu m l.length).1 hH.le).trans ht
-  have hh := averaged_split_deviation P n ha l (mul_pos hH hw) ht'
+  have hh := measureReal_averagedTree_le_exp P n ha l (mul_pos hH hw) ht'
   rw [← ofReal_measureReal (measure_ne_top (averagedTree P a n) (S l))]
   apply ENNReal.ofReal_le_ofReal
   refine (measureReal_mono ?_).trans (hh.trans (mul_le_mul_of_nonneg_left
@@ -93,9 +95,11 @@ theorem RegularTree.split_tail (h : RegularTree P a b c C) (hb : 0 < b) (hu : b 
   · intro z hz
     change (2*H+C^2/c)*w < |z l false-binaryTransition P l| at hz
     change 2*(H*w) < |z l false-shrinkSplit a n P l|
-    have hj : |shrinkSplit a n P l-binaryTransition P l| ≤ C^2/c*w := h.bias hb hu hc hC ha hm l
+    have hj : |shrinkSplit a n P l-binaryTransition P l| ≤ C^2/c*w :=
+        h.abs_shrinkSplit_le hb hu hc hC ha hm l
     linarith [abs_sub_le (z l false) (shrinkSplit a n P l) (binaryTransition P l)]
-  have hm' : c*(l.length+1:ℝ) ≤ expectedShape a n P l*w^2 := h.information hb hc hm l
+  have hm' : c*(l.length+1:ℝ) ≤ expectedShape a n P l*w^2 :=
+      h.length_add_one_le_expectedShape hb hc hm l
   linarith [mul_le_mul_of_nonneg_right hm' (sq_nonneg H)]
 
 end NonparametricBayes

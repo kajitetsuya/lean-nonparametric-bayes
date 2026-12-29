@@ -17,7 +17,9 @@ open TransportDistance TransportGrid GroupedPosterior WassersteinRates
 
 /-- The transport distance of a law to itself is zero if the cost is zero on the diagonal. -/
 theorem transport_self {Y : Type*} [MeasurableSpace Y] {p : ℝ} (hp : 0 < p) {c : Y → Y → ℝ≥0∞} (hm : Measurable (Function.uncurry c)) (hc : ∀ y, c y y = 0) (μ : Measure Y) : transport p c μ μ = 0 := by
-  have h := transport_map (p := p) (P := μ) (S := id) (T := id) measurable_id measurable_id hm
+  have h :=
+      transport_le_lintegral_rpow (p := p) (P := μ) (S := id) (T := id) measurable_id measurable_id
+        hm
   rw [Measure.map_id] at h
   refine le_antisymm (h.trans (le_of_eq ?_)) zero_le
   simp only [id,hc,ENNReal.zero_rpow_of_pos hp,lintegral_zero]
@@ -30,7 +32,7 @@ omit [OpensMeasurableSpace X] in
 theorem wasserstein_le (hp : 0 < p) {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] : wasserstein p μ ν ≤ C := by
   have h₁ : (μ.prod ν).map Prod.fst = μ := by rw [Measure.map_fst_prod,measure_univ,one_smul]
   have h₂ : (μ.prod ν).map Prod.snd = ν := by rw [Measure.map_snd_prod,measure_univ,one_smul]
-  refine (transport_le (μ.prod ν) h₁ h₂).trans (le_trans ?_ (root_const (μ := μ.prod ν) hp C).le)
+  refine (transport_le (μ.prod ν) h₁ h₂).trans (le_trans ?_ (root_const_eq (μ := μ.prod ν) hp C).le)
   exact ENNReal.rpow_le_rpow (lintegral_mono fun z => ENNReal.rpow_le_rpow (hC _ _) hp.le) (by positivity)
 
 /-- The risk is the Wasserstein distance on the space of laws to the point mass at p₀. -/
@@ -44,7 +46,9 @@ theorem risk_eq (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ 
   rw [risk,lintegral_dirac' _ mp,h,ENNReal.zero_rpow_of_pos hp₀,ENNReal.zero_rpow_of_pos (by positivity),add_zero]
 
 /-- The posterior law for a point mass as the prior law satisfies the Lipschitz condition for every constant. -/
-theorem fixed_lipschitz {ι : Type*} [Fintype ι] (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (q : ProbabilityMeasure X) (L : ℝ≥0∞) (x y : ι → X) :
+theorem transport_le_wasserstein {ι : Type*} [Fintype ι] (ht : TotallyBounded (univ : Set X))
+    {C : ℝ≥0∞} (hC : ∀ x y : X, edist x y ≤ C) (hC' : C ≠ ⊤) (hp : 1 ≤ p) (q : ProbabilityMeasure X)
+      (L : ℝ≥0∞) (x y : ι → X) :
     transport p (cost p) (Kernel.const (ι → X) (Measure.dirac q) x) (Kernel.const (ι → X) (Measure.dirac q) y) ≤ L*wasserstein p (empiricalLaw x) (empiricalLaw y) := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
   rw [Kernel.const_apply,Kernel.const_apply]
@@ -56,7 +60,8 @@ variable {κ : Type*} [Fintype κ] {ι : Type*} [Fintype ι] {r : ℝ≥0∞} {D
 
 omit [OpensMeasurableSpace X] [SecondCountableTopology X] in
 /-- The assumption of Lemma A.1 of the paper for a sample with as many observations as cells implies that the prior law charges the laws that charge all cells that the true law charges. -/
-theorem charge_of_dominated (G : Grid X κ r) (h : Measure.pi (fun _ : κ => (p₀ : Measure X)) ≪ D.bind (sampling κ X)) :
+theorem measure_setOf_ne_ne_zero_of_dominated (G : Grid X κ r)
+    (h : Measure.pi (fun _ : κ => (p₀ : Measure X)) ≪ D.bind (sampling κ X)) :
     D {q | ∀ j, (p₀ : Measure X) (G.label ⁻¹' {j}) ≠ 0 → (q : Measure X) (G.label ⁻¹' {j}) ≠ 0} ≠ 0 := by
   have h₀ : ∃ j, (p₀ : Measure X) (G.label ⁻¹' {j}) ≠ 0 := by
     by_contra! h₁
@@ -76,7 +81,8 @@ theorem charge_of_dominated (G : Grid X κ r) (h : Measure.pi (fun _ : κ => (p�
     rw [Measure.bind_apply (measurableSet_box G l) (sampling κ X).aemeasurable]
     refine (lintegral_eq_zero_iff ((sampling κ X).measurable_coe (measurableSet_box G l))).mpr ?_
     refine ae_iff.mpr (measure_mono_null (t := {q : ProbabilityMeasure X | ∀ j, (p₀ : Measure X) (G.label ⁻¹' {j}) ≠ 0 → (q : Measure X) (G.label ⁻¹' {j}) ≠ 0}) (fun q hq j hj => ?_) hD)
-    have h₂ : groupedLikelihood G l q ≠ 0 := by rw [← sampling_box]; exact hq
+    have h₂ :
+        groupedLikelihood G l q ≠ 0 := by rw [← measure_sampling_box_eq_groupedLikelihood]; exact hq
     have h₃ := Finset.prod_ne_zero_iff.mp h₂ j (Finset.mem_univ j)
     have h₄ : l j = j := ite_eq_left hj
     rwa [h₄] at h₃
@@ -118,7 +124,7 @@ theorem contraction (ht : TotallyBounded (univ : Set X)) {C : ℝ≥0∞} (hC : 
     (hD : ∀ n, D {q | ∀ j, (p₀ : Measure X) ((G n).label ⁻¹' {j}) ≠ 0 → (q : Measure X) ((G n).label ⁻¹' {j}) ≠ 0} ≠ 0) {M : ℕ → ℝ≥0∞} (hM : Tendsto M atTop (𝓝 ⊤)) {η : ℝ≥0∞} (hη : η ≠ 0) :
     Tendsto (fun n => Measure.pi (fun _ : Fin (n+1) => (p₀ : Measure X)) {x | η ≤ K n x {q | M n*rate p C (L n) (G n) D (Fin (n+1)) p₀ ≤ cost p q p₀}}) atTop (𝓝 0) :=
   contraction_rate ht hC hC' hp p₀ (fun n => rate_ne_zero (G n) (hr n)) (fun n => rate_ne_top (zero_lt_one.trans_le hp) hC hC' (hL' n) (G n) (hr' n))
-    (fun n => posterior_rate ht hC hC' hp (hK n) (hL n) (G n) (hD n)) hM hη
+    (fun n => posterior_rate_le ht hC hC' hp (hK n) (hL n) (G n) (hD n)) hM hη
 
 end NonparametricBayes.WassersteinContraction
 end

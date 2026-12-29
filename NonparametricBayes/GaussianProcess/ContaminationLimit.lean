@@ -18,7 +18,7 @@ namespace NonparametricBayes.RobustRegression
 
 open scoped Topology
 
-theorem innovation_tail {B : ℕ → ℝ}
+theorem tendsto_innovation_tail {B : ℕ → ℝ}
     (h : ∀ᶠ n : ℕ in atTop, 3*log n ≤ (B n)^2) :
     Tendsto (fun n : ℕ => ENNReal.ofReal (n*(2*exp (-((B n)^2/2))))) atTop (𝓝 0) := by
   have ht := (tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).atTop_div_const
@@ -36,20 +36,21 @@ theorem innovation_tail {B : ℕ → ℝ}
   rw [← exp_add]
   exact exp_le_exp.mpr (by linarith)
 
-theorem budget_large {D : ℝ} {m : ℕ → ℕ} {e T b : ℕ → ℝ}
+theorem tendsto_coefficient_mul_budget {D : ℝ} {m : ℕ → ℕ} {e T b : ℕ → ℝ}
     (h : Tendsto (fun n : ℕ => n*(e n)^2) atTop atTop) :
     Tendsto (fun n => coefficient D*budget n (m n) (e n) (T n) (b n)) atTop atTop := by
   exact (tendsto_atTop_mono (fun n => budget_ge n (m n) (e n) (T n) (b n)) h).const_mul_atTop
     (show 0 < coefficient D by linarith [coefficient_ge D])
 
-theorem robust_limit {B t : ℕ → ℝ}
+theorem tendsto_robustError {B t : ℕ → ℝ}
     (hB : ∀ᶠ n : ℕ in atTop, 3*log n ≤ (B n)^2)
     (ht : Tendsto t atTop atTop) :
     Tendsto (fun n => robustError n (B n) (t n)) atTop (𝓝 0) := by
   have hp := ENNReal.tendsto_ofReal (tendsto_exp_neg_atTop_nhds_zero.comp ht)
   have hu := ENNReal.Tendsto.mul_const hp
     (Or.inr (by finiteness : ENNReal.ofReal (exp 1)+1 ≠ ∞))
-  simpa only [robustError,price,Function.comp_apply,ENNReal.ofReal_zero,zero_mul,zero_add] using (innovation_tail hB).add hu
+  simpa only [robustError,price,Function.comp_apply,ENNReal.ofReal_zero,zero_mul,zero_add]
+      using (tendsto_innovation_tail hB).add hu
 
 theorem uniform_contraction_over_contamination {I : ℕ → Type*} {B t : ℕ → ℝ}
     {p : ∀ n, I n → ℝ≥0∞}
@@ -58,6 +59,6 @@ theorem uniform_contraction_over_contamination {I : ℕ → Type*} {B t : ℕ �
     (h : ∀ᶠ n in atTop, ∀ i, p n i ≤ robustError n (B n) (t n)) :
     Tendsto (fun n => ⨆ i, p n i) atTop (𝓝 0) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (robust_limit hB ht) (.of_forall fun _ => bot_le) (h.mono fun _ hh => iSup_le hh)
+    (tendsto_robustError hB ht) (.of_forall fun _ => bot_le) (h.mono fun _ hh => iSup_le hh)
 
 end NonparametricBayes.RobustRegression

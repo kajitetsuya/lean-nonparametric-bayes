@@ -27,7 +27,7 @@ theorem coordBin_lt {M δ x : ℝ} (hd : 0 < δ) (hx : |x| ≤ M) :
   apply Nat.lt_succ_of_le
   exact Nat.floor_mono (div_le_div_of_nonneg_right (by linarith [(abs_le.mp hx).2]) hd.le)
 
-theorem coordBin_width {M δ x : ℝ} (hd : 0 < δ) (hx : |x| ≤ M) :
+theorem coordBin_mul_le_add_and_add_lt_coordBin {M δ x : ℝ} (hd : 0 < δ) (hx : |x| ≤ M) :
     (coordBin M δ x:ℝ)*δ ≤ x+M ∧ x+M < ((coordBin M δ x:ℝ)+1)*δ := by
   have h₀ : 0 ≤ x+M := by linarith [(abs_le.mp hx).1]
   exact ⟨(le_div_iff₀ hd).mp (Nat.floor_le (div_nonneg h₀ hd.le)),
@@ -41,12 +41,12 @@ theorem binCount_le {M δ : ℝ} (hm : 0 ≤ M) (hd : 0 < δ) :
 def coefficientCell {j : ℕ} (M δ : ℝ) (s : Fin j → Fin (binCount M δ)) :=
   {x : Fin j → ℝ | ∀ i, |x i| ≤ M ∧ coordBin M δ (x i) = (s i).val}
 
-theorem coefficientCell_cover {j : ℕ} {M δ : ℝ} (hd : 0 < δ)
+theorem exists_mem_coefficientCell {j : ℕ} {M δ : ℝ} (hd : 0 < δ)
     {x : Fin j → ℝ} (hx : ∀ i, |x i| ≤ M) :
     ∃ s, x ∈ coefficientCell M δ s :=
   ⟨fun i => ⟨_,coordBin_lt hd (hx i)⟩,fun i => ⟨hx i,rfl⟩⟩
 
-theorem coefficientCell_diameter {j : ℕ} {M δ : ℝ} (hd : 0 < δ)
+theorem sqrt_squareError_le_sqrt_mul {j : ℕ} {M δ : ℝ} (hd : 0 < δ)
     {s : Fin j → Fin (binCount M δ)} {x y : Fin j → ℝ}
     (hx : x ∈ coefficientCell M δ s) (hy : y ∈ coefficientCell M δ s) :
     √(squareError x y) ≤ √(j:ℝ)*δ := by
@@ -56,15 +56,15 @@ theorem coefficientCell_diameter {j : ℕ} {M δ : ℝ} (hd : 0 < δ)
   calc
     squareError x y ≤ ∑ _i : Fin j, δ^2 := by
       refine sum_le_sum fun i _ => ?_
-      have ha := coordBin_width hd (hx i).1
-      have hb := coordBin_width hd (hy i).1
+      have ha := coordBin_mul_le_add_and_add_lt_coordBin hd (hx i).1
+      have hb := coordBin_mul_le_add_and_add_lt_coordBin hd (hy i).1
       rw [(hx i).2] at ha
       rw [(hy i).2] at hb
       have he : |x i-y i| ≤ δ := abs_le.mpr ⟨by linarith,by linarith⟩
       simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) he 2
     _ = _ := by rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
 
-theorem cells_of_finite_index {Θ J : Type*} [Fintype J] {S : Set Θ} {d : Θ → Θ → ℝ}
+theorem hasCells_cells_of_finite_index {Θ J : Type*} [Fintype J] {S : Set Θ} {d : Θ → Θ → ℝ}
     {r v : ℝ} (U : J → Set Θ) (hn : (Fintype.card J:ℝ) ≤ exp v)
     (hc : ∀ θ ∈ S, ∃ j, θ ∈ U j)
     (hd : ∀ j, ∀ θ ∈ U j, ∀ η ∈ U j, d θ η ≤ r) :

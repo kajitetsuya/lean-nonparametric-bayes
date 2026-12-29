@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RobustRegression
 
-attribute [local instance] clean_probability
+attribute [local instance] isProbabilityMeasure_cleanLaw
 
 def forward {X Θ : Type*} (w : ℝ → ℝ) (s : X → ℝ) (q : Θ → X → ℝ)
     (z : X × ℝ) (θ : Θ) := normalScore (w (s z.1)*(q θ z.1-s z.1)) z.2
@@ -32,7 +32,7 @@ variable {X Θ Ω : Type*} [MeasurableSpace X] [MeasurableSpace Θ] [MeasurableS
 def inlierSum (s : X → ℝ) (q : Θ → X → ℝ) (z : Fin n → X × ℝ)
     (J : Finset (Fin n)) (θ : Θ) := ∑ i ∈ Jᶜ, (q θ (z i).1-s (z i).1)^2
 
-theorem inlier_rate (hx : MeasurePreserving x ν (sampleLaw (cleanLaw G) n))
+theorem inlier_rate_le (hx : MeasurePreserving x ν (sampleLaw (cleanLaw G) n))
     (hret : ∀ ω, retained s (x ω) (y ω) (J ω))
     (hs : Measurable s) (hq : Measurable (Function.uncurry q)) (hw : Measurable w)
     (h₀ : ∀ z, |s z| ≤ F)
@@ -52,14 +52,14 @@ theorem inlier_rate (hx : MeasurePreserving x ν (sampleLaw (cleanLaw G) n))
       hq.comp (measurable_snd.prodMk (measurable_fst.comp measurable_fst))
     unfold Function.uncurry forward normalScore
     fun_prop
-  refine weighted_rate hx hret hs hq hw h₀ hw₁ hw₂ hb hB hp hW hm hh ht ha hu ?_ ?_
+  refine weighted_rate_le hx hret hs hq hw h₀ hw₁ hw₂ hb hB hp hW hm hh ht ha hu ?_ ?_
   · intro θ
     have hq' : Measurable (q θ) := hq.comp measurable_prodMk_left
-    exact (clean_moment (G := G) (a := fun z => w (s z)*(q θ z-s z))
+    exact (lintegral_cleanLaw_eq_one (G := G) (a := fun z => w (s z)*(q θ z-s z))
       ((hw.comp hs).mul (hq'.sub hs))).le
   intro ω hz θ hθ
   have he := Finset.sum_le_sum (s := (J ω)ᶜ)
-    (fun i _ => score_upper (d := q θ (x ω i).1-s (x ω i).1) hc
+    (fun i _ => score_add_sq_le_normalScore (d := q θ (x ω i).1-s (x ω i).1) hc
       (hgap (x ω i).1) (hvar (x ω i).1 _ (hz i)) (hb (x ω i).1 _ (hz i)))
   rw [Finset.sum_add_distrib,Finset.sum_add_distrib,← Finset.mul_sum,Finset.sum_const,
     nsmul_eq_mul] at he

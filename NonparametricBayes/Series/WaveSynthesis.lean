@@ -46,7 +46,7 @@ theorem localized_of_overlap {m : ℕ} (hc : 0 ≤ C)
   rw [Finset.sum_const,nsmul_eq_mul,mul_assoc]
   exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hs l x)) (by positivity)
 
-theorem Localized.row_bound (h : Localized ψ C) {f : Wave → ℝ} {M : ℝ} (hm : 0 ≤ M)
+theorem Localized.abs_row_le_sqrt_dyad (h : Localized ψ C) {f : Wave → ℝ} {M : ℝ} (hm : 0 ≤ M)
     (l : ℕ) (hf : ∀ k, |f ⟨l,k⟩| ≤ M) (x : X) :
     |row ψ f x l| ≤ M * (C*√(dyad l)) := by
   unfold row
@@ -57,16 +57,16 @@ theorem Localized.row_bound (h : Localized ψ C) {f : Wave → ℝ} {M : ℝ} (h
     rw [abs_mul];exact mul_le_mul_of_nonneg_right (hf k) (abs_nonneg _)
 
 theorem dyad_summable {d : ℝ} (hd : 0 < d) : Summable fun l => (dyad l)^(-d) := by
-  have hs := ENNReal.summable_toReal (dyadPrice_finite hd)
+  have hs := ENNReal.summable_toReal (dyadPrice_ne_top hd)
   have he (l) : 0 ≤ (dyad l)^(-d) := rpow_nonneg (zero_le_one.trans (dyad_ge _)) _
   simpa only [ENNReal.toReal_ofReal (he _)] using hs
 
-theorem Localized.regular (h : Localized ψ C) {g : Wave → ℝ} {β M : ℝ}
+theorem Localized.summable_row (h : Localized ψ C) {g : Wave → ℝ} {β M : ℝ}
     (hb : 0 < β) (hg : RegularWave g β M) (x : X) : Summable (row ψ g x) := by
   refine ((dyad_summable hb).mul_left (M*C)).of_norm_bounded fun l => ?_
   have hp : 0 < dyad l := zero_lt_one.trans_le (dyad_ge _)
   rw [Real.norm_eq_abs]
-  refine (h.row_bound (mul_nonneg hg.1 (by positivity : 0 ≤ (dyad l)^(-(1/2+β))))
+  refine (h.abs_row_le_sqrt_dyad (mul_nonneg hg.1 (by positivity : 0 ≤ (dyad l)^(-(1/2+β))))
     l (fun k => hg.2 ⟨l,k⟩) x).trans_eq ?_
   rw [sqrt_eq_rpow]
   have he : (dyad l)^(-(1/2+β)) * dyad l^(1/2:ℝ) = dyad l^(-β) := by

@@ -34,10 +34,10 @@ theorem exists_extrapolation (hv : Function.Injective v) :
     (fun k => if k.val = 0 then 1 else 0)
   exact ⟨w,fun k => congrFun hw k⟩
 
-theorem Extrapolates.mass (h : Extrapolates m v w) : ∑ i, w i = 1 := by
+theorem Extrapolates.mass_eq_one (h : Extrapolates m v w) : ∑ i, w i = 1 := by
   simpa using h 0
 
-theorem Extrapolates.evaluate (h : Extrapolates m v w) (a : Fin (m+1) → ℝ) (s : ℝ) :
+theorem Extrapolates.evaluate_eq (h : Extrapolates m v w) (a : Fin (m+1) → ℝ) (s : ℝ) :
     (∑ i, w i*∑ k, a k*(s*v i)^k.val) = a 0 := by
   simp_rw [Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -52,19 +52,19 @@ theorem Extrapolates.evaluate (h : Extrapolates m v w) (a : Fin (m+1) → ℝ) (
   have hne : i.val ≠ 0 := fun he => hi (Fin.ext he)
   simp [hne]
 
-theorem Extrapolates.error (h : Extrapolates m v w) (a f : Fin (m+1) → ℝ) (s : ℝ)
+theorem Extrapolates.error_le (h : Extrapolates m v w) (a f : Fin (m+1) → ℝ) (s : ℝ)
     {e : Fin (m+1) → ℝ} (he : ∀ i, |f i-∑ k, a k*(s*v i)^k.val| ≤ e i) :
     |(∑ i, w i*f i)-a 0| ≤ ∑ i, |w i| * e i := by
-  rw [← h.evaluate a s,← sum_sub_distrib]
+  rw [← h.evaluate_eq a s,← sum_sub_distrib]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
   rw [← mul_sub,abs_mul]
   exact mul_le_mul_of_nonneg_left (he i) (abs_nonneg _)
 
-theorem Extrapolates.relative_bound (h : Extrapolates m v w)
+theorem Extrapolates.relative_le (h : Extrapolates m v w)
     {f : Fin (m+1) → ℝ} {p e : ℝ} (he : 0 ≤ e)
     (hf : ∀ i, |f i-p| ≤ p/(2*(1+∑ j, |w j|))+e) (hp : 0 ≤ p) :
     |(∑ i, w i*f i)-p| ≤ p/2+(1+∑ j, |w j|)*e := by
-  have hw := h.mass
+  have hw := h.mass_eq_one
   have hz : ∑ i, w i*p = p := by rw [← sum_mul,hw,one_mul]
   have hs : 0 ≤ ∑ j, |w j| := Finset.sum_nonneg fun _ _ => abs_nonneg _
   calc

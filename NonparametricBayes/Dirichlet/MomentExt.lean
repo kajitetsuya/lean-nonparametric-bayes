@@ -31,7 +31,7 @@ theorem law_eq_of_moments (hx : AEMeasurable X P) (hy : AEMeasurable Y Q)
   filter_upwards [hs.eventually_eq_zero, mem_interior_iff_mem_nhds.mp hP] with t ht hi
   exact ⟨sub_eq_zero.mp ht, (mgf_pos hi).ne'⟩
 
-theorem unitInterval_exp_moment (hx : Measurable X)
+theorem zero_mem_interior_integrableExpSet (hx : Measurable X)
     (hX : ∀ᵐ ω ∂P, X ω ∈ Icc 0 1) : 0 ∈ interior (integrableExpSet X P) := by
   apply mem_interior_iff_mem_nhds.mpr
   apply Filter.Eventually.of_forall
@@ -50,7 +50,7 @@ theorem law_eq_of_unit_moments (hx : Measurable X) (hy : Measurable Y)
       ∫⁻ ω, ENNReal.ofReal (Y ω) ^ n ∂Q) :
     P.map X = Q.map Y := by
   apply law_eq_of_moments hx.aemeasurable hy.aemeasurable
-    (unitInterval_exp_moment hx hX) (unitInterval_exp_moment hy hY)
+    (zero_mem_interior_integrableExpSet hx hX) (zero_mem_interior_integrableExpSet hy hY)
   intro n
   rw [integral_eq_lintegral_of_nonneg_ae (hX.mono fun _ hw => pow_nonneg hw.1 n)
       (hx.pow_const n).aestronglyMeasurable,

@@ -18,7 +18,8 @@ open scoped ENNReal NNReal Topology
 namespace NonparametricBayes
 
 /-- The characteristic function at one of a bounded centered sum converges to the Gaussian value when the law and the function change with the sample size. Multiples of the function give the other arguments. -/
-theorem changing_transform {X : Type*} [MeasurableSpace X] {P : ℕ → Measure X} [∀ n, IsProbabilityMeasure (P n)] {g : ℕ → X → ℝ}
+theorem tendsto_changing_transform {X : Type*} [MeasurableSpace X] {P : ℕ → Measure X}
+    [∀ n, IsProbabilityMeasure (P n)] {g : ℕ → X → ℝ}
     (hg : ∀ n, Measurable (g n)) {B : ℝ} (hB : ∀ n x, |g n x| ≤ B) (h₀ : ∀ n, ∫ x, g n x ∂P n = 0) {v : ℝ}
     (hv : Tendsto (fun n => ∫ x, g n x^2 ∂P n) atTop (𝓝 v)) :
     Tendsto (fun n : ℕ => ∫ y, Complex.exp (((∑ i, g n (y i))/√n : ℝ)*Complex.I) ∂sampleLaw (P n) n) atTop
@@ -121,17 +122,18 @@ theorem changing_transform {X : Type*} [MeasurableSpace X] {P : ℕ → Measure 
   exact h₆.congr fun n => by ring
 
 /-- A step function at depth `N` evaluates one weight. -/
-theorem level_step (N : ℕ) (w : List Bool → ℝ) (x : ℕ → Bool) :
+theorem sum_binaryLevel_eq (N : ℕ) (w : List Bool → ℝ) (x : ℕ → Bool) :
     ∑ l ∈ binaryLevel N, w l*(binaryCell l).indicator (1 : (ℕ → Bool) → ℝ) x = w (pathNode x N) := by
-  rw [Finset.sum_eq_single_of_mem (pathNode x N) (mem_binaryLevel.mpr (pathNode_length _ _))]
+  rw [Finset.sum_eq_single_of_mem (pathNode x N)
+      (mem_binaryLevel_iff_length_eq.mpr (length_pathNode_eq _ _))]
   · have h : x ∈ binaryCell (pathNode x N) := by
       change pathNode x (pathNode x N).length = pathNode x N
-      rw [pathNode_length]
+      rw [length_pathNode_eq]
     rw [indicator_of_mem h,Pi.one_apply,mul_one]
   · intro l hl hn
     have h : x ∉ binaryCell l := fun h => hn (by
       change pathNode x l.length = l at h
-      rw [mem_binaryLevel.mp hl] at h
+      rw [mem_binaryLevel_iff_length_eq.mp hl] at h
       exact h.symm)
     rw [indicator_of_notMem h,mul_zero]
 
@@ -147,7 +149,8 @@ theorem level_integral (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] (N 
 def massError (P : Measure (ℕ → Bool)) {n : ℕ} (y : TreeData n) (l : List Bool) : ℝ := √n*(visits y l/n-binaryMass P l)
 
 /-- The characteristic function of a contrast of the cell masses at one depth. -/
-theorem mass_transform {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilityMeasure (P n)] {Q : Measure (ℕ → Bool)}
+theorem tendsto_mass_transform {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilityMeasure (P n)]
+    {Q : Measure (ℕ → Bool)}
     [IsProbabilityMeasure Q] (h : ∀ l, Tendsto (fun n => binaryMass (P n) l) atTop (𝓝 (binaryMass Q l))) (N : ℕ) (w : List Bool → ℝ) :
     Tendsto (fun n : ℕ => ∫ y, Complex.exp ((∑ l ∈ binaryLevel N, w l*massError (P n) y l : ℝ)*Complex.I) ∂sampleLaw (P n) n) atTop
       (𝓝 (Complex.exp (-(levelVariance Q N w/2:ℝ)))) := by
@@ -157,8 +160,9 @@ theorem mass_transform {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilit
   have hf : Measurable f := Finset.measurable_sum _ fun l _ => (measurable_one.indicator (measurableSet_binaryCell l)).const_mul _
   have hS (x : ℕ → Bool) : |f x| ≤ S := by
     simp only [f]
-    rw [level_step]
-    exact Finset.single_le_sum (f := fun l => |w l|) (fun _ _ => abs_nonneg _) (mem_binaryLevel.mpr (pathNode_length x N))
+    rw [sum_binaryLevel_eq]
+    exact Finset.single_le_sum (f := fun l => |w l|) (fun _ _ => abs_nonneg _)
+        (mem_binaryLevel_iff_length_eq.mpr (length_pathNode_eq x N))
   have ha (n : ℕ) : ∫ x, f x ∂P n = a n := level_integral (P n) N w
   have hi (n : ℕ) : Integrable f (P n) := Integrable.of_bound hf.aestronglyMeasurable S (ae_of_all _ hS)
   have ha₁ (n : ℕ) : |a n| ≤ S := by
@@ -167,9 +171,9 @@ theorem mass_transform {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilit
     rwa [probReal_univ,mul_one] at h
   have hq (n : ℕ) : ∫ x, (f x-a n)^2 ∂P n = levelVariance (P n) N w := by
     have e₁ (x : ℕ → Bool) : f x^2 = ∑ l ∈ binaryLevel N, w l^2*(binaryCell l).indicator (1 : (ℕ → Bool) → ℝ) x := by
-      rw [level_step N (fun l => w l^2)]
+      rw [sum_binaryLevel_eq N (fun l => w l^2)]
       simp only [f]
-      rw [level_step]
+      rw [sum_binaryLevel_eq]
     have i₂ : Integrable (fun x => f x^2) (P n) := by
       simp_rw [e₁]
       exact integrable_finsetSum _ fun l _ => ((integrable_const (1:ℝ)).indicator (measurableSet_binaryCell l)).const_mul _
@@ -184,7 +188,9 @@ theorem mass_transform {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilit
     ring
   have hl : Tendsto (fun n => levelVariance (P n) N w) atTop (𝓝 (levelVariance Q N w)) :=
     (tendsto_finsetSum _ fun l _ => (h l).mul_const _).sub ((tendsto_finsetSum _ fun l _ => (h l).mul_const _).pow 2)
-  have h₁ := changing_transform (P := P) (g := fun n x => f x-a n) (B := 2*S) (fun n => hf.sub_const _)
+  have h₁ :=
+      tendsto_changing_transform (P := P) (g := fun n x => f x-a n) (B := 2*S)
+        (fun n => hf.sub_const _)
     (fun n x => (abs_sub _ _).trans (by linarith [hS x,ha₁ n]))
     (fun n => by rw [integral_sub (hi n) (integrable_const _),ha,integral_const,probReal_univ,one_smul,sub_self])
     (hl.congr fun n => (hq n).symm)
@@ -214,10 +220,11 @@ theorem measurable_massError (P : Measure (ℕ → Bool)) {n : ℕ} (l : List Bo
   (((Finset.measurable_sum _ fun i _ => (measurable_one.indicator (measurableSet_binaryCell l)).comp (measurable_pi_apply i)).div_const _).sub_const
     _).const_mul _
 
-attribute [local instance] normalRows_probability
+attribute [local instance] isProbabilityMeasure_normalRows
 
 /-- Joint convergence of the scaled errors at depth `N`, for continuous bounded functions of the cell masses. -/
-theorem mass_limit {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilityMeasure (P n)] {Q : Measure (ℕ → Bool)}
+theorem tendsto_mass {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilityMeasure (P n)]
+    {Q : Measure (ℕ → Bool)}
     [IsProbabilityMeasure Q] (h : ∀ l, Tendsto (fun n => binaryMass (P n) l) atTop (𝓝 (binaryMass Q l))) (N : ℕ)
     {F : (binaryLevel N → ℝ) → ℝ} (hF : Continuous F) {B : ℝ} (hB : ∀ x, |F x| ≤ B) :
     Tendsto (fun n : ℕ => ∫ y, F (fun l => massError (P n) y l) ∂sampleLaw (P n) n) atTop
@@ -247,7 +254,7 @@ theorem mass_limit {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilityMea
         change Complex.exp ((inner ℝ (f n y) t:ℝ)*Complex.I) = _
         rw [e])
     have e₂ : charFun (ν : Measure E) t = Complex.exp (-(levelVariance Q N w/2:ℝ)) := by
-      have h₁ := bridge_contrasts_charFun Q N w 1
+      have h₁ := bridge_contrasts_charFun_eq Q N w 1
       have hm : Measurable fun z => ∑ l ∈ binaryLevel N, w l*bridgeMass Q z l :=
         Finset.measurable_sum _ fun l _ => (measurable_bridgeMass Q l).const_mul _
       rw [charFun_apply_real,integral_map hm.aemeasurable (by fun_prop)] at h₁
@@ -262,7 +269,7 @@ theorem mass_limit {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilityMea
         push_cast
         ring
     rw [e₂]
-    exact (mass_transform h N w).congr fun n => (e₁ n).symm
+    exact (tendsto_mass_transform h N w).congr fun n => (e₁ n).symm
   let G : BoundedContinuousFunction E ℝ := BoundedContinuousFunction.ofNormedAddCommGroup (fun x : E => F (WithLp.ofLp x))
     (hF.comp (PiLp.continuous_ofLp 2 _)) B fun x => hB _
   have h₂ := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hw G

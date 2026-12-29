@@ -52,7 +52,8 @@ theorem bernsteinLowerCoeff_mul_tailPower_le_bernsteinSq {c δ : ℝ}
     dsimp only
     rw [← ENNReal.ofReal_mul (bernsteinLowerCoeff_pos hc hδ).le]
     exact ENNReal.ofReal_le_ofReal
-      (bernstein_density_lower hc hδ hδ1 ENNReal.toReal_nonneg)
+      (bernsteinLowerCoeff_mul_powerTailDensityKernel_le_bernsteinKernel hc hδ hδ1
+        ENNReal.toReal_nonneg)
   · simp [tailPower_of_not_ac h, bernsteinSq_of_not_ac h]
 
 /-- Theorem 1's upper Bernstein bound, without any finiteness assumption on the discrepancy. -/
@@ -72,7 +73,7 @@ theorem bernsteinSq_le_hellinger_add_tailPower {c δ : ℝ}
         apply lintegral_mono
         intro x
         have hp := ENNReal.ofReal_le_ofReal
-          (bernstein_density_upper hc hδ hδ1 (x := (μ.rnDeriv ν x).toReal)
+          (bernstein_density_le hc hδ hδ1 (x := (μ.rnDeriv ν x).toReal)
             ENNReal.toReal_nonneg)
         rwa [ENNReal.ofReal_add
           (mul_nonneg (bernsteinUpperCoeff_pos hc hδ).le (sq_nonneg _))

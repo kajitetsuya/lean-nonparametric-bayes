@@ -51,6 +51,6 @@ theorem expansion.matching {ρ : Measure X} {S : Set X} {w g : X → ℝ≥0∞}
   refine ⟨hd,?_⟩
   filter_upwards [he] with x hx
   obtain ⟨y,e,R,R',hf,hw,hg,hb⟩ := hx
-  exact ⟨_,hb,shift_point hs hu ha Z y b t e R R' l₀ hf hw hg⟩
+  exact ⟨_,hb,powerWeight_mul_expo_eq hs hu ha Z y b t e R R' l₀ hf hw hg⟩
 
 end NonparametricBayes.FractionalPosterior

@@ -31,17 +31,17 @@ theorem gapLevel_mono (X : ℝ) (n m : ℕ) : Monotone (gapLevel X n m) := by
   simp only [gapLevel]
   split <;> split <;> linarith
 
-theorem gapLevel_lower (X : ℝ) (n m k : ℕ) : X+k ≤ gapLevel X n m k := by
+theorem add_le_gapLevel (X : ℝ) (n m k : ℕ) : X+k ≤ gapLevel X n m k := by
   have h := log_natCast_nonneg n
   simp only [gapLevel]
   split <;> linarith
 
-theorem gapLevel_upper (X : ℝ) (n m k : ℕ) : gapLevel X n m k ≤ X+k+log n := by
+theorem gapLevel_le_add_log (X : ℝ) (n m k : ℕ) : gapLevel X n m k ≤ X+k+log n := by
   have h := log_natCast_nonneg n
   simp only [gapLevel]
   split <;> linarith
 
-theorem level_sum (a : ℝ) (ha : 0 ≤ a) (J : ℕ) :
+theorem level_sum_le (a : ℝ) (ha : 0 ≤ a) (J : ℕ) :
     ∑ k ∈ Finset.range J, 2^k*ENNReal.ofReal (a*exp (-(2*k))) ≤ ENNReal.ofReal (2*a) := by
   have h₁ (k : ℕ) : 2^k*ENNReal.ofReal (a*exp (-(2*k))) ≤ ENNReal.ofReal (a*(1/2)^k) := by
     rw [show (2:ℝ≥0∞)^k = ENNReal.ofReal (2^k) by rw [ENNReal.ofReal_pow two_pos.le,ENNReal.ofReal_ofNat],
@@ -91,14 +91,15 @@ theorem gap_variance {J : ℕ → ℕ} (hJ : Tendsto (fun n : ℕ => (2:ℝ)^J n
     linarith
   refine ⟨?_,h₇⟩
   have h₈ : gapLevel X n (m n) k ≤ 4*log n := by
-    linarith [gapLevel_upper X n (m n) k,(le_max_left X 1).trans h₃]
+    linarith [gapLevel_le_add_log X n (m n) k,(le_max_left X 1).trans h₃]
   calc _ ≤ 2^k*(4*log n)/n := by gcongr
     _ ≤ 2^J n*(4*log n)/n := by gcongr
     _ = 4*(2^J n*(log n/n)) := by ring
     _ ≤ _ := (h₂.trans_le (min_le_left _ _)).le
 
 /-- An error of order `√(gapLevel)` is small relative to the envelope at all deep levels. -/
-theorem GapEnvelope.small {v : ℕ → ℝ} {m L : ℕ → ℕ} (hv : GapEnvelope v m L) {X M ε : ℝ} (hX : 0 ≤ X) (hM : 0 ≤ M)
+theorem GapEnvelope.exists_eventually_sqrt_gapLevel_le {v : ℕ → ℝ} {m L : ℕ → ℕ}
+    (hv : GapEnvelope v m L) {X M ε : ℝ} (hX : 0 ≤ X) (hM : 0 ≤ M)
     (hε : 0 < ε) : ∃ N : ℕ, ∀ᶠ n : ℕ in atTop, ∀ k, N ≤ k → k ≤ L n → (k:ℝ) ≤ 2*log n →
       M*√(gapLevel X n (m n) k) ≤ ε*v k := by
   obtain ⟨N,hN⟩ := eventually_atTop.mp (hv.root (M*√(X+1)/ε))
@@ -119,13 +120,13 @@ theorem GapEnvelope.small {v : ℕ → ℝ} {m L : ℕ → ℕ} (hv : GapEnvelop
   · refine le_trans ?_ (h₃ (h₁ k (not_le.mp h) hk₁))
     rw [mul_assoc,← sqrt_mul (by positivity)]
     refine mul_le_mul_of_nonneg_left (sqrt_le_sqrt ?_) hM
-    have := gapLevel_upper X n (m n) k
+    have := gapLevel_le_add_log X n (m n) k
     nlinarith
 
 variable {α c C κ : ℝ} {w : ℕ → ℕ → I} {v : ℕ → ℝ} {m L : ℕ → ℕ}
 
 /-- The empirical Haar coefficients are uniformly close to the true ones at deep levels. -/
-theorem empirical_gap (hC : 0 < C) (hv : GapEnvelope v m L)
+theorem exists_eventually_empirical_gap_le (hC : 0 < C) (hv : GapEnvelope v m L)
     (hL : Tendsto (fun n : ℕ => (2:ℝ)^L n*(log n/n)) atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ᶠ n : ℕ in atTop, ∀ (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P], RegularPathTruth P α c C →
       sampleLaw P n {y | ¬∀ l : List Bool, N ≤ l.length → l.length ≤ L n →
@@ -141,14 +142,15 @@ theorem empirical_gap (hC : 0 < C) (hv : GapEnvelope v m L)
     rw [mul_zero] at h
     obtain ⟨X,hX₁,hX₂⟩ := ((h.eventually (gt_mem_nhds hε)).and (eventually_ge_atTop 1)).exists
     exact ⟨X,hX₂,hX₁.le⟩
-  obtain ⟨N,hN⟩ := hv.small (X := X) (M := 2*C*H) (by linarith) (by positivity) hε
+  obtain ⟨N,hN⟩ :=
+      hv.exists_eventually_sqrt_gapLevel_le (X := X) (M := 2*C*H) (by linarith) (by positivity) hε
   refine ⟨N,?_⟩
   filter_upwards [hN,gap_variance hL X m (η := (1/H)^2) (by positivity),eventually_ge_atTop 1] with n h₁ h₂ h₃ P _ hP
   have hx (k : ℕ) : 0 < gapLevel X n (m n) k := by
-    have := gapLevel_lower X n (m n) k
+    have := add_le_gapLevel X n (m n) k
     have : (0:ℝ) ≤ k := Nat.cast_nonneg k
     linarith
-  have h₄ := hP.empirical_levels hC h₃ (L := L n) hx hH fun k hk => by
+  have h₄ := hP.empirical_levels_le hC h₃ (L := L n) hx hH fun k hk => by
     have h := sqrt_le_sqrt (h₂ k hk).1
     rw [sqrt_sq (by positivity)] at h
     calc _ ≤ H*(1/H) := mul_le_mul_of_nonneg_left h hH.le
@@ -156,15 +158,17 @@ theorem empirical_gap (hC : 0 < C) (hv : GapEnvelope v m L)
   refine (measure_mono fun y hy => ?_).trans (h₄.trans ?_)
   · intro h
     exact hy fun l hl hl' => (h l hl').trans (h₁ _ hl hl' (h₂ _ hl').2)
-  · refine (Finset.sum_le_sum fun k _ => ?_).trans ((level_sum (4*exp (-(2*X))) (by positivity) (L n+1)).trans
+  · refine (Finset.sum_le_sum fun k _ => ?_).trans
+      ((level_sum_le (4*exp (-(2*X))) (by positivity) (L n+1)).trans
       (ENNReal.ofReal_le_ofReal (by linarith)))
     refine mul_le_mul_right (ENNReal.ofReal_le_ofReal ?_) _
     rw [mul_assoc 4,← exp_add,hH₁]
-    have := gapLevel_lower X n (m n) k
+    have := add_le_gapLevel X n (m n) k
     exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr (by linarith)) (by norm_num)
 
 /-- The bounds for the splits at all levels above the cutoff have a small sum. -/
-theorem split_sum {C H D κ₀ B X : ℝ} (hC : 0 < C) (hc : 0 < c) (hκ₀ : 0 < κ₀) (hB : 0 < B) (hX₀ : 1 ≤ X)
+theorem split_sum_le {C H D κ₀ B X : ℝ} (hC : 0 < C) (hc : 0 < c) (hκ₀ : 0 < κ₀) (hB : 0 < B)
+    (hX₀ : 1 ≤ X)
     (hH₁ : C*H^2 = 16) (hD₁ : c*D^2 = B+512) {n : ℕ} (h₃ : 1 ≤ n) (m J : ℕ) :
     ∑ k ∈ Finset.range J, 2^k*ENNReal.ofReal (splitTail c C H D κ₀ ((n:ℝ)^(-B)) (gapLevel X n m) n m k) ≤
       ENNReal.ofReal (2*(8*exp (-(2*X))+2/(κ₀*(c/(4*C)))*exp 1*(n:ℝ)⁻¹)) := by
@@ -172,14 +176,14 @@ theorem split_sum {C H D κ₀ B X : ℝ} (hC : 0 < C) (hc : 0 < c) (hκ₀ : 0 
   have hn₁ : (1:ℝ) ≤ n := by exact_mod_cast h₃
   let x := gapLevel X n m
   have hx (k : ℕ) : 1 ≤ x k := by
-    have := gapLevel_lower X n m k
+    have := add_le_gapLevel X n m k
     have : (0:ℝ) ≤ k := Nat.cast_nonneg k
     simp only [x]
     linarith
-  refine (Finset.sum_le_sum fun k _ => ?_).trans (level_sum _ (by positivity) _)
+  refine (Finset.sum_le_sum fun k _ => ?_).trans (level_sum_le _ (by positivity) _)
   refine mul_le_mul_right (ENNReal.ofReal_le_ofReal ?_) _
   have hk : (0:ℝ) ≤ k := Nat.cast_nonneg k
-  have g₁ : X+k ≤ x k := gapLevel_lower X n m k
+  have g₁ : X+k ≤ x k := add_le_gapLevel X n m k
   have g₂ : exp (-(C*H^2*x k/8)) ≤ exp (-(2*X))*exp (-(2*k)) := by
     rw [← exp_add,hH₁]
     exact exp_le_exp.mpr (by linarith)
@@ -207,7 +211,8 @@ theorem split_sum {C H D κ₀ B X : ℝ} (hC : 0 < C) (hc : 0 < c) (hκ₀ : 0 
   linarith
 
 /-- The Haar coefficients of the posterior are uniformly close to the true ones at deep levels. -/
-theorem posterior_gap (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → ℝ≥0} (ha : ∀ i, 0 < a i)
+theorem exists_eventually_posterior_gap_le (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → ℝ≥0}
+    (ha : ∀ i, 0 < a i)
     {κ₀ : ℝ} (hκ₀ : 0 < κ₀) (ht : ThickSlab (dirichletLaw a) (c/(4*C)) κ₀) (hκ : 2*log 2 < κ) (hw : DecayingWeights w κ)
     (hm : ∀ᶠ n : ℕ in atTop, ∀ k ≤ m n, w n k = 1) (hv : GapEnvelope v m L) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ᶠ n : ℕ in atTop, ∀ (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P], RegularPathTruth P α c C →
@@ -242,7 +247,7 @@ theorem posterior_gap (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → ℝ
     rw [mul_zero] at h
     obtain ⟨X,hX₁,hX₂⟩ := ((h.eventually (gt_mem_nhds (by positivity : 0 < ε/3))).and (eventually_ge_atTop 1)).exists
     exact ⟨X,hX₂,hX₁.le⟩
-  obtain ⟨N₁,hN₁⟩ := hv.small (X := X) (M := T) (by linarith) hT hε
+  obtain ⟨N₁,hN₁⟩ := hv.exists_eventually_sqrt_gapLevel_le (X := X) (M := T) (by linarith) hT hε
   obtain ⟨N₂,hN₂⟩ := eventually_atTop.mp (hv.root (2*C^2*√(1/δ)/ε))
   let η := min 1 (min (1/H) (min (1/3) (min (1/2) (c/(4*C))/(4*C*H/c))))
   have hη : 0 < η := by
@@ -262,7 +267,7 @@ theorem posterior_gap (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → ℝ
   have hn₁ : (1:ℝ) ≤ n := by exact_mod_cast h₃
   let x := gapLevel X n (m n)
   have hx (k : ℕ) : 1 ≤ x k := by
-    have := gapLevel_lower X n (m n) k
+    have := add_le_gapLevel X n (m n) k
     have : (0:ℝ) ≤ k := Nat.cast_nonneg k
     simp only [x]
     linarith
@@ -276,17 +281,20 @@ theorem posterior_gap (hα : 0 < α) (hc : 0 < c) (hC : 0 < C) {a : Bool → ℝ
   have hω : (0:ℝ) < (n:ℝ)^(-B) := rpow_pos_of_pos hn₀ _
   have hω₁ (k : ℕ) (hk : k < J n) : (n:ℝ)^(-B) ≤ w n k :=
     h₅ k ((pow_le_pow_right₀ one_le_two hk.le).trans h₉)
-  have key := hP.accurate_splits hc ha hκ₀ ht h₃ hm hω hω₁ hx hH hD
+  have key := hP.accurate_splits_le hc ha hκ₀ ht h₃ hm hω hω₁ hx hH hD
     (fun k hk => (h₂ k hk.le).1.trans (pow_le_one₀ hη.le η₁))
     (fun k hk => (mul_le_mul_of_nonneg_left ((hs k hk).trans η₂) hH.le).trans_eq (by field_simp))
     (fun k hk => by
       have h := (le_div_iff₀ (by positivity : 0 < 4*C*H/c)).mp ((hs k hk).trans η₄)
       rwa [mul_comm] at h)
-  have hsum := split_sum hC hc hκ₀ hB hX₀ hH₁ hD₁ h₃ (m n) (J n)
+  have hsum := split_sum_le hC hc hκ₀ hB hX₀ hH₁ hD₁ h₃ (m n) (J n)
   refine (measure_mono_ae ?_).trans (key.trans ((add_le_add hsum (h₁₁.trans h₇.le)).trans ?_))
-  · filter_upwards [posterior_interior (spikeTree_interior (w n) (dirichlet_interior ha)) (sampleLaw P n)] with u hu hb h
+  · filter_upwards
+      [posterior_interior (interiorSplits_spikeTree (w n) (dirichlet_interior ha)) (sampleLaw P n)]
+        with u hu hb h
     refine hb fun l hl hl' => ?_
-    have g := hP.accurate_haar hα hC.le hu hK h₃ (gapLevel_mono X n (m n)) (one_pos.le.trans (hx 0))
+    have g :=
+        hP.accurate_haar_le hα hC.le hu hK h₃ (gapLevel_mono X n (m n)) (one_pos.le.trans (hx 0))
       (fun k hk => by linarith [hs k hk]) h₁₀ h l
     refine g.trans ?_
     split

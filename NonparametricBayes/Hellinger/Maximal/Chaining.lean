@@ -37,7 +37,7 @@ Everything is deterministic: no measure is involved.
 
 open Finset
 
-namespace NonparametricBayes.Hellinger.VdW
+namespace NonparametricBayes.Hellinger.Maximal
 
 /-! ### Index tuples -/
 
@@ -60,7 +60,7 @@ def restrict {p q : ℕ} (h : p ≤ q) (k : Tup N q) : Tup N p :=
 
 @[simp] theorem restrict_refl {q : ℕ} (h : q ≤ q) (k : Tup N q) : restrict h k = k := rfl
 
-@[simp] theorem restrict_restrict {p q r : ℕ} (h₁ : p ≤ q) (h₂ : q ≤ r) (k : Tup N r) :
+@[simp] theorem restrict_restrict_eq {p q r : ℕ} (h₁ : p ≤ q) (h₂ : q ≤ r) (k : Tup N r) :
     restrict h₁ (restrict h₂ k) = restrict (h₁.trans h₂) k := rfl
 
 end Tup
@@ -100,10 +100,10 @@ noncomputable def idx (q : ℕ) (f : F) : Tup C.N q := fun p => C.cell p f
 
 @[simp] theorem idx_apply (q : ℕ) (f : F) (p : Fin (q + 1)) : C.idx q f p = C.cell p f := rfl
 
-theorem idx_last (q : ℕ) (f : F) : C.idx q f (Fin.last q) = C.cell q f := rfl
+theorem idx_eq_cell (q : ℕ) (f : F) : C.idx q f (Fin.last q) = C.cell q f := rfl
 
 /-- `idx` is restriction-compatible. -/
-@[simp] theorem restrict_idx {p q : ℕ} (h : p ≤ q) (f : F) :
+@[simp] theorem restrict_eq_idx {p q : ℕ} (h : p ≤ q) (f : F) :
     Tup.restrict h (C.idx q f) = C.idx p f := rfl
 
 /-! ### Intersection brackets -/
@@ -157,19 +157,19 @@ theorem upperB_le_upperB_restrict {p q : ℕ} (h : p ≤ q) (k : Tup C.N q) :
 /-! ### (C1) -/
 
 /-- **(C1)** If `k_q(g) = k_q(f)`, then `L_q(k_q f) ≤ g ≤ U_q(k_q f)`. -/
-theorem bracket_of_idx_eq {q : ℕ} {f g : F} (h : C.idx q g = C.idx q f) :
+theorem lowerB_le_and_le_upperB_of_idx_eq {q : ℕ} {f g : F} (h : C.idx q g = C.idx q f) :
     C.lowerB q (C.idx q f) ≤ g ∧ (g : 𝒳 → ℝ) ≤ C.upperB q (C.idx q f) := by
   rw [← h]
   exact ⟨(C.lowerB_le_iff _ _).2 fun p => C.l_cell_le p g,
     (C.le_upperB_iff _ _).2 fun p => C.le_u_cell p g⟩
 
-theorem bracket_idx (q : ℕ) (f : F) :
+theorem lowerB_le_and_le_upperB (q : ℕ) (f : F) :
     C.lowerB q (C.idx q f) ≤ f ∧ (f : 𝒳 → ℝ) ≤ C.upperB q (C.idx q f) :=
-  C.bracket_of_idx_eq rfl
+  C.lowerB_le_and_le_upperB_of_idx_eq rfl
 
 /-- **(C1)** `0 ≤ Δ_q f`. -/
 theorem width_idx_nonneg (q : ℕ) (f : F) (x : 𝒳) : 0 ≤ C.width q (C.idx q f) x := by
-  have h := C.bracket_idx q f
+  have h := C.lowerB_le_and_le_upperB q f
   have h1 := h.1 x
   have h2 := h.2 x
   rw [width_apply]
@@ -183,7 +183,7 @@ def Realized (q : ℕ) (k : Tup C.N q) : Prop := ∃ f : F, C.idx q f = k
 /-- The chosen representative of a realized tuple, as an element of `F`. -/
 noncomputable def repF (q : ℕ) (k : Tup C.N q) (h : C.Realized q k) : F := Classical.choose h
 
-theorem idx_repF {q : ℕ} {k : Tup C.N q} (h : C.Realized q k) : C.idx q (C.repF q k h) = k :=
+theorem idx_eq {q : ℕ} {k : Tup C.N q} (h : C.Realized q k) : C.idx q (C.repF q k h) = k :=
   Classical.choose_spec h
 
 open Classical in
@@ -215,24 +215,24 @@ theorem proj_eq_projF (q : ℕ) (f : F) : C.proj q f = C.projF q f := C.rep_of_r
 
 theorem proj_mem (q : ℕ) (f : F) : C.proj q f ∈ F := C.rep_mem ⟨f, rfl⟩
 
-theorem idx_projF (q : ℕ) (f : F) : C.idx q (C.projF q f) = C.idx q f := C.idx_repF _
+theorem idx_projF_eq (q : ℕ) (f : F) : C.idx q (C.projF q f) = C.idx q f := C.idx_eq _
 
 theorem idx_projF_of_le {p q : ℕ} (h : p ≤ q) (f : F) :
     C.idx p (C.projF q f) = C.idx p f := by
-  rw [← C.restrict_idx h, C.idx_projF, C.restrict_idx]
+  rw [← C.restrict_eq_idx h, C.idx_projF_eq, C.restrict_eq_idx]
 
 /-- **(C1)** `L_q(k_q f) ≤ π_q f ≤ U_q(k_q f)`. -/
-theorem bracket_proj (q : ℕ) (f : F) :
+theorem lowerB_le_proj_and_proj_le_upperB (q : ℕ) (f : F) :
     C.lowerB q (C.idx q f) ≤ C.proj q f ∧ C.proj q f ≤ C.upperB q (C.idx q f) := by
-  rw [C.proj_eq_projF]; exact C.bracket_of_idx_eq (C.idx_projF q f)
+  rw [C.proj_eq_projF]; exact C.lowerB_le_and_le_upperB_of_idx_eq (C.idx_projF_eq q f)
 
 /-- **(C1)** `|f − π_q f| ≤ Δ_q f`. -/
 theorem abs_sub_proj_le (q : ℕ) (f : F) (x : 𝒳) :
     |(f : 𝒳 → ℝ) x - C.proj q f x| ≤ C.width q (C.idx q f) x := by
-  have h1 := (C.bracket_idx q f).1 x
-  have h2 := (C.bracket_idx q f).2 x
-  have h3 := (C.bracket_proj q f).1 x
-  have h4 := (C.bracket_proj q f).2 x
+  have h1 := (C.lowerB_le_and_le_upperB q f).1 x
+  have h2 := (C.lowerB_le_and_le_upperB q f).2 x
+  have h3 := (C.lowerB_le_proj_and_proj_le_upperB q f).1 x
+  have h4 := (C.lowerB_le_proj_and_proj_le_upperB q f).2 x
   rw [width_apply, abs_sub_le_iff]
   constructor <;> linarith
 
@@ -276,11 +276,11 @@ theorem width_idx_le_pred (q : ℕ) (f : F) (x : 𝒳) :
 
 theorem abs_proj_sub_proj_le {p q : ℕ} (h : p ≤ q) (f : F) (x : 𝒳) :
     |C.proj q f x - C.proj p f x| ≤ C.width p (C.idx p f) x := by
-  have hq := C.bracket_of_idx_eq (C.idx_projF_of_le h f)
+  have hq := C.lowerB_le_and_le_upperB_of_idx_eq (C.idx_projF_of_le h f)
   have h1 := hq.1 x
   have h2 := hq.2 x
-  have h3 := (C.bracket_proj p f).1 x
-  have h4 := (C.bracket_proj p f).2 x
+  have h3 := (C.lowerB_le_proj_and_proj_le_upperB p f).1 x
+  have h4 := (C.lowerB_le_proj_and_proj_le_upperB p f).2 x
   rw [C.proj_eq_projF q f, width_apply, abs_sub_le_iff]
   constructor <;> linarith
 
@@ -419,18 +419,18 @@ noncomputable def link (q : ℕ) (k : Tup C.N q) (x : 𝒳) : ℝ :=
   (C.rep q k x - C.rep (q - 1) (Tup.restrict (Nat.sub_le q 1) k) x) *
     C.indA t (q - 1) (Tup.restrict (Nat.sub_le q 1) k) x
 
-theorem link_idx (q : ℕ) (f : F) (x : 𝒳) :
+theorem link_eq_proj (q : ℕ) (f : F) (x : 𝒳) :
     C.link t q (C.idx q f) x =
       (C.proj q f x - C.proj (q - 1) f x) * C.indA t (q - 1) (C.idx (q - 1) f) x := rfl
 
-theorem termB_idx (q : ℕ) (f : F) (x : 𝒳) :
+theorem termB_eq_width (q : ℕ) (f : F) (x : 𝒳) :
     C.termB t q (C.idx q f) x = C.width q (C.idx q f) x * C.indB t q (C.idx q f) x := rfl
 
-theorem termA_idx (q : ℕ) (f : F) (x : 𝒳) :
+theorem termA_eq_width (q : ℕ) (f : F) (x : 𝒳) :
     C.termA t q (C.idx q f) x = C.width q (C.idx q f) x * C.indA t q (C.idx q f) x := rfl
 
 /-- `A_{q−1} f` as a function of the level-`q` cell. -/
-theorem indA_pred_idx (q : ℕ) (f : F) (x : 𝒳) :
+theorem indA_pred_idx_eq (q : ℕ) (f : F) (x : 𝒳) :
     C.indA t (q - 1) (C.idx (q - 1) f) x =
       C.indA t (q - 1) (Tup.restrict (Nat.sub_le q 1) (C.idx q f)) x := rfl
 
@@ -452,7 +452,7 @@ theorem sub_proj_zero_eq (f : F) (Q : ℕ) (x : 𝒳) :
     linear_combination (-((f : 𝒳 → ℝ) x - C.proj 0 f x)) * h0
   | succ Q ih =>
     have h1 := C.indB_succ_add_indA_succ t Q (C.idx (Q + 1) f) x
-    rw [C.restrict_idx] at h1
+    rw [C.restrict_eq_idx] at h1
     rw [sum_range_succ, sum_Ico_succ_top (by omega : 1 ≤ Q + 1), Nat.add_sub_cancel]
     linear_combination ih - ((f : 𝒳 → ℝ) x - C.proj (Q + 1) f x) * h1
 
@@ -615,4 +615,4 @@ end MeasurabilityF
 
 end BracketChain
 
-end NonparametricBayes.Hellinger.VdW
+end NonparametricBayes.Hellinger.Maximal

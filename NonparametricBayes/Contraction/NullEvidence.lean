@@ -17,7 +17,7 @@ open scoped ENNReal
 namespace NonparametricBayes
 open Hellinger
 
-theorem cap_times_distance_top {X : Type*} [MeasurableSpace X] {P Q : Measure X}
+theorem likelihoodCap_mul_hellingerSq_eq_top {X : Type*} [MeasurableSpace X] {P Q : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (h : ¬ P ≪ Q) :
     likelihoodCap P Q * hellingerSq P Q = ∞ := by
   have ht : likelihoodCap P Q = ∞ := by simp [likelihoodCap,h]
@@ -40,7 +40,7 @@ theorem null_witness_failure {n : ℕ} (hn : 0 < n) (ε : ℝ) :
     have : P {true} = 0 := h (by simp [Q])
     simp [P] at this
   have hw : W = ∅ := by
-    simp [W,cap_times_distance_top ha,ENNReal.ofReal_ne_top]
+    simp [W,likelihoodCap_mul_hellingerSq_eq_top ha,ENNReal.ofReal_ne_top]
   have hs : sampleLaw Q n ⟂ₘ sampleLaw P n := by
     let i : Fin n := ⟨0,hn⟩
     let s := ({true} : Set Bool)

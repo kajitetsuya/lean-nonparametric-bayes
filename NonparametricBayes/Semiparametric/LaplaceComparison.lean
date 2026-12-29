@@ -48,7 +48,7 @@ theorem hasDerivAt_weighted {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {Z :
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds t one_pos) (Eventually.of_forall fun s => (hi (hF s)).aestronglyMeasurable) (hi (hF t)) (hi (hZ.mul (hF t))).aestronglyMeasurable (ae_of_all _ h₁) hB (ae_of_all _ h₂)).2
 
 /-- **The differential inequality for the Laplace transform.** The main terms are those of Theorem 1 of the paper. -/
-theorem derivative_bound (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (σ ψ t : ℝ) :
+theorem abs_deriv_laplace_le_sqrt (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (σ ψ t : ℝ) :
     abs (deriv (laplace P₀ l Φ χ N ψ) t-σ^2*t*laplace P₀ l Φ χ N ψ t) ≤
       (√N*supOn χ (fun x => Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x)+abs t*supOn χ fun x => σ^2-along V Φ x)*laplace P₀ l Φ χ N ψ t+(√N)⁻¹*tilted P₀ V l Φ χ N ψ t := by
   have := h.proper.isProbabilityMeasure
@@ -64,7 +64,7 @@ theorem derivative_bound (h : Setting P₀ V δ l Φ χ) (hN : 0 < N) (σ ψ t :
   have hexp (z : ℝ) : HasDerivAt (fun y => Real.exp (t*y)) (t*Real.exp (t*z)) z := by
     have h₁ : HasDerivAt (fun y => t*y) t z := by simpa using (hasDerivAt_id z).const_mul t
     simpa [mul_comm] using h₁.exp
-  have hp := h.parts hN ψ hexp (by fun_prop)
+  have hp := h.parts_eq_zero hN ψ hexp (by fun_prop)
   have cA : Continuous fun x => Φ x+N⁻¹*along V l x-ψ+N⁻¹*δ x := ((h.functional.continuous.add (continuous_const.mul c₁)).sub continuous_const).add (continuous_const.mul h.divergence.continuous)
   have cS : Continuous fun x => σ^2-along V Φ x := continuous_const.sub c₂
   have hD : deriv (laplace P₀ l Φ χ N ψ) t = ∫ x, χ x*(√N*(Φ x-ψ)*Real.exp (t*(√N*(Φ x-ψ)))) ∂posterior P₀ l := (hasDerivAt_weighted cZ h.cutoff.continuous h.compact h.nonneg t).deriv

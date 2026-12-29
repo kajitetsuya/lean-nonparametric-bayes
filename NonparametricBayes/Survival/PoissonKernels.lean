@@ -44,7 +44,8 @@ theorem measurable_mean {G : P × ℝ≥0∞ × Measure X → ℝ≥0∞} (hg : 
   have h₁ (p : P) : ∫⁻ N, G (p,∫⁻ x, g (p,x) ∂N,N) ∂PoissonProcess.law ν = ∫⁻ ω, G (p,partsIntegral g (p,ω),Measure.sum ω) ∂PoissonProcess.parts ν := by
     have m₁ : Measurable fun N : Measure X => G (p,∫⁻ x, g (p,x) ∂N,N) := hG.comp (measurable_const.prodMk ((Measure.measurable_lintegral (hg.comp measurable_prodMk_left)).prodMk measurable_id))
     rw [PoissonProcess.law,lintegral_map m₁ PoissonProcess.measurable_sum]
-    refine lintegral_congr_ae ((ae_all_iff.mpr fun n => PoissonProcess.ae_part ν n).mono fun ω hω => ?_)
+    refine lintegral_congr_ae
+        ((ae_all_iff.mpr fun n => PoissonProcess.ae_part_lt ν n).mono fun ω hω => ?_)
     beta_reduce
     rw [partsIntegral_eq g p hω]
   simp_rw [h₁]
@@ -69,11 +70,14 @@ def tiltKernel (ν : Measure X) [SFinite ν] (hg : Measurable g) : Kernel P (Mea
       · rw [ite_eq_right h,piecewise_eq_of_notMem {p | exponent ν (fun x => g (p,x)) = ⊤} _ _ h]
         change _ = (expNeg (exponent ν fun x => g (p,x)))⁻¹*∫⁻ N, expNeg (∫⁻ x, g (p,x) ∂N)*A.indicator 1 N ∂PoissonProcess.law ν
         have hp : Measurable fun x => g (p,x) := hg.comp measurable_prodMk_left
-        rw [tilt hp (measurable_one.indicator hA),← mul_assoc,ENNReal.inv_mul_cancel (expNeg_ne_zero h) (expNeg_ne_top _),one_mul,lintegral_indicator_one hA]
+        rw [lintegral_law_eq_expNeg hp (measurable_one.indicator hA),← mul_assoc,
+            ENNReal.inv_mul_cancel (expNeg_ne_zero h)
+              (expNeg_ne_top _),one_mul,lintegral_indicator_one hA]
     rw [h₁]
     exact measurable_const.piecewise hs hD
 
-theorem tiltKernel_of (hg : Measurable g) {p : P} (h : exponent ν (fun x => g (p,x)) ≠ ⊤) : tiltKernel ν hg p = PoissonProcess.law (tilted ν fun x => g (p,x)) := by
+theorem tiltKernel_eq_law (hg : Measurable g) {p : P} (h : exponent ν (fun x => g (p,x)) ≠ ⊤) :
+    tiltKernel ν hg p = PoissonProcess.law (tilted ν fun x => g (p,x)) := by
   classical
   exact ite_eq_right h
 
@@ -86,9 +90,9 @@ instance (hg : Measurable g) : IsMarkovKernel (tiltKernel ν hg) := ⟨fun p => 
 theorem lintegral_tiltKernel (hg : Measurable g) (p : P) {H : Measure X → ℝ≥0∞} (hH : Measurable H) :
     ∫⁻ N, expNeg (∫⁻ x, g (p,x) ∂N)*H N ∂PoissonProcess.law ν = expNeg (exponent ν fun x => g (p,x))*∫⁻ N, H N ∂tiltKernel ν hg p := by
   have hp : Measurable fun x => g (p,x) := hg.comp measurable_prodMk_left
-  rw [tilt hp hH]
+  rw [lintegral_law_eq_expNeg hp hH]
   by_cases h : exponent ν (fun x => g (p,x)) = ⊤
   · simp only [h,expNeg_top,zero_mul]
-  · rw [tiltKernel_of hg h]
+  · rw [tiltKernel_eq_law hg h]
 
 end NonparametricBayes.PoissonKernels

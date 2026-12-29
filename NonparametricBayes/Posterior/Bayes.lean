@@ -23,7 +23,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
 
 /-- Any positive outer prior mass of parameters dominating the truth suffices
 for transfer to the sampling law (GV §1.3, p. 6). -/
-theorem ac_predictive_of_mass {P : Measure X}
+theorem absolutelyContinuous_bind_of_mass {P : Measure X}
     (hm : π {θ | P ≪ K θ} ≠ 0) : P ≪ K ∘ₘ π := by
   refine Measure.AbsolutelyContinuous.mk fun s hs hz => ?_
   rw [Measure.bind_apply hs K.aemeasurable, lintegral_eq_zero_iff (K.measurable_coe hs)] at hz
@@ -47,7 +47,7 @@ theorem predictive_eq_withDensity [SFinite π] [SFinite ν]
 
 /-- Cancelling the evidence also works at zero because every numerator vanishes.
 Only infinite evidence has to be excluded. -/
-theorem evidence_mul_update {w : Θ → ℝ≥0∞} {F : Measure Θ} {s : Set Θ}
+theorem evidence_mul_update_eq {w : Θ → ℝ≥0∞} {F : Measure Θ} {s : Set Θ}
     (hs : MeasurableSet s) (h : (∫⁻ θ, w θ ∂π) < ∞) :
     (∫⁻ θ, w θ ∂π) * weightedUpdate π w F s = ∫⁻ θ in s, w θ ∂π := by
   by_cases hz : (∫⁻ θ, w θ ∂π) = 0
@@ -77,7 +77,7 @@ theorem isPosterior_updateKernel [IsFiniteMeasure π] [IsFiniteKernel K] [SFinit
     _ = ∫⁻ x in s, ∫⁻ θ in t, w x θ ∂π ∂ν := by
       refine lintegral_congr_ae (ae_restrict_of_ae ?_)
       filter_upwards [ae_lt_top hz hfin] with x hx
-      exact evidence_mul_update ht hx
+      exact evidence_mul_update_eq ht hx
     _ = _ := by
       rw [lintegral_lintegral_swap hw.aemeasurable]
       refine lintegral_congr_ae (ae_restrict_of_ae ?_)

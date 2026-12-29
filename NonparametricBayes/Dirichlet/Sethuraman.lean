@@ -57,7 +57,7 @@ theorem isDirichletProcess_gammaStickLaw (hα : α univ ≠ 0)
   have hm := ENNReal.toNNReal_pos hα (measure_ne_top _ _)
   have hv := gammaBreak_support (H := H) hm (show (0 : ℝ≥0) < 1 from zero_lt_one)
   apply isDirichletProcess_of_gammaFixed hα hH
-  exact streamDraw_fixed measurable_gammaBreak measurable_snd.snd
+  exact isAtomicFixed_map_streamDraw measurable_gammaBreak measurable_snd.snd
     (hv.mono (fun _ hz => ⟨hz.1.1, hz.1.2.le⟩)) (by fun_prop) (hv.mono fun _ hz => hz.2)
 
 /-- Existence and uniqueness on every measurable space for every nonzero

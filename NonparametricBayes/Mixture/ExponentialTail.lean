@@ -17,7 +17,7 @@ open MeasureTheory Module Filter Real
 open scoped Topology
 namespace NonparametricBayes
 
-theorem exp_power_dominates {b τ r : ℝ} (hb : 0 < b) (ht : 0 < τ) (hr : 0 < r) :
+theorem eventually_exp_power_dominates_le {b τ r : ℝ} (hb : 0 < b) (ht : 0 < τ) (hr : 0 < r) :
     ∀ᶠ x in atTop, exp (-b*x^τ) ≤ (1+x)^(-r) := by
   have h := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (r/τ) b hb).comp
     (tendsto_rpow_atTop ht)
@@ -35,7 +35,8 @@ theorem exp_power_dominates {b τ r : ℝ} (hb : 0 < b) (ht : 0 < τ) (hr : 0 < 
   rw [mul_comm]
   exact (mul_le_mul_of_nonneg_right h₁ (exp_pos _).le).trans (by rw [mul_assoc];exact h₂)
 
-theorem IsUnitDensity.exponential_moment {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+theorem IsUnitDensity.integrable_exp_two_mul_norm {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X]
     [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
     {μ : Measure X} [μ.IsAddHaarMeasure] {p : X → ℝ} (hp : IsUnitDensity μ p)
     {a b c τ : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (ht : 0 < τ)
@@ -44,7 +45,7 @@ theorem IsUnitDensity.exponential_moment {X : Type*} [NormedAddCommGroup X] [Nor
   let r := (finrank ℝ X:ℝ)+1
   have hr : (finrank ℝ X:ℝ) < r := by unfold r; linarith
   have hr' : 0 < r := (Nat.cast_nonneg _).trans_lt hr
-  obtain ⟨R,hR⟩ := eventually_atTop.1 (exp_power_dominates (half_pos hb) ht hr')
+  obtain ⟨R,hR⟩ := eventually_atTop.1 (eventually_exp_power_dominates_le (half_pos hb) ht hr')
   let C := max a R
   have hi := (hp.2.2.1.const_mul (exp (b/2*C^τ))).add
     ((integrable_one_add_norm (μ := μ) hr).const_mul c)

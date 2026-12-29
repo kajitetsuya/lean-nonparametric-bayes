@@ -37,19 +37,19 @@ theorem fractional_divergence_tail [IsProbabilityMeasure P] [SigmaFinite μ]
       ENNReal.ofReal (2/((D-1+t)^2*m)) := by
   have hm' : 0 < m := by linarith
   have hd : 0 < D-1+t := by linarith
-  have he := affinity_tail (relativePower_measurable hw hr a) F
-    (relativePower_normalizer hP hw hq hz ha) hW hm (mul_pos hd hm') (mul_pos ht hm').le hp
-    (fun θ hθ => raw_budget_power ha (f := fun z => w z θ / r z) (h θ hθ))
+  have he := affinity_tail_le (relativePower_measurable hw hr a) F
+    (ae_lintegral_relativePower_lt_top hP hw hq hz ha) hW hm (mul_pos hd hm') (mul_pos ht hm').le hp
+    (fun θ hθ => logWeightBudget_powerWeight ha (f := fun z => w z θ / r z) (h θ hθ))
   rw [show m + (D-1+t)*m + 2*(t*m) = (D+3*t)*m by ring,
     show 2*m/((D-1+t)*m)^2 = 2/((D-1+t)^2*m) by field_simp] at he
   refine le_trans (measure_mono_ae ?_) he
-  filter_upwards [relativePower_update (π := π) hw hr hz F a] with z hz'
+  filter_upwards [updateKernel_ae_eq_updateKernel (π := π) hw hr hz F a] with z hz'
   intro h'
   rw [hz']
   have heq : smallAffinity P (relativePower w r a) ((D+3*t)*m) =
       {θ | (↑(((D+3*t)*m)/(1-a)) : EReal) ≤ relativeDivergence P w r a θ} := by
     ext θ
-    exact (affinityDivergence_ge ha.2 _).symm
+    exact (one_sub_le_affinityDivergence_iff ha.2 _).symm
   rw [heq]
   exact h'
 

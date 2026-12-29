@@ -19,7 +19,7 @@ open BoundedMeans
 variable {E X T : Type*} [MeasurableSpace E] [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P] {f : T → X → ℝ} {κ : ℝ} {n : ℕ}
 
 /-- The mean and the centered second moment of a function with a small second moment. -/
-theorem center_split {f : X → ℝ} (hf : MemLp f 2 P) (h : ∫ x, f x^2 ∂P ≤ (κ/2)^2) :
+theorem center_split_le {f : X → ℝ} (hf : MemLp f 2 P) (h : ∫ x, f x^2 ∂P ≤ (κ/2)^2) :
     (∫ x, (f x-∫ y, f y ∂P)^2 ∂P)+(∫ x, f x ∂P)^2 ≤ (κ/2)^2 := by
   have h₂ := variance_eq_sub hf
   rw [variance_eq_integral hf.aestronglyMeasurable.aemeasurable] at h₂
@@ -27,7 +27,8 @@ theorem center_split {f : X → ℝ} (hf : MemLp f 2 P) (h : ∫ x, f x^2 ∂P �
   linarith
 
 /-- The uniform bounds for the sums of squares and the weighted sums. -/
-theorem class_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncurry ψ)) {B δ : ℝ} (hB : 0 < B) (hψ₁ : ∀ e x, |ψ e x| ≤ B) (hn : 0 < n)
+theorem exists_class_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncurry ψ)) {B δ : ℝ}
+    (hB : 0 < B) (hψ₁ : ∀ e x, |ψ e x| ≤ B) (hn : 0 < n)
     (hκ : 0 < κ) (hκδ : κ ≤ δ/9) (hκB : 33*B*κ ≤ δ/4) (hf₂ : ∀ t, MemLp (f t) 2 P)
     (h₁ : ∀ t, ∫ x, f t x^2 ∂P ≤ (κ/2)^2) : ∃ N : Set (E × (Fin n → X)), MeasurableSet N ∧
       (∀ e, (Measure.pi fun _ => P) {x | (e,x) ∈ N} ≤
@@ -42,12 +43,14 @@ theorem class_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncurry ψ
   let m : T → ℝ := fun t => ∫ x, f t x ∂P
   let g : T → X → ℝ := fun t x => f t x-m t
   have hi (t : T) : Integrable (f t) P := (hf₂ t).integrable one_le_two
-  have hv (t : T) : (∫ x, g t x^2 ∂P)+m t^2 ≤ (κ/2)^2 := center_split (hf₂ t) (h₁ t)
+  have hv (t : T) : (∫ x, g t x^2 ∂P)+m t^2 ≤ (κ/2)^2 := center_split_le (hf₂ t) (h₁ t)
   have hv₀ (t : T) : 0 ≤ ∫ x, g t x^2 ∂P := integral_nonneg fun _ => sq_nonneg _
   have hK : 0 < κ*√n := by positivity
   have hψ₂ (e : E) : Measurable (ψ e) := hψ.comp measurable_prodMk_left
   have hψ₃ (e : E) : Integrable (ψ e) P := Integrable.of_bound (hψ₂ e).aestronglyMeasurable B (ae_of_all _ (hψ₁ e))
-  obtain ⟨N,hN,hN₁,hN₂⟩ := multiplier_sums (P := P) hψ hB hψ₁ hK (measurableSet_toMeasurable (Measure.pi fun _ => P) D).compl
+  obtain ⟨N,hN,hN₁,hN₂⟩ :=
+      exists_multiplier_sums (P := P) hψ hB hψ₁ hK
+        (measurableSet_toMeasurable (Measure.pi fun _ => P) D).compl
   have hg (t : T) : SmallSums P (toMeasurable (Measure.pi fun _ => P) D)ᶜ (κ*√n) (g t) := by
     refine ⟨(hf₂ t).sub (memLp_const _),?_,?_,fun x hx => ?_⟩
     · change ∫ x, (f t x-m t) ∂P = 0
@@ -70,7 +73,8 @@ theorem class_sums {ψ : E → X → ℝ} (hψ : Measurable (Function.uncurry ψ
   · refine (measure_union_le {x | (e,x) ∈ N} {x | (e,x) ∈ J}).trans (add_le_add ?_ ?_)
     · have h := hN₁ e
       rwa [compl_compl,measure_toMeasurable] at h
-    · refine (sum_tail (hψ₂ e) (hψ₁ e) n (show 0 < δ/κ*√n by positivity)).trans_eq (congrArg _ ?_)
+    · refine (sum_tail_le (hψ₂ e) (hψ₁ e) n (show 0 < δ/κ*√n by positivity)).trans_eq
+        (congrArg _ ?_)
       rw [mul_pow,hr₂]
       field_simp
   simp only [mem_union,not_or] at hx

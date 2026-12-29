@@ -55,19 +55,26 @@ theorem scoreAt_sub {ν : Measure ℝ} {n : ℕ} (d : Fin n → ℝ × Bool) {f 
   rw [e]
   split_ifs <;> ring
 
-theorem quotient_bound (h : Regular m c C) (h₀ : ∀ x, x ∉ Ioc (0 : ℝ) 1 → ψ x = 0) (hB : ∀ x, |ψ x| ≤ B) (x : ℝ) : |ψ x/m x| ≤ B*c⁻¹ := by
+theorem quotient_le (h : Regular m c C) (h₀ : ∀ x, x ∉ Ioc (0 : ℝ) 1 → ψ x = 0)
+    (hB : ∀ x, |ψ x| ≤ B) (x : ℝ) : |ψ x/m x| ≤ B*c⁻¹ := by
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · rw [div_eq_mul_inv,abs_mul,abs_of_pos (h.inv_bound hx).1]
-    exact mul_le_mul (hB x) (h.inv_bound hx).2 (h.inv_bound hx).1.le hB₀
+  · rw [div_eq_mul_inv,abs_mul,abs_of_pos (h.inv_pos_and_inv_le_inv hx).1]
+    exact mul_le_mul (hB x) (h.inv_pos_and_inv_le_inv hx).2 (h.inv_pos_and_inv_le_inv hx).1.le hB₀
   · rw [h₀ x hx,zero_div,abs_zero]
     exact mul_nonneg hB₀ (inv_pos.mpr h.lower_pos).le
 
 /-- The centered functional of the paper and the one with the projected direction. -/
-theorem value_split {n K : ℕ} (d : Fin n → ℝ × Bool) (h : Regular m c C) (hl₀ : Integrable l₀ unit) (hs : IsStep K ψ) (h₀ : ∀ x, x ∉ Ioc (0 : ℝ) 1 → ψ x = 0) (hB : ∀ x, |ψ x| ≤ B) (l : ℝ → ℝ) :
+theorem value_eq_coefficient {n K : ℕ} (d : Fin n → ℝ × Bool) (h : Regular m c C)
+    (hl₀ : Integrable l₀ unit) (hs : IsStep K ψ) (h₀ : ∀ x, x ∉ Ioc (0 : ℝ) 1 → ψ x = 0)
+      (hB : ∀ x, |ψ x| ≤ B) (l : ℝ → ℝ) :
     value l₀ m d ψ l = coefficient unit d l₀ ψ (direction K m ψ) l-scoreAt unit l₀ d (gap K m ψ) := by
-  have i₁ : Integrable (fun x => l₀ x*(ψ x/m x)) unit := integrable_mul hl₀ (hs.measurable.div h.measurable) (quotient_bound h h₀ hB)
-  have i₂ : Integrable (fun x => l₀ x*direction K m ψ x) unit := integrable_mul (B := B*c⁻¹) hl₀ (measurable_direction K m ψ) fun x => (h.direction_abs hs x).trans (mul_le_mul_of_nonneg_right (hB x) (inv_pos.mpr h.lower_pos).le)
+  have i₁ : Integrable (fun x => l₀ x*(ψ x/m x)) unit :=
+      integrable_mul hl₀ (hs.measurable.div h.measurable) (quotient_le h h₀ hB)
+  have i₂ : Integrable (fun x => l₀ x*direction K m ψ x) unit :=
+      integrable_mul (B := B*c⁻¹) hl₀ (measurable_direction K m ψ) fun x =>
+        (h.abs_direction_le hs x).trans
+          (mul_le_mul_of_nonneg_right (hB x) (inv_pos.mpr h.lower_pos).le)
   have e := scoreAt_sub d i₁ i₂
   change scoreAt unit l₀ d (gap K m ψ) = _ at e
   rw [value,coefficient,coefficient,e]
@@ -76,11 +83,14 @@ theorem value_split {n K : ℕ} (d : Fin n → ℝ × Bool) (h : Regular m c C) 
 /-- The variance of the limit. -/
 def variance (l₀ m ψ : ℝ → ℝ) : ℝ := ∫ x, l₀ x*(ψ x^2/m x) ∂unit
 
-theorem variance_limit {K : ℕ → ℕ} (hK : Tendsto K atTop atTop) (h : Regular m c C) (hl₀ : Integrable l₀ unit) {J : ℕ} (hs : IsStep J ψ) (hB : ∀ x, |ψ x| ≤ B) :
+theorem tendsto_variance {K : ℕ → ℕ} (hK : Tendsto K atTop atTop) (h : Regular m c C)
+    (hl₀ : Integrable l₀ unit) {J : ℕ} (hs : IsStep J ψ) (hB : ∀ x, |ψ x| ≤ B) :
     Tendsto (fun j => ∫ x, l₀ x*direction (K j) m ψ x^2*m x ∂unit) atTop (𝓝 (variance l₀ m ψ)) := by
   have hci := (inv_pos.mpr h.lower_pos).le
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  have hd : ∀ᶠ j in atTop, ∀ x, |direction (K j) m ψ x| ≤ B*c⁻¹ := (hK.eventually_ge_atTop J).mono fun j hj x => (h.direction_abs (hs.mono hj) x).trans (mul_le_mul_of_nonneg_right (hB x) hci)
+  have hd : ∀ᶠ j in atTop, ∀ x, |direction (K j) m ψ x| ≤ B*c⁻¹ :=
+      (hK.eventually_ge_atTop J).mono fun j hj x => (h.abs_direction_le (hs.mono hj) x).trans
+        (mul_le_mul_of_nonneg_right (hB x) hci)
   refine tendsto_integral_filter_of_dominated_convergence (fun x => abs (l₀ x)*(B*c⁻¹)^2) (Eventually.of_forall fun j => ?_) (hd.mono fun j hj => ae_of_all _ fun x => ?_) (hl₀.abs.mul_const _) ?_
   · exact (hl₀.aestronglyMeasurable.mul ((measurable_direction _ m ψ).pow_const 2).aestronglyMeasurable).mul h.measurable.aestronglyMeasurable
   · rw [Real.norm_eq_abs,abs_mul,abs_mul,abs_pow]
@@ -95,7 +105,7 @@ theorem variance_limit {K : ℕ → ℕ} (hK : Tendsto K atTop atTop) (h : Regul
       rw [tendsto_iff_norm_sub_tendsto_zero]
       refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ((hK.eventually_ge_atTop J).mono fun j hj => ?_) hr
       rw [Real.norm_eq_abs,abs_sub_comm]
-      exact h.quotient_error (hs.mono hj) hx
+      exact h.quotient_error_le (hs.mono hj) hx
     have h₃ := ((h₂.pow 2).const_mul (l₀ x)).mul_const (m x)
     have e : l₀ x*(ψ x*(m x)⁻¹)^2*m x = l₀ x*(ψ x^2/m x) := by field_simp
     rwa [e] at h₃
@@ -113,7 +123,7 @@ theorem marginal_limit {N K : ℕ → ℕ} (hN : Tendsto N atTop atTop) (hK : Te
     (∀ q : ℚ, Tendsto (fun j => ∫⁻ θ, ENNReal.ofReal (Real.exp (q*coefficient unit (d j) l₀ ψ (direction (K j) m ψ) (lam j θ))) ∂localLaw (Pi j) (A j) unit (d j) (lam j)) atTop (𝓝 (ENNReal.ofReal (Real.exp ((q : ℝ)^2/2*variance l₀ m ψ))))) ∧
     Tendsto (fun j => ∫ θ, Complex.exp ((coefficient unit (d j) l₀ ψ (direction (K j) m ψ) (lam j θ) : ℂ)*Complex.I) ∂localLaw (Pi j) (A j) unit (d j) (lam j)) atTop (𝓝 ((Real.exp (-(variance l₀ m ψ/2)) : ℝ) : ℂ)) := by
   have hci := (inv_pos.mpr h.lower_pos).le
-  have hpr (j : ℕ) := posterior_probability (ht₀ j) (ht₁ j)
+  have hpr (j : ℕ) := isProbabilityMeasure_posterior (ht₀ j) (ht₁ j)
   have hA₁ : Tendsto (fun j => posterior (Pi j) unit (d j) (lam j) (A j)) atTop (𝓝 1) := by
     have h₂ : Tendsto (fun j => 1-posterior (Pi j) unit (d j) (lam j) (A j)ᶜ) atTop (𝓝 (1-0)) := ENNReal.Tendsto.sub tendsto_const_nhds hmass (Or.inl ENNReal.one_ne_top)
     rw [tsub_zero] at h₂
@@ -133,9 +143,19 @@ theorem marginal_limit {N K : ℕ → ℕ} (hN : Tendsto N atTop atTop) (hK : Te
     have g₂ (j : ℕ) : ε (j+j₀) < 1 := hj₂ _ ((le_max_right _ _).trans (Nat.le_add_left _ _))
     have sh {α : Type} {f : ℕ → α} {l : Filter α} (hf : Tendsto f atTop l) : Tendsto (fun j => f (j+j₀)) atTop l := hf.comp (tendsto_add_atTop_nat j₀)
     refine (tendsto_add_atTop_iff_nat j₀).mp ?_
-    refine transform_limit (N := fun j => N (j+j₀)) (sh hN) (Pi := fun j => Pi (j+j₀)) (A := fun j => A (j+j₀)) (d := fun j => d (j+j₀)) (lam := fun j => lam (j+j₀)) (h := fun j => direction (K (j+j₀)) m ψ) (B := B*c⁻¹) (δ := δ) (S := ∫ x, l₀ x ∂unit+1) (η := fun j => B*(C/c^2*((2 : ℝ)^(K (j+j₀)))⁻¹)) (ε := fun j => ε (j+j₀)) (V := variance l₀ m ψ)
-      (fun j => hA _) (fun j θ _ => hl _ θ) (fun j θ _ => hp _ θ) hl₀ hp₀ hs.measurable (fun j => measurable_direction _ m ψ) (fun j x => (h.direction_abs (hs.mono (g₁ j)) x).trans (mul_le_mul_of_nonneg_right (hB x) hci)) h.measurable h.upper (fun j => hd _) (fun j => h.bias (hs.mono (g₁ j)) h₀ hB) (fun j => h₁ _) (fun j θ hθ => ?_)
-      (fun j => measurable_logLik (hlm _) _) (fun j => hm₂ _) (sh hε) ?_ (sh (variance_limit hK h hl₀ hs hB)) q (sh (hS q))
+    refine tendsto_lintegral_localLaw (N := fun j => N (j+j₀)) (sh hN) (Pi := fun j => Pi (j+j₀))
+        (A := fun j => A (j+j₀)) (d := fun j => d (j+j₀)) (lam := fun j => lam (j+j₀))
+          (h := fun j => direction (K (j+j₀)) m ψ) (B := B*c⁻¹) (δ := δ) (S := ∫ x, l₀ x ∂unit+1)
+            (η := fun j => B*(C/c^2*((2 : ℝ)^(K (j+j₀)))⁻¹)) (ε := fun j => ε (j+j₀))
+              (V := variance l₀ m ψ)
+      (fun j => hA _) (fun j θ _ => hl _ θ) (fun j θ _ => hp _ θ) hl₀ hp₀ hs.measurable
+        (fun j => measurable_direction _ m ψ)
+          (fun j x => (h.abs_direction_le (hs.mono (g₁ j)) x).trans
+            (mul_le_mul_of_nonneg_right (hB x) hci)) h.measurable h.upper (fun j => hd _)
+              (fun j => h.abs_sub_direction_le (hs.mono (g₁ j)) h₀ hB) (fun j => h₁ _)
+                (fun j θ hθ => ?_)
+      (fun j => measurable_logLik (hlm _) _) (fun j => hm₂ _) (sh hε) ?_
+        (sh (tendsto_variance hK h hl₀ hs hB)) q (sh (hS q))
     · have a₁ : ∫ x, lam (j+j₀) θ x ∂unit-∫ x, l₀ x ∂unit ≤ ∫ x, |lam (j+j₀) θ x-l₀ x| ∂unit := by
         rw [← integral_sub (hl _ θ) hl₀]
         exact integral_mono ((hl _ θ).sub hl₀) ((hl _ θ).sub hl₀).abs fun x => le_abs_self _
@@ -149,11 +169,14 @@ theorem marginal_limit {N K : ℕ → ℕ} (hN : Tendsto N atTop atTop) (hK : Te
   have hv := variance_nonneg (ψ := ψ) h hp₀
   let v : NNReal := ⟨variance l₀ m ψ,hv⟩
   obtain ⟨j₀,hj₀⟩ := eventually_atTop.mp (hA₁.eventually (lt_mem_nhds zero_lt_one))
-  have hq (j : ℕ) : IsProbabilityMeasure (localLaw (Pi (j+j₀)) (A (j+j₀)) unit (d (j+j₀)) (lam (j+j₀))) := local_probability (hA _) (ht₁ _) (hj₀ _ (Nat.le_add_left _ _)).ne'
+  have hq (j : ℕ) :
+      IsProbabilityMeasure (localLaw (Pi (j+j₀)) (A (j+j₀)) unit (d (j+j₀)) (lam (j+j₀))) :=
+        isProbabilityMeasure_localLaw (hA _) (ht₁ _) (hj₀ _ (Nat.le_add_left _ _)).ne'
   let P (j : ℕ) : ProbabilityMeasure ℝ := ⟨(localLaw (Pi (j+j₀)) (A (j+j₀)) unit (d (j+j₀)) (lam (j+j₀))).map fun θ => coefficient unit (d (j+j₀)) l₀ ψ (direction (K (j+j₀)) m ψ) (lam (j+j₀) θ),(Measure.isProbabilityMeasure_map_iff (hm₂ _).aemeasurable).mpr (hq j)⟩
   have W : Tendsto P atTop (𝓝 (centered v)) := by
-    refine LaplaceRational.weak_of_rational (fun t => by rw [gaussian_transform]; exact ENNReal.ofReal_ne_top) fun q => ?_
-    rw [gaussian_transform]
+    refine LaplaceRational.tendsto_weak_of_rational
+        (fun t => by rw [gaussian_transform_eq]; exact ENNReal.ofReal_ne_top) fun q => ?_
+    rw [gaussian_transform_eq]
     have e : (v : ℝ)*(q : ℝ)^2/2 = (q : ℝ)^2/2*variance l₀ m ψ := by
       change variance l₀ m ψ*(q : ℝ)^2/2 = _
       ring

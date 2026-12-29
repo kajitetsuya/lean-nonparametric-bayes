@@ -26,7 +26,7 @@ omit [MeasurableSpace.CountableOrCountablyGenerated X Y] in
 theorem meanTV_nonneg (μ : Measure X) (P Q : Kernel X Y) :
     0 ≤ meanTV μ P Q := integral_nonneg fun _ => tvDist_nonneg
 
-theorem meanTV_event (μ : Measure X) [IsProbabilityMeasure μ]
+theorem meanTV_le (μ : Measure X) [IsProbabilityMeasure μ]
     (P Q : Kernel X Y) [IsMarkovKernel P] [IsMarkovKernel Q]
     {E : Set X} {r : ℝ} (hr : 0 ≤ r) (h : ∀ x ∈ E, tvDist (P x) (Q x) ≤ r) :
     meanTV μ P Q ≤ r + 2*μ.real Eᶜ := by
@@ -53,7 +53,7 @@ theorem meanTV_event (μ : Measure X) [IsProbabilityMeasure μ]
   rw [integral_indicator hm,setIntegral_const,smul_eq_mul,mul_comm]
   linarith [measureReal_mono (μ := μ) hb]
 
-theorem meanTV_limit {J : Type*} {l : Filter J}
+theorem tendsto_meanTV {J : Type*} {l : Filter J}
     {A : J → Type*} [∀ j, MeasurableSpace (A j)]
     [∀ j, MeasurableSpace.CountableOrCountablyGenerated (A j) Y]
     (μ : ∀ j, Measure (A j)) [∀ j, IsProbabilityMeasure (μ j)]
@@ -66,7 +66,7 @@ theorem meanTV_limit {J : Type*} {l : Filter J}
   intro b hb
   filter_upwards [h (b/4) (by positivity)] with j hj
   obtain ⟨E,he,ht⟩ := hj
-  exact (meanTV_event (μ j) (P j) (Q j) (by positivity : 0 ≤ b/4) ht).trans_lt
+  exact (meanTV_le (μ j) (P j) (Q j) (by positivity : 0 ≤ b/4) ht).trans_lt
     (by linarith)
 
 end NonparametricBayes.LocalAsymptoticNormality

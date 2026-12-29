@@ -19,7 +19,7 @@ namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
     {a : ℕ → ℝ≥0} {code : X → ℕ → Bool}
 
-theorem exists_coded_prior (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:ℝ)⁻¹))
+theorem exists_coded_prior_eq (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:ℝ)⁻¹))
     (hc : MeasurableEmbedding code) (hμ : μ.map code = uniformPaths Bool) :
     ∃ π : ProbabilityMeasure (ProbabilityMeasure X), (π : Measure _).map (lawCode code) =
       binaryLawPrior a := by
@@ -32,7 +32,7 @@ theorem exists_coded_prior (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:�
     intro s h
     simp_rw [Measure.map_apply hd h]
     exact (sampleOnce _).measurable_coe (hd h)
-  have hi := binaryLawPrior_probability a
+  have hi := isProbabilityMeasure_binaryLawPrior a
   have hp : IsProbabilityMeasure ((binaryLawPrior a).map f) :=
     ⟨by rw [Measure.map_apply hf .univ,preimage_univ,measure_univ]⟩
   have hset : MeasurableSet {q : ProbabilityMeasure (ℕ → Bool) |
@@ -40,7 +40,8 @@ theorem exists_coded_prior (ha : ∀ j, 0 < a j) (hs : Summable (fun j => (a j:�
     (sampleOnce _).measurableSet_absolutelyContinuous (Kernel.const _ (uniformPaths Bool))
   have hq : ∀ᵐ q : ProbabilityMeasure (ℕ → Bool) ∂binaryLawPrior a,
       (q : Measure (ℕ → Bool)) ≪ uniformPaths Bool :=
-    (ae_map_iff measurable_treeLawMap.aemeasurable hset).mpr (symmetricTree_ac Bool ha hs)
+    (ae_map_iff measurable_treeLawMap.aemeasurable hset).mpr
+      (ae_absolutelyContinuous_symmetricTree Bool ha hs)
   have hr : ∀ᵐ y ∂uniformPaths Bool, y ∈ range code := by
     rw [← hμ]
     exact (ae_map_iff (p := fun y => y ∈ range code) hc.measurable.aemeasurable
@@ -69,10 +70,10 @@ theorem exists_coded_posterior
   let M := Measure.pi (fun _ : Fin n => μ)
   obtain ⟨w,hw,he⟩ := exists_joint_density (sampleIID X n) M
   have ht : ∀ᵐ q : ProbabilityMeasure X ∂π, (q : Measure X) ≪ μ :=
-    coded_tree_ac ha hs hc.measurable hc.comap_eq.symm hμ hπ
+    ae_absolutelyContinuous_coded_tree ha hs hc.measurable hc.comap_eq.symm hμ hπ
   refine ⟨updateKernel π w hw (Kernel.const _ π),inferInstance,
     isPosterior_updateKernel (ν := M) hw ?_ _⟩
   filter_upwards [ht] with q hq
-  exact he q (ac_pi_sigma (fun _ : Fin n => hq))
+  exact he q (absolutelyContinuous_pi_sigma (fun _ : Fin n => hq))
 
 end NonparametricBayes

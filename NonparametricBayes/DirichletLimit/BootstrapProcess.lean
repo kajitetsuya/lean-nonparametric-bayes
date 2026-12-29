@@ -6,7 +6,7 @@ import NonparametricBayes.Dirichlet.BootstrapIntegral
 import NonparametricBayes.DirichletLimit.BootstrapLimit
 import EmpiricalProcess.Statistics.BayesianBootstrap
 import EmpiricalProcess.Statistics.ExchangeableBootstrapAS
-import EmpiricalProcess.Statistics.ExchangeableBootstrapExamplesMore
+import EmpiricalProcess.Statistics.ExchangeableBootstrapWeightLaws
 import EmpiricalProcess.Statistics.RankCLT
 
 /-! # The Bayesian bootstrap process
@@ -24,7 +24,7 @@ variable {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
 
 /-- The process built from normalized exponential weights evaluates the
 same probability measure used by the posterior mixture theorem. -/
-theorem bootstrap_coordinates (hG : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
+theorem ae_bootstrap_coordinates_eq (hG : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
     (x : Fin n → X) (i : Fin n) :
     ∀ᵐ y ∂Measure.pi (fun _ : Fin n => expMeasure 1), ∀ f : F,
       (Real.sqrt n)⁻¹ * bayesBootProc hG x y f =
@@ -46,7 +46,7 @@ theorem bootstrap_map (hG : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
   rw [bayesianBootstrap, Measure.map_map hT ((measurable_atomicDraw _ _ _).comp measurable_proportions),
     bayesCondLaw]
   apply Measure.map_congr
-  filter_upwards [bootstrap_coordinates hG x i] with y hy
+  filter_upwards [ae_bootstrap_coordinates_eq hG x i] with y hy
   have hn : 0 < n := Nat.zero_lt_of_lt i.isLt
   ext f
   apply mul_left_cancel₀ (by positivity : (Real.sqrt n)⁻¹ ≠ 0)
@@ -55,7 +55,7 @@ theorem bootstrap_map (hG : ∀ f ∈ F, ∀ z, |f z| ≤ G z)
 omit [MeasurableSingletonClass X] in
 /-- A bounded Lipschitz bound for any measurable image with a uniform
 interpolation modulus. -/
-theorem dBL_mixture {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
+theorem dBL_map_betaProcessMixture_le_add {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {D Q : Measure (ProbabilityMeasure X)}
     [IsProbabilityMeasure D] [IsProbabilityMeasure Q] {a b : ℝ≥0} (ha : 0 < a) (hb : 0 < b)
     {T : ProbabilityMeasure X → E} (hT : Measurable T) {C : ℝ} (hc : 0 ≤ C)
@@ -68,7 +68,7 @@ theorem dBL_mixture {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
   change |(∫ t, f t ∂(betaProcessMixture D Q a b).map T) - ∫ t, f t ∂Q.map T| ≤ _
   rw [integral_map hT.aemeasurable hm.aestronglyMeasurable,
     integral_map hT.aemeasurable hm.aestronglyMeasurable]
-  refine betaMixture_test_bound D Q ha hb (hm.comp hT) (fun p => hf.1 (T p)) ?_
+  refine abs_integral_betaProcessMixture_le_add D Q ha hb (hm.comp hT) (fun p => hf.1 (T p)) ?_
   intro p q v hv
   rw [← Real.dist_eq]
   exact (hf.2.dist_le_mul _ _).trans (by simpa using ht p q v hv)
@@ -76,7 +76,7 @@ theorem dBL_mixture {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
 /-- Finite-sample posterior-to-bootstrap comparison on uniformly bounded
 measurable function classes. The caller supplies measurability of the entire
 statistic into the sup-norm space. -/
-theorem dBL_posterior_bootstrap {α : Measure X} [IsFiniteMeasure α]
+theorem dBL_map_le_sqrt {α : Measure X} [IsFiniteMeasure α]
     {D Q : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] [IsProbabilityMeasure Q]
     (h : IsDirichletProcess α D) (x : Fin n → X) (i : Fin n)
     (hq : IsDirichletProcess (α + ∑ j, Measure.dirac (x j)) Q)
@@ -101,8 +101,8 @@ theorem dBL_posterior_bootstrap {α : Measure X} [IsFiniteMeasure α]
     rw [he, he, ← mul_sub, sub_sub_sub_cancel_right, Real.norm_eq_abs, abs_mul,
       abs_of_pos hp, mul_assoc]
     exact mul_le_mul_of_nonneg_left
-      (convexDraw_integral_bound p q (hf _ f.2) (hB _ f.2) hv) hp.le
-  have hu := dBL_mixture (D := D) (Q := bayesianBootstrap x i)
+      (abs_integral_convexDraw_le_two_mul p q (hf _ f.2) (hB _ f.2) hv) hp.le
+  have hu := dBL_map_betaProcessMixture_le_add (D := D) (Q := bayesianBootstrap x i)
     (ENNReal.toNNReal_pos h.1 (measure_ne_top _ _)) (show 0 < (n : ℝ≥0) by positivity)
     hT (by positivity) hc
   rw [h.weightedUpdate_eq_bootstrap_mixture x i hq, Fintype.card_fin,
@@ -116,7 +116,7 @@ open Filter Topology
 law to the empirical-centered posterior process. The data arrays and their
 law are arbitrary. A realization of the process as a measurable sup-norm
 statistic is an explicit assumption. -/
-theorem posterior_limit_of_bootstrap {α : Measure X} [IsFiniteMeasure α]
+theorem tendsto_measure_setOf_lt_dBL_of_bootstrap {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D]
     (h : IsDirichletProcess α D)
     (R : ∀ n, Kernel (Fin n → X) (ProbabilityMeasure X)) [∀ n, IsMarkovKernel (R n)]
@@ -133,14 +133,14 @@ theorem posterior_limit_of_bootstrap {α : Measure X} [IsFiniteMeasure α]
     ∀ ε > 0, Tendsto (fun n => μ {ω | ε <
       dBL ((R n (Z n ω)).map (T n (Z n ω))) ν}) atTop (𝓝 0) := by
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
-  refine outer_limit_of_add_bound
+  refine tendsto_outer_of_add_bound
     (tendsto_beta_perturbation_const (a := α.real univ) measureReal_nonneg hb) ?_ hlim
   filter_upwards [eventually_gt_atTop 0] with n hn
   intro ω
   let x := Z n ω
   have hp : IsProbabilityMeasure ((R n x).map (T n x)) :=
     ⟨by rw [Measure.map_apply (hT n x) MeasurableSet.univ, preimage_univ, measure_univ]⟩
-  have he := dBL_posterior_bootstrap h x ⟨0,hn⟩ (hR n x) hb hB hf (hT n x) (ht n hn x)
+  have he := dBL_map_le_sqrt h x ⟨0,hn⟩ (hR n x) hb hB hf (hT n x) (ht n hn x)
   exact (dBL_triangle ((R n x).map (T n x))
       (bayesCondLaw (G := fun _ => B) hB (expMeasure 1) x) ν).trans (add_le_add_left he _)
 
@@ -148,7 +148,7 @@ theorem posterior_limit_of_bootstrap {α : Measure X} [IsFiniteMeasure α]
 central limit theorem in outer probability. The assumptions on the class
 and the Gaussian law are those of the standard exponential bootstrap
 limit in EmpiricalProcess. This uses a specified all-data posterior. -/
-theorem posterior_limit_iid {α : Measure X} [IsFiniteMeasure α]
+theorem tendsto_measure_setOf_lt_dBL {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D]
     (h : IsDirichletProcess α D)
     (R : ∀ n, Kernel (Fin n → X) (ProbabilityMeasure X)) [∀ n, IsMarkovKernel (R n)]
@@ -176,13 +176,13 @@ theorem posterior_limit_iid {α : Measure X} [IsFiniteMeasure α]
       eLpNorm ((s : X → ℝ) - (t : X → ℝ)) 2 P < ENNReal.ofReal δ → |z s - z t| ≤ ε) :
     ∀ ε > 0, Tendsto (fun n : ℕ => μ {ω | ε <
       dBL ((R n (fun i => Z i ω)).map (T n (fun i => Z i ω))) ν}) atTop (𝓝 0) := by
-  refine posterior_limit_of_bootstrap h R hR hb hB hf T hT ht (fun _ ω i => Z i ω) ?_
+  refine tendsto_measure_setOf_lt_dBL_of_bootstrap h R hR hb hB hf T hT ht (fun _ ω i => Z i ω) ?_
   exact tendsto_measure_dBL_bayesCondLaw_expMeasure hm hi hid hp hpm
     (memLp_const B) hB hnet hrad hGC hmarg hcont
 
 /-- Almost-sure conditional bounded-Lipschitz convergence for the
 empirical centering, using the exponential exchangeable-weight theorem. -/
-theorem posterior_limit_iid_ae {α : Measure X} [IsFiniteMeasure α]
+theorem ae_tendsto_dBL_posterior {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D]
     (h : IsDirichletProcess α D)
     (R : ∀ n, Kernel (Fin n → X) (ProbabilityMeasure X)) [∀ n, IsMarkovKernel (R n)]
@@ -232,8 +232,8 @@ theorem posterior_limit_iid_ae {α : Measure X} [IsFiniteMeasure α]
   have hp' : IsProbabilityMeasure ((R n x).map (T n x)) :=
     ⟨by rw [Measure.map_apply (hT n x) MeasurableSet.univ, preimage_univ, measure_univ]⟩
   have hnz : ∀ᵐ y ∂(Measure.pi fun _ : Fin n => expMeasure 1), ∑ k, y k ≠ 0 :=
-    (exponential_weights_ae j).mono fun _ hy => hy.1.ne'
-  have hq := dBL_posterior_bootstrap h x j (hR n x) hb hB hf (hT n x) (ht n hn x)
+    (ae_sum_pos_and_onFace_one j).mono fun _ hy => hy.1.ne'
+  have hq := dBL_map_le_sqrt h x j (hR n x) hb hB hf (hT n x) (ht n hn x)
   rw [exchCondLaw_bayesWeightLaw _ _ _ hnz]
   exact (dBL_triangle ((R n x).map (T n x))
       (bayesCondLaw (G := fun _ => B) hB (expMeasure 1) x) ν).trans (add_le_add_left hq _)

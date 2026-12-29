@@ -46,7 +46,7 @@ theorem positiveRisk_smul (a : ℝ) (ha : 0 ≤ a) (f : Lp ℝ 2 μ) :
   filter_upwards [Lp.coeFn_smul a f] with x hx
   simp only [hx,Pi.smul_apply,smul_eq_mul,mul_max_of_nonneg _ _ ha,mul_zero]
 
-theorem convex_positiveRisk : ConvexOn ℝ univ (positiveRisk (μ := μ)) := by
+theorem convexOn_positiveRisk : ConvexOn ℝ univ (positiveRisk (μ := μ)) := by
   refine ⟨convex_univ,?_⟩
   intro f _ g _ a b ha hb _
   rw [smul_eq_mul a (positiveRisk f),smul_eq_mul b (positiveRisk g),
@@ -64,7 +64,8 @@ theorem convex_positiveRisk : ConvexOn ℝ univ (positiveRisk (μ := μ)) := by
     (add_nonneg (le_max_right _ _) (le_max_right _ _))
 
 omit [IsFiniteMeasure μ] in
-theorem positiveRisk_indicator {s : Set X} (hs : MeasurableSet s) (hμ : μ s ≠ ∞) :
+theorem positiveRisk_eq_measureReal_and_positiveRisk_eq_zero {s : Set X} (hs : MeasurableSet s)
+    (hμ : μ s ≠ ∞) :
     positiveRisk (indicatorConstLp 2 hs hμ (1:ℝ)) = μ.real s ∧
     positiveRisk (-indicatorConstLp 2 hs hμ (1:ℝ)) = 0 := by
   let u := indicatorConstLp 2 hs hμ (1:ℝ)

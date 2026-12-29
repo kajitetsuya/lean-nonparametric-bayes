@@ -67,7 +67,7 @@ theorem isDivergence [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E
   rw [h₂,integral_finsetSum _ fun i _ => hi i]
   refine Finset.sum_eq_zero fun i _ => ?_
   obtain ⟨p,hp⟩ := (hf i).2.2
-  exact (h p).local_parts hV hδ (hf i).1 (hf i).2.1 hp
+  exact (h p).integral_along_add_eq_zero hV hδ (hf i).1 (hf i).2.1 hp
 
 end NonparametricBayes.ManifoldDivergence
 end

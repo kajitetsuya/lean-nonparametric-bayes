@@ -21,10 +21,10 @@ variable {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
     {α : Measure X} [IsFiniteMeasure α] {Q : Measure (ProbabilityMeasure X)}
     [IsProbabilityMeasure Q] {x : X}
 
-theorem point_posterior (hq : IsDirichletProcess α Q) (ha : α {x}ᶜ = 0) :
+theorem ae_point_posterior_eq (hq : IsDirichletProcess α Q) (ha : α {x}ᶜ = 0) :
     ∀ᵐ p : ProbabilityMeasure X ∂Q, (p : Measure X) = Measure.dirac x := by
   have hs := (measurableSet_singleton x).compl
-  have hh := hq.mean hs
+  have hh := hq.mean_eq hs
   rw [ha,ENNReal.zero_div] at hh
   have hm : Measurable (fun p : ProbabilityMeasure X => (p : Measure X) {x}ᶜ) :=
     (Measure.measurable_coe hs).comp measurable_subtypeVal
@@ -44,10 +44,10 @@ theorem point_posterior (hq : IsDirichletProcess α Q) (ha : α {x}ᶜ = 0) :
   have he : y = x := mem_singleton_iff.mp h
   exact hx (he ▸ hy)
 
-theorem evaluation_constant (hq : IsDirichletProcess α Q) (ha : α {x}ᶜ = 0) :
+theorem ae_evaluation_constant_eq (hq : IsDirichletProcess α Q) (ha : α {x}ᶜ = 0) :
     ∀ᵐ p : ProbabilityMeasure X ∂Q, ∀ S : Set X, (p : Measure X).real S =
       ∫ q, (q : Measure X).real S ∂Q := by
-  have h := point_posterior hq ha
+  have h := ae_point_posterior_eq hq ha
   filter_upwards [h] with p hp
   intro S
   have he : (fun q : ProbabilityMeasure X => (q : Measure X).real S) =ᵐ[Q]
@@ -62,7 +62,7 @@ theorem point_tails {I : Type*} [Nonempty I] (sets : I → Set X)
     Q {p | ε < r*(⨆ i, |g p i|)} = 0 ∧
       Q {p | ε < r*(⨆ i, g p i)} = 0 := by
   intro g
-  have h := evaluation_constant hq ha
+  have h := ae_evaluation_constant_eq hq ha
   have he (p : ProbabilityMeasure X)
       (hp : ∀ S : Set X, (p : Measure X).real S = ∫ q, (q : Measure X).real S ∂Q) :
       g p = fun _ => 0 := funext fun i => sub_eq_zero.mpr (hp (sets i))

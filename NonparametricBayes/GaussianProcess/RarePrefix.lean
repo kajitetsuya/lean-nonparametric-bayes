@@ -18,23 +18,23 @@ namespace NonparametricBayes.UnseenBasis
 
 open EmpiricalGram
 open scoped Topology
-attribute [local instance] design_probability sample_probability
+attribute [local instance] isProbabilityMeasure_design isProbabilityMeasure_sample
 
 def slot {t : ℕ} (i : Fin t) := 98*t+i.val
 
 def blocked (n : ℕ) :=
   (⋃ i : Fin (level n), avoid n (cell (slot i)))ᶜ
 
-theorem slot_small {t : ℕ} (i : Fin t) :
+theorem measureReal_design_le {t : ℕ} (i : Fin t) :
     design.real (cell (slot i)) ≤ 1/(9600*(t:ℝ)^2+1) := by
-  rw [cell_mass]
+  rw [measureReal_design_eq]
   apply one_div_le_one_div_of_le (by positivity)
   unfold scale slot
   push_cast
   nlinarith [Nat.cast_nonneg (α := ℝ) t,Nat.cast_nonneg (α := ℝ) i.val,
     mul_nonneg (Nat.cast_nonneg (α := ℝ) t) (Nat.cast_nonneg (α := ℝ) i.val)]
 
-theorem blocked_small : ∀ᶠ n in atTop,
+theorem eventually_measureReal_sample_le_exp : ∀ᶠ n in atTop,
     (sample design n).real (blocked n) ≤ exp (-(log (level n)/50)) := by
   filter_upwards [feasible] with n he
   let t := level n
@@ -43,8 +43,8 @@ theorem blocked_small : ∀ᶠ n in atTop,
   have hd (i j : Fin t) (h : i ≠ j) : Disjoint (cell (slot i)) (cell (slot j)) := by
     apply cell_disjoint
     exact fun e => h (Fin.ext (Nat.add_left_cancel e))
-  have h := empty_block (I := Fin t) (A := fun i => cell (slot i))
-    (fun _ => measurableSet_Ioc) hd (by positivity : 0 < 9600*(t:ℝ)^2) slot_small
+  have h := measureReal_sample_le_exp (I := Fin t) (A := fun i => cell (slot i))
+    (fun _ => measurableSet_Ioc) hd (by positivity : 0 < 9600*(t:ℝ)^2) measureReal_design_le
     (by simpa using ht) n
   rw [Fintype.card_fin] at h
   refine h.trans ?_
@@ -57,16 +57,16 @@ theorem blocked_small : ∀ᶠ n in atTop,
   change (n:ℝ) ≤ (-(log t/50)+log t)*(9600*(t:ℝ)^2)
   linarith [mul_nonneg (sq_nonneg (t:ℝ)) hl]
 
-theorem blocked_limit :
+theorem tendsto_measure_sample_blocked :
     Tendsto (fun n => sample design n (blocked n)) atTop (𝓝 0) := by
   have ht := tendsto_log_atTop.comp
-    ((tendsto_natCast_atTop_atTop (R := ℝ)).comp level_large)
+    ((tendsto_natCast_atTop_atTop (R := ℝ)).comp tendsto_level)
   have hh := ENNReal.tendsto_ofReal
     (tendsto_exp_neg_atTop_nhds_zero.comp (ht.atTop_div_const (by norm_num : (0:ℝ) < 50)))
   rw [ENNReal.ofReal_zero] at hh
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hh
     (.of_forall fun _ => bot_le) ?_
-  filter_upwards [blocked_small] with n hn
+  filter_upwards [eventually_measureReal_sample_le_exp] with n hn
   exact (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm.trans_le (ENNReal.ofReal_le_ofReal hn)
 
 end NonparametricBayes.UnseenBasis

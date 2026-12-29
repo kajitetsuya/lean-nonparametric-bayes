@@ -38,15 +38,15 @@ theorem ramp_sandwich (hd : 0 < d)
     apply integral_mono_ae ((integrable_const _).indicator hb) hu
     filter_upwards [he] with ω hω
     by_cases hx : ω ∈ exceedSet c two Y (a+d)
-    · rw [indicator_of_mem hx];exact (ramp_on hd hx).trans hω.2
-    rw [indicator_of_notMem hx];exact (ramp_range c two a hd.le _).1.trans hω.2
+    · rw [indicator_of_mem hx];exact (le_rampTest hd hx).trans hω.2
+    rw [indicator_of_notMem hx];exact (rampTest_mem_Icc_zero c two a hd.le _).1.trans hω.2
   have lower : (∫ ω, l ω ∂P) ≤
       ∫ ω, (exceedSet c two Y a).indicator (fun _ => d) ω ∂P := by
     apply integral_mono_ae hl ((integrable_const _).indicator ha)
     filter_upwards [he] with ω hω
     by_cases hx : ω ∈ exceedSet c two Y a
-    · rw [indicator_of_mem hx];exact hω.1.trans (ramp_range c two a hd.le _).2
-    rw [indicator_of_notMem hx];exact hω.1.trans (ramp_off hd hx)
+    · rw [indicator_of_mem hx];exact hω.1.trans (rampTest_mem_Icc_zero c two a hd.le _).2
+    rw [indicator_of_notMem hx];exact hω.1.trans (rampTest_nonpos hd hx)
   rw [integral_indicator hb,setIntegral_const,smul_eq_mul,mul_comm] at upper
   rw [integral_indicator ha,setIntegral_const,smul_eq_mul,mul_comm] at lower
   exact ⟨upper.trans hu',hl'.trans lower⟩
@@ -57,7 +57,7 @@ def RampLimits (p : ℕ → ℝ → ℝ) (L : ℝ → ℝ → ℝ) :=
   ∀ a : ℝ, 0 < a → ∀ d ∈ Ioc (0:ℝ) 1, ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
     d*p n (a+d) ≤ L a d+ε ∧ L a d-ε ≤ d*p n a
 
-theorem common_ramps {p q : ℕ → ℝ → ℝ} {L : ℝ → ℝ → ℝ} {u : ℝ → ℝ}
+theorem tendsto_common_ramps {p q : ℕ → ℝ → ℝ} {L : ℝ → ℝ → ℝ} {u : ℝ → ℝ}
     (hp : RampLimits p L) (hq : RampLimits q L)
     (ht : ∀ x : ℝ, 0 < x → Tendsto (fun n => q n x) atTop (𝓝 (u x)))
     {x : ℝ} (hx : 0 < x) (hc : ContinuousAt u x) :

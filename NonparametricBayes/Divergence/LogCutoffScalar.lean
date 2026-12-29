@@ -15,7 +15,7 @@ open Real InformationTheory
 namespace NonparametricBayes
 open Hellinger
 
-theorem klFun_log_large {y : ℝ} (hy : 1 ≤ y) :
+theorem klFun_sq_le {y : ℝ} (hy : 1 ≤ y) :
     klFun (y^2) ≤ (2 + log (y^2)) * (y - 1)^2 := by
   have hp : 0 < y := by linarith
   have hs := Real.self_le_sinh_iff.mpr (Real.log_nonneg hy)
@@ -30,7 +30,7 @@ theorem klFun_log_large {y : ℝ} (hy : 1 ≤ y) :
   linarith only [mul_le_mul_of_nonneg_left h (show 0 ≤ 2*y-1 by linarith),
     pow_nonneg (sub_nonneg.mpr hy) 3]
 
-theorem klFun_log_cutoff {x L : ℝ} (hx : 0 ≤ x) (hL : 1 ≤ L) (hc : log x ≤ L) :
+theorem klFun_log_cutoff_le {x L : ℝ} (hx : 0 ≤ x) (hL : 1 ≤ L) (hc : log x ≤ L) :
     klFun x ≤ (2 + L) * (√x - 1)^2 := by
   rcases le_total x 1 with h|h
   · rcases hx.eq_or_lt with e|hp
@@ -41,11 +41,11 @@ theorem klFun_log_cutoff {x L : ℝ} (hx : 0 ≤ x) (hL : 1 ≤ L) (hc : log x �
       (by linarith)
     rw [klUpperCoeff_four] at hk
     exact hk.trans (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _))
-  have hk := klFun_log_large (Real.one_le_sqrt.mpr h)
+  have hk := klFun_sq_le (Real.one_le_sqrt.mpr h)
   rw [Real.sq_sqrt hx] at hk
   exact hk.trans (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _))
 
-theorem log_square_cutoff {x L : ℝ} (hx : 0 ≤ x) (hL : 0 ≤ L) (hc : log x ≤ L) :
+theorem log_square_cutoff_le {x L : ℝ} (hx : 0 ≤ x) (hL : 0 ≤ L) (hc : log x ≤ L) :
     x * (log x)^2 ≤ (2 + L)^2 * (√x - 1)^2 := by
   rcases hx.eq_or_lt with e|hp
   · subst x
@@ -66,7 +66,7 @@ theorem log_square_cutoff {x L : ℝ} (hx : 0 ≤ x) (hL : 0 ≤ L) (hc : log x 
   have hh := pow_le_pow_left₀ (by positivity) h 2
   rwa [mul_pow, mul_pow, sq_abs, sq_abs, Real.sq_sqrt hx] at hh
 
-theorem klFun_small_epsilon {x L : ℝ} (hx : 0 ≤ x) (hL : log (5/2) ≤ L)
+theorem klFun_epsilon_le {x L : ℝ} (hx : 0 ≤ x) (hL : log (5/2) ≤ L)
     (hc : log x ≤ L) : klFun x ≤ (1 + 2*L) * (√x - 1)^2 := by
   have hl : 9/10 ≤ L := by
     refine le_trans ((Real.le_log_iff_exp_le (by norm_num : (0:ℝ)<5/2)).mpr ?_) hL
@@ -74,7 +74,7 @@ theorem klFun_small_epsilon {x L : ℝ} (hx : 0 ≤ x) (hL : log (5/2) ≤ L)
     rw [← exp_add,show (9:ℝ)/10+1/10=1 by norm_num] at h
     linarith [Real.exp_one_lt_d9]
   rcases le_total 1 L with hu|hu
-  · exact (klFun_log_cutoff hx hu hc).trans
+  · exact (klFun_log_cutoff_le hx hu hc).trans
       (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _))
   rcases hx.eq_or_lt with e|hp
   · subst x

@@ -21,7 +21,7 @@ open Hellinger
 variable {X : Type*} [MeasurableSpace X] {P Q μ : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [IsProbabilityMeasure μ]
 
-theorem inverse_ratio_estimate (hp : P ≪ μ) (hq : Q ≪ μ)
+theorem kl_lt_ofReal_add (hp : P ≪ μ) (hq : Q ≪ μ)
     {s : X → ℝ≥0∞} (hm : Measurable s) (hs : ∀ᵐ x ∂P, s x ∈ Ioo (0:ℝ≥0∞) ∞)
     {δ : ℝ} (hδ : 0 < δ)
     (hi : Integrable (fun x => extraLogLoss (P.rnDeriv μ x) (s x)) P)

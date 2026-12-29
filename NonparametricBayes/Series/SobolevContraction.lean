@@ -78,7 +78,8 @@ theorem contracts_gaussian_sequence {α D : ℝ} (hα : 0 < α) (hD : 1 ≤ D)
   obtain ⟨hs,ht⟩ := sobolev_bounds hα hn'
   have hr : 0 < sobolevRate α n := by unfold sobolevRate; positivity
   simp_rw [sequenceDistance_sq,← ENNReal.ofReal_pow hr.le]
-  refine posterior_projection_risk (Finset.range (sobolevCut α n)) (by positivity) hE hD hb ?_ ?_ ?_ ?_ hR'
+  refine posterior_projection_risk_le (Finset.range (sobolevCut α n)) (by positivity) hE hD hb ?_ ?_
+      ?_ ?_ hR'
   · exact (ENNReal.ofReal_tsum_of_nonneg hn he).symm.le
   · simpa using hs
   · simpa only [Finset.mem_range,Finset.card_range] using ha'

@@ -38,7 +38,7 @@ theorem mixWeights_compact (J : Type*) [Fintype J] : IsCompact (mixWeights J) :=
   exact fun _ h => ⟨h.1,fun i =>
     (Finset.single_le_sum (fun j _ => h.1 j) (Finset.mem_univ i)).trans_eq h.2⟩
 
-theorem common_power {J : Type*} [Fintype J] {f : (J → ℝ) → ℝ → ℝ}
+theorem exists_common_power {J : Type*} [Fintype J] {f : (J → ℝ) → ℝ → ℝ}
     (hn : (mixWeights J).Nonempty)
     (hw : ∀ t ∈ Ioo (0:ℝ) 1, ContinuousOn (fun w => f w t) (mixWeights J))
     (hc : ∀ t ∈ Ioo (0:ℝ) 1, ConcaveOn ℝ (mixWeights J) (fun w => f w t))

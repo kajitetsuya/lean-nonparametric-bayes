@@ -18,11 +18,11 @@ open MeasureTheory ProbabilityTheory WithLp
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem stdGaussian_euclidean_ac (I : Type*) [Fintype I] :
+theorem absolutelyContinuous_stdGaussian_euclideanSpace (I : Type*) [Fintype I] :
     stdGaussian (EuclideanSpace ℝ I) ≪ volume := by
   have h : Measure.pi (fun _ : I => gaussianReal 0 1) ≪
       Measure.pi (fun _ : I => (volume : Measure ℝ)) :=
-    ac_pi_sigma (fun _ => gaussianReal_absolutelyContinuous 0 one_ne_zero)
+    absolutelyContinuous_pi_sigma (fun _ => gaussianReal_absolutelyContinuous 0 one_ne_zero)
   have he := PiLp.volume_preserving_toLp I
   rw [← map_pi_eq_stdGaussian,← he.map_eq]
   exact h.map he.measurable
@@ -30,22 +30,23 @@ theorem stdGaussian_euclidean_ac (I : Type*) [Fintype I] :
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-theorem stdGaussian_ac (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+theorem absolutelyContinuous_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     stdGaussian E ≪ volume := by
   let b := stdOrthonormalBasis ℝ E
   have he := b.measurePreserving_repr_symm
   rw [← stdGaussian_map b.repr.symm,← he.map_eq]
-  exact (stdGaussian_euclidean_ac _).map he.measurable
+  exact (absolutelyContinuous_stdGaussian_euclideanSpace _).map he.measurable
 
-theorem stdGaussian_scaled_ac (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+theorem absolutelyContinuous_map_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {s : ℝ} (hs : s ≠ 0) :
     (stdGaussian E).map (s • ·) ≪ volume := by
-  have h := (stdGaussian_ac E).map (measurable_const_smul s)
+  have h := (absolutelyContinuous_stdGaussian E).map (measurable_const_smul s)
   rw [Measure.map_addHaar_smul volume hs] at h
   exact h.trans Measure.smul_absolutelyContinuous
 
-theorem stdGaussian_scale_sum {u v : ℝ} (he : v^2 = 1+u^2) :
+theorem map_fst_eq_map_stdGaussian {u v : ℝ} (he : v^2 = 1+u^2) :
     ((stdGaussian E).prod (stdGaussian E)).map (fun z => z.1+u • z.2) =
       (stdGaussian E).map (v • ·) := by
   let G := stdGaussian E

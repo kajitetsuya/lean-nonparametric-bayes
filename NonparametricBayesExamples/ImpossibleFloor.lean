@@ -24,7 +24,7 @@ theorem impossible_floor :
       M * Fintype.card (Fin 4) * ε ≤ 1 ∧ (∑ i, (a i : ℝ)) = m ∧
       (∀ i, 0 ≤ x i) ∧ (∑ i, x i) = 1 ∧ dirichletLaw a (thickRegion x ε (ε^2)) = 0 := by
   refine ⟨fun _ => 1/20, fun _ => 1/4, 4/5, 1/16, 1/4, 1/5, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, thickRegion_floor_obstruction ⟨0, by norm_num⟩ _ ?_⟩ <;>
+    ?_, ?_, ?_, ?_, measure_dirichletLaw_thickRegion_eq_zero ⟨0, by norm_num⟩ _ ?_⟩ <;>
     norm_num [mem_Ioo]
 
 end NonparametricBayes.Examples

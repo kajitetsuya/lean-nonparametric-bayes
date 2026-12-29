@@ -18,7 +18,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {P : Measure X} [IsProbabilityMeasure P] {π : Measure Θ} [IsFiniteMeasure π]
     {w : X → Θ → ℝ≥0∞}
 
-theorem weighted_layer_risk (hw : Measurable (Function.uncurry w))
+theorem lintegral_measure_updateKernel_le_layerSeries (hw : Measurable (Function.uncurry w))
     (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂π) < ∞)
     {A W : Set Θ} (ha : MeasurableSet A) (hW : MeasurableSet W) (hp : π W ≠ 0)
@@ -35,19 +35,19 @@ theorem weighted_layer_risk (hw : Measurable (Function.uncurry w))
   let z := layerDecay (t+t) * π W
   have hz : z ≠ 0 := mul_ne_zero (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hp
   have hzt : z ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
-  refine (weighted_countable_risk hw F hf ha hz U hu hc htest).trans
+  refine (weighted_countable_risk_le hw F hf ha hz U hu hc htest).trans
     (add_le_add (add_le_add ?_ ?_) ?_)
   · exact (tsum_le_tsum h1).trans_eq (ENNReal.tsum_geometric_add_one _)
   · have hi : ∀ θ ∈ W, LogWeightBudget P (fun x => w x θ) t (ENNReal.ofReal t) := by
       intro θ hθ
       obtain ⟨f,b,hf',hb,he,hg⟩ := hm θ hθ
       exact ⟨f,b,hf',hb.trans hv,he,hg.trans (ENNReal.ofReal_le_ofReal hv)⟩
-    refine (log_weight_evidence hw hW hp ht hi).trans_eq ?_
+    refine (log_weight_evidence_le hw hW hp ht hi).trans_eq ?_
     rw [← ENNReal.ofReal_div_of_pos (sq_pos_of_pos ht)]
     congr 1
     field_simp
   have hh (j : ℕ) : β j * π (U j) ≤ z * layerDecay t^(j+1) := by
-    refine (h2 j).trans ((mul_le_mul' le_rfl (band_miss_decay ht j)).trans_eq ?_)
+    refine (h2 j).trans ((mul_le_mul' le_rfl (band_miss_decay_le ht j)).trans_eq ?_)
     unfold z
     ac_rfl
   refine (mul_le_mul' le_rfl (tsum_le_tsum hh)).trans_eq ?_
@@ -55,7 +55,7 @@ theorem weighted_layer_risk (hw : Measurable (Function.uncurry w))
     ENNReal.inv_mul_cancel hz hzt,one_mul]
   rfl
 
-theorem weighted_residual_shift (hw : Measurable (Function.uncurry w))
+theorem lintegral_measure_updateKernel_le_one (hw : Measurable (Function.uncurry w))
     (F : Kernel X Θ) [IsMarkovKernel F]
     (hf : ∀ᵐ x ∂P, (∫⁻ θ, w x θ ∂π) < ∞)
     {A W : Set Θ} (ha : MeasurableSet A) (hW : MeasurableSet W) (hp : π W ≠ 0)
@@ -69,8 +69,8 @@ theorem weighted_residual_shift (hw : Measurable (Function.uncurry w))
   let z := layerDecay (v+(v+L)) * π W
   have hz : z ≠ 0 := mul_ne_zero (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne' hp
   have hzt : z ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
-  refine (weighted_residual_risk hw F hf ha hz).trans (add_le_add ?_ ?_)
-  · refine (log_weight_evidence hw hW hp (add_pos_of_nonneg_of_pos hv hL) hm).trans ?_
+  refine (weighted_residual_risk_le hw F hf ha hz).trans (add_le_add ?_ ?_)
+  · refine (log_weight_evidence_le hw hW hp (add_pos_of_nonneg_of_pos hv hL) hm).trans ?_
     rw [← ENNReal.ofReal_div_of_pos (by positivity : 0 < (v+L)^2)]
     exact ENNReal.ofReal_le_ofReal ((div_le_div_iff₀ (by positivity) hL).mpr (by nlinarith))
   have he : layerDecay (2*v) * π W * δ = z * (ENNReal.ofReal (Real.exp L)*δ) := by

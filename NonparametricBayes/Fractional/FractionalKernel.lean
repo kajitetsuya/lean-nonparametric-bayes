@@ -25,13 +25,13 @@ def fractionalUpdate (π : Measure Θ) [IsProbabilityMeasure π] (P : Measure X)
   updateKernel π (poweredWeights (ratio P K) a)
     (measurable_poweredWeights (measurable_ratio P K) a) (Kernel.const X π)
 
-instance fractionalUpdate_markov (π : Measure Θ) [IsProbabilityMeasure π] (P : Measure X)
+instance isMarkovKernel_fractionalUpdate (π : Measure Θ) [IsProbabilityMeasure π] (P : Measure X)
     [IsProbabilityMeasure P] (K : Kernel Θ X) [IsMarkovKernel K] (a : ℝ) :
     IsMarkovKernel (fractionalUpdate π P K a) := by
   unfold fractionalUpdate
   infer_instance
 
-theorem fractional_kl_ball {π : Measure Θ} [IsProbabilityMeasure π] {P : Measure X}
+theorem lintegral_fractionalUpdate_le {π : Measure Θ} [IsProbabilityMeasure π] {P : Measure X}
     [IsProbabilityMeasure P] (K : Kernel Θ X) [IsMarkovKernel K]
     {γ β : ℝ} (hγ : 0 ≤ γ) (hb : β ∈ Ioo (0:ℝ) 1)
     {W : Set Θ} (hW : MeasurableSet W) (hp : 0 < π W) (ε : ℝ)
@@ -39,7 +39,7 @@ theorem fractional_kl_ball {π : Measure Θ} [IsProbabilityMeasure π] {P : Meas
     let a := (γ+β)/(γ+1)
     (∫⁻ x, ∫⁻ θ, negativeLogTransform (K θ) P β ∂fractionalUpdate π P K a x ∂P) ≤
       ENNReal.ofReal ((γ+1)*(a*ε^2-Real.log (π W).toReal)) :=
-  fractional_posterior_loss (measurable_ratio P K) (q := fun θ => K θ) (ratio_ae P K)
+  fractional_posterior_loss_le (measurable_ratio P K) (q := fun θ => K θ) (ratio_ae P K)
     (Kernel.const X π) hγ hb hW hp (sq_nonneg _) (fun θ hθ => (h θ hθ).le)
 
 end NonparametricBayes

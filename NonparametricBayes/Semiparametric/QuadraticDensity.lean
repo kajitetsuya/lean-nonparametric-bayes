@@ -39,10 +39,10 @@ theorem factor_pos (hs : 0 < s) (hI : 0 < I) (G : ℝ) : 0 < factor s I G := by
   unfold factor
   positivity
 
-theorem quadratic_pdf (hs : 0 < s) (hI : 0 < I) (θ G t : ℝ) :
+theorem gaussianPDF_location_eq (hs : 0 < s) (hI : 0 < I) (θ G t : ℝ) :
     gaussianPDF (location θ s I G) (var s I) t =
       ENNReal.ofReal (factor s I G)*tilt (quadratic θ s I G t) := by
-  rw [tilt,← ENNReal.ofReal_mul (factor_pos hs hI G).le,complete hs hI,
+  rw [tilt,← ENNReal.ofReal_mul (factor_pos hs hI G).le,quadratic_eq hs hI,
     gaussianPDF,gaussianPDFReal,factor,mul_assoc _ (exp _) (exp _),← exp_add,
     show -(G^2/(2*I))+(G^2/(2*I)-(t-location θ s I G)^2/(2*var s I)) =
       -(t-location θ s I G)^2/(2*var s I) by ring]
@@ -78,7 +78,7 @@ theorem scoreBand.sandwich {p : ℝ → ℝ≥0∞} {K : ℝ} (h : scoreBand θ 
     filter_upwards [ae_restrict_mem hA] with t ht
     have hh := mul_le_mul_right (h t ht).1 (ENNReal.ofReal (factor s I G))
     rw [sub_eq_add_neg (quadratic θ s I G t),tilt_add] at hh
-    simp only [Pi.smul_apply,smul_eq_mul,Pi.mul_apply,he,q,l,quadratic_pdf hs hI]
+    simp only [Pi.smul_apply,smul_eq_mul,Pi.mul_apply,he,q,l,gaussianPDF_location_eq hs hI]
     simp only [tilt] at hh ⊢
     convert hh using 1 <;> ac_rfl
   refine le_trans ?_ (Measure.restrict_le_self (μ := volume.withDensity (q*u)) (s := A))
@@ -87,7 +87,7 @@ theorem scoreBand.sandwich {p : ℝ → ℝ≥0∞} {K : ℝ} (h : scoreBand θ 
   filter_upwards [ae_restrict_mem hA] with t ht
   have hh := mul_le_mul_right (h t ht).2 (ENNReal.ofReal (factor s I G))
   rw [tilt_add] at hh
-  simp only [Pi.smul_apply,smul_eq_mul,Pi.mul_apply,he,q,u,quadratic_pdf hs hI]
+  simp only [Pi.smul_apply,smul_eq_mul,Pi.mul_apply,he,q,u,gaussianPDF_location_eq hs hI]
   simp only [tilt] at hh ⊢
   convert hh using 1 <;> ac_rfl
 

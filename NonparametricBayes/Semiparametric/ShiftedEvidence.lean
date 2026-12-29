@@ -25,14 +25,14 @@ variable {Y E : Type*} [MeasurableSpace Y] [MeasurableSpace E] {P : Measure Y} {
     [IsFiniteMeasure ρ] [IsFiniteMeasure ν] {w : Y → E → ℝ≥0∞} {b : ℝ} {t c κ : ℝ≥0∞}
 
 /-- The average evidence of a set is at most its prior mass. -/
-theorem evidence_mean [SFinite P] (hw : Measurable (Function.uncurry w))
+theorem evidence_mean_le [SFinite P] (hw : Measurable (Function.uncurry w))
     (h₁ : ∀ θ, ∫⁻ y, w y θ ∂P ≤ 1) (A : Set E) :
     ∫⁻ y, ∫⁻ θ in A, w y θ ∂ρ ∂P ≤ ρ A := by
   rw [lintegral_lintegral_swap hw.aemeasurable]
   exact (lintegral_mono h₁).trans (by simp)
 
 /-- One row: outside the three exceptional events the two evidences differ by a small factor. -/
-theorem evidence_row [SFinite P] (hw : Measurable (Function.uncurry w))
+theorem evidence_row_le [SFinite P] (hw : Measurable (Function.uncurry w))
     (h₁ : ∀ θ, ∫⁻ y, w y θ ∂P ≤ 1) (h : Comparable ρ ν b t) (hκ : κ ≠ 0) (hκ' : κ ≠ ∞)
     (hc : c ≠ 0) (hc' : c ≠ ∞) :
     P {y | ¬((∫⁻ θ, w y θ ∂ν) / ∫⁻ θ, w y θ ∂ρ ≤ ENNReal.ofReal (exp b)+κ ∧
@@ -42,13 +42,13 @@ theorem evidence_row [SFinite P] (hw : Measurable (Function.uncurry w))
   have hz : Measurable fun y => ∫⁻ θ, w y θ ∂ρ := hw.lintegral_prod_right
   have hf : ∀ᵐ y ∂P, ∫⁻ θ, w y θ ∂ρ < ∞ := by
     refine ae_lt_top hz (ne_top_of_le_ne_top (measure_ne_top ρ univ) ?_)
-    simpa using evidence_mean (ρ := ρ) hw h₁ univ
+    simpa using evidence_mean_le (ρ := ρ) hw h₁ univ
   have hk : κ*c ≠ 0 := mul_ne_zero hκ hc
   have hk' : κ*c ≠ ∞ := ENNReal.mul_ne_top hκ' hc'
   have hm (m : Measure E) [IsFiniteMeasure m] {A : Set E} (hA : m A ≤ t) :
       P {y | κ*c ≤ ∫⁻ θ in A, w y θ ∂m} ≤ t/(κ*c) :=
     (meas_ge_le_lintegral_div (hw.lintegral_prod_right (ν := m.restrict A)).aemeasurable hk hk').trans
-      (ENNReal.div_le_div_right ((evidence_mean hw h₁ A).trans hA) _)
+      (ENNReal.div_le_div_right ((evidence_mean_le hw h₁ A).trans hA) _)
   refine le_trans (measure_mono_ae ?_) ((measure_union_le _ _).trans
     (add_le_add_right ((measure_union_le _ _).trans (add_le_add (hm ν ht₁) (hm ρ ht₂))) _))
   filter_upwards [hf] with y hy hn
@@ -74,7 +74,8 @@ theorem evidence_row [SFinite P] (hw : Measurable (Function.uncurry w))
     _ = _ := by rw [ENNReal.add_div,mul_div_assoc,ENNReal.mul_div_cancel_right hZ hy.ne]
 
 /-- The evidence ratio tends to one in probability. The reference level `c` can depend on `b`. -/
-theorem evidence_ratio {ι : Type*} {l : Filter ι} {Y E : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+theorem tendsto_evidence_ratio {ι : Type*} {l : Filter ι} {Y E : ι → Type*}
+    [∀ i, MeasurableSpace (Y i)]
     [∀ i, MeasurableSpace (E i)] {P : ∀ i, Measure (Y i)} [∀ i, SFinite (P i)]
     {ρ ν : ∀ i, Measure (E i)} [∀ i, IsFiniteMeasure (ρ i)] [∀ i, IsFiniteMeasure (ν i)]
     {w : ∀ i, Y i → E i → ℝ≥0∞} (hw : ∀ i, Measurable (Function.uncurry (w i)))
@@ -104,7 +105,7 @@ theorem evidence_ratio {ι : Type*} {l : Filter ι} {Y E : ι → Type*} [∀ i,
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h₇
       (.of_forall fun _ => bot_le) ?_
     filter_upwards [h₂,h₃] with i hc hi
-    exact evidence_row (hw i) (h₁ i) hi hk ENNReal.ofReal_ne_top hc.1 hc.2
+    exact evidence_row_le (hw i) (h₁ i) hi hk ENNReal.ofReal_ne_top hc.1 hc.2
   refine tendsto_order.mpr ⟨fun u hu => ?_,fun u hu => ?_⟩
   · have hu' : u ≠ ∞ := (hu.trans ENNReal.one_lt_top).ne
     have hl : Tendsto (fun b : ℝ => ENNReal.ofReal (exp b)*u+ENNReal.ofReal b) (𝓝[>] 0) (𝓝 u) := by
@@ -156,7 +157,7 @@ theorem almost_matched [SFinite P] {g : Y → E → ℝ≥0∞} {f : Y → E →
   exact hx
 
 /-- The conditional limit theorem for matched weights, in outer probability. -/
-theorem matched_limit {ι : Type*} {l : Filter ι} {Y E : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+theorem tendsto_matched {ι : Type*} {l : Filter ι} {Y E : ι → Type*} [∀ i, MeasurableSpace (Y i)]
     [∀ i, MeasurableSpace (E i)] {P : ∀ i, Measure (Y i)} {ρ : ∀ i, Measure (E i)}
     [∀ i, IsProbabilityMeasure (ρ i)] {w : ∀ i, Y i → E i → ℝ≥0∞} {g : ℝ → ∀ i, Y i → E i → ℝ≥0∞}
     {f : ∀ i, Y i → E i → ℝ} {v : ℝ≥0} (hw : ∀ i y, Measurable (w i y)) (hf : ∀ i y, Measurable (f i y))
@@ -167,7 +168,7 @@ theorem matched_limit {ι : Type*} {l : Filter ι} {Y E : ι → Type*} [∀ i, 
     (F : ∀ q : Σ i, Y i, Measure (E q.1)) [∀ q, IsProbabilityMeasure (F q)] :
     Tendsto (fun q : Σ i, Y i => law (weightedUpdate (ρ q.1) (w q.1 q.2) (F q)) (hf q.1 q.2))
       (outerLimit l P) (𝓝 (centered v)) := by
-  refine matched_update (X := fun q : Σ i, Y i => E q.1) (ρ := fun q => ρ q.1) (F := F)
+  refine tendsto_matched_update (X := fun q : Σ i, Y i => E q.1) (ρ := fun q => ρ q.1) (F := F)
     (w := fun q => w q.1 q.2) (f := fun q => f q.1 q.2) (S := fun _ => univ) (d := fun _ _ => 0)
     (g := fun t q => g t q.1 q.2) (fun q => hw q.1 q.2) (fun q => hf q.1 q.2)
     (fun _ => MeasurableSet.univ) (eventually_outerLimit hn)
@@ -178,7 +179,8 @@ theorem matched_limit {ι : Type*} {l : Filter ι} {Y E : ι → Type*} [∀ i, 
   exact h
 
 /-- The conditional transforms for matched weights converge at every argument. -/
-theorem matched_transform {ι : Type*} {l : Filter ι} {Y E : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+theorem tendsto_matched_transform {ι : Type*} {l : Filter ι} {Y E : ι → Type*}
+    [∀ i, MeasurableSpace (Y i)]
     [∀ i, MeasurableSpace (E i)] {P : ∀ i, Measure (Y i)} {ρ : ∀ i, Measure (E i)}
     {w : ∀ i, Y i → E i → ℝ≥0∞} {g : ∀ i, Y i → E i → ℝ≥0∞}
     {f : ∀ i, Y i → E i → ℝ} {t c : ℝ} (hw : ∀ i y, Measurable (w i y)) (hf : ∀ i y, Measurable (f i y))

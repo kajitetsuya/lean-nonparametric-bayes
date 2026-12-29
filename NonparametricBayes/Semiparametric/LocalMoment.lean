@@ -33,13 +33,13 @@ theorem target_moment (hc : 0 < c) (hI : c ≤ I) (hG : |G| ≤ L) (hs : 0 < s) 
   have he (z) : g (f z) ≤ B*exp (z^2/4) := by
     unfold g B f
     rw [← exp_add]
-    exact exp_le_exp.mpr (quadratic_cap hc hI hG hs θ z)
-  have hu := exp_quarter.const_mul B
+    exact exp_le_exp.mpr (quadratic_cap_le hc hI hG hs θ z)
+  have hu := integrable_exp_sq_div.const_mul B
   have hi : Integrable (g ∘ f) (gaussianReal 0 1) := by
     refine hu.mono' (hg.comp hf).aestronglyMeasurable (ae_of_all _ fun z => ?_)
     rw [Real.norm_of_nonneg (show 0 ≤ (g ∘ f) z from (exp_pos _).le)]
     exact he z
-  have hm : (gaussianReal 0 1).map f = target θ s I G := affine_law _ _ _ _
+  have hm : (gaussianReal 0 1).map f = target θ s I G := map_location_eq_target _ _ _ _
   change Integrable g (target θ s I G) ∧ (∫ t, g t ∂target θ s I G) ≤ momentBudget c L
   rw [← hm,integrable_map_measure hg.aestronglyMeasurable hf.aemeasurable,
     integral_map hf.aemeasurable hg.aestronglyMeasurable]
@@ -47,7 +47,8 @@ theorem target_moment (hc : 0 < c) (hI : c ≤ I) (hG : |G| ≤ L) (hs : 0 < s) 
   rw [integral_const_mul]
   rfl
 
-theorem target_leakage (hc : 0 < c) (hI : c ≤ I) (hG : |G| ≤ L) (hs : 0 < s) (θ : ℝ)
+theorem measureReal_target_le_momentBudget (hc : 0 < c) (hI : c ≤ I) (hG : |G| ≤ L) (hs : 0 < s)
+    (θ : ℝ)
     {B : Set ℝ} {r : ℝ} (hr : ∀ t ∉ B, r ≤ weight θ s t) :
     (target θ s I G).real Bᶜ ≤ momentBudget c L / exp (c/8*r) := by
   obtain ⟨hi,he⟩ := target_moment hc hI hG hs θ

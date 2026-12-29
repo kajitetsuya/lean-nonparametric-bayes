@@ -35,7 +35,7 @@ theorem nonneg_hull (hn : ∀ q ∈ S, ∀ᵐ x ∂μ, 0 ≤ q x)
   filter_upwards [hf,hg] with x hx hy
   exact add_nonneg (mul_nonneg hc hx) (mul_nonneg hd hy)
 
-theorem densityRisk_hull (hi : ∀ q ∈ S, Integrable q μ)
+theorem densityRisk_le (hi : ∀ q ∈ S, Integrable q μ)
     (hm : Measurable φ) (hu : ∀ x, φ x ∈ Icc (0:ℝ) 1)
     (h : ∀ q ∈ S, densityRisk μ p q φ a b ≤ u)
     (hq : q ∈ convexHull ℝ S) : densityRisk μ p q φ a b ≤ u := by
@@ -44,8 +44,12 @@ theorem densityRisk_hull (hi : ∀ q ∈ S, Integrable q μ)
   apply convexHull_min (fun f hf => And.intro (hi f hf) (h f hf))
   rintro f ⟨hf,hf'⟩ g ⟨hg,hg'⟩ c d hc hd he
   refine ⟨(hf.smul c).add (hg.smul d),?_⟩
-  have h1 := integrable_test_mul (φ := fun x => 1-φ x) (measurable_const.sub hm) (test_complement hu) hf
-  have h2 := integrable_test_mul (φ := fun x => 1-φ x) (measurable_const.sub hm) (test_complement hu) hg
+  have h1 :=
+      integrable_test_mul (φ := fun x => 1-φ x) (measurable_const.sub hm)
+        (test_complement_mem_Icc hu) hf
+  have h2 :=
+      integrable_test_mul (φ := fun x => 1-φ x) (measurable_const.sub hm)
+        (test_complement_mem_Icc hu) hg
   have hid : densityRisk μ p (c • f + d • g) φ a b =
       c*densityRisk μ p f φ a b + d*densityRisk μ p g φ a b := by
     have hh : (fun x => (1-φ x) * (c • f + d • g) x) =

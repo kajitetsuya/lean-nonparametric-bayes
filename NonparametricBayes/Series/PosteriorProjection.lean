@@ -21,7 +21,7 @@ namespace NonparametricBayes
 variable {ι : Type*} [Countable ι] {m t : ι → ℝ} {b : ι → ℝ}
 
 omit [Countable ι] in
-theorem sequence_energy_shift {E : ℝ} (h : ∀ i, 1 ≤ b i)
+theorem tsum_ofReal_sq_ne_top {E : ℝ} (h : ∀ i, 1 ≤ b i)
     (he : (∑' i, ENNReal.ofReal (b i*(m i-t i)^2)) ≤ ENNReal.ofReal E)
     {v : ℝ≥0} (hv : v ≠ 0) :
     (∑' i, ENNReal.ofReal ((t i-m i)^2/(2*(v:ℝ)))) ≠ ∞ := by
@@ -34,7 +34,7 @@ theorem sequence_energy_shift {E : ℝ} (h : ∀ i, 1 ≤ b i)
   rw [ENNReal.ofReal_div_of_pos hp,div_eq_mul_inv,sub_sq_comm]
   exact mul_le_mul' (ENNReal.ofReal_le_ofReal (le_mul_of_one_le_left (sq_nonneg _) (h i))) le_rfl
 
-theorem posterior_projection_risk (I : Finset ι) {w : ι → ℝ≥0} {v : ℝ≥0} (hv : v ≠ 0)
+theorem posterior_projection_risk_le (I : Finset ι) {w : ι → ℝ≥0} {v : ℝ≥0} (hv : v ≠ 0)
     {E D r : ℝ} (hE : 0 ≤ E) (hD : 1 ≤ D) (hb : ∀ i, 1 ≤ b i)
     (he : (∑' i, ENNReal.ofReal (b i*(m i-t i)^2)) ≤ ENNReal.ofReal E)
     (hs : I.card * (v:ℝ) ≤ r^2)
@@ -46,7 +46,7 @@ theorem posterior_projection_risk (I : Finset ι) {w : ι → ℝ≥0} {v : ℝ�
       ENNReal.ofReal (D*E+2) * ENNReal.ofReal (r^2) := by
   have hD' : 0 < D := by linarith
   have hr := sequencePosterior_ae I m t w (fun _ => v) (fun _ => hv)
-    (fun i hi => (ho i hi).1) (sequence_energy_shift hb he hv) hR
+    (fun i hi => (ho i hi).1) (tsum_ofReal_sq_ne_top hb he hv) hR
   have hl (i) (hi : i ∈ I) : (v:ℝ) ≤ (w i:ℝ)*(D*r^2*b i) := by
     have hp : 0 ≤ b i := le_trans zero_le_one (hb i)
     calc
@@ -58,7 +58,7 @@ theorem posterior_projection_risk (I : Finset ι) {w : ι → ℝ≥0} {v : ℝ�
     rw [mul_assoc]
     exact le_mul_of_one_le_left (zero_le_one.trans (ho i hi).2) hD
   refine le_trans (le_of_eq (lintegral_congr_ae ?_))
-    ((sequence_projection_bound I m t w hv (by positivity : 0 ≤ D*r^2) hl hh).trans ?_)
+    ((sequence_projection_le I m t w hv (by positivity : 0 ≤ D*r^2) hl hh).trans ?_)
   · filter_upwards [hr] with y hy
     rw [hy]
   apply (add_le_add (mul_le_mul' le_rfl he) (le_refl _)).trans

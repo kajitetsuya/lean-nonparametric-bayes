@@ -23,12 +23,12 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 def derivativeSize (p : X → ℝ) (m : ℕ) (j : Fin m) (x : X) :=
   ‖iteratedFDeriv ℝ (j.val+1) p x‖
 
-theorem TopGrowth.taylor (h : TopGrowth p L m γ c) (hL : ∀ x, 0 ≤ L x)
+theorem TopGrowth.taylorGrowth_derivativeSize (h : TopGrowth p L m γ c) (hL : ∀ x, 0 ≤ L x)
     (hc : 0 ≤ c) (hg : 0 ≤ γ) (hp : ContDiff ℝ m p) :
     TaylorGrowth p L m (derivativeSize p m) (m+γ) c := by
   intro x hx
   refine ⟨fun i z => lineJet p x z i.val 0/(i.val.factorial:ℝ),?_,?_,?_,
-    fun z t => h.remainder hL hc hg hp hx z t⟩
+    fun z t => h.abs_sub_linePolynomial_le_exp hL hc hg hp hx z t⟩
   · intro i
     have he : Continuous (fun z : X => iteratedFDeriv ℝ i.val p x (fun _ => z)) :=
       (iteratedFDeriv ℝ i.val p x).cont.comp (continuous_pi fun _ => continuous_id)
@@ -55,7 +55,7 @@ theorem TopGrowth.gaussian_tail {E : Type*} [NormedAddCommGroup E] [InnerProduct
     (hT : ∀ᵐ x ∂(volume : Measure E), a < ‖x‖ → f x ≤ C*exp (-b*‖x‖^τ)) :
     ∃ A : ℝ, 0 < A ∧ SupportedApproximation volume gaussianSmoother f
       (fun s => Metric.closedBall 0 (A*(-log s)^τ⁻¹)) (m+γ) :=
-  (h.taylor hd.2.1 hc.le hg.1.le hp).gaussian_mixtures_of_tail
+  (h.taylorGrowth_derivativeSize hd.2.1 hc.le hg.1.le hp).gaussian_mixtures_of_tail
     (le_add_of_nonneg_right hg.1.le) (add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) hg.1)
     hc hf hn hd hb ht hC hT
 

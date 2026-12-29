@@ -32,40 +32,40 @@ def sampling (v : J → ℝ≥0) (t : J → ℝ) (σ : ℝ) :=
 def conditional (v : J → ℝ≥0) (σ : ℝ) :=
   sequenceLaw (fun _ => 0) (fun i => squared (√(gain (v i) σ)))
 
-theorem sampling_probability (v : J → ℝ≥0) (t : J → ℝ) (σ : ℝ) :
+theorem isProbabilityMeasure_sampling (v : J → ℝ≥0) (t : J → ℝ) (σ : ℝ) :
     IsProbabilityMeasure (sampling v t σ) := by unfold sampling;infer_instance
 
-theorem conditional_probability (v : J → ℝ≥0) (σ : ℝ) :
+theorem isProbabilityMeasure_conditional (v : J → ℝ≥0) (σ : ℝ) :
     IsProbabilityMeasure (conditional v σ) := by unfold conditional;infer_instance
 
-attribute [instance] sampling_probability conditional_probability
+attribute [instance] isProbabilityMeasure_sampling isProbabilityMeasure_conditional
 
-theorem sampling_law {v : J → ℝ≥0} (hv : ∀ i, 0 < v i) (t : J → ℝ)
+theorem measurePreserving_samplingError {v : J → ℝ≥0} (hv : ∀ i, 0 < v i) (t : J → ℝ)
     {σ : ℝ} (hs : σ ≠ 0) :
     MeasurePreserving (samplingError v t σ)
       (sequenceExperiment (fun _ => squared σ) t) (sampling v t σ) := by
   have hm : Measurable (samplingError v t σ) := by unfold samplingError center;fun_prop
   refine ⟨hm,?_⟩
   change (sequenceLaw t (fun _ => squared σ)).map _ = _
-  have h := affine_law t (fun _ => σ)
+  have h := measurePreserving_affine t (fun _ => σ)
   rw [← h.map_eq,Measure.map_map hm h.measurable]
   have he : samplingError v t σ ∘ affine t (fun _ => σ) =
       affine (fun i => drift (v i) (t i) σ) (fun i => gain (v i) σ) := by
     funext x i
-    exact recenter (hv i) (t i) (x i) hs
+    exact gain_eq_drift (hv i) (t i) (x i) hs
   rw [he]
-  exact (affine_law _ _).map_eq
+  exact (measurePreserving_affine _ _).map_eq
 
-theorem fluctuation_variance (v : ℝ≥0) (σ : ℝ) :
+theorem squared_eq_shrinkVariance (v : ℝ≥0) (σ : ℝ) :
     squared (σ * √(gain v σ)) = shrinkVariance v (squared σ) := by
   apply NNReal.eq
   change (σ * √(gain v σ))^2 = _
-  rw [mul_pow,sq_sqrt (gain_bounds v σ).1,gain_eq,shrinkVariance,
+  rw [mul_pow,sq_sqrt (gain_mem_Icc_zero v σ).1,gain_eq,shrinkVariance,
     NNReal.coe_div,NNReal.coe_add,NNReal.coe_mul]
   change σ^2*((v:ℝ)/((v:ℝ)+σ^2)) = (v:ℝ)*σ^2/((v:ℝ)+σ^2)
   ring
 
-theorem conditional_law (v : J → ℝ≥0) {σ : ℝ} (hs : σ ≠ 0) (y : J → ℝ) :
+theorem measurePreserving_posteriorError (v : J → ℝ≥0) {σ : ℝ} (hs : σ ≠ 0) (y : J → ℝ) :
     MeasurePreserving (posteriorError v σ y)
       (sequencePosterior (fun _ => 0) v (fun _ => squared σ) y) (conditional v σ) := by
   have hm : Measurable (posteriorError v σ y) := by unfold posteriorError;fun_prop
@@ -75,8 +75,8 @@ theorem conditional_law (v : J → ℝ≥0) {σ : ℝ} (hs : σ ≠ 0) (y : J �
   have he : (fun i => shrinkMean 0 (v i) (squared σ) (y i)) = center v σ y := by
     funext i
     simp [center,gain,shrinkMean]
-  have h := affine_law (center v σ y) (fun i => σ*√(gain (v i) σ))
-  simp_rw [fluctuation_variance] at h
+  have h := measurePreserving_affine (center v σ y) (fun i => σ*√(gain (v i) σ))
+  simp_rw [squared_eq_shrinkVariance] at h
   rw [he,← h.map_eq,Measure.map_map hm h.measurable]
   have hf : posteriorError v σ y ∘ affine (center v σ y) (fun i => σ*√(gain (v i) σ)) =
       affine (fun _ => 0) (fun i => √(gain (v i) σ)) := by
@@ -84,6 +84,6 @@ theorem conditional_law (v : J → ℝ≥0) {σ : ℝ} (hs : σ ≠ 0) (y : J �
     simp only [Function.comp_apply,posteriorError,affine,add_sub_cancel_left,zero_add]
     field_simp
   rw [hf]
-  exact (affine_law _ _).map_eq
+  exact (measurePreserving_affine _ _).map_eq
 
 end NonparametricBayes.WhiteNoise

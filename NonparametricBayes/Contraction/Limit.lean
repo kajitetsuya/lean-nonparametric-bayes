@@ -51,7 +51,7 @@ theorem contracts_of_tests_and_moments
     (.of_forall fun _ => bot_le) ?_
   filter_upwards [hprior, hm, ht] with i hp hi htest
   obtain ⟨hW, hd, hr, hw⟩ := hp
-  exact (hR i).risk_of_test (hA i) hW hd.1.ne' hd.2.ne hr.1.ne' hr.2.ne hw
+  exact (hR i).risk_le_of_test (hA i) hW hd.1.ne' hd.2.ne hr.1.ne' hr.2.ne hw
     hi.1 hi.2.1 hi.2.2 htest
 
 end NonparametricBayes

@@ -15,14 +15,14 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.OuterTest
 
 open BridgeLimit
-attribute [local instance] exponential_probability
+attribute [local instance] isProbabilityMeasure_exponentials
 
 variable {X I Ω U V : Type*} [MeasurableSpace X] [MeasurableSpace Ω] [MeasurableSpace U]
     [MeasurableSpace V] {P : Measure Ω} [IsProbabilityMeasure P] {Q : Measure U}
     [IsProbabilityMeasure Q] {R : Measure V} [IsProbabilityMeasure R]
 
 omit [IsProbabilityMeasure Q] in
-theorem transport (Y : Ω × V → I → ℝ) {X' : Ω × U → I → ℝ} {b : GoalMean I}
+theorem jointBound_add_ofReal (Y : Ω × V → I → ℝ) {X' : Ω × U → I → ℝ} {b : GoalMean I}
     {r : Ω → ℝ≥0∞} (h : JointBound P Q X' b r) {proj : V → U}
     (hp : MeasurePreserving proj R Q) {e : Ω × V → ℝ} (he : Measurable e)
     {c : Ω → ℝ} (hi : ∀ x, Integrable (fun v => e (x,v)) R ∧
@@ -53,7 +53,7 @@ variable {α : Measure X} [IsFiniteMeasure α]
     {D : Measure (ProbabilityMeasure X)} [IsProbabilityMeasure D] {G : X → ℝ}
     {f : I → X → ℝ} {A : Set X} {n : ℕ} {x : Ω → Fin n → X}
 
-theorem posterior_joint (h : IsDirichletProcess α D)
+theorem jointBound_posteriorSpace (h : IsDirichletProcess α D)
     (ha : MeasurableSet A) (h₀ : α Aᶜ = 0) (hg : Measurable G)
     (hi : Integrable G α) (hn : ∀ z, 0 ≤ G z)
     (hf : ∀ j, Measurable (f j)) (hF : ∀ z ∈ A, ∀ j, |f j z| ≤ G z)
@@ -66,13 +66,13 @@ theorem posterior_joint (h : IsDirichletProcess α D)
       (fun z => BridgeLimit.posterior (x z.1) i f (M z.1) a z.2) b
       (fun ω => r ω + ENNReal.ofReal (penalty α D G (x ω))) := by
   have hp := Nat.zero_lt_of_lt i.isLt
-  have := space_probability h hp
-  refine transport _ hw (weights_marginal h hp)
+  have := isProbabilityMeasure_posteriorSpace h hp
+  refine jointBound_add_ofReal _ hw (measurePreserving_snd_fst h hp)
     (correction_measurable α D hg (hx.comp measurable_fst) measurable_snd)
     (fun ω => correction_mean h i (x ω) hg hi hn) ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hgood,
     Measure.quasiMeasurePreserving_snd.ae (valid_ae h ha h₀ hi i)] with z hz hw'
-  refine ⟨?_,uniform_penalty h ha h₀ hg hi hn hf hF hz (hM _) i a hw'⟩
+  refine ⟨?_,abs_posterior_le_correction h ha h₀ hg hi hn hf hF hz (hM _) i a hw'⟩
   have hgt := weighted_good hz ha hg i hw'.2.2.2.2
   change 0 ≤ correction α D G (x z.1) z.2
   rw [correction,← hgt.2.2]

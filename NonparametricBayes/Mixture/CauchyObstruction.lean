@@ -19,16 +19,17 @@ open scoped NNReal ENNReal Topology
 namespace NonparametricBayes
 open Hellinger
 
-theorem IsUnitDensity.mass {X : Type*} [MeasurableSpace X] {μ : Measure X} {p : X → ℝ}
+theorem IsUnitDensity.measureReal_profileLaw_eq_integral_restrict {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {p : X → ℝ}
     (h : IsUnitDensity μ p) {E : Set X} (he : MeasurableSet E) :
     (profileLaw μ p).real E = ∫ x in E, p x ∂μ := by
   rw [measureReal_def,profileLaw,withDensity_apply _ he,
     ← ofReal_integral_eq_lintegral_ofReal h.2.2.1.integrableOn (ae_restrict_of_ae h.2.1),
     ENNReal.toReal_ofReal (integral_nonneg_of_ae (ae_restrict_of_ae h.2.1))]
 
-theorem cauchyProfile_tail {a : ℝ} (ha : 0 ≤ a) :
+theorem inv_pi_le_measureReal_profileLaw {a : ℝ} (ha : 0 ≤ a) :
     π⁻¹/((a+2)^2+1) ≤ (profileLaw volume cauchyProfile).real (Ici (a+1)) := by
-  have hi := cauchyProfile_unit.probability
+  have hi := isUnitDensity_cauchyProfile.isProbabilityMeasure_profileLaw
   let E := Ico (a+1) (a+2)
   have he : MeasurableSet E := measurableSet_Ico
   have hm : volume.real E = 1 := by
@@ -37,27 +38,28 @@ theorem cauchyProfile_tail {a : ℝ} (ha : 0 ≤ a) :
     ring
   have hf : volume E ≠ ∞ := by unfold E;rw [Real.volume_Ico];exact ENNReal.ofReal_ne_top
   refine le_trans ?_ (measureReal_mono (show E ⊆ Ici (a+1) from fun _ hx => hx.1))
-  rw [cauchyProfile_unit.mass he]
+  rw [isUnitDensity_cauchyProfile.measureReal_profileLaw_eq_integral_restrict he]
   calc
     _ = ∫ _x in E, π⁻¹/((a+2)^2+1) := by rw [setIntegral_const,hm,one_smul]
     _ ≤ _ := by
-      apply setIntegral_mono_on (integrableOn_const hf) cauchyProfile_unit.2.2.1.integrableOn he
+      apply setIntegral_mono_on (integrableOn_const hf)
+          isUnitDensity_cauchyProfile.2.2.1.integrableOn he
       intro x hx
-      rw [cauchyProfile_eval]
+      rw [cauchyProfile_eq]
       have hx₁ : 0 ≤ x := by linarith [hx.1]
       exact div_le_div_of_nonneg_left (by positivity) (by positivity)
         (add_le_add_left (pow_le_pow_left₀ hx₁ hx.2.le 2) _)
 
-theorem cauchy_location_necessary {a σ B : ℝ} (ha : 0 ≤ a)
+theorem cauchy_location_necessary_le {a σ B : ℝ} (ha : 0 ≤ a)
     {F : Measure ℝ} [IsProbabilityMeasure F] (hs : ∀ᵐ z ∂F, z ≤ a)
     (h : √(hellingerSq (profileLaw volume cauchyProfile)
       (sumLaw (F.prod (gaussianReal 0 (σ^2).toNNReal)))).toReal ≤ B*σ^2) :
     π⁻¹ ≤ (1+2*B)*(((a+2)*σ)^2+σ^2) := by
-  have hp := cauchyProfile_unit.probability
-  have hq := sumLaw_probability (F.prod (gaussianReal 0 (σ^2).toNNReal))
-  have he := (cauchyProfile_tail ha).trans (mass_le_hellinger _
+  have hp := isUnitDensity_cauchyProfile.isProbabilityMeasure_profileLaw
+  have hq := isProbabilityMeasure_sumLaw (F.prod (gaussianReal 0 (σ^2).toNNReal))
+  have he := (inv_pi_le_measureReal_profileLaw ha).trans (mass_le_hellinger _
     (sumLaw (F.prod (gaussianReal 0 (σ^2).toNNReal))) measurableSet_Ici)
-  have ht := gaussian_location_tail (σ^2).toNNReal hs
+  have ht := gaussian_location_tail_le (σ^2).toNNReal hs
   rw [Real.coe_toNNReal _ (sq_nonneg _)] at ht
   have hu : π⁻¹/((a+2)^2+1) ≤ (1+2*B)*σ^2 := by linarith
   exact ((div_le_iff₀ (by positivity)).mp hu).trans_eq (by ring)
@@ -81,6 +83,6 @@ theorem cauchy_support_obstruction (A b B : ℝ) (ha : 0 ≤ A) {s₀ : ℝ} (hs
   refine ⟨exp (-x),⟨exp_pos _,hx'⟩,exp_lt_one_iff.mpr (by linarith),?_⟩
   intro F hi hf
   rw [log_exp,neg_neg] at hf
-  exact lt_of_not_ge (fun h => hx''.not_ge (cauchy_location_necessary (by positivity) hf h))
+  exact lt_of_not_ge (fun h => hx''.not_ge (cauchy_location_necessary_le (by positivity) hf h))
 
 end NonparametricBayes

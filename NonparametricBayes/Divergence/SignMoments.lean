@@ -20,7 +20,7 @@ variable {I : Type*} [Fintype I]
 def signedSum (x : I → ℝ) (s : I → Bool) := ∑ i, if s i then x i else -x i
 
 /-- Finite version of the sub-Gaussian moment generating function bound. -/
-theorem sign_exp_sum [DecidableEq I] (x : I → ℝ) (t : ℝ) :
+theorem sign_exp_sum_le [DecidableEq I] (x : I → ℝ) (t : ℝ) :
     (∑ s : I → Bool, exp (t * signedSum x s)) ≤
       Fintype.card (I → Bool) * exp (t^2 * (∑ i, x i^2) / 2) := by
   classical
@@ -63,7 +63,7 @@ theorem power_le_two_exp {p r : ℝ} (hp : 0 < p) (hr : 0 < r) (z : ℝ) :
   exact le_add_of_nonneg_left (exp_pos _).le
 
 /-- The unnormalized moment estimate includes empty vectors and zero energy. -/
-theorem sign_moment_sum [DecidableEq I] {p : ℝ} (hp : 0 < p) (x : I → ℝ) :
+theorem sign_moment_sum_le [DecidableEq I] {p : ℝ} (hp : 0 < p) (x : I → ℝ) :
     ∑ s : I → Bool, |signedSum x s|^p ≤
       Fintype.card (I → Bool) * (2 * exp (p^2/2)) * (∑ i, x i^2)^(p/2) := by
   classical
@@ -89,8 +89,8 @@ theorem sign_moment_sum [DecidableEq I] {p : ℝ} (hp : 0 < p) (x : I → ℝ) :
       Finset.sum_le_sum fun _ _ => power_le_two_exp hp hr _
     _ ≤ _ := by
       rw [← Finset.sum_mul, Finset.sum_add_distrib]
-      apply (mul_le_mul_of_nonneg_right (add_le_add (sign_exp_sum x (p/r))
-        (sign_exp_sum x (-(p/r)))) (Real.rpow_nonneg hr.le p)).trans_eq
+      apply (mul_le_mul_of_nonneg_right (add_le_add (sign_exp_sum_le x (p/r))
+        (sign_exp_sum_le x (-(p/r)))) (Real.rpow_nonneg hr.le p)).trans_eq
       rw [neg_sq,hu]
       unfold A at he ⊢
       rw [he]

@@ -19,7 +19,7 @@ open Hellinger
 variable {X : Type*} [MeasurableSpace X] {P Q μ : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [SigmaFinite μ]
 
-theorem log_density_upper {f g : X → ℝ}
+theorem finiteKL_and_kl_le_ofReal_exp {f g : X → ℝ}
     (hf : Measurable f) (hg : Measurable g)
     (hp : P = μ.withDensity (fun x => ENNReal.ofReal (exp (f x))))
     (hq : Q = μ.withDensity (fun x => ENNReal.ofReal (exp (g x))))
@@ -30,10 +30,12 @@ theorem log_density_upper {f g : X → ℝ}
   have hb : Q ≪ μ := by rw [hq];exact withDensity_absolutelyContinuous _ _
   have h1 : P ≪ Q := by
     rw [hq]
-    exact ac_of_positive_density ha hg.exp (Filter.Eventually.of_forall fun _ => exp_pos _)
+    exact absolutelyContinuous_withDensity_ofReal_of_positive_density ha hg.exp
+        (Filter.Eventually.of_forall fun _ => exp_pos _)
   have h2 : Q ≪ P := by
     rw [hp]
-    exact ac_of_positive_density hb hf.exp (Filter.Eventually.of_forall fun _ => exp_pos _)
+    exact absolutelyContinuous_withDensity_ofReal_of_positive_density hb hf.exp
+        (Filter.Eventually.of_forall fun _ => exp_pos _)
   have he : P.rnDeriv μ =ᵐ[μ] fun x => ENNReal.ofReal (exp (f x)) := by
     rw [hp]; exact Measure.rnDeriv_withDensity _ hf.exp.ennreal_ofReal
   have hv : Q.rnDeriv μ =ᵐ[μ] fun x => ENNReal.ofReal (exp (g x)) := by
@@ -46,7 +48,7 @@ theorem log_density_upper {f g : X → ℝ}
       ENNReal.toReal_ofReal (exp_pos _).le,log_div (exp_pos _).ne' (exp_pos _).ne',
       log_exp,log_exp,sub_add_cancel]
   have hm : Measurable (fun x => f x-g x-c) := by fun_prop
-  obtain ⟨ht,hk⟩ := kl_le_shifted_square h1 h2 hm hl (ha.ae_le h)
+  obtain ⟨ht,hk⟩ := finiteKL_and_kl_le h1 h2 hm hl (ha.ae_le h)
   refine ⟨ht,hk.trans ?_⟩
   rw [hp,lintegral_withDensity_eq_lintegral_mul _
     (f := fun x => ENNReal.ofReal (exp (f x))) hf.exp.ennreal_ofReal

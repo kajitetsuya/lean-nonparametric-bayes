@@ -88,7 +88,8 @@ theorem coin_interior_contracts {p : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) :
   refine contracts_iid_of_geometry (P := coin p) (M := Measure.count)
     (π := fun _ => uniformPrior) (K := flips) (R := fun n => posterior (flips n) uniformPrior)
     (fun n => isPosterior_canonical) coin (fun _ _ => rfl)
-    (ac_count _) (fun _ => ac_count _) (fun θ => ENNReal.ofReal |p-θ|) A
+    (absolutelyContinuous_count _) (fun _ => absolutelyContinuous_count _)
+      (fun θ => ENNReal.ofReal |p-θ|) A
     (fun _ => Icc 0 1) W (fun n => measurableSet_lt measurable_const (by fun_prop))
     (w := logBudget) (ε := fun n => Real.sqrt (logBudget n)) (C := 1) (D := 12)
     zero_le_one ?_ logBudget_diverges ?_ ?_ hc (fun n => ENNReal.ofReal (2 / n))

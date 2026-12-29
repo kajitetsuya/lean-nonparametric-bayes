@@ -69,7 +69,7 @@ theorem contracts_of_local_bands (hR : ∀ i, IsPosterior (π i) (K i) (R i))
       hm.eventually (eventually_gt_atTop 0)] with i hi he hvt hj hm'
     obtain ⟨W,hW,hw,hk,hT,hp⟩ := hi
     let U := shell (S i) (d i) (m i*r i)
-    refine ⟨W,U,hW,hw,?_,?_,?_,layerTests_of_bands he hj hvt hT,layerMass_of_bands he hj hp⟩
+    refine ⟨W,U,hW,hw,?_,?_,?_,layerTests_of_bands he hj hvt hT,measure_shell_le_of_bands he hj hp⟩
     · intro θ hθ
       obtain ⟨hf,h₁,h₂⟩ := hk θ hθ
       exact ⟨hf,h₁.trans hvt,h₂.trans (ENNReal.ofReal_le_ofReal hvt)⟩

@@ -17,7 +17,7 @@ open MeasureTheory ProbabilityTheory Set Filter
 open scoped ENNReal
 namespace NonparametricBayes
 
-theorem strong_iid_higher {Ω Θ X : Type*} [MeasurableSpace Ω]
+theorem strongContracts_iid_higher {Ω Θ X : Type*} [MeasurableSpace Ω]
     [MeasurableSpace Θ] [MeasurableSpace X]
     [∀ n : ℕ, MeasurableSpace.CountableOrCountablyGenerated Θ (Fin n → X)]
     {P : Measure X} [IsProbabilityMeasure P]
@@ -51,7 +51,7 @@ theorem strong_iid_higher {Ω Θ X : Type*} [MeasurableSpace Ω]
     have h' := hn.1
     positivity
   filter_upwards [hr,hm,hl,hs,ht,eventually_gt_atTop 0] with n hnr hn hl' hs' ht' hn'
-  exact (hR n).risk_iid_higher q (ha n) hn.1 (fun θ hθ => (hl' θ hθ).1)
+  exact (hR n).risk_iid_higher_le q (ha n) hn.1 (fun θ hθ => (hl' θ hθ).1)
     hn' hnr.1 hk hc (pow_le_pow_left₀ hnr.1.le hnr.2 2) hn.2
     (fun θ hθ => (hl' θ hθ).2) hs' ht'.1 ht'.2
 

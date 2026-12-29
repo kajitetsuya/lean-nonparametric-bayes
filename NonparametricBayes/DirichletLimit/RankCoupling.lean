@@ -30,10 +30,10 @@ theorem projected_tracks {E : Ω → ℝ} {p : Ω → Fin N → ℝ} {g : Ω →
   intro x
   have hp := hc.1.quasiMeasurePreserving.ae (uniform_support (hn.trans_le h))
   obtain ⟨_,_,_,hm,ht,he⟩ := hc
-  refine (measure_mono_ae ?_).trans (path_tail hm he x)
+  refine (measure_mono_ae ?_).trans (path_tail_le hm he x)
   filter_upwards [hp,ht] with ω hw hω
   rintro ⟨k,hk⟩
-  have he' := prefix_bound hn h hN hw hω k
+  have he' := discrepancy_le hn h hN hw hω k
   change 4*(b+x) ≤ E ω
   unfold rankPrice at hk
   linarith
@@ -42,7 +42,7 @@ theorem project_measurable (h : n ≤ N) : Measurable (project h) := by
   unfold project
   fun_prop
 
-theorem arbitrary_grid (hn : 0 < n) :
+theorem exists_arbitrary_grid (hn : 0 < n) :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω)
       (p : Ω → Fin n → ℝ) (g : Ω → Rank n → ℝ),
     IsProbabilityMeasure P ∧ MeasurePreserving p P (uniformLaw n) ∧
@@ -52,15 +52,15 @@ theorem arbitrary_grid (hn : 0 < n) :
     · subst n
       exact ⟨0,by norm_num⟩
     refine ⟨Nat.log 2 n+1,(Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le,?_,
-      depth_bound n (by omega)⟩
+      depth_bound_le n (by omega)⟩
     rw [pow_succ,mul_two]
     exact Nat.add_le_add (Nat.pow_log_le_self 2 hn.ne') (Nat.pow_log_le_self 2 hn.ne')
   obtain ⟨d,h,hN,hb⟩ := hd
-  obtain ⟨Ω,m,P,p,g,E,hP,hc⟩ := dyadic_coupled d
+  obtain ⟨Ω,m,P,p,g,E,hP,hc⟩ := hasCoupling_two_pow d
   have hp : MeasurePreserving (restrictWeights h) (uniformLaw (2^d)) (uniformLaw n) :=
-    ⟨measurable_restrictWeights h,restrict_law hn h⟩
+    ⟨measurable_restrictWeights h,map_restrictWeights_eq_uniformLaw hn h⟩
   exact ⟨Ω,m,P,_,_,hP,hp.comp hc.1,(project_measurable h).comp hc.2.1,
-    projected_field hc.2.2.1 hn h,projected_tracks hc hn h hN
+    centered_project hc.2.2.1 hn h,projected_tracks hc hn h hN
       (mul_le_mul_of_nonneg_left hb (by norm_num))⟩
 
 end NonparametricBayes.KieferCoupling

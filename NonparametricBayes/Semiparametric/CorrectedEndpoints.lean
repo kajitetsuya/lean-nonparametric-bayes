@@ -22,7 +22,7 @@ theorem scaled_measurable (s m : ℝ) : Measurable (scaled s m) := by unfold sca
 
 def corrected (P : Measure ℝ) (a c p : ℝ) := c+a*(inverseCDF P p-c)
 
-theorem correction (P : Measure ℝ) (s m a c p : ℝ) :
+theorem correction_eq (P : Measure ℝ) (s m a c p : ℝ) :
     scaled s m (corrected P a c p) =
       scaled (s*a) m (inverseCDF P p)+(1-a)*scaled s m c := by
   unfold scaled corrected;ring
@@ -30,7 +30,8 @@ theorem correction (P : Measure ℝ) (s m a c p : ℝ) :
 theorem corrected_mono (P : Measure ℝ) [IsProbabilityMeasure P]
     {a p q : ℝ} (ha : 0 ≤ a) (c : ℝ) (hp : p ∈ Ioo (0:ℝ) 1) (hq : q ∈ Ioo (0:ℝ) 1)
     (h : p ≤ q) : corrected P a c p ≤ corrected P a c q := by
-  have he := (inverseCDF_le P hp _).mpr (h.trans ((inverseCDF_le P hq _).mp le_rfl))
+  have he :=
+      (inverseCDF_le_iff_le_cdf P hp _).mpr (h.trans ((inverseCDF_le_iff_le_cdf P hq _).mp le_rfl))
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (sub_le_sub_right he c) ha)
 
 variable {I : Type*} {l : Filter I} {P : I → Measure ℝ} [∀ i, IsProbabilityMeasure (P i)]
@@ -42,23 +43,23 @@ def shapeLimit (l : Filter I) (P : I → Measure ℝ) [∀ i, IsProbabilityMeasu
     (s a m : I → ℝ) (v : ℝ≥0) :=
   Tendsto (fun i => law (P i) (scaled_measurable (s i*a i) (m i))) l (𝓝 (centered v))
 
-theorem shapeLimit.quantiles (h : shapeLimit l P s a m v)
+theorem shapeLimit.tendsto_quantiles (h : shapeLimit l P s a m v)
     (hv : 0 < v) (hs : ∀ᶠ i in l, 0 < s i) (ha : ∀ᶠ i in l, 0 < a i)
     (hp : p ∈ Ioo (0:ℝ) 1) :
     Tendsto (fun i => scaled (s i*a i) (m i) (inverseCDF (P i) p)) l
       (𝓝 (inverseCDF (gaussianReal 0 v) p)) := by
   unfold shapeLimit at h
-  refine (weak_quantile h (gaussianReal_absolutelyContinuous 0 hv.ne')
+  refine (tendsto_inverseCDF h (gaussianReal_absolutelyContinuous 0 hv.ne')
     (gaussianReal_absolutelyContinuous' 0 hv.ne') hp).congr' ?_
-  filter_upwards [hs,ha] with i hi hj using affine_quantile _ (mul_pos hi hj) (m i) hp
+  filter_upwards [hs,ha] with i hi hj using inverseCDF_eq_inverseCDF_sub _ (mul_pos hi hj) (m i) hp
 
-theorem shapeLimit.correct (h : shapeLimit l P s a m v)
+theorem shapeLimit.tendsto_correct (h : shapeLimit l P s a m v)
     (hv : 0 < v) (hs : ∀ᶠ i in l, 0 < s i) (ha : ∀ᶠ i in l, a i ∈ Ioc (0:ℝ) 1)
     (hc : Tendsto (fun i => scaled (s i) (m i) (c i)) l (𝓝 0))
     (hp : p ∈ Ioo (0:ℝ) 1) :
     Tendsto (fun i => scaled (s i) (m i) (corrected (P i) (a i) (c i) p)) l
       (𝓝 (inverseCDF (gaussianReal 0 v) p)) := by
-  have ht := h.quantiles hv hs (ha.mono fun _ h₀ => h₀.1) hp
+  have ht := h.tendsto_quantiles hv hs (ha.mono fun _ h₀ => h₀.1) hp
   have he : Tendsto (fun i => (1-a i)*scaled (s i) (m i) (c i)) l (𝓝 0) := by
     apply tendsto_zero_iff_norm_tendsto_zero.mpr
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
@@ -66,7 +67,7 @@ theorem shapeLimit.correct (h : shapeLimit l P s a m v)
     filter_upwards [ha] with i hi
     rw [norm_mul,Real.norm_of_nonneg (sub_nonneg.mpr hi.2)]
     exact mul_le_of_le_one_left (norm_nonneg _) (sub_le_self _ hi.1.le)
-  simp_rw [correction]
+  simp_rw [correction_eq]
   simpa only [add_zero] using ht.add he
 
 end NonparametricBayes.FractionalPosterior

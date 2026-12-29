@@ -40,7 +40,8 @@ theorem logTilt_centered (ha : P ≪ Q) {r u v z : ℝ}
   rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add]
   exact ENNReal.ofReal_le_ofReal (exp_le_exp.mpr hz)
 
-theorem LogTilt.upper {s a b : ℝ} (hs : 0 < s) (h : LogTilt Q P (-s) (-(s*a+b))) :
+theorem LogTilt.measure_setOf_le_le_layerDecay {s a b : ℝ} (hs : 0 < s)
+    (h : LogTilt Q P (-s) (-(s*a+b))) :
     Q {x | layerDecay a ≤ P.rnDeriv Q x} ≤ layerDecay b := by
   have hm : Measurable (fun x => ENNReal.ofReal (exp (-s*llr Q P x))) := by fun_prop
   refine le_trans (b := Q {x | ENNReal.ofReal (exp (-s*a)) ≤
@@ -58,14 +59,15 @@ theorem LogTilt.upper {s a b : ℝ} (hs : 0 < s) (h : LogTilt Q P (-s) (-(s*a+b)
   congr 2
   ring
 
-theorem LogTilt.lower {r h b : ℝ} (hr : 0 < r) (ht : LogTilt P Q r (r*h-b)) :
+theorem LogTilt.measure_setOf_lt_le_layerDecay {r h b : ℝ} (hr : 0 < r) (ht : LogTilt P Q r (r*h-b))
+    :
     P {x | Q.rnDeriv P x < layerDecay h} ≤ layerDecay b := by
-  refine (likelihood_lower_tail_exp ht.1 hr ht.2 h).trans_eq ?_
+  refine (likelihood_tail_exp_le ht.1 hr ht.2 h).trans_eq ?_
   rw [layerDecay]
   congr 2
   ring
 
-theorem tilt_test {K : Θ → Measure X} [∀ θ, IsProbabilityMeasure (K θ)] {U : Set Θ}
+theorem testable_layerDecay {K : Θ → Measure X} [∀ θ, IsProbabilityMeasure (K θ)] {U : Set Θ}
     {a b h s : ℝ} (hp : P ≪ Q) (hs : 0 < s)
     (hc : LogTilt Q P (-s) (-(s*a+(h+b))))
     (hu : ∀ θ ∈ U, ∃ r : ℝ, 0 < r ∧ LogTilt (K θ) Q r (r*h-b)) :
@@ -74,7 +76,8 @@ theorem tilt_test {K : Θ → Measure X} [∀ θ, IsProbabilityMeasure (K θ)] {
   have hm : MeasurableSet B := measurableSet_lt (Measure.measurable_rnDeriv _ _) measurable_const
   have hb : Q Bᶜ ≤ layerDecay (h+b) :=
     le_trans (measure_mono (show Bᶜ ⊆ {x | layerDecay a ≤ P.rnDeriv Q x} from
-      fun x hx => le_of_not_gt (show ¬ P.rnDeriv Q x < layerDecay a from hx))) (hc.upper hs)
+      fun x hx => le_of_not_gt (show ¬ P.rnDeriv Q x < layerDecay a from hx)))
+        (hc.measure_setOf_le_le_layerDecay hs)
   refine ⟨B.indicator 1,measurable_const.indicator hm,fun x => ?_,?_,?_⟩
   · by_cases hh : x ∈ B <;> simp [hh]
   · rw [lintegral_indicator_one hm,← Measure.setLIntegral_rnDeriv' hp hm]
@@ -85,13 +88,13 @@ theorem tilt_test {K : Θ → Measure X} [∀ θ, IsProbabilityMeasure (K θ)] {
   have he : (fun x => 1-B.indicator (1 : X → ℝ≥0∞) x) = Bᶜ.indicator 1 := by
     ext x;by_cases hx : x ∈ B <;> simp [hx]
   rw [he,two_mul]
-  refine (individual_tail_transfer (Q := Q) (f := Bᶜ.indicator (1 : X → ℝ≥0∞))
+  refine (individual_tail_transfer_le (Q := Q) (f := Bᶜ.indicator (1 : X → ℝ≥0∞))
     (measurable_const.indicator hm.compl)
     (fun x => by by_cases hx : x ∈ B <;> simp [hx])
     (show layerDecay h ≠ 0 from (ENNReal.ofReal_pos.mpr (exp_pos _)).ne')
     ENNReal.ofReal_ne_top).trans ?_
   rw [lintegral_indicator_one hm.compl]
-  refine add_le_add (hq.lower hr) ((mul_le_mul' le_rfl hb).trans_eq ?_)
+  refine add_le_add (hq.measure_setOf_lt_le_layerDecay hr) ((mul_le_mul' le_rfl hb).trans_eq ?_)
   unfold layerDecay
   rw [neg_add,exp_add,ENNReal.ofReal_mul (exp_pos _).le,← mul_assoc,
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr (exp_pos _)).ne' ENNReal.ofReal_ne_top,one_mul]

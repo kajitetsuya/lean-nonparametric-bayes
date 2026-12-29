@@ -20,7 +20,7 @@ namespace NonparametricBayes.HeavyTailedSeries
 variable {H : Measure ℝ} [IsProbabilityMeasure H] {h : ℝ → ℝ} {A C q : ℝ}
 
 omit [IsProbabilityMeasure H] in
-theorem symmetric_density (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
+theorem symmetric_density_eq (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
     (hm : Measurable h) (hs : ∀ x, h (-x) = h x) :
     H.map Neg.neg = H := by
   ext S hS
@@ -34,7 +34,7 @@ theorem symmetric_density (hh : H = volume.withDensity (fun x => ENNReal.ofReal 
     S.indicator (fun x => ENNReal.ofReal (h x)) (-x)
   by_cases hx : -x ∈ S <;> simp [hx,hs]
 
-theorem weak_of_one_tail (ha : 0 ≤ A) (hs : H.map Neg.neg = H)
+theorem weakTail_one_add_two_mul_of_one_tail (ha : 0 ≤ A) (hs : H.map Neg.neg = H)
     (ht : ∀ u : ℝ, 1 ≤ u → H (Ici u) ≤ ENNReal.ofReal (A/u)) :
     WeakTail H (1+2*A) := by
   refine ⟨by linarith,fun u hu => ?_⟩
@@ -52,7 +52,8 @@ theorem weak_of_one_tail (ha : 0 ≤ A) (hs : H.map Neg.neg = H)
     exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right (by linarith) hu.le)
   exact prob_le_one.trans (ENNReal.one_le_ofReal.mpr ((one_le_div hu).mpr (by linarith)))
 
-theorem density_windows (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
+theorem intervalFloor_and_weakTail_one_add_two_mul
+    (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h x)))
     (hm : Measurable h) (hs : ∀ x, h (-x) = h x) (hc : 0 ≤ C) (hq : 1 ≤ q)
     (hl : ∀ x, 0 ≤ x → 0 < h x ∧ log (1/h x) ≤ logPrice C q x)
     (ha : 0 ≤ A) (ht : ∀ u : ℝ, 1 ≤ u →
@@ -62,8 +63,8 @@ theorem density_windows (hh : H = volume.withDensity (fun x => ENNReal.ofReal (h
     rcases le_total 0 x with hu|hu
     · rw [abs_of_nonneg hu]
     rw [abs_of_nonpos hu,hs]
-  refine ⟨log_density_floor hh hc (by linarith) he hl,
-    weak_of_one_tail ha (symmetric_density hh hm hs) fun u hu => ?_⟩
+  refine ⟨intervalFloor_log_density hh hc (by linarith) he hl,
+    weakTail_one_add_two_mul_of_one_tail ha (symmetric_density_eq hh hm hs) fun u hu => ?_⟩
   rw [hh,withDensity_apply _ measurableSet_Ici]
   exact ht u hu
 

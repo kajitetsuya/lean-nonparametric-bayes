@@ -23,7 +23,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
     {A W S : Set Θ}
 
-theorem IsPosterior.individual_tests (hR : IsPosterior prior K R)
+theorem IsPosterior.individual_tests_le (hR : IsPosterior prior K R)
     (ha : MeasurableSet A) (hw : MeasurableSet W) (hp : prior W ≠ 0)
     {z e u α β : ℝ≥0∞} (hz : z ≠ 0) (ht : z ≠ ∞)
     (hl : ∀ θ ∈ W, P {x | (K θ).rnDeriv P x < z} ≤ e)
@@ -39,7 +39,7 @@ theorem IsPosterior.individual_tests (hR : IsPosterior prior K R)
   have h1 : (∫⁻ θ, ∫⁻ x, f x ∂K θ ∂prior) ≤ z * (u * prior W) := by
     rw [← Measure.lintegral_bind K.aemeasurable hf.aemeasurable]
     unfold f
-    rw [hR.integrate ha hbm]
+    rw [hR.integrate_eq ha hbm]
     refine le_trans (b := ∫⁻ θ in A, β + Sᶜ.indicator 1 θ ∂prior) ?_ ?_
     · apply lintegral_mono_ae
       filter_upwards [ae_restrict_mem ha] with θ hθ
@@ -57,7 +57,7 @@ theorem IsPosterior.individual_tests (hR : IsPosterior prior K R)
     refine le_trans (b := ∫⁻ θ in W, e + z⁻¹ * (∫⁻ x, f x ∂K θ) ∂prior) ?_ ?_
     · apply lintegral_mono_ae
       filter_upwards [ae_restrict_mem hw] with θ hθ
-      exact (individual_tail_transfer (P := P) (Q := K θ) hf hfb hz ht).trans
+      exact (individual_tail_transfer_le (P := P) (Q := K θ) hf hfb hz ht).trans
         (add_le_add (hl θ hθ) le_rfl)
     rw [lintegral_add_left measurable_const,setLIntegral_const,
       lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr hz)]
@@ -68,13 +68,13 @@ theorem IsPosterior.individual_tests (hR : IsPosterior prior K R)
   refine le_trans (b := ∫⁻ x, a x + f x ∂P) (lintegral_mono fun x => ?_) ?_
   · change R x A ≤ a x + R x A * b x
     rw [mul_comm]
-    exact split_risk prob_le_one (add_tsub_cancel_of_le (hb x)).ge le_rfl
+    exact split_risk_le prob_le_one (add_tsub_cancel_of_le (hb x)).ge le_rfl
   rw [lintegral_add_left ha']
   exact add_le_add hsize h2
 
 variable [IsProbabilityMeasure P]
 
-theorem IsPosterior.individual_quadratic (hR : IsPosterior prior K R)
+theorem IsPosterior.individual_quadratic_le (hR : IsPosterior prior K R)
     (ha : MeasurableSet A) (hw : MeasurableSet W) {t : ℝ} (ht : 0 < t)
     (hm : ENNReal.ofReal (exp (-t)) ≤ prior W)
     (hk : ∀ θ ∈ W, ∃ hf : FiniteKL P (K θ), (kl P (K θ)).toReal ≤ t ∧
@@ -84,11 +84,11 @@ theorem IsPosterior.individual_quadratic (hR : IsPosterior prior K R)
       (ENNReal.ofReal (exp (-(4*t))))) :
     (∫⁻ x, R x A ∂P) ≤ ENNReal.ofReal (exp (-t)) + ENNReal.ofReal (1/t) +
       ENNReal.ofReal (2 * exp (-t)) := by
-  refine hR.individual_tests ha hw ((ENNReal.ofReal_pos.mpr (exp_pos _)).trans_le hm).ne'
+  refine hR.individual_tests_le ha hw ((ENNReal.ofReal_pos.mpr (exp_pos _)).trans_le hm).ne'
     (ENNReal.ofReal_pos.mpr (exp_pos (-(t+t)))).ne' ENNReal.ofReal_ne_top ?_ hT ?_
   · intro θ hθ
     obtain ⟨hf,hk',hv⟩ := hk θ hθ
-    refine (likelihood_lower_tail hf hk' ht (show (0:ℝ) < 2 by norm_num)).trans
+    refine (measure_setOf_lt_le_centeredLogMoment hf hk' ht (show (0:ℝ) < 2 by norm_num)).trans
       ((ENNReal.div_le_div_right hv _).trans_eq ?_)
     rw [rpow_two,← ENNReal.ofReal_div_of_pos (sq_pos_of_pos ht)]
     congr 1

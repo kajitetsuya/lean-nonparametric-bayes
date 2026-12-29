@@ -25,7 +25,8 @@ theorem expNeg_coe (x : ℝ≥0) : expNeg x = ENNReal.ofReal (Real.exp (-x)) := 
   exact expNeg_ofReal x.2
 
 /-- The gamma integral at a positive finite mass. -/
-theorem gamma_integral {n : ℕ} (hn : 0 < n) {T : ℝ≥0∞} (h₀ : T ≠ 0) (h₁ : T ≠ ⊤) :
+theorem lintegral_restrict_volume_eq_factorial {n : ℕ} (hn : 0 < n) {T : ℝ≥0∞} (h₀ : T ≠ 0)
+    (h₁ : T ≠ ⊤) :
     ∫⁻ l in Ioi (0 : ℝ), ENNReal.ofReal (l^(n-1))*expNeg (ENNReal.ofReal l*T) = ((n-1).factorial : ℝ≥0∞)*T⁻¹^n := by
   lift T to ℝ≥0 using h₁
   have hT : 0 < (T : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr fun h => h₀ (by rw [h]; rfl))
@@ -50,7 +51,7 @@ theorem gamma_integral {n : ℕ} (hn : 0 < n) {T : ℝ≥0∞} (h₀ : T ≠ 0) 
   rw [h₆,Real.rpow_natCast,mul_comm,ENNReal.ofReal_mul (Nat.cast_nonneg _),ENNReal.ofReal_natCast,ENNReal.ofReal_pow (by positivity),one_div,ENNReal.ofReal_inv_of_pos hT,ENNReal.ofReal_coe_nnreal]
 
 /-- The weight s^m exp(-λs) is bounded by a multiple of 1-exp(-λs/2). -/
-theorem weight_bound {l : ℝ} (hl : 0 < l) (m : ℕ) (s : ℝ≥0) :
+theorem pow_mul_expNeg_le {l : ℝ} (hl : 0 < l) (m : ℕ) (s : ℝ≥0) :
     (s : ℝ≥0∞)^(m+1)*expNeg (ENNReal.ofReal l*s) ≤ ENNReal.ofReal (m.factorial/(l/2)^(m+1))*(1-expNeg (ENNReal.ofReal (l/2)*s)) := by
   have hm : 0 < l/2 := half_pos hl
   let y : ℝ := l/2*s
@@ -109,7 +110,7 @@ theorem measurable_cumulant (ν : Measure (S × ℝ≥0)) [SFinite ν] : Measura
 theorem cumulant_ne_top {ν : Measure (S × ℝ≥0)} [SFinite ν] (h : ∀ᵐ N ∂PoissonProcess.law ν, total N ≠ ⊤) (l : ℝ) : cumulant ν l ≠ ⊤ := by
   intro h₁
   have h₂ : ∫⁻ N, expNeg (∫⁻ z, scale l z ∂N) ∂PoissonProcess.law ν = 0 := by
-    rw [PoissonProcess.laplace ν (measurable_scale l)]
+    rw [PoissonProcess.lintegral_law_eq_expNeg ν (measurable_scale l)]
     change expNeg (cumulant ν l) = 0
     rw [h₁,expNeg_top]
   have h₃ : Measurable fun N : Measure (S × ℝ≥0) => expNeg (∫⁻ z, scale l z ∂N) := measurable_expNeg.comp (Measure.measurable_lintegral (measurable_scale l))
@@ -126,7 +127,9 @@ def tiltedKernel (ν : Measure (S × ℝ≥0)) [SFinite ν] (h : ∀ᵐ N ∂Poi
   measurable' := by
     refine Measure.measurable_of_measurable_coe _ fun A hA => ?_
     have h₁ (l : ℝ) : PoissonProcess.law (tilted ν (scale l)) A = (expNeg (cumulant ν l))⁻¹*∫⁻ N, expNeg (ENNReal.ofReal l*total N)*A.indicator 1 N ∂PoissonProcess.law ν := by
-      have h₂ := tilt (ν := ν) (measurable_scale l) (H := A.indicator 1) (measurable_one.indicator hA)
+      have h₂ :=
+          lintegral_law_eq_expNeg (ν := ν) (measurable_scale l) (H := A.indicator 1)
+            (measurable_one.indicator hA)
       simp_rw [lintegral_scale] at h₂
       rw [h₂,← mul_assoc]
       change _ = (expNeg (cumulant ν l))⁻¹*expNeg (cumulant ν l)*_
@@ -163,7 +166,7 @@ theorem jumpMass_ne_top {α : Measure S} [SFinite α] {ρ : Kernel S ℝ≥0} [I
   have h₃ : ∫⁻ x, jumpMass ρ (k+1) (l,x) ∂α = ∫⁻ z, (z.2 : ℝ≥0∞)^(k+1)*expNeg (scale l z) ∂(α ⊗ₘ ρ) := (Measure.lintegral_compProd h₂).symm
   have h₄ : ∫⁻ x, jumpMass ρ (k+1) (l,x) ∂α ≠ ⊤ := by
     rw [h₃]
-    refine ne_top_of_le_ne_top ?_ (lintegral_mono fun z : S × ℝ≥0 => weight_bound hl k z.2)
+    refine ne_top_of_le_ne_top ?_ (lintegral_mono fun z : S × ℝ≥0 => pow_mul_expNeg_le hl k z.2)
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (cumulant_ne_top h (l/2))
   exact (ae_lt_top h₁ h₄).mono fun x hx => hx.ne

@@ -16,7 +16,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.RidgeRegression
 
-theorem power_truncation {B : ℝ} (hb : 0 < B) (x : ℝ) (k : ℕ) :
+theorem power_truncation_le {B : ℝ} (hb : 0 < B) (x : ℝ) (k : ℕ) :
     x^2 ≤ B + x^(2*(k+1))/B^k := by
   rw [pow_mul,pow_succ]
   rcases le_total (x^2) B with h|h
@@ -50,8 +50,8 @@ theorem noise_split (hb : 0 < B)
     have h₂ : Integrable (fun y => y^2) (κ x) := by
       refine hh.mono' (by fun_prop) (ae_of_all _ fun y => ?_)
       rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact power_truncation hb y k
-    have he := integral_mono h₂ hh (fun y => power_truncation hb y k)
+      exact power_truncation_le hb y k
+    have he := integral_mono h₂ hh (fun y => power_truncation_le hb y k)
     simp only [Pi.add_apply] at he
     rw [integral_add (integrable_const B) (hu.div_const (B^k)),
       integral_const,probReal_univ,one_smul,integral_div] at he
@@ -64,13 +64,13 @@ theorem noise_split (hb : 0 < B)
   unfold excess
   rw [integral_div,Measure.integral_compProd hi]
 
-theorem enough_moments {p β : ℝ} (hp : β+p < 1) :
+theorem exists_enough_moments_le {p β : ℝ} (hp : β+p < 1) :
     ∃ k : ℕ, β ≤ (1-β-p)*k := by
   have hd : 0 < 1-β-p := by linarith
   obtain ⟨k,hk⟩ := exists_nat_gt (β/(1-β-p))
   exact ⟨k,by linarith [(div_lt_iff₀ hd).mp hk]⟩
 
-theorem excess_rate {N p β L : ℝ} (hn : 1 ≤ N)
+theorem integral_excess_le_rpow {N p β L : ℝ} (hn : 1 ≤ N)
     (hk : β ≤ (1-β-p)*k) (hL : 0 ≤ L)
     (hi : Integrable (fun z => z.2^(2*(k+1))) (P ⊗ₘ κ))
     (h : (∫ z, z.2^(2*(k+1)) ∂(P ⊗ₘ κ)) ≤ L) :

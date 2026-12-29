@@ -33,7 +33,7 @@ def centeredSpace (I : Type*) [Fintype I] : Submodule ℝ (EuclideanSpace ℝ I)
 
 variable {I X : Type*} [Fintype I]
 
-theorem centered_finrank (I : Type*) [Fintype I] :
+theorem finrank_real_le_card (I : Type*) [Fintype I] :
     Module.finrank ℝ (centeredSpace I) ≤ Fintype.card I :=
   (centeredSpace I).finrank_le.trans_eq finrank_euclideanSpace
 
@@ -42,7 +42,7 @@ theorem centered_dist_sq (u v : centeredSpace I) :
   rw [dist_eq_norm]
   exact EuclideanSpace.real_norm_sq_eq (u.val-v.val)
 
-theorem centered_dist_shift (u v : centeredSpace I) (c : ℝ) :
+theorem centered_dist_shift_le (u v : centeredSpace I) (c : ℝ) :
     dist u v ^ 2 ≤ ∑ i, (u.val i-v.val i-c)^2 := by
   have he : ∑ i, (u.val i-v.val i) = 0 := (u-v).property
   have ha : ∑ i, (u.val i-v.val i-c)^2 =

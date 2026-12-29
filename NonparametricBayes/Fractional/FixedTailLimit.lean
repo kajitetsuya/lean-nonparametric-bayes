@@ -18,9 +18,10 @@ namespace NonparametricBayes.TemperedPosterior
 
 open HeavyTailedSeries
 open scoped Topology
-attribute [local instance] polynomial_probability posterior_markov direct_markov
+attribute [local instance] isProbabilityMeasure_polynomialPrior isMarkovKernel_posterior
+    isMarkovKernel_directData
 
-theorem inside_of_outside {P : ℕ → Measure (ℕ → ℝ)} [∀ n, IsProbabilityMeasure (P n)]
+theorem tendsto_inside_of_outside {P : ℕ → Measure (ℕ → ℝ)} [∀ n, IsProbabilityMeasure (P n)]
     {R : ℕ → Kernel (ℕ → ℝ) (ℕ → ℝ)} [∀ n, IsMarkovKernel (R n)]
     {g : ℕ → ℝ} {r : ℕ → ℝ}
     (h : Tendsto (fun n => ∫⁻ y, R n y {f | ENNReal.ofReal (r n) < sequenceDistance g f}
@@ -52,8 +53,8 @@ theorem contraction_fixed_power {α β L ρ p q c d A B m : ℝ} {H : Measure �
         {u | sequenceDistance f u ≤ ENNReal.ofReal (K*fixedRate p α β n)} ∂directData n f)
       atTop (𝓝 1) := by
   have he : moment H 2 ≠ ∞ :=
-    survival_second hA hB hq (symmetric_density hh hm hs) hhi
-  have hf := lower_from_density hh hc hd hp (fun x => by
+    moment_ne_top hA hB hq (symmetric_density_eq hh hm hs) hhi
+  have hf := lowerDensity_abs_log_add hh hc hd hp (fun x => by
     have hi : h |x| = h x := by
       rcases le_total 0 x with hx|hx
       · rw [abs_of_nonneg hx]
@@ -63,8 +64,8 @@ theorem contraction_fixed_power {α β L ρ p q c d A B m : ℝ} {H : Measure �
   have ht := (tendsto_pow_atTop (α := ℝ) (by decide : 2 ≠ 0)).const_mul_atTop (benefit_pos hr hu)
   filter_upwards [eventually_gt_atTop (0:ℝ),ht.eventually (eventually_gt_atTop
     (2*costBound (|log c|+d) p L α (min α β) ρ (moment H 2).toReal))] with K hK hprice
-  apply inside_of_outside
-  refine (polynomial_limit hf (by positivity) hp hl (lt_min ha hb) (min_le_left _ _)
+  apply tendsto_inside_of_outside
+  refine (tendsto_polynomial hf (by positivity) hp hl (lt_min ha hb) (min_le_left _ _)
     hr hu ENNReal.toReal_nonneg hv (hg.weaken hl (min_le_right _ _)) hK hprice).congr' ?_
   filter_upwards [eventually_gt_atTop (0:ℕ)] with n hn
   rw [rate_eq _ _ _ hn]

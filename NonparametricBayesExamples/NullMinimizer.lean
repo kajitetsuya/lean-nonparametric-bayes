@@ -48,7 +48,8 @@ theorem wrong_at_success (n : ℕ) {R : Kernel (Fin n → Bool) Bool} [IsMarkovK
   have hn : (∫⁻ θ, coinPair n θ {x} ∂Measure.dirac false) ≠ 0 := by
     rw [h]
     exact (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-  rw [hR.apply_atom hn (measurableSet_singleton false), setLIntegral_dirac, ite_eq_left (mem_singleton false),
+  rw [hR.apply_atom_eq hn (measurableSet_singleton false), setLIntegral_dirac,
+      ite_eq_left (mem_singleton false),
     lintegral_dirac]
   rw [lintegral_dirac] at hn
   exact ENNReal.div_self hn (measure_ne_top _ _)

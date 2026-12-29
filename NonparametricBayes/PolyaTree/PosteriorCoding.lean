@@ -23,7 +23,7 @@ variable {Θ Ξ X Y : Type*} [MeasurableSpace Θ] [MeasurableSpace Ξ]
     {g : Θ → Ξ} {f : X → Y}
 
 omit [IsProbabilityMeasure π] [IsMarkovKernel K] [IsMarkovKernel L] in
-theorem mapped_predictive (hg : Measurable g) (hf : Measurable f)
+theorem mapped_predictive_eq (hg : Measurable g) (hf : Measurable f)
     (he : ∀ θ, (K θ).map f = L (g θ)) :
     (K ∘ₘ π).map f = L ∘ₘ π.map g := by
   ext s hs
@@ -39,9 +39,9 @@ theorem posterior_generating_map
     (hR : IsPosterior π K R) (hS : IsPosterior (π.map g) L S)
     {P : Measure X} (hp : P.map f ≪ L ∘ₘ π.map g) :
     ∀ᵐ x ∂P, (R x).map g = S (f x) := by
-  have hd := mapped_predictive (π := π) hg hf he
+  have hd := mapped_predictive_eq (π := π) hg hf he
   rw [← hd] at hp
-  have ht := ac_of_generating_map hf hc hp
+  have ht := absolutelyContinuous_of_generating_map hf hc hp
   have hG := Kernel.IsMarkovKernel.map R hg
   have hh : (K ∘ₘ π) ⊗ₘ (R.map g) = (K ∘ₘ π) ⊗ₘ (S.comap f hf) := by
     apply Measure.ext_prod
@@ -72,18 +72,18 @@ theorem tvDist_generating_map (hf : Measurable f) (hc : mX = mY.comap f)
     rw [one_add_one_eq_two,ENNReal.inv_mul_cancel (by norm_num) (by norm_num)]
   have hp : P ≪ M := (Measure.AbsolutelyContinuous.rfl.add_right Q).smul_right (by simp)
   have hq : Q ≪ M := (Measure.AbsolutelyContinuous.rfl.add_right' P).smul_right (by simp)
-  rw [tvDist_density (hp.map hf) (hq.map hf),tvDist_density hp hq]
+  rw [tvDist_eq (hp.map hf) (hq.map hf),tvDist_eq hp hq]
   have hi : Measurable (fun y => |((P.map f).rnDeriv (M.map f) y).toReal -
       ((Q.map f).rnDeriv (M.map f) y).toReal|) := continuous_abs.measurable.comp
     (((Measure.measurable_rnDeriv _ _).ennreal_toReal).sub
       ((Measure.measurable_rnDeriv _ _).ennreal_toReal))
   rw [integral_map hf.aemeasurable hi.aestronglyMeasurable]
   refine integral_congr_ae ?_
-  filter_upwards [rnDeriv_generating_map hf hc hp,rnDeriv_generating_map hf hc hq]
+  filter_upwards [rnDeriv_generating_map_ae_eq hf hc hp,rnDeriv_generating_map_ae_eq hf hc hq]
     with x hx hy
   simp only [hx,hy]
 
-theorem generating_map_product (hf : Measurable f) (hc : mX = mY.comap f) (I : Type*) :
+theorem generating_map_product_eq (hf : Measurable f) (hc : mX = mY.comap f) (I : Type*) :
     MeasurableSpace.pi (X := fun _ : I => X) =
       (MeasurableSpace.pi (X := fun _ : I => Y)).comap (fun x i => f (x i)) := by
   refine le_antisymm ?_ (Measurable.comap_le (by fun_prop))

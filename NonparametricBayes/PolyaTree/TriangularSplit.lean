@@ -23,7 +23,7 @@ def squareShare (p q : ℝ) := p^2/(p+q)
 
 def splitGap (t u : ℝ) := (t-u)^2/(t+u)
 
-theorem squareShare_bounds {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
+theorem squareShare_mem_Icc_zero {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
     squareShare p q ∈ Icc (0:ℝ) p := by
   refine ⟨by unfold squareShare;positivity,?_⟩
   rcases hp.eq_or_lt with h|h
@@ -31,7 +31,7 @@ theorem squareShare_bounds {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
   unfold squareShare
   exact (div_le_iff₀ (by positivity)).mpr (by nlinarith)
 
-theorem splitGap_bounds {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) :
+theorem splitGap_mem_Icc_zero {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) :
     splitGap t u ∈ Icc (0:ℝ) |t-u| := by
   refine ⟨by unfold splitGap;positivity,?_⟩
   by_cases h : t+u = 0
@@ -41,12 +41,12 @@ theorem splitGap_bounds {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) :
   apply (div_le_iff₀ (lt_of_le_of_ne (by positivity) (Ne.symm h))).mpr
   simpa only [← sq,sq_abs] using mul_le_mul_of_nonneg_left hh (abs_nonneg (t-u))
 
-theorem squareShare_step {p q t u : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+theorem squareShare_le_two {p q t u : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
     (ht : 0 ≤ t) (hu : 0 ≤ u) :
     let a := p/(p+q)
     squareShare (p*t) (q*u) ≤ 2*a*(p*t) - a^2*(p*t+q*u) + p*splitGap t u := by
   intro a
-  have hs := (splitGap_bounds ht hu).1
+  have hs := (splitGap_mem_Icc_zero ht hu).1
   by_cases h : p*t+q*u = 0
   · have hx : p*t = 0 := by nlinarith
     unfold squareShare
@@ -73,12 +73,12 @@ theorem squareShare_step {p q t u : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
       apply add_le_add le_rfl
       exact (mul_le_mul_of_nonneg_right hv (sq_nonneg _)).trans_eq (by unfold splitGap;ring)
 
-theorem squareShare_binary {p q t u : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+theorem squareShare_binary_le {p q t u : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
     (ht : t ∈ Icc (0:ℝ) 1) (hu : u ∈ Icc (0:ℝ) 1) :
     squareShare (p*t) (q*u) + squareShare (p*(1-t)) (q*(1-u)) ≤
       squareShare p q + p*(splitGap t u + splitGap (1-t) (1-u)) := by
-  apply (add_le_add (squareShare_step hp hq ht.1 hu.1)
-    (squareShare_step hp hq (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2))).trans_eq
+  apply (add_le_add (squareShare_le_two hp hq ht.1 hu.1)
+    (squareShare_le_two hp hq (sub_nonneg.mpr ht.2) (sub_nonneg.mpr hu.2))).trans_eq
   by_cases h : p+q = 0
   · rw [show p = 0 by linarith,show q = 0 by linarith]
     simp [squareShare]
@@ -86,10 +86,12 @@ theorem squareShare_binary {p q t u : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
   field_simp
   ring
 
-theorem splitGap_midpoint {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) :
+theorem splitGap_midpoint_le {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) :
     splitGap t u ≤ 4*(t-1/2)^2 + 4*(t-u)^2 := by
   by_cases h : t+u < 1/4
-  · have hv := (splitGap_bounds ht hu).2.trans (show |t-u| ≤ t+u from abs_le.mpr ⟨by linarith,by linarith⟩)
+  · have hv :=
+      (splitGap_mem_Icc_zero ht hu).2.trans
+        (show |t-u| ≤ t+u from abs_le.mpr ⟨by linarith,by linarith⟩)
     nlinarith [sq_nonneg (t-u)]
   refine le_trans ?_ (le_add_of_nonneg_left (by positivity))
   unfold splitGap

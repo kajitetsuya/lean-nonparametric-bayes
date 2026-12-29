@@ -22,7 +22,7 @@ variable {X Θ : Type*} [MeasurableSpace X] [MeasurableSpace Θ]
     {prior : Measure Θ} [IsProbabilityMeasure prior] {P : Measure X}
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
 
-theorem IsPosterior.risk_on_event (hR : IsPosterior prior K R)
+theorem IsPosterior.risk_on_event_le (hR : IsPosterior prior K R)
     {A S : Set Θ} (ha : MeasurableSet A)
     {G : Set X} (hg : MeasurableSet G)
     {z α β : ℝ≥0∞} (hz : z ≠ 0) (ht : z ≠ ∞)
@@ -34,7 +34,7 @@ theorem IsPosterior.risk_on_event (hR : IsPosterior prior K R)
   let b := G.indicator (fun x => 1-φ x)
   have hm : Measurable b := (measurable_const.sub hf).indicator hg
   have hu : (∫⁻ x, R x A * b x ∂(K ∘ₘ prior)) ≤ β*prior A + prior Sᶜ := by
-    rw [hR.integrate ha hm]
+    rw [hR.integrate_eq ha hm]
     refine le_trans (b := ∫⁻ θ in A, β + Sᶜ.indicator 1 θ ∂prior) ?_ ?_
     · refine lintegral_mono_ae ?_
       filter_upwards [ae_restrict_mem ha] with θ hθ
@@ -51,13 +51,13 @@ theorem IsPosterior.risk_on_event (hR : IsPosterior prior K R)
   refine le_trans (b := ∫⁻ x in G, φ x + R x A * b x ∂P) ?_ ?_
   · refine setLIntegral_mono' hg fun x hx => ?_
     rw [mul_comm,show b x = 1-φ x from indicator_of_mem hx _]
-    exact split_risk prob_le_one (add_tsub_cancel_of_le (hb x)).ge le_rfl
+    exact split_risk_le prob_le_one (add_tsub_cancel_of_le (hb x)).ge le_rfl
   rw [lintegral_add_left hf]
   refine add_le_add h₁ ((ENNReal.le_div_iff_mul_le (.inl hz) (.inl ht)).mpr ?_)
   rw [mul_comm,← smul_eq_mul,← lintegral_smul_measure]
   exact (lintegral_mono' he le_rfl).trans hu
 
-theorem IsPosterior.exponential_event (hR : IsPosterior prior K R)
+theorem IsPosterior.exponential_event_le (hR : IsPosterior prior K R)
     {A S : Set Θ} (ha : MeasurableSet A)
     {G : Set X} (hg : MeasurableSet G)
     {b t : ℝ} (he : ENNReal.ofReal (Real.exp (-b)) • P.restrict G ≤ K ∘ₘ prior)
@@ -66,7 +66,7 @@ theorem IsPosterior.exponential_event (hR : IsPosterior prior K R)
     (h₁ : (∫⁻ x in G, φ x ∂P) ≤ ENNReal.ofReal (Real.exp (-t)))
     (h₂ : ∀ θ ∈ A ∩ S, (∫⁻ x in G, 1-φ x ∂K θ) ≤ ENNReal.ofReal (Real.exp (-(b+t)))) :
     (∫⁻ x in G, R x A ∂P) ≤ ENNReal.ofReal (3*Real.exp (-t)) := by
-  refine (hR.risk_on_event ha hg (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
+  refine (hR.risk_on_event_le ha hg (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
     ENNReal.ofReal_ne_top he hf hb h₁ h₂).trans ?_
   refine le_trans (add_le_add le_rfl (ENNReal.div_le_div_right
     (add_le_add (mul_le_mul' le_rfl prob_le_one) hs) _)) ?_

@@ -17,7 +17,7 @@ namespace NonparametricBayes
 variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
     {η : Measure Ω} [IsProbabilityMeasure η] {u c : Ω → ℝ} {a : Ω → X}
 
-theorem partitionVector_split_atom {I : Type} [MeasurableSpace I] [MeasurableSingletonClass I]
+theorem partitionVector_eq {I : Type} [MeasurableSpace I] [MeasurableSingletonClass I]
     [DecidableEq I] {f : X → I} (hf : Measurable f) {p q : ProbabilityMeasure X}
     {x : X} {b : ℝ} (hb : b ∈ Icc 0 1)
     (he : (p : Measure X) = ENNReal.ofReal b • Measure.dirac x +
@@ -35,7 +35,7 @@ theorem partitionVector_split_atom {I : Type} [MeasurableSpace I] [MeasurableSin
     simp [partitionVector, Measure.real]
   simp [h, Ne.symm h, partitionVector, Measure.real]
 
-theorem streamDraw_fixed (hu : Measurable u) (ha : Measurable a)
+theorem isAtomicFixed_map_streamDraw (hu : Measurable u) (ha : Measurable a)
     (hv : ∀ᵐ ω ∂η, u ω ∈ Ioc 0 1) (hc : Measurable c) (he : ∀ᵐ ω ∂η, c ω = 1 - u ω) :
     IsAtomicFixed ((Measure.infinitePi (fun _ : ℕ => η)).map (streamDraw u a)) η c u a := by
   classical
@@ -61,12 +61,13 @@ theorem streamDraw_fixed (hu : Measurable u) (ha : Measurable a)
     exact he
   rw [Measure.map_map (measurable_partitionVector hf) (measurable_streamDraw hu ha)]
   change ((P.map T).prod η).map F = P.map T
-  rw [← show P.map S = _ from iid_tail_statistic η ht, Measure.map_map hF hs]
+  rw [← show P.map S = _ from map_infinitePi_eq η ht, Measure.map_map hF hs]
   apply Measure.map_congr
-  filter_upwards [streamDraw_split hu hv a, ae_of_ae_map (measurable_pi_apply 0).aemeasurable h₀]
+  filter_upwards
+      [ae_streamDraw_split_mem_Ioc hu hv a, ae_of_ae_map (measurable_pi_apply 0).aemeasurable h₀]
     with z hz hcz
   change c (z 0) • T (fun k => z (k+1)) + (fun i => if i = f (a (z 0)) then u (z 0) else 0) = T z
   rw [hcz]
-  exact (partitionVector_split_atom hf ⟨hz.1.1.le,hz.1.2⟩ hz.2).symm
+  exact (partitionVector_eq hf ⟨hz.1.1.le,hz.1.2⟩ hz.2).symm
 
 end NonparametricBayes

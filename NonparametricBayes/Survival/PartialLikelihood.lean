@@ -46,7 +46,9 @@ theorem wvar_eq (h : 0 < ∑ i ∈ s, a i) : wvar s a b = (∑ i ∈ s, a i*b i^
   rw [wvar,h₁,add_div,mul_div_cancel_left₀ _ h.ne',add_sub_cancel_right]
 
 /-- The weighted variance changes by at most a factor exp(2c) if the weights change by at most factors exp(±c). -/
-theorem wvar_change {a' : ι → ℝ} {c : ℝ} (ha : ∀ i ∈ s, 0 ≤ a i) (h : 0 < ∑ i ∈ s, a i) (h' : 0 < ∑ i ∈ s, a' i) (h₁ : ∀ i ∈ s, a' i ≤ Real.exp c*a i) (h₂ : ∀ i ∈ s, a i ≤ Real.exp c*a' i) :
+theorem wvar_le_exp {a' : ι → ℝ} {c : ℝ} (ha : ∀ i ∈ s, 0 ≤ a i) (h : 0 < ∑ i ∈ s, a i)
+    (h' : 0 < ∑ i ∈ s, a' i) (h₁ : ∀ i ∈ s, a' i ≤ Real.exp c*a i)
+      (h₂ : ∀ i ∈ s, a i ≤ Real.exp c*a' i) :
     wvar s a' b ≤ Real.exp (2*c)*wvar s a b := by
   have k₁ : ∑ i ∈ s, a' i*(b i-wmean s a' b)^2 ≤ Real.exp c*∑ i ∈ s, a i*(b i-wmean s a b)^2 := by
     have := sum_center (b := b) h' (wmean s a b)
@@ -92,7 +94,9 @@ theorem hasDerivAt_mean (h : ∀ t : ℝ, 0 < ∑ i ∈ s, a i*Real.exp (t*b i))
 end Weighted
 
 /-- A lower bound for the second derivative gives a lower bound for the function. -/
-theorem taylor_lower {f f' f'' : ℝ → ℝ} {l : ℝ} (h : ∀ t, HasDerivAt f (f' t) t) (h' : ∀ t, HasDerivAt f' (f'' t) t) (hl : ∀ t ∈ Icc (0 : ℝ) 1, l ≤ f'' t) : f 0+f' 0+l/2 ≤ f 1 := by
+theorem le_taylor {f f' f'' : ℝ → ℝ} {l : ℝ} (h : ∀ t, HasDerivAt f (f' t) t)
+    (h' : ∀ t, HasDerivAt f' (f'' t) t) (hl : ∀ t ∈ Icc (0 : ℝ) 1, l ≤ f'' t) : f 0+f' 0+l/2 ≤
+      f 1 := by
   have h₁ : MonotoneOn (fun t => f' t-l*t) (Icc 0 1) := by
     have hd (t : ℝ) : HasDerivAt (fun t => f' t-l*t) (f'' t-l) t := ((h' t).sub ((hasDerivAt_id t).const_mul l)).congr_deriv (by rw [mul_one])
     refine monotoneOn_of_deriv_nonneg (convex_Icc 0 1) (fun t _ => (hd t).continuousAt.continuousWithinAt) (fun t _ => (hd t).differentiableAt.differentiableWithinAt) fun t ht => ?_
@@ -109,8 +113,11 @@ theorem taylor_lower {f f' f'' : ℝ → ℝ} {l : ℝ} (h : ∀ t, HasDerivAt f
   have h₃ : f 0-f' 0*0-l/2*0^2 ≤ f 1-f' 0*1-l/2*1^2 := h₂ ⟨le_rfl,zero_le_one⟩ ⟨zero_le_one,le_rfl⟩ zero_le_one
   linarith
 
-theorem taylor_upper {f f' f'' : ℝ → ℝ} {u : ℝ} (h : ∀ t, HasDerivAt f (f' t) t) (h' : ∀ t, HasDerivAt f' (f'' t) t) (hu : ∀ t ∈ Icc (0 : ℝ) 1, f'' t ≤ u) : f 1 ≤ f 0+f' 0+u/2 := by
-  have := taylor_lower (f := fun t => -f t) (f' := fun t => -f' t) (f'' := fun t => -f'' t) (l := -u) (fun t => (h t).neg) (fun t => (h' t).neg) fun t ht => neg_le_neg (hu t ht)
+theorem taylor_le {f f' f'' : ℝ → ℝ} {u : ℝ} (h : ∀ t, HasDerivAt f (f' t) t)
+    (h' : ∀ t, HasDerivAt f' (f'' t) t) (hu : ∀ t ∈ Icc (0 : ℝ) 1, f'' t ≤ u) : f 1 ≤
+      f 0+f' 0+u/2 := by
+  have := le_taylor (f := fun t => -f t) (f' := fun t => -f' t) (f'' := fun t => -f'' t) (l := -u)
+      (fun t => (h t).neg) (fun t => (h' t).neg) fun t ht => neg_le_neg (hu t ht)
   linarith
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ} (d : Fin n → ℝ × Bool) (Z : Fin n → E)
@@ -121,11 +128,12 @@ def risk (x : ℝ) : Finset (Fin n) := by classical exact Finset.univ.filter fun
 /-- The observed failures. -/
 def fails : Finset (Fin n) := Finset.univ.filter fun i => (d i).2 = true
 
-theorem mem_risk {x : ℝ} {i : Fin n} : i ∈ risk d x ↔ x ≤ (d i).1 := by
+theorem mem_risk_iff_le_fst {x : ℝ} {i : Fin n} : i ∈ risk d x ↔ x ≤ (d i).1 := by
   classical
   exact Finset.mem_filter.trans (and_iff_right (Finset.mem_univ i))
 
-theorem mem_fails {i : Fin n} : i ∈ fails d ↔ (d i).2 = true := Finset.mem_filter.trans (and_iff_right (Finset.mem_univ i))
+theorem mem_fails_iff_snd_eq_true {i : Fin n} : i ∈ fails d ↔ (d i).2 = true :=
+    Finset.mem_filter.trans (and_iff_right (Finset.mem_univ i))
 
 /-- The relative risk of an observation. -/
 def rel (β : E) (i : Fin n) : ℝ := Real.exp (inner ℝ β (Z i))
@@ -135,9 +143,12 @@ theorem rel_pos (β : E) (i : Fin n) : 0 < rel Z β i := Real.exp_pos _
 /-- The sum of the relative risks of the observations at risk. -/
 def total (β : E) (x : ℝ) : ℝ := ∑ i ∈ risk d x, rel Z β i
 
-theorem total_pos (β : E) (i : Fin n) : 0 < total d Z β (d i).1 := Finset.sum_pos (fun j _ => rel_pos Z β j) ⟨i,(mem_risk d).mpr le_rfl⟩
+theorem total_pos (β : E) (i : Fin n) : 0 < total d Z β (d i).1 :=
+    Finset.sum_pos (fun j _ => rel_pos Z β j) ⟨i,(mem_risk_iff_le_fst d).mpr le_rfl⟩
 
-theorem rel_le_total (β : E) (i : Fin n) : rel Z β i ≤ total d Z β (d i).1 := Finset.single_le_sum (f := rel Z β) (fun j _ => (rel_pos Z β j).le) ((mem_risk d).mpr le_rfl)
+theorem rel_le_total (β : E) (i : Fin n) : rel Z β i ≤ total d Z β (d i).1 :=
+    Finset.single_le_sum (f := rel Z β) (fun j _ => (rel_pos Z β j).le)
+      ((mem_risk_iff_le_fst d).mpr le_rfl)
 
 /-- The logarithm of Cox's partial likelihood. -/
 def logPartial (β : E) : ℝ := ∑ i ∈ fails d, (inner ℝ β (Z i)-Real.log (total d Z β (d i).1))
@@ -150,14 +161,15 @@ def info (β v : E) : ℝ := ∑ i ∈ fails d, wvar (risk d (d i).1) (rel Z β)
 
 theorem info_nonneg (β v : E) : 0 ≤ info d Z β v := Finset.sum_nonneg fun _ _ => wvar_nonneg fun j _ => (rel_pos Z β j).le
 
-theorem rel_line (β v : E) (t : ℝ) (i : Fin n) : rel Z (β+t • v) i = rel Z β i*Real.exp (t*inner ℝ v (Z i)) := by
+theorem rel_line_eq (β v : E) (t : ℝ) (i : Fin n) : rel Z (β+t • v) i =
+    rel Z β i*Real.exp (t*inner ℝ v (Z i)) := by
   rw [rel,rel,inner_add_left,inner_smul_left,Real.exp_add]
   rfl
 
 theorem hasDerivAt_logPartial (β v : E) (t : ℝ) : HasDerivAt (fun t : ℝ => logPartial d Z (β+t • v)) (score d Z (β+t • v) v) t := by
   refine HasDerivAt.fun_sum fun i _ => ?_
   have hp (t : ℝ) : 0 < ∑ j ∈ risk d (d i).1, rel Z β j*Real.exp (t*inner ℝ v (Z j)) := by
-    simp only [← rel_line]
+    simp only [← rel_line_eq]
     exact total_pos d Z _ i
   have h₁ := hasDerivAt_log hp t
   have h₂ : HasDerivAt (fun t : ℝ => inner ℝ (β+t • v) (Z i)) (inner ℝ v (Z i)) t := by
@@ -166,50 +178,56 @@ theorem hasDerivAt_logPartial (β v : E) (t : ℝ) : HasDerivAt (fun t : ℝ => 
       rfl
     simp only [e]
     exact (((hasDerivAt_id t).mul_const _).const_add _).congr_deriv (one_mul _)
-  simp only [← rel_line] at h₁
+  simp only [← rel_line_eq] at h₁
   exact h₂.sub h₁
 
 theorem hasDerivAt_score (β v : E) (t : ℝ) : HasDerivAt (fun t : ℝ => score d Z (β+t • v) v) (-info d Z (β+t • v) v) t := by
   rw [info,← Finset.sum_neg_distrib]
   refine HasDerivAt.fun_sum fun i _ => ?_
   have hp (t : ℝ) : 0 < ∑ j ∈ risk d (d i).1, rel Z β j*Real.exp (t*inner ℝ v (Z j)) := by
-    simp only [← rel_line]
+    simp only [← rel_line_eq]
     exact total_pos d Z _ i
   have h₁ := hasDerivAt_mean hp t
-  simp only [← rel_line] at h₁
+  simp only [← rel_line_eq] at h₁
   exact h₁.const_sub _
 
-theorem line_zero (β v : E) : β+(0 : ℝ) • v = β := by rw [zero_smul,add_zero]
-theorem line_one (β v : E) : β+(1 : ℝ) • v = β+v := by rw [one_smul]
+theorem line_zero_eq (β v : E) : β+(0 : ℝ) • v = β := by rw [zero_smul,add_zero]
+theorem line_one_eq (β v : E) : β+(1 : ℝ) • v = β+v := by rw [one_smul]
 
 /-- Upper bound of the logarithm of the partial likelihood by its quadratic expansion. -/
 theorem logPartial_le {β v : E} {l : ℝ} (hl : ∀ t ∈ Icc (0 : ℝ) 1, l ≤ info d Z (β+t • v) v) : logPartial d Z (β+v) ≤ logPartial d Z β+score d Z β v-l/2 := by
-  have := taylor_upper (u := -l) (hasDerivAt_logPartial d Z β v) (hasDerivAt_score d Z β v) fun t ht => neg_le_neg (hl t ht)
-  simp only [line_zero,line_one] at this
+  have := taylor_le (u := -l) (hasDerivAt_logPartial d Z β v) (hasDerivAt_score d Z β v) fun t ht =>
+      neg_le_neg (hl t ht)
+  simp only [line_zero_eq,line_one_eq] at this
   linarith
 
 theorem le_logPartial {β v : E} {u : ℝ} (hu : ∀ t ∈ Icc (0 : ℝ) 1, info d Z (β+t • v) v ≤ u) : logPartial d Z β+score d Z β v-u/2 ≤ logPartial d Z (β+v) := by
-  have := taylor_lower (l := -u) (hasDerivAt_logPartial d Z β v) (hasDerivAt_score d Z β v) fun t ht => neg_le_neg (hu t ht)
-  simp only [line_zero,line_one] at this
+  have := le_taylor (l := -u) (hasDerivAt_logPartial d Z β v) (hasDerivAt_score d Z β v) fun t ht =>
+      neg_le_neg (hu t ht)
+  simp only [line_zero_eq,line_one_eq] at this
   linarith
 
 variable {Z} {K : ℝ}
 
-theorem rel_change (hZ : ∀ i, ‖Z i‖ ≤ K) (β β' : E) (i : Fin n) : rel Z β' i ≤ Real.exp (K*‖β'-β‖)*rel Z β i := by
+theorem rel_le_exp_norm (hZ : ∀ i, ‖Z i‖ ≤ K) (β β' : E) (i : Fin n) : rel Z β' i ≤
+    Real.exp (K*‖β'-β‖)*rel Z β i := by
   rw [rel,rel,← Real.exp_add,Real.exp_le_exp]
   have h₁ : inner ℝ (β'-β) (Z i) ≤ K*‖β'-β‖ := (real_inner_le_norm _ _).trans ((mul_le_mul_of_nonneg_left (hZ i) (norm_nonneg _)).trans_eq (mul_comm _ _))
   rw [inner_sub_left] at h₁
   linarith
 
-theorem total_change (hZ : ∀ i, ‖Z i‖ ≤ K) (β β' : E) (x : ℝ) : total d Z β' x ≤ Real.exp (K*‖β'-β‖)*total d Z β x := by
+theorem total_le_exp_norm (hZ : ∀ i, ‖Z i‖ ≤ K) (β β' : E) (x : ℝ) : total d Z β' x ≤
+    Real.exp (K*‖β'-β‖)*total d Z β x := by
   rw [total,total,Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ => rel_change hZ β β' i
+  exact Finset.sum_le_sum fun i _ => rel_le_exp_norm hZ β β' i
 
 /-- The second derivatives at two parameters differ by at most a factor. -/
-theorem info_change (hZ : ∀ i, ‖Z i‖ ≤ K) (β β' v : E) : info d Z β' v ≤ Real.exp (2*(K*‖β'-β‖))*info d Z β v := by
+theorem info_le_exp (hZ : ∀ i, ‖Z i‖ ≤ K) (β β' v : E) : info d Z β' v ≤
+    Real.exp (2*(K*‖β'-β‖))*info d Z β v := by
   rw [info,info,Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ => wvar_change (fun j _ => (rel_pos Z β j).le) (total_pos d Z β i) (total_pos d Z β' i) (fun j _ => rel_change hZ β β' j) fun j _ => ?_
-  have := rel_change hZ β' β j
+  refine Finset.sum_le_sum fun i _ => wvar_le_exp (fun j _ => (rel_pos Z β j).le)
+      (total_pos d Z β i) (total_pos d Z β' i) (fun j _ => rel_le_exp_norm hZ β β' j) fun j _ => ?_
+  have := rel_le_exp_norm hZ β' β j
   rwa [norm_sub_rev] at this
 
 /-- The derivative is linear in the direction. -/

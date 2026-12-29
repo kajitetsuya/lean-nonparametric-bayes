@@ -26,7 +26,7 @@ def layerSet (H : Set E) (r : ℝ) :=
 
 def inward (r : ℝ) (f : E) := (1-2*r) • f
 
-theorem inward_ball (hf : ‖f‖ ≤ 1) (hr : 0 ≤ r) (hu : 2*r ≤ 1)
+theorem closedBall_inward_le_layerSet (hf : ‖f‖ ≤ 1) (hr : 0 ≤ r) (hu : 2*r ≤ 1)
     (hh : inward r f ∈ H) :
     closedBall (inward r f) (2*r) ⊆ layerSet H r ∩ closedBall f (4*r) := by
   have hn : ‖inward r f‖ ≤ 1-2*r := by
@@ -48,12 +48,12 @@ theorem inward_ball (hf : ‖f‖ ≤ 1) (hr : 0 ≤ r) (hu : 2*r ≤ 1)
 variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
     {μ : Measure E} [IsGaussian μ]
 
-theorem conditioned_mass (hc : (∫ x, x ∂μ) = 0)
+theorem measure_layerSet_pos_and_ofReal_exp_neg_le (hc : (∫ x, x ∂μ) = 0)
     (hf : ‖f‖ ≤ 1) (hr : 0 ≤ r) (hu : 2*r ≤ 1)
     (hh : inward r f ∈ H) (ha : Concentrates μ (inward r f) r t) :
     0 < μ (layerSet H r) ∧ ENNReal.ofReal (exp (-t)) ≤
       ProbabilityTheory.cond μ (layerSet H r) (closedBall f (4*r)) := by
-  have h := (ha.mass hc).trans (measure_mono (inward_ball hf hr hu hh))
+  have h := (ha.mass_le hc).trans (measure_mono (closedBall_inward_le_layerSet hf hr hu hh))
   have hp := (ENNReal.ofReal_pos.mpr (exp_pos _)).trans_le
     (h.trans (measure_mono inter_subset_left))
   refine ⟨hp,?_⟩
@@ -61,14 +61,14 @@ theorem conditioned_mass (hc : (∫ x, x ∂μ) = 0)
   exact h.trans (le_mul_of_one_le_left' (by
     simpa using ENNReal.inv_le_inv.mpr (prob_le_one (μ := μ) (s := layerSet H r))))
 
-theorem layer_net (hc : (∫ x, x ∂μ) = 0) (hr : 0 < r)
+theorem exists_layer_net (hc : (∫ x, x ∂μ) = 0) (hr : 0 < r)
     (ha : ∀ x ∈ H, Concentrates μ x r t) :
     ∃ F : Finset E, (F : Set E) ⊆ H ∧ StrictNet H dist (5*r) F ∧ (F.card:ℝ) ≤ exp t := by
   have hm (x) (hx : x ∈ H) : ENNReal.ofReal (exp (-t)) ≤ μ (ball x (5*r/2)) :=
-    ((ha x hx).mass hc).trans (measure_mono (closedBall_subset_ball (by linarith)))
+    ((ha x hx).mass_le hc).trans (measure_mono (closedBall_subset_ball (by linarith)))
   obtain ⟨F,hf,hn,_,_⟩ := exists_packing_net (S := H) (d := dist) (r := 2*(5*r/2))
     (N := ⌊exp t⌋₊) (fun _ _ => by rw [dist_self]; positivity) (fun _ _ _ _ => dist_comm _ _)
-    (fun _ hp => Nat.le_floor (packing_of_ball_mass hm hp))
-  exact ⟨F,hf.1,by rwa [show 5*r = 2*(5*r/2) by ring],packing_of_ball_mass hm hf⟩
+    (fun _ hp => Nat.le_floor (packing_le_of_ball_mass hm hp))
+  exact ⟨F,hf.1,by rwa [show 5*r = 2*(5*r/2) by ring],packing_le_of_ball_mass hm hf⟩
 
 end NonparametricBayes.DeepGaussianProcess

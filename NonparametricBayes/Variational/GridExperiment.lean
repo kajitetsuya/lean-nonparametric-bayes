@@ -18,20 +18,20 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal ENNReal
 namespace NonparametricBayes.SpikeSlabGrid
 
-attribute [local instance] design_probability standardRows_probability
+attribute [local instance] isProbabilityMeasure_design isProbabilityMeasure_standardRows
 
 abbrev Data (n : ℕ) := (Fin n → Point) × (Fin n → ℝ)
 
 /-- The sampling law with zero signal: a random design and independent standard normal responses.
 -/
-def truth (n : ℕ) : Measure (Data n) :=
+def nullSampling (n : ℕ) : Measure (Data n) :=
   (sampleLaw design n).prod (standardRows (Fin n))
 
-theorem truth_probability (n : ℕ) : IsProbabilityMeasure (truth n) := by
-  unfold truth
+theorem isProbabilityMeasure_nullSampling (n : ℕ) : IsProbabilityMeasure (nullSampling n) := by
+  unfold nullSampling
   infer_instance
 
-attribute [local instance] truth_probability
+attribute [local instance] isProbabilityMeasure_nullSampling
 
 variable {n : ℕ}
 
@@ -54,7 +54,7 @@ theorem logSample_measurable (n : ℕ) : Measurable (Function.uncurry (logSample
 theorem measurable_likelihood (n : ℕ) : Measurable (Function.uncurry (likelihood (n := n))) :=
   (logSample_measurable n).exp.ennreal_ofReal
 
-theorem normal_shift_density (m : ℝ) :
+theorem normal_shift_density_eq (m : ℝ) :
     (gaussianReal 0 1).withDensity (fun y => ENNReal.ofReal (exp (y*m-m^2/2))) =
       gaussianReal m 1 := by
   rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,gaussianReal_of_var_ne_zero m one_ne_zero,
@@ -68,56 +68,57 @@ theorem normal_shift_density (m : ℝ) :
   congr 3
   ring
 
-theorem conditional_response (x : Fin n → Point) (f : Path) :
+theorem withDensity_standardRows_eq_normalProduct (x : Fin n → Point) (f : Path) :
     (standardRows (Fin n)).withDensity (fun y => likelihood (x,y) f) =
       normalProduct (fun i => f (x i)) (fun _ => 1) := by
   have he (y : Fin n → ℝ) : likelihood (x,y) f =
       ∏ i, ENNReal.ofReal (exp (y i*f (x i)-(f (x i))^2/2)) := by
     rw [likelihood,logSample,exp_sum,ENNReal.ofReal_prod_of_nonneg (fun _ _ => (exp_pos _).le)]
   simp_rw [he]
-  exact pi_withDensity_sigma (P := fun i => gaussianReal (f (x i)) 1)
+  exact pi_withDensity_sigma_eq (P := fun i => gaussianReal (f (x i)) 1)
     (Q := fun _ => gaussianReal 0 1)
     (f := fun i y => ENNReal.ofReal (exp (y*f (x i)-(f (x i))^2/2)))
-    (fun _ => by fun_prop) (fun i => normal_shift_density _)
+    (fun _ => by fun_prop) (fun i => normal_shift_density_eq _)
 
-theorem sample_mean_one (n : ℕ) (f : Path) : (∫⁻ d, likelihood d f ∂truth n) = 1 := by
-  rw [truth,lintegral_prod _ (show Measurable (fun d : Data n => likelihood d f) from
+theorem sample_mean_one_eq_one (n : ℕ) (f : Path) : (∫⁻ d, likelihood d f ∂nullSampling n) = 1 := by
+  rw [nullSampling,lintegral_prod _ (show Measurable (fun d : Data n => likelihood d f) from
       (measurable_likelihood n).comp measurable_prodMk_right).aemeasurable]
   have he (x : Fin n → Point) : (∫⁻ y, likelihood (x,y) f ∂standardRows (Fin n)) = 1 := by
-    rw [← setLIntegral_univ,← withDensity_apply _ MeasurableSet.univ,conditional_response,measure_univ]
+    rw [← setLIntegral_univ,← withDensity_apply _ MeasurableSet.univ,
+        withDensity_standardRows_eq_normalProduct,measure_univ]
   simp_rw [he]
   simp
 
 def observations (n : ℕ) : Kernel Path (Data n) where
-  toFun f := (truth n).withDensity (fun d => likelihood d f)
+  toFun f := (nullSampling n).withDensity (fun d => likelihood d f)
   measurable' := by
     refine Measure.measurable_of_measurable_coe _ fun A hA => ?_
     simp_rw [withDensity_apply _ hA]
     exact (measurable_likelihood n).lintegral_prod_left
 
-theorem observations_markov (n : ℕ) : IsMarkovKernel (observations n) := by
+theorem isMarkovKernel_observations (n : ℕ) : IsMarkovKernel (observations n) := by
   constructor
   intro f
   constructor
-  change (truth n).withDensity (fun d => likelihood d f) Set.univ = 1
-  rw [withDensity_apply _ MeasurableSet.univ,setLIntegral_univ,sample_mean_one]
+  change (nullSampling n).withDensity (fun d => likelihood d f) Set.univ = 1
+  rw [withDensity_apply _ MeasurableSet.univ,setLIntegral_univ,sample_mean_one_eq_one]
 
-attribute [local instance] observations_markov
+attribute [local instance] isMarkovKernel_observations
 
-theorem observation_rectangle (f : Path) {A : Set (Fin n → Point)} {B : Set (Fin n → ℝ)}
+theorem measure_observations_prod_eq (f : Path) {A : Set (Fin n → Point)} {B : Set (Fin n → ℝ)}
     (ha : MeasurableSet A) (hb : MeasurableSet B) :
     observations n f (A ×ˢ B) =
       ∫⁻ x in A, normalProduct (fun i => f (x i)) (fun _ => 1) B ∂sampleLaw design n := by
-  change (truth n).withDensity (fun d => likelihood d f) (A ×ˢ B) = _
-  rw [withDensity_apply _ (ha.prod hb),truth,← Measure.prod_restrict,
+  change (nullSampling n).withDensity (fun d => likelihood d f) (A ×ˢ B) = _
+  rw [withDensity_apply _ (ha.prod hb),nullSampling,← Measure.prod_restrict,
     lintegral_prod _ (show Measurable (fun d : Data n => likelihood d f) from
       (measurable_likelihood n).comp measurable_prodMk_right).aemeasurable]
   refine lintegral_congr fun x => ?_
-  rw [← conditional_response,withDensity_apply _ hb]
+  rw [← withDensity_standardRows_eq_normalProduct,withDensity_apply _ hb]
 
 variable (prior : Measure Path) [IsProbabilityMeasure prior]
 
-theorem sample_normalizer (d : Data n) :
+theorem lintegral_likelihood_mem_Ioo_zero (d : Data n) :
     (∫⁻ f, likelihood d f ∂prior) ∈ Ioo (0:ℝ≥0∞) ∞ := by
   constructor
   · by_contra! hz
@@ -136,7 +137,7 @@ abbrev gridPosterior (n : ℕ) :=
 
 theorem gridPosterior_correct (n : ℕ) :
     IsPosterior prior (observations n) (gridPosterior prior n) :=
-  isPosterior_updateKernel (K := observations n) (ν := truth n) (measurable_likelihood n)
+  isPosterior_updateKernel (K := observations n) (ν := nullSampling n) (measurable_likelihood n)
     (ae_of_all _ fun _ => rfl) _
 
 end NonparametricBayes.SpikeSlabGrid

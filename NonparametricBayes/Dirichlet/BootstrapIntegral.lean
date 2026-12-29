@@ -38,7 +38,7 @@ theorem integral_atomicMass_any [MeasurableSingletonClass X] (x : I → X)
   exact fun i _ => (integrable_dirac (by finiteness)).smul_measure ENNReal.ofReal_ne_top
 
 /-- Positivity and the simplex identity on a common event. -/
-theorem exponential_weights_ae (i : I) :
+theorem ae_sum_pos_and_onFace_one (i : I) :
     ∀ᵐ y ∂Measure.pi (fun _ : I => expMeasure 1),
       0 < ∑ j, y j ∧ OnFace (fun _ => 1) (proportions y) := by
   let a := fun _ : I => (1 : ℝ≥0)
@@ -58,7 +58,7 @@ theorem bootstrap_integral_ae [MeasurableSingletonClass X] (x : I → X) (i : I)
     ∀ᵐ y ∂Measure.pi (fun _ : I => expMeasure 1), 0 < ∑ j, y j ∧
       ∀ f : X → E, (∫ t, f t ∂(atomicDraw x (fun _ => 1) (x i) (proportions y) : Measure X)) =
         ∑ j, (y j / ∑ k, y k) • f (x j) := by
-  filter_upwards [exponential_weights_ae i] with y hy
+  filter_upwards [ae_sum_pos_and_onFace_one i] with y hy
   refine ⟨hy.1, fun f => ?_⟩
   rw [atomicDraw_coe x _ _ hy.2]
   exact integral_atomicMass_any x (fun j => (hy.2.2 j).1) f

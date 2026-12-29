@@ -21,14 +21,14 @@ open Hellinger
 
 variable {s t a b M : ℝ}
 
-theorem mean_separation (x y : ℝ) (hs : 0 < s) (ht : 0 < t)
+theorem mean_separation_le (x y : ℝ) (hs : 0 < s) (ht : 0 < t)
     (hs' : s ≤ b) (ht' : t ≤ b) (hM : |x-y| ≤ M) :
     (x-y)^2 ≤ (4*b^2+M^2) * normalScaleDistance x y s t := by
   let u := (x-y)^2
   let v := 4*(s^2+t^2)
   have hv : 0 < v := by unfold v;positivity
   have hu : 0 ≤ u := sq_nonneg _
-  have hh := normal_affinity x y (designVariance_ne hs) (designVariance_ne ht)
+  have hh := affinity_eq_normalOverlap x y (designVariance_ne hs) (designVariance_ne ht)
   unfold affinity normalOverlap at hh
   change 1 - normalScaleDistance x y s t / 2 =
     √(2 * √(s^2) * √(t^2) / (s^2+t^2)) * exp (-u/v) at hh
@@ -62,7 +62,7 @@ theorem bounded_integrable (hf : Measurable f) (hg : Measurable g)
   rw [Real.norm_of_nonneg (sq_nonneg _)]
   simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hx 2
 
-theorem population_lower (hf : Measurable f) (hg : Measurable g)
+theorem designError_le (hf : Measurable f) (hg : Measurable g)
     (hm : ∀ᵐ x ∂G, |f x-g x| ≤ M) (hs : 0 < s) (ht : 0 < t) (hs' : s ≤ b) (ht' : t ≤ b) :
     designError G f g+(s-t)^2 ≤ (6*b^2+M^2) *
       (hellingerSq (regressionLaw G hf (fixedNoiseVariance s))
@@ -73,9 +73,10 @@ theorem population_lower (hf : Measurable f) (hg : Measurable g)
   have hw := designVariance_ne ht
   have he : H = ∫⁻ x, ENNReal.ofReal (normalScaleDistance (f x) (g x) s t) ∂G := by
     unfold H regressionLaw
-    rw [kernel_hellinger (K := normalKernel hf (measurable_const (a := fixedNoiseVariance s)))
+    rw [hellingerSq_eq_lintegral_hellingerSq
+        (K := normalKernel hf (measurable_const (a := fixedNoiseVariance s)))
       (L := normalKernel hg (measurable_const (a := fixedNoiseVariance t))) (G := G)
-      (ae_of_all _ fun x => normal_ac (f x) (g x) hv hw)]
+      (ae_of_all _ fun x => absolutelyContinuous_gaussianReal (f x) (g x) hv hw)]
     exact lintegral_congr fun _ => (ENNReal.ofReal_toReal
       (ne_top_of_le_ne_top (by norm_num) (hellingerSq_le_two _ _))).symm
   have hh : ENNReal.ofReal (designError G f g+(s-t)^2) ≤ ENNReal.ofReal (6*b^2+M^2)*H := by
@@ -88,8 +89,8 @@ theorem population_lower (hf : Measurable f) (hg : Measurable g)
     refine lintegral_mono_ae ?_
     filter_upwards [hm] with x hx'
     rw [← ENNReal.ofReal_mul (by positivity)]
-    have h₁ := mean_separation (f x) (g x) hs ht hs' ht' hx'
-    have h₂ := normalScaleDistance_lower (f x) (g x) hs ht hs' ht'
+    have h₁ := mean_separation_le (f x) (g x) hs ht hs' ht' hx'
+    have h₂ := le_normalScaleDistance (f x) (g x) hs ht hs' ht'
     exact ENNReal.ofReal_le_ofReal (by linarith)
   have hT : H ≠ ∞ := ne_top_of_le_ne_top (by norm_num) (hellingerSq_le_two _ _)
   have hd : 0 ≤ designError G f g := integral_nonneg fun _ => sq_nonneg _

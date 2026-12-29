@@ -39,8 +39,8 @@ theorem rejects_tilted_residual :
   refine ⟨mul_nonneg (Nat.cast_nonneg _) hu,hW,hp,hf,?_,?_⟩
   · intro θ hθ
     obtain ⟨f,hf',hh,hv,hr⟩ := hc θ hθ
-    exact tilted_log_witness hf' hh hv hr _
-  simp_rw [repeatedWeight_mean (hm i) hn]
+    exact logWeightBudget_sampleLaw hf' hh hv hr _
+  simp_rw [repeatedWeight_mean_eq (hm i) hn]
   exact ho
 
 include h hs hδ hd in
@@ -67,7 +67,7 @@ theorem rejects_tilted_scale (m : I → ℕ)
       (Eventually.of_forall fun _ => bot_le) ?_
     filter_upwards [h,hj,hv,ht.eventually (eventually_gt_atTop 0)] with i hi hj' hv' ht'
     obtain ⟨hr,_,hle,_,hW,hp,hf,hi',hn,hc,hcov,hp',_⟩ := hi
-    exact misspecified_risk (hm i) hi' hn (F i) hf hW hp (hs i) hr hle (hd i)
+    exact lintegral_sampleLaw_le_layerSeries (hm i) hi' hn (F i) hf hW hp (hs i) hr hle (hd i)
       hc hcov hp' hj'.1 hj'.2 ht' hv'
   apply (hu.union (rejects_tilted_residual F hm hs hδ h)).mono
   exact Eventually.of_forall fun i θ hθ => by

@@ -18,10 +18,11 @@ open scoped ENNReal NNReal Topology
 namespace NonparametricBayes
 open FractionalPosterior
 
-attribute [local instance] normalRows_probability
+attribute [local instance] isProbabilityMeasure_normalRows
 
 /-- Every sequence of truths has a subsequence whose cell masses converge to those of a truth in the class. -/
-theorem class_compact {α c C : ℝ} (hc : 0 < c) {P : ℕ → Measure (ℕ → Bool)} (hP : ∀ n, IsProbabilityMeasure (P n))
+theorem exists_class_compact {α c C : ℝ} (hc : 0 < c) {P : ℕ → Measure (ℕ → Bool)}
+    (hP : ∀ n, IsProbabilityMeasure (P n))
     (h : ∀ n, RegularPathTruth (P n) α c C) :
     ∃ Q : Measure (ℕ → Bool), IsProbabilityMeasure Q ∧ RegularPathTruth Q α c C ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
       ∀ l, Tendsto (fun n => binaryMass (P (φ n)) l) atTop (𝓝 (binaryMass Q l)) := by
@@ -32,7 +33,9 @@ theorem class_compact {α c C : ℝ} (hc : 0 < c) {P : ℕ → Measure (ℕ → 
   have h₁ (l : List Bool) : p l*2^l.length ∈ Icc c C :=
     isClosed_Icc.mem_of_tendsto ((hl l).mul_const _) (Eventually.of_forall fun n => (h (φ n) l).1)
   have h₂ (l : List Bool) : 0 < p l := pos_of_mul_pos_left (hc.trans_le (h₁ l).1) (by positivity)
-  have h₀ : p [] = 1 := tendsto_nhds_unique (hl []) (tendsto_const_nhds.congr fun n => ((binaryMass_flow (P (φ n))).1).symm)
+  have h₀ : p [] = 1 :=
+      tendsto_nhds_unique (hl [])
+        (tendsto_const_nhds.congr fun n => ((binaryFlow_binaryMass (P (φ n))).1).symm)
   have h₃ (l : List Bool) : p (false::l)+p (true::l) = p l :=
     tendsto_nhds_unique ((hl _).add (hl _)) ((hl l).congr fun n => (binaryMass_add (P (φ n)) l).symm)
   obtain ⟨Q,hQ,hQ₁⟩ := exists_law h₀ h₂ h₃
@@ -53,10 +56,11 @@ theorem levelSum_eq {q : List Bool → ℝ} (hq : ∀ l, q (false::l)+q (true::l
   rw [e]
   induction N, hl using Nat.le_induction with
   | base =>
-    rw [Finset.sum_eq_single_of_mem l (mem_binaryLevel.mpr rfl)]
+    rw [Finset.sum_eq_single_of_mem l (mem_binaryLevel_iff_length_eq.mpr rfl)]
     · exact ite_eq_left (List.suffix_refl l)
     · intro j hj hn
-      exact ite_eq_right fun h => hn (h.eq_of_length (mem_binaryLevel.mp hj).symm).symm
+      exact ite_eq_right fun h => hn
+          (h.eq_of_length (mem_binaryLevel_iff_length_eq.mp hj).symm).symm
   | succ N hN ih =>
     rw [sum_binaryLevel_succ,← ih]
     refine Finset.sum_congr rfl fun j hj => ?_
@@ -64,15 +68,17 @@ theorem levelSum_eq {q : List Bool → ℝ} (hq : ∀ l, q (false::l)+q (true::l
       rw [List.suffix_cons_iff]
       refine or_iff_right fun h' => ?_
       have h₁ := congrArg List.length h'
-      rw [List.length_cons,mem_binaryLevel.mp hj] at h₁
+      rw [List.length_cons,mem_binaryLevel_iff_length_eq.mp hj] at h₁
       omega
     simp only [h]
     split
     · exact hq j
     · exact add_zero 0
 
-theorem projected_bounded {r : List Bool → ℝ} (hr : ∀ l, 0 < r l) (s : Finset (List Bool)) (x : List Bool → ℝ) :
-    BddAbove (range fun l => |projectTest s x l|/r l) := (projectTest_null r s x).bounded hr
+theorem bddAbove_range_abs_projectTest_div {r : List Bool → ℝ} (hr : ∀ l, 0 < r l)
+    (s : Finset (List Bool)) (x : List Bool → ℝ) :
+    BddAbove (range fun l => |projectTest s x l|/r l) :=
+      (weightedNull_projectTest r s x).bddAbove_range_abs_div hr
 
 theorem class_projection_continuous {r : List Bool → ℝ} (hr : ∀ l, 0 < r l) (s : Finset (List Bool)) :
     Continuous fun x : List Bool → ℝ => weightedNorm r (projectTest s x) := by
@@ -83,7 +89,8 @@ theorem class_projection_continuous {r : List Bool → ℝ} (hr : ∀ l, 0 < r l
       (continuous_apply i).tendsto x) _ (mul_pos (half_pos hε) (hr i))
   filter_upwards [h] with y hy
   rw [Real.dist_eq]
-  refine (weightedNorm_close hr (projected_bounded hr s y) (projected_bounded hr s x) (ε := ε/2) fun i => ?_).trans_lt (half_lt_self hε)
+  refine (weightedNorm_close_le hr (bddAbove_range_abs_projectTest_div hr s y)
+      (bddAbove_range_abs_projectTest_div hr s x) (ε := ε/2) fun i => ?_).trans_lt (half_lt_self hε)
   by_cases hi : i ∈ (s : Set (List Bool))
   · simp only [projectTest,indicator_of_mem hi]
     exact (hy i hi).le
@@ -111,7 +118,7 @@ theorem levelNorm_eq {r : List Bool → ℝ} {q : List Bool → ℝ} (hq : ∀ l
   have e : projectTest (shortWords N) (haarMass (levelSum N fun j => q j)) = projectTest (shortWords N) (haarMass q) := by
     funext l
     by_cases hl : l ∈ (shortWords N : Set (List Bool))
-    · have h := mem_shortWords.mp (Finset.mem_coe.mp hl)
+    · have h := mem_shortWords_iff_length_lt.mp (Finset.mem_coe.mp hl)
       simp only [projectTest,indicator_of_mem hl,haarMass]
       rw [levelSum_eq hq N (false::l) (Nat.succ_le_of_lt h),levelSum_eq hq N (true::l) (Nat.succ_le_of_lt h)]
     · simp only [projectTest,indicator_of_notMem hl]
@@ -134,7 +141,8 @@ theorem massError_add (P : Measure (ℕ → Bool)) [IsProbabilityMeasure P] {n :
   rw [massError,massError,massError,← visits_add y l,← binaryMass_add P l]
   ring
 
-theorem sampleHaar_shallow (P : Measure (ℕ → Bool)) {n : ℕ} (y : TreeData n) {L : ℕ} {l : List Bool} (hl : l.length ≤ L) :
+theorem sampleHaar_eq_haarMass (P : Measure (ℕ → Bool)) {n : ℕ} (y : TreeData n) {L : ℕ}
+    {l : List Bool} (hl : l.length ≤ L) :
     sampleHaar P y L l = haarMass (massError P y) l := by
   rw [sampleHaar,ite_eq_left hl,empiricalHaar,haarMass,haarMass,haarMass,massError,massError]
   ring
@@ -151,14 +159,14 @@ def SampleGaps (v : ℕ → ℝ) (L : ℕ → ℕ) (α c C : ℝ) : Prop :=
 
 variable {v : ℕ → ℝ} {α c C : ℝ} {L : ℕ → ℕ}
 
-theorem truncated_error (hv : ∀ k, 0 < v k) {x : List Bool → ℝ} {N : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
+theorem truncated_error_le (hv : ∀ k, 0 < v k) {x : List Bool → ℝ} {N : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
     (hx : ∀ l : List Bool, N ≤ l.length → |x l| ≤ ε*v l.length) :
     |weightedNorm (fun l : List Bool => v l.length) x-
       weightedNorm (fun l : List Bool => v l.length) (projectTest (shortWords N) x)| ≤ ε := by
   have hr (l : List Bool) : 0 < (fun l : List Bool => v l.length) l := hv _
-  have h₁ := projected_bounded hr (shortWords N) x
-  have h₂ := short_error hε hr hx
-  refine weightedNorm_close hr ?_ h₁ h₂
+  have h₁ := bddAbove_range_abs_projectTest_div hr (shortWords N) x
+  have h₂ := abs_sub_projectTest_le hε hr hx
+  refine weightedNorm_close_le hr ?_ h₁ h₂
   obtain ⟨B,hB⟩ := h₁
   refine ⟨B+ε,?_⟩
   rintro _ ⟨l,rfl⟩
@@ -185,36 +193,41 @@ theorem measurable_projected {Ω : Type*} [MeasurableSpace Ω] {Y : Ω → List 
     exact measurable_const
 
 /-- The law of the norm of the bridge depends continuously on the truth. -/
-theorem bridge_norm_limit (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C) {P : ℕ → Measure (ℕ → Bool)}
+theorem tendsto_bridge_norm (hv : ∀ k, 0 < v k) (hc : 0 < c) (hB : BridgeGaps v α c C)
+    {P : ℕ → Measure (ℕ → Bool)}
     [∀ n, IsProbabilityMeasure (P n)] {Q : Measure (ℕ → Bool)} [IsProbabilityMeasure Q] (hP : ∀ n, RegularPathTruth (P n) α c C)
     (hQ : RegularPathTruth Q α c C) (h : ∀ l, Tendsto (fun n => binaryMass (P n) l) atTop (𝓝 (binaryMass Q l))) :
     Tendsto (fun n => law (normalRows (List Bool)) (measurable_bridgeNorm (v := v) (P n))) atTop
       (𝓝 (law (normalRows (List Bool)) (measurable_bridgeNorm (v := v) Q))) := by
   have hr (l : List Bool) : 0 < (fun l : List Bool => v l.length) l := hv _
   have hq (l : List Bool) : 0 < binaryMass Q l := pos_of_mul_pos_left (hc.trans_le (hQ l).1.1) (by positivity)
-  refine weak_approximation (S := fun _ => normalRows (List Bool)) (fun n => measurable_bridgeNorm (P n)) (measurable_bridgeNorm Q)
+  refine tendsto_weak_approximation (S := fun _ => normalRows (List Bool))
+      (fun n => measurable_bridgeNorm (P n)) (measurable_bridgeNorm Q)
     fun ε hε => ?_
   obtain ⟨N,hN⟩ := hB ε hε
   have key (R : Measure (ℕ → Bool)) [IsProbabilityMeasure R] (hR : RegularPathTruth R α c C) :
       normalRows (List Bool) {z | ε < |weightedNorm (fun l : List Bool => v l.length) (bridgeHaar R z)-
         weightedNorm (fun l : List Bool => v l.length) (projectTest (shortWords N) (bridgeHaar R z))|} ≤ ENNReal.ofReal ε :=
-    (measure_mono fun _ hz => by exact fun hx => (not_le.mpr hz) (truncated_error hv hε.le hx)).trans (hN R hR)
+    (measure_mono fun _ hz => by exact fun hx => (not_le.mpr hz)
+                                   (truncated_error_le hv hε.le hx)).trans (hN R hR)
   refine ⟨fun n z => weightedNorm (fun l : List Bool => v l.length) (projectTest (shortWords N) (bridgeHaar (P n) z)),
     fun n => measurable_projected (measurable_bridgeHaar (P n)) _ _,
     fun z => weightedNorm (fun l : List Bool => v l.length) (projectTest (shortWords N) (bridgeHaar Q z)),
     measurable_projected (measurable_bridgeHaar Q) _ _,?_,Eventually.of_forall fun n => key (P n) (hP n),key Q hQ⟩
-  exact pointwise_law _ _ fun z => ((class_projection_continuous hr (shortWords N)).tendsto _).comp
-    (tendsto_pi_nhds.mpr fun l => bridge_continuous hq h z l)
+  exact tendsto_law _ _ fun z => ((class_projection_continuous hr (shortWords N)).tendsto _).comp
+    (tendsto_pi_nhds.mpr fun l => tendsto_bridgeHaar hq h z l)
 
 /-- The norm of the sampling error converges in law under changing truths. -/
-theorem sample_norm_limit (hv : ∀ k, 0 < v k) (hB : BridgeGaps v α c C) (hS : SampleGaps v L α c C) (hL : Tendsto L atTop atTop)
+theorem tendsto_sample_norm (hv : ∀ k, 0 < v k) (hB : BridgeGaps v α c C)
+    (hS : SampleGaps v L α c C) (hL : Tendsto L atTop atTop)
     {P : ℕ → Measure (ℕ → Bool)} [∀ n, IsProbabilityMeasure (P n)] {Q : Measure (ℕ → Bool)} [IsProbabilityMeasure Q]
     (hP : ∀ n, RegularPathTruth (P n) α c C) (hQ : RegularPathTruth Q α c C)
     (h : ∀ l, Tendsto (fun n => binaryMass (P n) l) atTop (𝓝 (binaryMass Q l))) :
     Tendsto (fun n => law (sampleLaw (P n) n) (measurable_sampleNorm (v := v) (P n) n (L n))) atTop
       (𝓝 (law (normalRows (List Bool)) (measurable_bridgeNorm (v := v) Q))) := by
   have hr (l : List Bool) : 0 < (fun l : List Bool => v l.length) l := hv _
-  refine weak_approximation (S := fun n => sampleLaw (P n) n) (fun n => measurable_sampleNorm (P n) n (L n)) (measurable_bridgeNorm Q)
+  refine tendsto_weak_approximation (S := fun n => sampleLaw (P n) n)
+      (fun n => measurable_sampleNorm (P n) n (L n)) (measurable_bridgeNorm Q)
     fun ε hε => ?_
   obtain ⟨N₁,h₁⟩ := hB ε hε
   obtain ⟨N₂,h₂⟩ := hS ε hε
@@ -225,7 +238,9 @@ theorem sample_norm_limit (hv : ∀ k, 0 < v k) (hB : BridgeGaps v α c C) (hS :
     fun z => weightedNorm r (projectTest (shortWords N) (bridgeHaar Q z)),measurable_projected (measurable_bridgeHaar Q) _ _,?_,?_,?_⟩
   · refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mpr fun F => ?_
     rw [law_integral F.continuous]
-    have h₃ := mass_limit h N (F := fun x => F (levelNorm r N x)) (F.continuous.comp (levelNorm_continuous hr N)) (B := ‖F‖)
+    have h₃ :=
+        tendsto_mass h N (F := fun x => F (levelNorm r N x))
+          (F.continuous.comp (levelNorm_continuous hr N)) (B := ‖F‖)
       fun x => F.norm_coe_le_norm _
     have e₁ (z : List Bool → Bool → ℝ) : levelNorm r N (fun l => bridgeMass Q z l) =
         weightedNorm r (projectTest (shortWords N) (bridgeHaar Q z)) := levelNorm_eq (bridgeMass_add Q z) N
@@ -238,12 +253,15 @@ theorem sample_norm_limit (hv : ∀ k, 0 < v k) (hB : BridgeGaps v α c C) (hS :
     refine congrArg _ (funext fun l => ?_)
     by_cases hl : l ∈ (shortWords N : Set (List Bool))
     · simp only [projectTest,indicator_of_mem hl]
-      exact (sampleHaar_shallow (P n) y ((mem_shortWords.mp (Finset.mem_coe.mp hl)).le.trans hn)).symm
+      exact (sampleHaar_eq_haarMass (P n) y
+          ((mem_shortWords_iff_length_lt.mp (Finset.mem_coe.mp hl)).le.trans hn)).symm
     · simp only [projectTest,indicator_of_notMem hl]
   · filter_upwards [h₂] with n hn
-    exact (hn (P n) (hP n)).trans' (measure_mono fun _ hy hx => (not_le.mpr hy) (truncated_error hv hε.le fun l hl =>
+    exact (hn (P n) (hP n)).trans'
+        (measure_mono fun _ hy hx => (not_le.mpr hy) (truncated_error_le hv hε.le fun l hl =>
       hx l ((le_max_right _ _).trans hl)))
-  · exact (h₁ Q hQ).trans' (measure_mono fun _ hz hx => (not_le.mpr hz) (truncated_error hv hε.le fun l hl =>
+  · exact (h₁ Q hQ).trans'
+      (measure_mono fun _ hz hx => (not_le.mpr hz) (truncated_error_le hv hε.le fun l hl =>
       hx l ((le_max_left _ _).trans hl)))
 
 end NonparametricBayes

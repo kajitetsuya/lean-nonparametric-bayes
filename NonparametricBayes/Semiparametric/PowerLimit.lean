@@ -20,7 +20,7 @@ open scoped Topology
 variable {A : Type*} {l : Filter A} {X Θ : A → Type*}
     [∀ n, MeasurableSpace (X n)] [∀ n, MeasurableSpace (Θ n)]
 
-theorem effective_limit {P μ : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)]
+theorem tendsto_effective {P μ : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (P n)]
     [∀ n, SigmaFinite (μ n)] {π : ∀ n, Measure (Θ n)} [∀ n, IsProbabilityMeasure (π n)]
     {w : ∀ n, X n → Θ n → ℝ≥0∞} {r : ∀ n, X n → ℝ≥0∞} {a m : A → ℝ}
     {W : ∀ n, Set (Θ n)}
@@ -45,10 +45,10 @@ theorem effective_limit {P μ : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasu
   filter_upwards [h,ht.eventually (eventually_ge_atTop 2),he.eventually (gt_mem_nhds hd)]
     with n hn hn' he'
   obtain ⟨hP,hq,hr,hz,ha,hW,hp,hg⟩ := hn
-  refine le_trans (measure_mono ?_) (effective_tail hP (hw n) hq hr hz (F n) ha hW hn' hp hg)
+  refine le_trans (measure_mono ?_) (effective_tail_le hP (hw n) hq hr hz (F n) ha hW hn' hp hg)
   exact fun _ hx => le_trans he'.le hx
 
-theorem centered_witness {Y : Type*} [MeasurableSpace Y] {P : Measure Y}
+theorem logWeightBudget_ofReal {Y : Type*} [MeasurableSpace Y] {P : Measure Y}
     {w : Y → ℝ≥0∞} {g : Y → ℝ} {m : ℝ} (hg : Measurable g)
     (he : ∀ᵐ x ∂P, w x = ENNReal.ofReal (exp (-g x)))
     (hkl : (∫ x, g x ∂P) ≤ m)

@@ -20,7 +20,7 @@ variable {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
     {π : Measure Θ} [IsFiniteMeasure π] {P : Measure X}
     {K : Kernel Θ X} [IsMarkovKernel K] {R : Kernel X Θ} [IsMarkovKernel R]
 
-theorem IsPosterior.risk_residual (hR : IsPosterior π K R) {A : Set Θ}
+theorem IsPosterior.risk_residual_le (hR : IsPosterior π K R) {A : Set Θ}
     (ha : MeasurableSet A) {Z : X → ℝ≥0∞} (hz : Measurable Z) (hl : P.withDensity Z ≤ K ∘ₘ π)
     {z : ℝ≥0∞} (h₀ : z ≠ 0) (h₁ : z ≠ ∞) :
     (∫⁻ x, R x A ∂P) ≤ P {x | Z x < z} + z⁻¹ * π A := by
@@ -29,14 +29,14 @@ theorem IsPosterior.risk_residual (hR : IsPosterior π K R) {A : Set Θ}
 
 /-- A residual of relative mass δ can be paid at cost δ times the
 inverse of the extra constant factor in the evidence level. -/
-theorem IsPosterior.risk_relative (hR : IsPosterior π K R) {A : Set Θ}
+theorem IsPosterior.risk_relative_le (hR : IsPosterior π K R) {A : Set Θ}
     (ha : MeasurableSet A) {Z : X → ℝ≥0∞} (hz : Measurable Z) (hl : P.withDensity Z ≤ K ∘ₘ π)
     {z δ : ℝ≥0∞} (h₀ : z ≠ 0) (h₁ : z ≠ ∞)
     (hm : π A ≤ z * δ) (L : ℝ) :
     (∫⁻ x, R x A ∂P) ≤ P {x | Z x < ENNReal.ofReal (Real.exp (-L)) * z} +
       ENNReal.ofReal (Real.exp L) * δ := by
   have hpos := (ENNReal.ofReal_pos.mpr (Real.exp_pos (-L))).ne'
-  apply (hR.risk_residual ha hz hl (mul_ne_zero hpos h₀)
+  apply (hR.risk_residual_le ha hz hl (mul_ne_zero hpos h₀)
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top h₁)).trans
   apply add_le_add le_rfl
   refine (mul_le_mul' le_rfl hm).trans_eq ?_
@@ -76,7 +76,7 @@ theorem rejects_of_relative_mass (hR : ∀ i, IsPosterior (ν i) (k i) (q i))
   rw [mul_zero, add_zero] at h₃
   filter_upwards [hm,h₂,h₃.eventually (gt_mem_nhds h₁)] with i hi hi' hi''
   have hB : ν i (B i) ≤ z i * δ i := by simpa [B] using hi.2
-  exact lt_of_le_of_lt (((hR i).risk_relative (hb i) (hZ i) (hl i) hi.1.1.ne'
+  exact lt_of_le_of_lt (((hR i).risk_relative_le (hb i) (hZ i) (hl i) hi.1.1.ne'
     hi.1.2.ne hB t).trans (add_le_add hi' le_rfl)) hi''
 
 end Limits

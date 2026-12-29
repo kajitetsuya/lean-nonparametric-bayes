@@ -35,7 +35,7 @@ def pathFiltration (A : Type*) [MeasurableSpace A] : Filtration ℕ (MeasurableS
   mono' := fun _ _ h _ hs => ⟨hs.1,fun x y hx => hs.2 x y fun i hi => hx i (hi.trans_le h)⟩
   le' := fun _ _ hs => hs.1
 
-theorem pathFiltration_generates :
+theorem iSup_seq_pathFiltration_eq_pi :
     (⨆ n, pathFiltration A n) = MeasurableSpace.pi := by
   refine le_antisymm (iSup_le fun n => (pathFiltration A).le n) ?_
   refine le_trans pi_eq_generateFrom_projections.le ?_
@@ -62,7 +62,7 @@ theorem cell_mass_measurable (P : Measure (ℕ → A)) [IsProbabilityMeasure P] 
     rw [pathCell_iff,pathCell_iff,(pathCell_iff x y n).mp hy]
   simp only [mem_preimage,he]
 
-theorem projected_density_condExp (ha : P ≪ μ) {c : ℝ≥0∞} (hc : c ≠ ∞)
+theorem toReal_measure_pathCell_ae_eq_condExp_seq (ha : P ≪ μ) {c : ℝ≥0∞} (hc : c ≠ ∞)
     {n : ℕ} (h : ∀ x, c * μ (pathCell x n) = 1) :
     (fun x => (c * P (pathCell x n)).toReal) =ᵐ[μ]
       μ[fun x => (P.rnDeriv μ x).toReal | pathFiltration A n] := by
@@ -71,7 +71,7 @@ theorem projected_density_condExp (ha : P ≪ μ) {c : ℝ≥0∞} (hc : c ≠ �
   have hm := hg.mono ((pathFiltration A).le n) le_rfl
   have hf : (∫⁻ x, g x ∂μ) ≠ ∞ := by
     rw [← setLIntegral_univ]
-    exact (pathCell_projection (P := P) n c hc h MeasurableSet.univ
+    exact (pathCell_projection_eq (P := P) n c hc h MeasurableSet.univ
       (fun _ _ _ => Iff.rfl)).trans_ne (measure_ne_top _ _)
   have hi := integrable_toReal_of_lintegral_ne_top hm.aemeasurable hf
   refine ae_eq_condExp_of_forall_setIntegral_eq ((pathFiltration A).le n)
@@ -82,17 +82,17 @@ theorem projected_density_condExp (ha : P ≪ μ) {c : ℝ≥0∞} (hc : c ≠ �
   rw [integral_toReal hm.aemeasurable.restrict (ae_restrict_of_ae (ae_lt_top hm hf)),
     Measure.setIntegral_toReal_rnDeriv_eq_withDensity',Measure.withDensity_rnDeriv_eq _ _ ha,
     measureReal_def]
-  · exact congrArg ENNReal.toReal (pathCell_projection _ _ hc h hs' hu)
+  · exact congrArg ENNReal.toReal (pathCell_projection_eq _ _ hc h hs' hu)
   · exact hs'
 
 theorem tendsto_path_density (ha : P ≪ μ) {c : ℕ → ℝ≥0∞} (hc : ∀ n, c n ≠ ∞)
     (h : ∀ n x, c n * μ (pathCell x n) = 1) :
     ∀ᵐ x ∂μ, Tendsto (fun n => c n * P (pathCell x n)) atTop (𝓝 (P.rnDeriv μ x)) := by
   have hm : StronglyMeasurable[⨆ n, pathFiltration A n] (fun x => (P.rnDeriv μ x).toReal) := by
-    rw [pathFiltration_generates]
+    rw [iSup_seq_pathFiltration_eq_pi]
     exact (Measure.measurable_rnDeriv _ _).ennreal_toReal.stronglyMeasurable
   have ht := Measure.integrable_toReal_rnDeriv.tendsto_ae_condExp (ℱ := pathFiltration A) hm
-  have he := ae_all_iff.mpr fun n => projected_density_condExp ha (hc n) (h n)
+  have he := ae_all_iff.mpr fun n => toReal_measure_pathCell_ae_eq_condExp_seq ha (hc n) (h n)
   filter_upwards [he,ht,Measure.rnDeriv_ne_top P μ] with x hx hy hz
   have hh := ENNReal.tendsto_ofReal (hy.congr (fun n => (hx n).symm))
   simpa only [ENNReal.ofReal_toReal hz,ENNReal.ofReal_toReal

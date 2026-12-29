@@ -18,7 +18,7 @@ open scoped Topology
 
 def response (u x : ℝ) := x*u/(1+x*u)
 
-theorem gain_precision (u : ℝ≥0) {n : ℕ} (hn : 0 < n) :
+theorem gain_eq_response (u : ℝ≥0) {n : ℕ} (hn : 0 < n) :
     gain u (noise n) = response u n := by
   have h : 0 < (n:ℝ) := by positivity
   rw [gain_eq,noise,inv_pow,sq_sqrt h.le,response]
@@ -31,7 +31,7 @@ theorem response_positive {u x : ℝ} (hu : 0 < u) (hx : 0 < x) : 0 < response u
   unfold response
   positivity
 
-theorem response_dilation {u x y K : ℝ} (hu : 0 ≤ u) (hx : 0 < x) (hy : 0 < y)
+theorem abs_response_le_response {u x y K : ℝ} (hu : 0 ≤ u) (hx : 0 < x) (hy : 0 < y)
     (hk : 1 ≤ K) (hxy : x ≤ K*y) (hyx : y ≤ K*x) :
     |response u y - response u x| ≤ K*(response u x - response u x^2) := by
   have h₁ : 0 < 1+x*u := by positivity
@@ -52,7 +52,7 @@ theorem response_dilation {u x y K : ℝ} (hu : 0 ≤ u) (hx : 0 < x) (hy : 0 < 
   field_simp
   nlinarith only [mul_le_mul_of_nonneg_right hc hu]
 
-theorem response_lower {u x : ℝ} (h : 1 ≤ x*u) : 1/2 ≤ response u x := by
+theorem one_div_two_le_response {u x : ℝ} (h : 1 ≤ x*u) : 1/2 ≤ response u x := by
   rw [response,le_div_iff₀ (by linarith : 0 < 1+x*u)]
   linarith
 

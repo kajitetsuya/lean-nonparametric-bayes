@@ -40,8 +40,8 @@ theorem coin_rn_values {p q : ℝ} (hp : p ∈ Icc 0 1) (hq : q ∈ Ioo 0 1) :
   have h₂ : coin q {false} ≠ 0 := by
     rw [coin_false hu]
     exact (ENNReal.ofReal_pos.mpr (sub_pos.mpr hq.2)).ne'
-  rw [rnDeriv_at_atom (coin_dominated hq) h₁ (measure_ne_top _ _),
-    rnDeriv_at_atom (coin_dominated hq) h₂ (measure_ne_top _ _),
+  rw [rnDeriv_at_atom_eq (coin_dominated hq) h₁ (measure_ne_top _ _),
+    rnDeriv_at_atom_eq (coin_dominated hq) h₂ (measure_ne_top _ _),
     ENNReal.toReal_div, ENNReal.toReal_div, coin_true hp, coin_true hu, coin_false hp, coin_false hu,
     ENNReal.toReal_ofReal hp.1, ENNReal.toReal_ofReal hq.1.le,
     ENNReal.toReal_ofReal (sub_nonneg.mpr hp.2), ENNReal.toReal_ofReal (sub_pos.mpr hq.2).le]
@@ -71,8 +71,8 @@ theorem two_atom_prior_ball_obstruction :
     · exact ht.trans_le (le_max_left _ _)
   · rwa [coin_sq hp' hq']
   intro h
-  have hfin := h.finite
-  have hh := (inPriorBall_two he).mp h
+  have hfin := h.finiteKL_finite
+  have hh := (inPriorBall_two_iff_inKLRegion_ofReal_sq he).mp h
   have he' := (ENNReal.toReal_lt_toReal hfin.ne ENNReal.ofReal_ne_top).mpr hh.1
   rw [ENNReal.toReal_ofReal (sq_nonneg _), kl_toReal_eq_integral_llr _ _ hfin,
     integral_fintype (finiteKL_integrable_llr hfin), Fintype.sum_bool,

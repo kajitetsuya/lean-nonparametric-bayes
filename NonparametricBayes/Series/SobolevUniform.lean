@@ -6,8 +6,9 @@ module
 public import NonparametricBayes.Series.HeavySobolev
 
 /-! # Heavy-tailed adaptation uniformly over Sobolev balls
-The supremum over the truths in a ball is inside the limit. A generalization of `sobolev_limit`, after
-Agapiou and Castillo, arXiv:2308.04916v3, Theorems 1–2, PDF pp. 7–9. The error bound depends on the truth through the ball only.
+The supremum over the truths in a ball is inside the limit. A generalization of
+`tendsto_lintegral_dataLaw`, after Agapiou and Castillo, arXiv:2308.04916v3, Theorems 1–2, PDF pp.
+7–9. The error bound depends on the truth through the ball only.
 -/
 @[expose] public section
 noncomputable section
@@ -16,7 +17,8 @@ open scoped ENNReal NNReal Classical
 namespace NonparametricBayes.HeavyTailedSeries
 
 open scoped Topology
-attribute [local instance] scale_probability productPrior_prob data_markov product_markov
+attribute [local instance] isProbabilityMeasure_scaleLaw isProbabilityMeasure_productPrior
+    isMarkovKernel_dataLaw isMarkovKernel_productUpdate
 section
 variable {I : Type*} {k κ : I → ℝ} {s : ℕ → I → ℝ} {H : Measure ℝ}
     {β ν c C D M p : ℝ}
@@ -37,12 +39,12 @@ theorem resolves_head_uniform (hf : IntervalFloor H D p) (hd : 0 ≤ D) (hp : 1 
   refine hr _ _ _ _ (hk i) hi (hg i) (hn i hi).1 ?_
   rw [abs_mul]
   refine (mul_le_of_le_one_right (abs_nonneg _) (hn i hi).2).trans
-    ((op.control hk hv n i).trans ?_)
+    ((op.abs_sensitivity_le_sqrt_mul hk hv n i).trans ?_)
   exact (mul_le_mul_of_nonneg_left hu (sqrt_nonneg _)).trans_eq (mul_self_sqrt (by positivity))
 end
 variable {H : Measure ℝ} [IsProbabilityMeasure H]
     {β ν c C D E p : ℝ} {κ : ℕ → ℝ} {s : ℕ → ℕ → ℝ}
-theorem heavy_row_uniform (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν c C)
+theorem eventually_heavy_row_uniform_le (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν c C)
     (hf : IntervalFloor H D p) (hd : 0 ≤ D) (hp : 1 ≤ p)
     (hs : Fits freq s β) (hE : 0 ≤ E) :
     ∀ᶠ n : ℕ in atTop, ∀ g : ℕ → ℝ, (∑' i, ENNReal.ofReal (frequencyWeight β i*(g i)^2)) ≤ ENNReal.ofReal E →
@@ -54,26 +56,27 @@ theorem heavy_row_uniform (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ �
   have ht' := (tendsto_pow_atTop (α := ℝ) (by decide : 2 ≠ 0)).comp ht
   filter_upwards [eventually_gt_atTop (0:ℕ),ht.eventually (eventually_ge_atTop 4),
     ht'.eventually (eventually_ge_atTop (overhead β ν c E)),
-    resolves_head_uniform (M := |E|+1) hf hd hp op hv freq_ge hs,calibrated_tail hb hv op hs]
+    resolves_head_uniform (M := |E|+1) hf hd hp op hv freq_ge hs,eventually_calibrated_tail_le hb hv
+      op hs]
     with n hn hl hk hlo' hhi
   intro g hg
-  have hlo := hlo' g (sobolev_energy hb hg).2
+  have hlo := hlo' g (seriesPower_ne_top_and_abs_le hb hg).2
   have hL : 0 < log n := by linarith
   have hr : 0 < baseRate β ν n := by unfold baseRate;positivity
-  have he := base_budget hb hv hp hn (by linarith) op hE hg hk
+  have he := base_budget_le hb hv hp hn (by linarith) op hE hg hk
   have ha (i) : 1 ≤ noiseLevel n (freq i) := (noiseLevel_le hl (freq_ge i)).1
-  have ho (i) (hi : i ≥ cutoff β ν n) := hhi i (cut_high hi)
-  refine (frequency_risk (H := H) (s := s n) (b := C) (u := 2*log n) _ ha
-    (fun i _ => op.nonzero freq_ge hn i)
-    (fun i hi => hlo i (cut_low hb hv hn (Finset.mem_range.mp hi)).1)
+  have ho (i) (hi : i ≥ cutoff β ν n) := hhi i (effective_le_freq hi)
+  refine (frequency_risk_le (H := H) (s := s n) (b := C) (u := 2*log n) _ ha
+    (fun i _ => op.sensitivity_ne_zero freq_ge hn i)
+    (fun i hi => hlo i (cut_low_le hb hv hn (Finset.mem_range.mp hi)).1)
     (fun i hi => (ho i (le_of_not_gt (mt Finset.mem_range.mpr hi))).2)
     (ENNReal.ofReal_pos.mpr (by positivity)).ne' ENNReal.ofReal_ne_top he).trans ?_
   rw [Finset.card_range,mul_assoc]
-  exact add_le_add le_rfl (add_le_add (low_budget hn (cutoff_bounds hb hv hn).2.1)
-    (mul_le_mul' le_rfl (spill_budget hb hL hr
-      (high_prior_energy hb hv hn (fun i hi => (ho i hi).1)))))
+  exact add_le_add le_rfl (add_le_add (low_budget_le hn (cutoff_bounds hb hv hn).2.1)
+    (mul_le_mul' le_rfl (spill_budget_le hb hL hr
+      (high_prior_energy_le hb hv hn (fun i hi => (ho i hi).1)))))
 
-theorem sobolev_uniform (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν c C)
+theorem tendsto_iSup_lintegral_dataLaw (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν c C)
     (hf : IntervalFloor H D p) (hd : 0 ≤ D) (hp : 1 ≤ p) (hH : moment H 2 ≠ ∞)
     (hs : Fits freq s β) (hE : 0 ≤ E)
     (R : ℕ → Kernel (ℕ → ℝ) (ℕ → ℝ)) [∀ n, IsMarkovKernel (R n)]
@@ -83,15 +86,16 @@ theorem sobolev_uniform (hb : 0 < β) (hv : 0 ≤ ν) (op : Diagonal freq κ ν 
       ∫⁻ y, R n y {f | ENNReal.ofReal (radius β ν p n) < sequenceDistance g f}
         ∂dataLaw (sensitivity κ n) g) atTop (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (totalError_zero hb (factor_finite hf hH C)) (.of_forall fun _ => bot_le) ?_
-  filter_upwards [hr,calibrated_tail hb hv op hs,
-    heavy_row_uniform hb hv op hf hd hp hs hE,eventually_gt_atTop (0:ℕ)] with n h hn₁ hu hn
+    (tendsto_totalError hb (highFactor_ne_top hf hH C)) (.of_forall fun _ => bot_le) ?_
+  filter_upwards [hr,eventually_calibrated_tail_le hb hv op hs,
+    eventually_heavy_row_uniform_le hb hv op hf hd hp hs hE,eventually_gt_atTop (0:ℕ)] with n h hn₁
+      hu hn
   refine iSup₂_le fun g hg => ?_
-  have he₁ := scale_energy (cutoff_bounds hb hv hn).1 hb (w := s n) (fun i hi =>
-    (hn₁ i (cut_high hi)).1)
-  have hh := op.control freq_ge hv n
-  have he := product_versions _ _ h (prior_energy (by norm_num) le_rfl he₁ hH hh)
-    (energy_finite (by norm_num) le_rfl (sobolev_energy hb hg).1 hh)
+  have he₁ := scale_energy_ne_top (cutoff_bounds hb hv hn).1 hb (w := s n) (fun i hi =>
+    (hn₁ i (effective_le_freq hi)).1)
+  have hh := op.abs_sensitivity_le_sqrt_mul freq_ge hv n
+  have he := product_versions_ae_eq _ _ h (ae_energy_ne_top (by norm_num) le_rfl he₁ hH hh)
+    (energy_ne_top (by norm_num) le_rfl (seriesPower_ne_top_and_abs_le hb hg).1 hh)
   refine le_trans (lintegral_mono_ae ?_) (hu g hg)
   filter_upwards [he] with y hy
   rw [hy]

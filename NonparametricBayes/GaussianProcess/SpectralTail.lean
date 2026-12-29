@@ -22,7 +22,7 @@ variable {Ω ι N : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbability
     {U : N → Ω → Matrix ι ι ℝ} {Y : Ω → Matrix ι ι ℝ} {S : Matrix ι ι ℝ}
     {θ s R : ℝ}
 
-theorem spectral_tail (ht : θ ∈ Ioc (0:ℝ) 1) (hs : 0 < s) (hr : 0 < R)
+theorem spectral_tail_le (ht : θ ∈ Ioc (0:ℝ) 1) (hs : 0 < s) (hr : 0 < R)
     (hn : 0 < Fintype.card N)
     (hS : (s • (1 : Matrix ι ι ℝ)-S).PosSemidef)
     (hy : ∀ᵐ x ∂μ, (Y x).IsHermitian)
@@ -48,15 +48,15 @@ theorem spectral_tail (ht : θ ∈ Ioc (0:ℝ) 1) (hs : 0 < s) (hr : 0 < R)
   | succ k =>
     have hk := Nat.floor_le hx
     rw [h] at hk
-    have hu := absorb hn'.le hs.le hr (show θ ∈ Icc (0:ℝ) 1 from ⟨hp.le,ht.2⟩) hk
+    have hu := two_mul_factor_le_sq hn'.le hs.le hr (show θ ∈ Icc (0:ℝ) 1 from ⟨hp.le,ht.2⟩) hk
     have ht' : 0 < n*θ*s/4 := by positivity
-    obtain ⟨hi,hm⟩ := trace_moment ht' hs.le hr.le hS hy he
+    obtain ⟨hi,hm⟩ := integrable_high_and_integral_high_le_card ht' hs.le hr.le hS hy he
       (fun i => hw i k) (fun i => hc i k) (fun i => hb i k) hu
-    have hp' := order_price (x := x) hj
+    have hp' := order_price_le (x := x) hj
     rw [h] at hp'
-    refine (trace_tail ht' hy hi hm ?_).trans (ENNReal.ofReal_le_ofReal hp')
+    refine (trace_tail_le ht' hy hi hm ?_).trans (ENNReal.ofReal_le_ofReal hp')
     filter_upwards [hy,ha] with y hy' ha' hA
     obtain ⟨i,hi'⟩ := ha' hA hy'
-    exact eigen_high hy' ht' i ((show 2*(n*θ*s/4) = n*θ*s/2 by ring).trans_le hi') k
+    exact two_mul_pow_le_high hy' ht' i ((show 2*(n*θ*s/4) = n*θ*s/2 by ring).trans_le hi') k
 
 end NonparametricBayes.EmpiricalGram

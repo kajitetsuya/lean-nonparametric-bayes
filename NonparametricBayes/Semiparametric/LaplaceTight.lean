@@ -18,7 +18,7 @@ open scoped Topology
 
 def envelope (P : ProbabilityMeasure ℝ) := laplace P 1 + laplace P (-1)
 
-theorem exp_escape (P : ProbabilityMeasure ℝ) (r : ℝ) :
+theorem measure_compl_Icc_le_envelope (P : ProbabilityMeasure ℝ) (r : ℝ) :
     (P : Measure ℝ) (Icc (-r) r)ᶜ ≤ envelope P / ENNReal.ofReal (exp r) := by
   have he : (∫⁻ x, expo 1 x + expo (-1) x ∂(P : Measure ℝ)) = envelope P := by
     rw [lintegral_add_left (expo_measurable 1)]
@@ -47,13 +47,13 @@ theorem laplace_compact {C : ℝ≥0∞} (hC : C ≠ ⊤) :
   obtain ⟨r,hr⟩ := (hh.eventually (gt_mem_nhds hε)).exists
   refine ⟨Icc (-r) r,isCompact_Icc,?_⟩
   rintro _ ⟨P,hP,rfl⟩
-  refine (exp_escape P r).trans ?_
+  refine (measure_compl_Icc_le_envelope P r).trans ?_
   rw [div_eq_mul_inv]
   exact (mul_le_mul' hP le_rfl).trans hr.le
 
 variable {A : Type*} {l : Filter A} {P : A → ProbabilityMeasure ℝ} {Q : ProbabilityMeasure ℝ}
 
-theorem weak_of_laplace (hf : ∀ t, laplace Q t ≠ ⊤)
+theorem tendsto_weak_of_laplace (hf : ∀ t, laplace Q t ≠ ⊤)
     (h : ∀ t, Tendsto (fun i => laplace (P i) t) l (𝓝 (laplace Q t))) :
     Tendsto P l (𝓝 Q) := by
   have hh : Tendsto (fun i => envelope (P i)) l (𝓝 (envelope Q)) := (h 1).add (h (-1))
@@ -68,15 +68,16 @@ theorem weak_of_laplace (hf : ∀ t, laplace Q t ≠ ⊤)
   have hm (t : ℝ) : Tendsto (fun p => laplace p t) (𝓝 R ⊓ map P l) (𝓝 (laplace Q t)) :=
     (tendsto_map'_iff.mpr (h t)).mono_left inf_le_right
   symm
-  exact laplace_ext hf (fun t => (cluster_laplace (P := id) (Q := R)
+  exact laplace_ext hf (fun t => (cluster_laplace_eq (P := id) (Q := R)
     (tendsto_id.mono_left inf_le_left) (hm t) (hm (2*t)) (hf _)).symm)
 
-theorem weak_gaussian {v : ℝ≥0}
+theorem tendsto_weak_gaussian {v : ℝ≥0}
     (h : ∀ t, Tendsto (fun i => laplace (P i) t) l (𝓝 (ENNReal.ofReal (exp ((v:ℝ)*t^2/2))))) :
     Tendsto P l (𝓝 (centered v)) := by
-  refine weak_of_laplace (fun t => by rw [gaussian_transform];exact ENNReal.ofReal_ne_top) ?_
+  refine tendsto_weak_of_laplace
+      (fun t => by rw [gaussian_transform_eq];exact ENNReal.ofReal_ne_top) ?_
   intro t
-  rw [gaussian_transform]
+  rw [gaussian_transform_eq]
   exact h t
 
 end NonparametricBayes.FractionalPosterior

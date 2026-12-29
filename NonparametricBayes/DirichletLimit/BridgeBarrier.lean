@@ -22,7 +22,7 @@ def barrier (t : ℝ) (m : ℕ) := ⌊t*√(2*(m:ℝ))⌋₊+1
 
 theorem barrier_positive (t : ℝ) (m : ℕ) : 0 < barrier t m := Nat.succ_pos _
 
-theorem barrier_limit {t : ℝ} (ht : 0 < t) :
+theorem tendsto_barrier {t : ℝ} (ht : 0 < t) :
     Tendsto (fun m : ℕ => (barrier t m:ℝ)/√(2*(m:ℝ))) atTop (𝓝 t) := by
   have hs := tendsto_sqrt_atTop.comp
     ((tendsto_natCast_atTop_atTop (R := ℝ)).const_mul_atTop (by norm_num : (0:ℝ) < 2))
@@ -39,7 +39,7 @@ theorem barrier_limit {t : ℝ} (ht : 0 < t) :
     add_mul,div_mul_cancel₀ _ (by positivity)]
   exact add_le_add (Nat.floor_le (by positivity)) le_rfl
 
-theorem ratio_limit {h : ℕ → ℕ} {a : ℝ}
+theorem tendsto_ratio {h : ℕ → ℕ} {a : ℝ}
     (he : Tendsto (fun m => (h m:ℝ)/√(2*(m:ℝ))) atTop (𝓝 a)) :
     Tendsto (fun m => ratio m (h m)) atTop (𝓝 (exp (-2*a^2))) := by
   have hs := tendsto_sqrt_atTop.comp

@@ -49,7 +49,7 @@ theorem support_of_inverse_event [MeasurableSpace.CountableOrCountablyGenerated 
     positive_inverse_event hE hp' hb hu ?_,fun _ hx => hx⟩
   filter_upwards [hk] with u hku
   intro hx
-  have hl := inverse_ratio_estimate hp hku hm hs (half_pos he) hi hh hx.le
+  have hl := kl_lt_ofReal_add hp hku hm hs (half_pos he) hi hh hx.le
   rwa [add_halves] at hl
 
 theorem path_support_of_inverse {A : Type*} [MeasurableSpace A] [MeasurableSingletonClass A]
@@ -63,7 +63,7 @@ theorem path_support_of_inverse {A : Type*} [MeasurableSpace A] [MeasurableSingl
       MeasurableSet E ∧ 0 < ν E ∧ b < ENNReal.ofReal (1+δ) ∧
       (∫⁻ u in E, ∫⁻ x, c n * P (pathCell x n) / (K u).rnDeriv μ x ∂P ∂ν) ≤ b * ν E) :
     HasKLSupport P K ν := by
-  refine support_of_inverse_event (finiteKL_ac hp) hk ?_
+  refine support_of_inverse_event (absolutelyContinuous_finiteKL hp) hk ?_
   intro δ hd
   obtain ⟨n,⟨E,b,hE,hν,hb,hh⟩,hi,he⟩ :=
     ((h δ hd).and_eventually (path_projection_excess hp hc hcell hd)).exists
@@ -71,7 +71,7 @@ theorem path_support_of_inverse {A : Type*} [MeasurableSpace A] [MeasurableSingl
     measurable_const.mul ((cell_mass_measurable P n).mono ((pathFiltration A).le n) le_rfl)
   refine ⟨_,E,b,hm,?_,hi,he,hE,hν,hb,hh⟩
   have ht := ae_lt_top (show Measurable (fun x => (c n * P (pathCell x n))⁻¹) from hm.inv)
-    ((inverse_projection P (hc n) (hcell n)).trans_lt ENNReal.one_lt_top).ne
+    ((inverse_projection_le P (hc n) (hcell n)).trans_lt ENNReal.one_lt_top).ne
   filter_upwards [ht] with x hx using
     ⟨ENNReal.inv_lt_top.mp hx, (ENNReal.mul_ne_top (hc n) (measure_ne_top _ _)).lt_top⟩
 

@@ -47,7 +47,7 @@ theorem odds_pos {k : Seq} (hk : ∀ i, k i ≠ 0) {n : ℝ} (hn : 0 < n) (a : �
   have hu := hk i
   positivity
 
-theorem odds_precision {k : Seq} (hk : ∀ i, k i ≠ 0) (n a : ℝ) (i : ℕ) :
+theorem odds_eq_precision {k : Seq} (hk : ∀ i, k i ≠ 0) (n a : ℝ) (i : ℕ) :
     odds k n a i = n/precision k a i := by
   rw [odds_eq,precision]
   have hx := hk i
@@ -56,7 +56,7 @@ theorem odds_precision {k : Seq} (hk : ∀ i, k i ≠ 0) (n a : ℝ) (i : ℕ) :
 
 theorem shrink_eq {k : Seq} (hk : ∀ i, k i ≠ 0) {n : ℝ} (hn : 0 < n) (a : ℝ) (i : ℕ) :
     shrink (odds k n a i) = multiplier k n a i := by
-  rw [shrink,odds_precision hk,multiplier_eq hk hn]
+  rw [shrink,odds_eq_precision hk,multiplier_eq hk hn]
   have hp := precision_pos hk a i
   field_simp
   ring
@@ -65,7 +65,7 @@ theorem criterion_eq {k : Seq} (hk : ∀ i, k i ≠ 0) {n : ℝ} (hn : 0 < n)
     (y : Seq) (a : ℝ) (i : ℕ) :
     criterion k n y a i = -(log (1+n/precision k a i) -
       n^2/(n+precision k a i)*y i^2)/2 := by
-  rw [criterion,shrink_eq hk hn,multiplier_eq hk hn,odds_precision hk]
+  rw [criterion,shrink_eq hk hn,multiplier_eq hk hn,odds_eq_precision hk]
   ring
 
 end NonparametricBayes.AdaptiveCredibleBall

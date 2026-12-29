@@ -19,27 +19,32 @@ open DyadicMean HaarDensity HaarBias HazardExpansion HazardLaplace HazardPath Ha
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {M : Moments V} {C m L F H c δ ε S κ : ℝ} {l₀ l b : ℝ → ℝ} {θ₀ θ a u : V} {n J : ℕ} {w : List Bool}
 
 theorem integral_haar_square (w : List Bool) : ∫ x, haar w x^2 ∂unit = 1 := by
-  simp only [haar_square]
+  simp only [sq_haar_eq]
   rw [unit,integral_const_mul,setIntegral_indicator (measurableSet_wordCell w),inter_eq_self_of_subset_right wordCell_subset]
   have h₁ : ∫ x in wordCell w, (1 : ℝ → ℝ) x = ((2 : ℝ)^w.length)⁻¹ := by
-    rw [← volume_wordCell w]
+    rw [← volume_wordCell_eq w]
     simp
   rw [h₁]
   exact mul_inv_cancel₀ (by positivity)
 
 /-- A bound for the mixed information. -/
-theorem mixed_abs (h : Smooth M C m L) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hi : Integrable b unit) (u : V) : |mixed l₀ M b u| ≤ F*(C*‖u‖*m⁻¹)*∫ x, |b x| ∂unit := by
+theorem abs_mixed_le (h : Smooth M C m L) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F)
+    (hi : Integrable b unit) (u : V) : |mixed l₀ M b u| ≤ F*(C*‖u‖*m⁻¹)*∫ x, |b x| ∂unit := by
   have hF₀ : 0 ≤ F := (hp₀ 1).trans (hF 1 ⟨one_pos,le_rfl⟩)
   rw [mixed,← integral_const_mul]
   refine norm_integral_le_of_norm_le (f := fun x => l₀ x*(b x*(M.one u x/M.zero x))) (hi.abs.const_mul _) (ae_unit fun x hx => ?_)
   rw [Real.norm_eq_abs,abs_mul,abs_mul,abs_of_nonneg (hp₀ x)]
-  calc l₀ x*(abs (b x)*abs (M.one u x/M.zero x)) ≤ F*(abs (b x)*(C*‖u‖*m⁻¹)) := mul_le_mul (hF x hx) (mul_le_mul_of_nonneg_left (h.one_quotient u hx) (abs_nonneg _)) (mul_nonneg (abs_nonneg _) (abs_nonneg _)) hF₀
+  calc l₀ x*(abs (b x)*abs (M.one u x/M.zero x)) ≤ F*(abs (b x)*(C*‖u‖*m⁻¹)) :=
+         mul_le_mul (hF x hx) (mul_le_mul_of_nonneg_left (h.one_quotient_le u hx) (abs_nonneg _))
+           (mul_nonneg (abs_nonneg _) (abs_nonneg _)) hF₀
     _ = _ := by ring
 
 /-- The vector part of a direction is bounded by the integral of the function. -/
-theorem vector_bound (h : Smooth M C m L) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) (hi : Integrable b unit) (ha : ∀ u, efficient l₀ M u a = -mixed l₀ M b u) : ‖a‖ ≤ F*C*m⁻¹/κ*∫ x, |b x| ∂unit := by
+theorem vector_le (h : Smooth M C m L) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F)
+    (hκ : 0 < κ) (hI : ∀ a, κ*‖a‖^2 ≤ efficient l₀ M a a) (hi : Integrable b unit)
+      (ha : ∀ u, efficient l₀ M u a = -mixed l₀ M b u) : ‖a‖ ≤ F*C*m⁻¹/κ*∫ x, |b x| ∂unit := by
   have h₁ := hI a
-  have h₂ := (abs_le.mp (mixed_abs h hp₀ hF hi a)).1
+  have h₂ := (abs_le.mp (abs_mixed_le h hp₀ hF hi a)).1
   rw [ha] at h₁
   have h₃ : κ*‖a‖^2 ≤ F*C*m⁻¹*(∫ x, |b x| ∂unit)*‖a‖ := by linarith
   have hT : 0 ≤ F*C*m⁻¹*∫ x, |b x| ∂unit := by
@@ -78,10 +83,11 @@ theorem slopeConstant_nonneg (hC : 0 ≤ C) (hm : 0 < m) (hH : 0 ≤ H) : 0 ≤ 
 theorem one_le_root (k : ℕ) : (1 : ℝ) ≤ (√2)^k := one_le_pow₀ (Real.one_le_sqrt.mpr one_le_two)
 
 /-- The size of the projected direction of a Haar function. -/
-theorem haar_projection (h : Smooth M C m L) (hw : w.length < J) (hH : ‖a‖ ≤ H) (x : ℝ) : |projection J M a (haar w) x| ≤ (|haar w x|+C*H)*m⁻¹ := by
+theorem abs_projection_le_abs_haar (h : Smooth M C m L) (hw : w.length < J) (hH : ‖a‖ ≤ H) (x : ℝ) :
+    |projection J M a (haar w) x| ≤ (|haar w x|+C*H)*m⁻¹ := by
   have := h.bound_nonneg
   have hm := h.lower_pos
-  refine (h.projection_abs ((haar_isStep w).mono hw) x).trans ?_
+  refine (h.projection_abs_le ((haar_isStep w).mono hw) x).trans ?_
   gcongr
 
 theorem haar_projection_le (h : Smooth M C m L) (hw : w.length < J) (hH : ‖a‖ ≤ H) (x : ℝ) : |projection J M a (haar w) x| ≤ (√2)^w.length*slopeConstant C m H := by
@@ -89,25 +95,27 @@ theorem haar_projection_le (h : Smooth M C m L) (hw : w.length < J) (hH : ‖a�
   have hm := h.lower_pos
   have hH₀ := (norm_nonneg a).trans hH
   have p := one_le_root w.length
-  refine (haar_projection h hw hH x).trans ?_
+  refine (abs_projection_le_abs_haar h hw hH x).trans ?_
   rw [slopeConstant,← mul_assoc]
   refine mul_le_mul_of_nonneg_right ?_ (inv_pos.mpr hm).le
-  have := haar_bound w x
+  have := abs_haar_le_sqrt w x
   nlinarith [mul_nonneg hC hH₀]
 
 /-- The integral of the squared direction against a bounded hazard rate. -/
-theorem haar_energy (h : Smooth M C m L) (hw : w.length < J) (hH : ‖a‖ ≤ H) (hF : 0 ≤ F) (hp : ∀ x, 0 ≤ l x) (hl : ∀ x ∈ Ioc (0 : ℝ) 1, l x ≤ F+1) : ∫ x, l x*projection J M a (haar w) x^2 ∂unit ≤ (F+1)*(2*(m⁻¹)^2*(1+(C*H)^2)) := by
+theorem haar_energy_le (h : Smooth M C m L) (hw : w.length < J) (hH : ‖a‖ ≤ H) (hF : 0 ≤ F)
+    (hp : ∀ x, 0 ≤ l x) (hl : ∀ x ∈ Ioc (0 : ℝ) 1, l x ≤ F+1) : ∫ x,
+      l x*projection J M a (haar w) x^2 ∂unit ≤ (F+1)*(2*(m⁻¹)^2*(1+(C*H)^2)) := by
   have hm := h.lower_pos
   have i₁ : Integrable (fun x => haar w x^2) unit := by
     refine Integrable.of_bound ((haar_isStep w).measurable.pow_const 2).aestronglyMeasurable (((√2)^w.length)^2) (ae_of_all _ fun x => ?_)
     rw [Real.norm_eq_abs,abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (haar_bound w x) 2
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_haar_le_sqrt w x) 2
   have i₂ : Integrable (fun _ : ℝ => (C*H)^2) unit := integrable_const _
   have i₃ : Integrable (fun x => (F+1)*(2*(m⁻¹)^2*(haar w x^2+(C*H)^2))) unit := ((i₁.add i₂).const_mul _).const_mul _
   refine (integral_mono_of_nonneg (ae_of_all _ fun x => mul_nonneg (hp x) (sq_nonneg _)) i₃ (ae_unit fun x hx => ?_)).trans (le_of_eq ?_)
   · have h₁ : projection J M a (haar w) x^2 ≤ 2*(m⁻¹)^2*(haar w x^2+(C*H)^2) := by
       rw [← sq_abs]
-      refine (pow_le_pow_left₀ (abs_nonneg _) (haar_projection h hw hH x) 2).trans ?_
+      refine (pow_le_pow_left₀ (abs_nonneg _) (abs_projection_le_abs_haar h hw hH x) 2).trans ?_
       rw [mul_pow,← sq_abs (haar w x)]
       nlinarith [mul_nonneg (sq_nonneg (m⁻¹)) (sq_nonneg (|haar w x|-C*H))]
     exact mul_le_mul (hl x hx) h₁ (sq_nonneg _) (by linarith)
@@ -115,7 +123,11 @@ theorem haar_energy (h : Smooth M C m L) (hw : w.length < J) (hH : ‖a‖ ≤ H
     simp [unit]
 
 /-- The bound for the exponent, with given bounds for the linear terms. -/
-theorem haar_core {D₁ D₀ : ℝ} {d : Fin n → ℝ × Bool × V} (hn : 0 < n) (h : Smooth M C m L) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ) (hl : Integrable l unit) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x) (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1) (h₁ : ∫ x, |l x-l₀ x| ∂unit ≤ ε) (h₂ : ∀ x ∈ Ioc (0 : ℝ) 1, l x ≤ F+1)
+theorem projectedValue_add_coxLik_le_coxLik {D₁ D₀ : ℝ} {d : Fin n → ℝ × Bool × V} (hn : 0 < n)
+    (h : Smooth M C m L) (hc : 0 ≤ c) (hz : ∀ i, ‖(d i).2.2‖ ≤ c) (hd : Close θ₀ d M δ) (hδ : 0 ≤ δ)
+      (hl : Integrable l unit) (hp : ∀ x, 0 < l x) (hl₀ : Integrable l₀ unit) (hp₀ : ∀ x, 0 ≤ l₀ x)
+        (hF : ∀ x ∈ Ioc (0 : ℝ) 1, l₀ x ≤ F) (hu : ‖θ-θ₀‖ ≤ ε) (hε : ε ≤ 1)
+          (h₁ : ∫ x, |l x-l₀ x| ∂unit ≤ ε) (h₂ : ∀ x ∈ Ioc (0 : ℝ) 1, l x ≤ F+1)
     (hS : 0 ≤ S) (hJ : (J : ℝ)*2^J ≤ S^2*n) (hw : w.length < J) (hH : ‖a‖ ≤ H) (ha : ∀ u, efficient l₀ M u a = -mixed l₀ M (haar w) u) (hD₁ : mass unit (‖a‖*(1+c)) (projection J M a (haar w)) (fun x => |l x-l₀ x|) ≤ D₁) (hD₀ : mass unit (‖a‖*(1+c)) (projection J M a (haar w)) l₀ ≤ D₀) {t : ℝ} (ht : |t| = √(w.length+1 : ℝ)) :
     t*projectedValue θ₀ l₀ M J d (haar w) a θ l+coxLik unit d θ l ≤ coxLik unit d (θ-(t/√(n : ℝ)) • a) (tilt l (projection J M a (haar w)) (t/√(n : ℝ)))+(quadraticConstant θ₀ C m F H c S*(w.length+1)+√(w.length+1 : ℝ)*(√(n : ℝ)*((√2)^w.length*((1+C*H)*(L/m^2)+L*H*m⁻¹)*((2 : ℝ)^J)⁻¹*C*(ε*(1+F)))+linearError n θ₀ c δ ε D₁ D₀)) := by
   have hC := h.bound_nonneg
@@ -148,7 +160,7 @@ theorem haar_core {D₁ D₀ : ℝ} {d : Fin n → ℝ × Bool × V} (hn : 0 < n
   have hI₃ : 0 ≤ ∫ x, l x ∂unit := integral_nonneg fun x => (hp x).le
   -- the error of the functional
   have hT : |functional θ₀ l₀ 0 (haar w) θ l-pairing unit l₀ M (θ-θ₀) (fun x => l x-l₀ x) a g| ≤ p*((1+C*H)*(L/m^2)+L*H*m⁻¹)*((2 : ℝ)^J)⁻¹*C*(ε*(1+F)) := by
-    have k := h.projection_pairing (u := θ-θ₀) (a := a) hk hl₀ hp₀ hs (haar_bound w)
+    have k := h.projection_pairing_le (u := θ-θ₀) (a := a) hk hl₀ hp₀ hs (abs_haar_le_sqrt w)
     rw [ha,neg_add_cancel,add_zero] at k
     have e : functional θ₀ l₀ 0 (haar w) θ l = ∫ x, (l x-l₀ x)*haar w x ∂unit := by rw [functional,inner_zero_left,zero_add]
     rw [e]
@@ -183,7 +195,7 @@ theorem haar_core {D₁ D₀ : ℝ} {d : Fin n → ℝ × Bool × V} (hn : 0 < n
       _ = abs t*p*(H*c+slopeConstant C m H) := by ring
       _ ≤ S*√(n : ℝ)*(H*c+slopeConstant C m H) := mul_le_mul_of_nonneg_right q₁ (by positivity)
       _ = _ := by ring
-  have hen := haar_energy h hw hH hF₀ (fun x => (hp x).le) h₂
+  have hen := haar_energy_le h hw hH hF₀ (fun x => (hp x).le) h₂
   have hen₀ : 0 ≤ ∫ x, l x*g x^2 ∂unit := integral_nonneg fun x => mul_nonneg (hp x).le (sq_nonneg _)
   have hq : t^2*Real.exp (abs t*(‖a‖*c+p*slopeConstant C m H)/√(n : ℝ))*(linkBound θ₀ c*(2*(‖a‖*c)^2*(∫ x, l x ∂unit)+2*∫ x, l x*g x^2 ∂unit)) ≤ quadraticConstant θ₀ C m F H c S*(w.length+1) := by
     have q₁ : 2*(‖a‖*c)^2*(∫ x, l x ∂unit)+2*∫ x, l x*g x^2 ∂unit ≤ 2*(H*c)^2*(F+1)+2*((F+1)*(2*(m⁻¹)^2*(1+(C*H)^2))) := by gcongr
@@ -227,7 +239,8 @@ theorem haar_le {d : Fin n → ℝ × Bool × V} (hn : 0 < n) (h : Smooth M C m 
   have elin : √(n : ℝ)*(p*((1+C*H)*(L/m^2)+L*H*m⁻¹)*((2 : ℝ)^J)⁻¹*C*(ε*(1+F)))+linearError n θ₀ c δ ε (p*directionConstant C m H c*ε) (p*directionConstant C m H c*F) = linearRate θ₀ C m L F H c δ n J ε*p := by
     rw [linearError,linearRate,linkBound]
     ring
-  refine (haar_core hn h hc hz hd hδ hl hp hl₀ hp₀ hF hu hε h₁ h₂ hS hJ hw hH ha hD₁ hD₀ ht).trans (le_of_eq ?_)
+  refine (projectedValue_add_coxLik_le_coxLik hn h hc hz hd hδ hl hp hl₀ hp₀ hF hu hε h₁ h₂ hS hJ hw
+      hH ha hD₁ hD₀ ht).trans (le_of_eq ?_)
   rw [elin]
 
 end NonparametricBayes.CoxHaar

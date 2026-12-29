@@ -33,14 +33,14 @@ variable [SecondCountableTopology E] [CompleteSpace E] {μ : Measure E} [IsGauss
 
 /-- Positive slack in the radius handles all separating functionals,
 including those with zero variance. -/
-theorem tube_separator (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 < r) (hs : s < r)
+theorem exists_dualSize_le_one (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 < r) (hs : s < r)
     {w : E} (hw : w ∉ covarianceTube μ M r) :
     ∃ (K : StrongDual ℝ E) (t : ℝ), dualSize μ K ≤ 1 ∧
       (∀ x ∈ closedBall (0:E) s, K x ≤ t) ∧ t+M < K w := by
   have hd : ∀ y ∈ shiftBody μ M, r ≤ dist w y := by
     intro y hy
     exact le_of_not_gt fun hh => hw (mem_iUnion₂.mpr ⟨y,hy,mem_ball.mpr hh⟩)
-  obtain ⟨L,hL,he⟩ := shiftBody_separation hc hm.le hr hd
+  obtain ⟨L,hL,he⟩ := exists_shiftBody_separation hc hm.le hr hd
   let d := dualSize μ L + (r-s)/(2*M)
   have hrs := sub_pos.mpr hs
   have hv : dualSize μ L < d := lt_add_of_pos_right _ (by positivity)
@@ -60,7 +60,7 @@ theorem tube_separator (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 < r) (hs
   rw [hd']
   linarith
 
-theorem gaussian_tube_product (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 < r) :
+theorem gaussian_tube_product_le (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 < r) :
     μ (ball 0 r) * μ (covarianceTube μ M r)ᶜ ≤ ENNReal.ofReal (exp (-(M^2/5))) := by
   obtain ⟨hmon,he⟩ := ball_inner_sequence (0:E) r
   rw [← he,hmon.measure_iUnion,ENNReal.iSup_mul]
@@ -68,19 +68,19 @@ theorem gaussian_tube_product (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 <
   intro n
   let I := ↥((covarianceTube μ M r)ᶜ)
   have hs : r-1/((n:ℝ)+1) < r := sub_lt_self _ (by positivity)
-  choose L t hl ha hw using fun x : I => tube_separator hc hm hr hs x.property
-  have hu := gaussian_halfspaces hc L t hl (fun x hx i => ha i x hx) hm
+  choose L t hl ha hw using fun x : I => exists_dualSize_le_one hc hm hr hs x.property
+  have hu := gaussian_halfspaces_le hc L t hl (fun x hx i => ha i x hx) hm
   refine le_trans (mul_le_mul' le_rfl (measure_mono ?_)) hu
   intro x hx
   exact mem_iUnion.mpr ⟨⟨x,hx⟩,hw ⟨x,hx⟩⟩
 
-theorem gaussian_tube_tail (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 < r)
+theorem measure_compl_covarianceTube_le (hc : (∫ x, x ∂μ) = 0) (hm : 0 < M) (hr : 0 < r)
     {t : ℝ} (h : ENNReal.ofReal (exp (-t)) ≤ μ (ball 0 r)) :
     μ (covarianceTube μ M r)ᶜ ≤ ENNReal.ofReal (exp (t-M^2/5)) := by
   apply (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr (exp_pos (-t))).ne'
     ENNReal.ofReal_ne_top).mp
   rw [← ENNReal.ofReal_mul (exp_pos _).le,← exp_add,neg_add_eq_sub,
     show t-M^2/5-t = -(M^2/5) by ring]
-  exact (mul_le_mul' h le_rfl).trans (gaussian_tube_product hc hm hr)
+  exact (mul_le_mul' h le_rfl).trans (gaussian_tube_product_le hc hm hr)
 
 end NonparametricBayes

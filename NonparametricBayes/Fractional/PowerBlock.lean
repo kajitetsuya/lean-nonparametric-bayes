@@ -23,7 +23,7 @@ variable {α β p c k n x : ℝ}
 
 def saturated (β c : ℝ) (i : ℕ) := c*powerScale β (freq i)
 
-theorem saturated_mem {L : ℝ} (β : ℝ) (hc : 0 < c) (hl : c ≤ L) :
+theorem hyper_saturated {L : ℝ} (β : ℝ) (hc : 0 < c) (hl : c ≤ L) :
     Hyper (saturated β c) β L := by
   intro i
   have ht := zero_lt_one.trans_le (freq_ge i)
@@ -48,7 +48,7 @@ theorem band_parameters (hb : 0 < β) (ha : β < α) (hp : 0 < p) (hu : p ≤ 2)
   have hx := zero_lt_one.trans_le hl
   have hk := zero_lt_one.trans_le (freq_ge i)
   obtain ⟨h₁,h₂⟩ := Finset.mem_Ico.mp hi
-  have hs : x ≤ freq i := cut_high h₁
+  have hs : x ≤ freq i := effective_le_freq h₁
   have ht : freq i ≤ 4*x := by
     have h : freq i ≤ 2*(cutoff (complexity α β p) 0 n:ℝ) := by
       unfold freq
@@ -60,7 +60,8 @@ theorem band_parameters (hb : 0 < β) (ha : β < α) (hp : 0 < p) (hu : p ≤ 2)
     exact (mul_le_mul_of_nonneg_left (power_mono (freq_ge _) (complexity_le hu ha.le))
       (sqrt_nonneg _)).trans (band_scale hc hn i hi).2
   have he : √(n:ℝ) = x^(1/2+complexity α β p) := by
-    simpa [x,dimension] using (effective_sqrt hc (le_refl 0) (by positivity : 0 < (n:ℝ))).symm
+    simpa [x,dimension]
+        using (effective_rpow_eq_sqrt hc (le_refl 0) (by positivity : 0 < (n:ℝ))).symm
   rw [he,powerScale]
   refine (pow_le_pow_left₀ (by positivity)
     (mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos hx hs
@@ -71,7 +72,7 @@ theorem band_parameters (hb : 0 < β) (ha : β < α) (hp : 0 < p) (hu : p ≤ 2)
   push_cast
   ring
 
-theorem standardized_tail (ha : β < α) (hp : 0 < p) (hu : p ≤ 1)
+theorem rpow_le_powerScale (ha : β < α) (hp : 0 < p) (hu : p ≤ 1)
     (hc : 0 < c) (hl : c ≤ 1/64) (hx : 1 ≤ x) (hk : x ≤ k) :
     c/4 * x^(p*(α-β)) ≤
       (c*powerScale β k/2 / powerScale α k)^p / (2*p) := by

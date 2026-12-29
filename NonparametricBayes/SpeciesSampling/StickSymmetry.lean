@@ -19,7 +19,7 @@ namespace NonparametricBayes.SpeciesSampling
 section Update
 variable {E : Type*} [MeasurableSpace E] (η : ℕ → Measure E) [∀ i, IsProbabilityMeasure (η i)] (m : ℕ) (ν : Measure E) [IsProbabilityMeasure ν]
 
-instance weightedUpdate_probability (i : ℕ) : IsProbabilityMeasure (Function.update η m ν i) := by
+instance isProbabilityMeasure_update (i : ℕ) : IsProbabilityMeasure (Function.update η m ν i) := by
   by_cases h : i = m
   · subst h
     rw [Function.update_self]
@@ -58,7 +58,9 @@ theorem measurable_updateAt : Measurable fun p : (ℕ → E) × E => Function.up
     simpa [Function.update_of_ne h] using h₁
 
 /-- A new independent draw at one coordinate of a product measure replaces the factor of this coordinate. -/
-theorem infinitePi_update : ((Measure.infinitePi η).prod ν).map (fun p => Function.update p.1 m p.2) = Measure.infinitePi (Function.update η m ν) := by
+theorem map_update_fst_eq_infinitePi_update :
+    ((Measure.infinitePi η).prod ν).map (fun p => Function.update p.1 m p.2) =
+      Measure.infinitePi (Function.update η m ν) := by
   refine Measure.eq_infinitePi _ fun s t ht => ?_
   have h₁ : MeasurableSet (if m ∈ s then t m else univ) := by
     split_ifs with hm
@@ -75,7 +77,8 @@ theorem infinitePi_update : ((Measure.infinitePi η).prod ν).map (fun p => Func
 theorem lintegral_update {F : (ℕ → E) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ v, F v ∂Measure.infinitePi (Function.update η m ν) = ∫⁻ v, ∫⁻ s, F (Function.update v m s) ∂ν ∂Measure.infinitePi η := by
   have h : Measurable fun p : (ℕ → E) × E => F (Function.update p.1 m p.2) := hF.comp (measurable_updateAt m)
-  rw [← infinitePi_update,lintegral_map hF (measurable_updateAt m),lintegral_prod _ h.aemeasurable]
+  rw [← map_update_fst_eq_infinitePi_update,lintegral_map hF (measurable_updateAt m),
+      lintegral_prod _ h.aemeasurable]
 
 theorem lintegral_resample {F : (ℕ → E) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ v, F v ∂Measure.infinitePi η = ∫⁻ v, ∫⁻ s, F (Function.update v m s) ∂η m ∂Measure.infinitePi η := by
@@ -95,7 +98,8 @@ def pairStick (m : ℕ) (v : ℕ → ℝ) (x y : ℝ) (i : ℕ) : ℝ≥0∞ :=
   if i < m then stickMass v i else ENNReal.ofReal (stickRemainder v m)*
     if i = m then ENNReal.ofReal x else if i = m+1 then ENNReal.ofReal y else ENNReal.ofReal (1-x-y)*ENNReal.ofReal ((∏ j ∈ Finset.Ico (m+2) i, (1-v j))*v i)
 
-theorem pairStick_exchange (m : ℕ) (v : ℕ → ℝ) (x y : ℝ) : exchange m (pairStick m v x y) = pairStick m v y x := by
+theorem exchange_eq_pairStick (m : ℕ) (v : ℕ → ℝ) (x y : ℝ) : exchange m (pairStick m v x y) =
+    pairStick m v y x := by
   funext i
   unfold exchange
   have h : Equiv.swap m (m+1) i = if i = m then m+1 else if i = m+1 then m else i := by rw [Equiv.swap_apply_def]
@@ -164,7 +168,8 @@ theorem stickMass_update (m : ℕ) {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc 0 
       rw [ite_eq_right h',h₂,hr₂,hu h.ne' h',mul_assoc,mul_assoc,ENNReal.ofReal_mul h₀,ENNReal.ofReal_mul h₁]
 
 /-- When the sticks use the full length, the mass left after `n` sticks is the length left after `n` breaks. -/
-theorem tailMass_stick {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc 0 1) (h : ∑' i, stickMass v i = 1) (n : ℕ) :
+theorem tailMass_eq_ofReal_stickRemainder {v : ℕ → ℝ} (hv : ∀ i, v i ∈ Icc 0 1)
+    (h : ∑' i, stickMass v i = 1) (n : ℕ) :
     tailMass id (stickMass v) n = ENNReal.ofReal (stickRemainder v n) := by
   have h₁ : ∑ i ∈ Finset.range n, stickMass v i+tailMass id (stickMass v) n = 1 := (Summable.sum_add_tsum_nat_add' (f := stickMass v) (k := n) CompleteLattice.summable).trans h
   have h₂ : ∑ i ∈ Finset.range n, stickMass v i = ENNReal.ofReal (1-stickRemainder v n) := by
@@ -180,7 +185,7 @@ variable (κ : ℕ → Measure ℝ) [∀ i, IsProbabilityMeasure (κ i)]
 /-- The law of the masses of independent sticks. -/
 def stickLaw : Measure (ℕ → ℝ≥0∞) := (Measure.infinitePi κ).map stickMass
 
-instance stickLaw_probability : IsProbabilityMeasure (stickLaw κ) :=
+instance isProbabilityMeasure_stickLaw : IsProbabilityMeasure (stickLaw κ) :=
   (Measure.isProbabilityMeasure_map_iff measurable_stickMass.aemeasurable).mpr inferInstance
 
 variable {κ}
@@ -204,7 +209,7 @@ theorem lintegral_tail_stick (hκ : ∀ i, ∀ᵐ s ∂κ i, s ∈ Icc (0 : ℝ)
   have h₂ : ∫⁻ v, tailMass id (stickMass v) (m+1)*F (stickMass v) ∂Measure.infinitePi κ = ∫⁻ v, G v ∂Measure.infinitePi κ := by
     refine lintegral_congr_ae ?_
     filter_upwards [breaks_mem hκ,h₁] with v hv h₁
-    rw [tailMass_stick hv h₁]
+    rw [tailMass_eq_ofReal_stickRemainder hv h₁]
   rw [h₂,lintegral_resample κ (m+1) hG,lintegral_resample κ m hG'.lintegral_prod_right']
   refine lintegral_congr_ae ?_
   filter_upwards [breaks_mem hκ] with v hv
@@ -226,10 +231,11 @@ theorem measurable_pairStick_section (m : ℕ) (v : ℕ → ℝ) {F : (ℕ → �
   exact h'.const_mul _
 
 omit [∀ i, IsProbabilityMeasure (κ i)] in
-theorem exchange_pair {m : ℕ} (hp : PairSymmetric (κ m) (κ (m+1))) (v : ℕ → ℝ) {F : (ℕ → ℝ≥0∞) → ℝ≥0∞} (hF : Measurable F) :
+theorem exchange_pair_eq {m : ℕ} (hp : PairSymmetric (κ m) (κ (m+1))) (v : ℕ → ℝ)
+    {F : (ℕ → ℝ≥0∞) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ s, ∫⁻ t, ENNReal.ofReal (1-s)*(ENNReal.ofReal (stickRemainder v m)*F (exchange m (pairStick m v s ((1-s)*t)))) ∂κ (m+1) ∂κ m =
       ∫⁻ s, ∫⁻ t, ENNReal.ofReal (1-s)*(ENNReal.ofReal (stickRemainder v m)*F (pairStick m v s ((1-s)*t))) ∂κ (m+1) ∂κ m := by
-  simp only [pairStick_exchange]
+  simp only [exchange_eq_pairStick]
   exact hp _ (measurable_pairStick_section m v hF)
 
 /-- Independent sticks satisfy the symmetry condition of size-biased order if each pair of adjacent breaks does. -/
@@ -240,6 +246,6 @@ theorem stickLaw_swapInvariant (hκ : ∀ i, ∀ᵐ s ∂κ i, s ∈ Icc (0 : �
   have hl := lintegral_tail_stick hκ h₁ m hFx
   have hr := lintegral_tail_stick hκ h₁ m hF
   rw [hl,hr]
-  exact lintegral_congr fun v => exchange_pair (hp m) v hF
+  exact lintegral_congr fun v => exchange_pair_eq (hp m) v hF
 
 end NonparametricBayes.SpeciesSampling

@@ -16,7 +16,7 @@ open scoped Topology NNReal
 namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
 
-theorem null_frontier_finset_inter (P : Measure X) {I : Type*} (S : I → Set X)
+theorem measure_frontier_iInter_eq_zero (P : Measure X) {I : Type*} (S : I → Set X)
     (hs : ∀ i, P (frontier (S i)) = 0) (s : Finset I) :
     P (frontier (⋂ i ∈ s, S i)) = 0 := by
   classical
@@ -31,7 +31,7 @@ variable [OpensMeasurableSpace X] [SecondCountableTopology X]
 
 /-- Turn a weak neighborhood into finitely many simultaneous coordinate
 neighborhoods, for any countable determining system. -/
-theorem weak_nhds_of_countable_tests {I : Type*} [Countable I] (S : I → Set X)
+theorem exists_mem_nhds_of_countable_tests {I : Type*} [Countable I] (S : I → Set X)
     (hs : IsPiSystem (range S)) (hm : ∀ i, MeasurableSet (S i))
     (hb : ∀ U : Set X, IsOpen U → ∀ x ∈ U, ∃ i, S i ∈ 𝓝 x ∧ S i ⊆ U)
     {P : ProbabilityMeasure X} {U : Set (ProbabilityMeasure X)} (hU : U ∈ 𝓝 P) :

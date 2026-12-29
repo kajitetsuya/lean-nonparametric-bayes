@@ -20,7 +20,7 @@ namespace NonparametricBayes
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
   {F : X → ℝ → ℝ} {d : X → ℝ}
 
-theorem integrated_gap_limit
+theorem tendsto_lintegral_ofReal_chordGap
     (hm : ∀ t, Measurable fun x => F x t)
     (hc : ∀ x, ConvexOn ℝ univ (F x)) (hd : ∀ x, HasDerivAt (F x) (d x) 0) :
     Tendsto (fun t => ∫⁻ x, ENNReal.ofReal (chordGap (F x) t) ∂μ) (𝓝[>] 0)
@@ -61,7 +61,7 @@ theorem chordGap_integral
 
 /-- Subtract a nonnegative integral from a finite chord. This amounts to
 integrating the derivative with the value negative infinity allowed. -/
-theorem integrated_right_slope
+theorem tendsto_slope_integral
     (hm : ∀ t, Measurable fun x => F x t)
     (hi : ∀ t ∈ Icc (0:ℝ) 1, Integrable (fun x => F x t) μ)
     (hc : ∀ x, ConvexOn ℝ univ (F x)) (hd : ∀ x, HasDerivAt (F x) (d x) 0) :
@@ -70,7 +70,7 @@ theorem integrated_right_slope
         ↑(∫⁻ x, ENNReal.ofReal (F x 1 - F x 0 - d x) ∂μ))) := by
   let c := (∫ x, F x 1 ∂μ) - ∫ x, F x 0 ∂μ
   let a := ∫⁻ x, ENNReal.ofReal (F x 1 - F x 0 - d x) ∂μ
-  have h := EReal.tendsto_coe_ennreal.mpr (integrated_gap_limit (μ := μ) hm hc hd)
+  have h := EReal.tendsto_coe_ennreal.mpr (tendsto_lintegral_ofReal_chordGap (μ := μ) hm hc hd)
   have he := EReal.continuousAt_add (p := ((c:EReal),-(a:EReal)))
     (Or.inl (EReal.coe_ne_top _)) (Or.inl (EReal.coe_ne_bot _))
   have hh := he.tendsto.comp (tendsto_const_nhds.prodMk_nhds h.neg)

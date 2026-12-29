@@ -70,7 +70,7 @@ theorem measurable_cons {K : ℕ} : Measurable fun p : ℝ × (Fin K → ℝ) =>
     exact (measurable_pi_apply j).comp measurable_snd
 
 /-- A product measure, with the first coordinate taken apart. -/
-theorem cons_law {K : ℕ} (μ : Fin (K+1) → Measure ℝ) [∀ i, SigmaFinite (μ i)] :
+theorem map_cons_fst_eq_pi {K : ℕ} (μ : Fin (K+1) → Measure ℝ) [∀ i, SigmaFinite (μ i)] :
     ((μ 0).prod (Measure.pi fun i : Fin K => μ i.succ)).map (fun p => (Fin.cons p.1 p.2 : Fin (K+1) → ℝ)) = Measure.pi μ := by
   have h := (measurePreserving_piFinSuccAbove μ 0).symm.map_eq
   have h₁ : ⇑(MeasurableEquiv.piFinSuccAbove (fun _ : Fin (K+1) => ℝ) 0).symm = fun p => (Fin.cons p.1 p.2 : Fin (K+1) → ℝ) := by
@@ -86,7 +86,8 @@ variable {K : ℕ} (a : Fin K → ℝ≥0) (b : ℝ≥0)
 /-- Independent gamma variables. -/
 def gammaBlock : Measure ((Fin K → ℝ) × ℝ) := (Measure.pi fun i => gammaCell (a i)).prod (gammaCell b)
 
-instance gammaBlock_probability : IsProbabilityMeasure (gammaBlock a b) := by unfold gammaBlock; infer_instance
+instance isProbabilityMeasure_gammaBlock :
+    IsProbabilityMeasure (gammaBlock a b) := by unfold gammaBlock; infer_instance
 
 theorem gammaBlock_nonneg : ∀ᵐ p ∂gammaBlock a b, ∀ i, 0 ≤ p.1 i :=
   Measure.quasiMeasurePreserving_fst.ae (ae_all_iff.mpr fun i => (Measure.quasiMeasurePreserving_eval (fun i => gammaCell (a i)) i).ae ((gammaCell_support _).mono fun _ h => h.1))
@@ -100,16 +101,20 @@ def splitLast {K : ℕ} (y : Fin (K+1) → ℝ) : (Fin K → ℝ) × ℝ := (fun
 
 theorem measurable_splitLast {K : ℕ} : Measurable (splitLast (K := K)) := (Measurable.of_eval fun _ => measurable_pi_apply _).prodMk (measurable_pi_apply _)
 
-theorem total_splitLast {K : ℕ} (y : Fin (K+1) → ℝ) : total (splitLast y) = ∑ i, y i := (Fin.sum_univ_castSucc y).symm
+theorem total_eq_sum {K : ℕ} (y : Fin (K+1) → ℝ) : total (splitLast y) = ∑ i, y i :=
+    (Fin.sum_univ_castSucc y).symm
 
-theorem shares_splitLast {K : ℕ} (y : Fin (K+1) → ℝ) : shares (splitLast y) = splitLast (proportions y) := by
-  have h := total_splitLast y
+theorem shares_eq_splitLast {K : ℕ} (y : Fin (K+1) → ℝ) : shares (splitLast y) =
+    splitLast (proportions y) := by
+  have h := total_eq_sum y
   unfold total at h
   unfold shares
   rw [h]
   rfl
 
-theorem gammaBlock_splitLast : (Measure.pi fun i => gammaCell ((Fin.snoc a b : Fin (K+1) → ℝ≥0) i)).map splitLast = gammaBlock a b := by
+theorem map_splitLast_eq_gammaBlock :
+    (Measure.pi fun i => gammaCell ((Fin.snoc a b : Fin (K+1) → ℝ≥0) i)).map splitLast =
+      gammaBlock a b := by
   let c : Fin (K+1) → ℝ≥0 := Fin.snoc a b
   have h := (measurePreserving_piFinSuccAbove (fun i => gammaCell (c i)) (Fin.last K)).map_eq
   have h₁ : splitLast (K := K) = Prod.swap ∘ MeasurableEquiv.piFinSuccAbove (fun _ => ℝ) (Fin.last K) := by
@@ -123,24 +128,30 @@ theorem gammaBlock_splitLast : (Measure.pi fun i => gammaCell ((Fin.snoc a b : F
   simp [c]
 
 /-- The shares of independent gamma variables have a Dirichlet law. -/
-theorem shares_law : (gammaBlock a b).map shares = (dirichletLaw (Fin.snoc a b : Fin (K+1) → ℝ≥0)).map splitLast := by
+theorem map_shares_eq_map_splitLast : (gammaBlock a b).map shares =
+    (dirichletLaw (Fin.snoc a b : Fin (K+1) → ℝ≥0)).map splitLast := by
   unfold dirichletLaw
-  rw [← gammaBlock_splitLast,Measure.map_map measurable_shares measurable_splitLast,Measure.map_map measurable_splitLast measurable_proportions]
-  exact congrArg (fun f => Measure.map f _) (funext shares_splitLast)
+  rw [← map_splitLast_eq_gammaBlock,Measure.map_map measurable_shares measurable_splitLast,
+      Measure.map_map measurable_splitLast measurable_proportions]
+  exact congrArg (fun f => Measure.map f _) (funext shares_eq_splitLast)
 
 /-- The shares are independent of the total. -/
-theorem shares_total : (gammaBlock a b).map (fun p => (shares p,total p)) = ((gammaBlock a b).map shares).prod (gammaCell (∑ i, a i+b)) := by
+theorem map_shares_eq : (gammaBlock a b).map (fun p => (shares p,total p)) =
+    ((gammaBlock a b).map shares).prod (gammaCell (∑ i, a i+b)) := by
   let c : Fin (K+1) → ℝ≥0 := Fin.snoc a b
   let P := Measure.pi fun i => gammaCell (c i)
   have hc : ∑ i, c i = ∑ i, a i+b := by rw [Fin.sum_univ_castSucc]; simp [c]
   have hsum : Measurable fun y : Fin (K+1) → ℝ => ∑ i, y i := by fun_prop
-  have hi := (proportions_indep_total c).map_prod_eq_prod_map_map measurable_proportions.aemeasurable hsum.aemeasurable
-  rw [gammaCell_sum,hc] at hi
+  have hi :=
+      (indepFun_proportions c).map_prod_eq_prod_map_map measurable_proportions.aemeasurable
+        hsum.aemeasurable
+  rw [map_sum_eq_gammaCell,hc] at hi
   have h₁ : P.map ((fun p => (shares p,total p)) ∘ splitLast) = (P.map fun y => (proportions y,∑ i, y i)).map (Prod.map splitLast id) := by
     rw [Measure.map_map (measurable_splitLast.prodMap measurable_id) (measurable_proportions.prodMk hsum)]
-    exact congrArg (fun f => P.map f) (funext fun y => Prod.ext (shares_splitLast y) (total_splitLast y))
-  rw [shares_law]
-  conv_lhs => rw [← gammaBlock_splitLast]
+    exact congrArg (fun f => P.map f)
+        (funext fun y => Prod.ext (shares_eq_splitLast y) (total_eq_sum y))
+  rw [map_shares_eq_map_splitLast]
+  conv_lhs => rw [← map_splitLast_eq_gammaBlock]
   rw [Measure.map_map (measurable_shares.prodMk measurable_total) measurable_splitLast]
   refine h₁.trans ?_
   rw [hi,← Measure.map_prod_map _ _ measurable_splitLast measurable_id,Measure.map_id]
@@ -175,7 +186,10 @@ theorem shares_succ {a : Fin (K+1) → ℝ≥0} {b : ℝ≥0} (h₀ : 0 < a 0) (
   have hcons := measurable_cons (K := K)
   have he : Measurable e := (hcons.comp (measurable_fst.prodMk measurable_snd.fst)).prodMk measurable_snd.snd
   have hP : ((gammaCell (a 0)).prod ν).map e = gammaBlock a b := by
-    have h₁ : (((gammaCell (a 0)).prod (Measure.pi fun i => gammaCell (a' i))).map fun p => (Fin.cons p.1 p.2 : Fin (K+1) → ℝ)) = Measure.pi fun i => gammaCell (a i) := cons_law fun i => gammaCell (a i)
+    have h₁ :
+        (((gammaCell (a 0)).prod (Measure.pi fun i => gammaCell (a' i))).map fun p =>
+          (Fin.cons p.1 p.2 : Fin (K+1) → ℝ)) = Measure.pi fun i => gammaCell (a i) :=
+            map_cons_fst_eq_pi fun i => gammaCell (a i)
     unfold gammaBlock
     rw [← h₁]
     have h₂ := Measure.map_prod_map ((gammaCell (a 0)).prod (Measure.pi fun i => gammaCell (a' i))) (gammaCell b) hcons measurable_id
@@ -193,7 +207,7 @@ theorem shares_succ {a : Fin (K+1) → ℝ≥0} {b : ℝ≥0} (h₀ : 0 < a 0) (
       hf.comp ((measurable_gammaShare.comp (measurable_snd.snd.prodMk measurable_fst)).prodMk measurable_snd.fst)
     have h₂ (y : ℝ) : ∫⁻ p, f (gammaShare (total p,y),shares p) ∂ν = ∫⁻ q, f (gammaShare (q.2,y),q.1) ∂(ν.map shares).prod (gammaCell (∑ i, a' i+b)) := by
       have h₃ : Measurable fun q : ((Fin K → ℝ) × ℝ) × ℝ => f (gammaShare (q.2,y),q.1) := hfs.comp measurable_prodMk_left
-      rw [← shares_total a' b,lintegral_map h₃ (measurable_shares.prodMk measurable_total)]
+      rw [← map_shares_eq a' b,lintegral_map h₃ (measurable_shares.prodMk measurable_total)]
     have hfsp : Measurable fun p : ℝ × (Fin K → ℝ) × ℝ => f (gammaShare (total p.2,p.1),shares p.2) := hf.comp hsp
     rw [lintegral_map hf hsp,lintegral_prod _ hfsp.aemeasurable]
     simp only [h₂]
@@ -205,7 +219,8 @@ theorem shares_succ {a : Fin (K+1) → ℝ≥0} {b : ℝ≥0} (h₀ : 0 < a 0) (
     refine lintegral_congr fun q => ?_
     have h₄ : Measurable fun v : ℝ => f (v,q) := hf.comp measurable_prodMk_right
     have h₅ : Measurable fun z : ℝ × ℝ => f (gammaShare z,q) := h₄.comp measurable_gammaShare
-    rw [← gammaShare_law hβ h₀,lintegral_map h₄ measurable_gammaShare,lintegral_prod _ h₅.aemeasurable]
+    rw [← map_gammaShare_eq_betaMeasure hβ h₀,lintegral_map h₄ measurable_gammaShare,
+        lintegral_prod _ h₅.aemeasurable]
   change _ = ((betaMeasure (a 0) (∑ i, a' i+b : ℝ≥0)).prod (ν.map shares)).map prependStick
   rw [← h₁,Measure.map_map measurable_prependStick hsp,← hP,Measure.map_map measurable_shares he]
   refine Measure.map_congr ?_
@@ -215,8 +230,11 @@ theorem shares_succ {a : Fin (K+1) → ℝ≥0} {b : ℝ≥0} (h₀ : 0 < a 0) (
   filter_upwards [hn,hz,hy] with p hn hz hy
   exact shares_cons hy.1 (add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun i _ => hn i) hz)
 
-/-- Corollary G.5, p. 564, the direction from the breaks to the vector. Independent beta breaks give the shares of independent gamma variables, which have a Dirichlet law by `shares_law`. The converse is not stated. -/
-theorem headSticks_law {K : ℕ} {a : Fin K → ℝ≥0} {b : ℝ≥0} (ha : ∀ i, 0 < a i) (hb : 0 < b) :
+/-- Corollary G.5, p. 564, the direction from the breaks to the vector. Independent beta breaks give
+the shares of independent gamma variables, which have a Dirichlet law by
+`map_shares_eq_map_splitLast`. The converse is not stated. -/
+theorem map_headSticks_eq_map_shares {K : ℕ} {a : Fin K → ℝ≥0} {b : ℝ≥0} (ha : ∀ i, 0 < a i)
+    (hb : 0 < b) :
     (Measure.pi fun j => betaMeasure (a j) (∑ i ∈ Finset.Ioi j, a i+b : ℝ≥0)).map headSticks = (gammaBlock a b).map shares := by
   induction K with
   | zero =>
@@ -238,7 +256,7 @@ theorem headSticks_law {K : ℕ} {a : Fin K → ℝ≥0} {b : ℝ≥0} (ha : ∀
     have hcons := measurable_cons (K := K)
     have h₁ : (((betaMeasure (a 0) (∑ i ∈ Finset.Ioi (0 : Fin (K+1)), a i+b : ℝ≥0)).prod (Measure.pi fun j : Fin K => betaMeasure (a j.succ) (∑ i ∈ Finset.Ioi j.succ, a i+b : ℝ≥0))).map
         fun p => (Fin.cons p.1 p.2 : Fin (K+1) → ℝ)) = Measure.pi fun j => betaMeasure (a j) (∑ i ∈ Finset.Ioi j, a i+b : ℝ≥0) :=
-      cons_law fun j => betaMeasure (a j) (∑ i ∈ Finset.Ioi j, a i+b : ℝ≥0)
+      map_cons_fst_eq_pi fun j => betaMeasure (a j) (∑ i ∈ Finset.Ioi j, a i+b : ℝ≥0)
     have h₂ : ∑ i ∈ Finset.Ioi (0 : Fin (K+1)), a i = ∑ i : Fin K, a i.succ := by
       rw [Fin.Ioi_zero_eq_map,Finset.sum_map]
       rfl
@@ -255,15 +273,18 @@ theorem headSticks_law {K : ℕ} {a : Fin K → ℝ≥0} {b : ℝ≥0} (ha : ∀
     exact congrArg (fun f => Measure.map f _) (funext fun p => headSticks_cons p.1 p.2)
 
 /-- Proposition G.3, p. 563, for the first cells and the last cell. The first shares are a beta multiple of an independent Dirichlet vector, and the last share is one minus the beta variable. -/
-theorem shares_dirichlet {a : Fin K → ℝ≥0} {b : ℝ≥0} (ha : 0 < ∑ i, a i) (hb : 0 < b) :
+theorem map_shares_eq_map_snd {a : Fin K → ℝ≥0} {b : ℝ≥0} (ha : 0 < ∑ i, a i) (hb : 0 < b) :
     (gammaBlock a b).map shares = ((dirichletLaw a).prod (betaMeasure (∑ i, a i : ℝ≥0) b)).map fun p => (fun j => p.2*p.1 j,1-p.2) := by
   let P := Measure.pi fun i => gammaCell (a i)
   have hsum : Measurable fun y : Fin K → ℝ => ∑ i, y i := by fun_prop
-  have hi := (proportions_indep_total a).map_prod_eq_prod_map_map measurable_proportions.aemeasurable hsum.aemeasurable
-  rw [gammaCell_sum] at hi
+  have hi :=
+      (indepFun_proportions a).map_prod_eq_prod_map_map measurable_proportions.aemeasurable
+        hsum.aemeasurable
+  rw [map_sum_eq_gammaCell] at hi
   have hg : Measurable fun q : ℝ × ℝ => gammaShare (q.2,q.1) := measurable_gammaShare.comp (measurable_snd.prodMk measurable_fst)
   have hβ : ((gammaCell (∑ i, a i)).prod (gammaCell b)).map (fun q => gammaShare (q.2,q.1)) = betaMeasure (∑ i, a i : ℝ≥0) b := by
-    rw [← gammaShare_law hb ha,← Measure.prod_swap,Measure.map_map hg measurable_swap]
+    rw [← map_gammaShare_eq_betaMeasure hb ha,← Measure.prod_swap,
+        Measure.map_map hg measurable_swap]
     rfl
   have hm : Measurable fun p : (Fin K → ℝ) × ℝ => ((fun j => p.2*p.1 j,1-p.2) : (Fin K → ℝ) × ℝ) :=
     (Measurable.of_eval fun j => by fun_prop).prodMk (by fun_prop)
@@ -285,7 +306,7 @@ theorem shares_dirichlet {a : Fin K → ℝ≥0} {b : ℝ≥0} (ha : 0 < ∑ i, 
   have hs : ∀ᵐ p ∂gammaBlock a b, 0 < ∑ i, p.1 i := by
     refine Measure.quasiMeasurePreserving_fst.ae (p := fun y : Fin K → ℝ => 0 < ∑ i, y i) ?_
     have h : ∀ᵐ t ∂P.map (fun y => ∑ i, y i), 0 < t := by
-      rw [gammaCell_sum]
+      rw [map_sum_eq_gammaCell]
       exact (gammaCell_support _).mono fun _ h => h.2.mpr ha
     exact ae_of_ae_map hsum.aemeasurable h
   filter_upwards [hs,gammaBlock_pos a hb] with p hp hz

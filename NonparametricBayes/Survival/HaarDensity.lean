@@ -26,24 +26,27 @@ def cellMass (f : ℝ → ℝ) (l : List Bool) : ℝ := ∫ y in wordCell l, f y
 
 theorem measurableSet_wordCell (l : List Bool) : MeasurableSet (wordCell l) := measurableSet_Ioc
 
-theorem mem_wordCell {l : List Bool} {y : ℝ} : y ∈ wordCell l ↔ (wordIndex l : ℝ) < 2^l.length*y ∧ 2^l.length*y ≤ wordIndex l+1 := by
+theorem mem_wordCell_iff {l : List Bool} {y : ℝ} : y ∈ wordCell l ↔ (wordIndex l : ℝ) <
+    2^l.length*y ∧ 2^l.length*y ≤ wordIndex l+1 := by
   have hp : (0 : ℝ) < 2^l.length := by positivity
   rw [wordCell,mem_Ioc,div_lt_iff₀ hp,le_div_iff₀ hp,mul_comm y]
 
 theorem wordCell_nil : wordCell [] = Ioc 0 1 := by simp [wordCell,wordIndex]
 
-theorem wordCell_split (l : List Bool) (y : ℝ) : (wordCell (false::l)).indicator (1 : ℝ → ℝ) y+(wordCell (true::l)).indicator 1 y = (wordCell l).indicator 1 y := by
+theorem wordCell_split_eq (l : List Bool) (y : ℝ) :
+    (wordCell (false::l)).indicator (1 : ℝ → ℝ) y+(wordCell (true::l)).indicator 1 y =
+      (wordCell l).indicator 1 y := by
   have h₀ : y ∈ wordCell (false::l) ↔ (wordIndex l : ℝ) < 2^l.length*y ∧ 2^l.length*y ≤ wordIndex l+1/2 := by
-    rw [mem_wordCell]
+    rw [mem_wordCell_iff]
     simp only [wordIndex,List.length_cons,pow_succ,Bool.toNat_false]
     push_cast
     constructor <;> rintro ⟨h₁,h₂⟩ <;> constructor <;> linarith
   have h₁ : y ∈ wordCell (true::l) ↔ (wordIndex l : ℝ)+1/2 < 2^l.length*y ∧ 2^l.length*y ≤ wordIndex l+1 := by
-    rw [mem_wordCell]
+    rw [mem_wordCell_iff]
     simp only [wordIndex,List.length_cons,pow_succ,Bool.toNat_true]
     push_cast
     constructor <;> rintro ⟨h₁,h₂⟩ <;> constructor <;> linarith
-  have h₂ := mem_wordCell (l := l) (y := y)
+  have h₂ := mem_wordCell_iff (l := l) (y := y)
   by_cases a : y ∈ wordCell (false::l)
   · have b : y ∉ wordCell (true::l) := fun b => by linarith [(h₀.mp a).2,(h₁.mp b).1]
     have c : y ∈ wordCell l := h₂.mpr ⟨(h₀.mp a).1,by linarith [(h₀.mp a).2]⟩
@@ -61,14 +64,16 @@ theorem wordCell_split (l : List Bool) (y : ℝ) : (wordCell (false::l)).indicat
 theorem sum_wordCell (J : ℕ) (y : ℝ) : ∑ l ∈ binaryLevel J, (wordCell l).indicator (1 : ℝ → ℝ) y = (Ioc (0 : ℝ) 1).indicator 1 y := by
   induction J with
   | zero => rw [binaryLevel_zero,Finset.sum_singleton,wordCell_nil]
-  | succ J ih => rw [sum_binaryLevel_succ,← ih]; exact Finset.sum_congr rfl fun l _ => wordCell_split l y
+  | succ J ih => rw [sum_binaryLevel_succ,← ih]; exact Finset.sum_congr rfl fun l _ => wordCell_split_eq l y
 
 theorem wordCell_subset {l : List Bool} : wordCell l ⊆ Ioc 0 1 := by
   intro y hy
   have h := sum_wordCell l.length y
   by_contra hn
   rw [indicator_of_notMem (s := Ioc (0 : ℝ) 1) hn] at h
-  have h₁ := (Finset.sum_eq_zero_iff_of_nonneg fun l _ => indicator_nonneg (fun _ _ => zero_le_one) y).mp h l (mem_binaryLevel.mpr rfl)
+  have h₁ :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun l _ => indicator_nonneg (fun _ _ => zero_le_one) y).mp h
+        l (mem_binaryLevel_iff_length_eq.mpr rfl)
   rw [indicator_of_mem (s := wordCell l) hy] at h₁
   exact one_ne_zero h₁
 
@@ -76,12 +81,12 @@ theorem wordCell_eq {l : List Bool} {y : ℝ} (hy : y ∈ wordCell l) : wordCell
   have e : ⌈(2 : ℝ)^l.length*y⌉ = (wordIndex l : ℤ)+1 := by
     rw [Int.ceil_eq_iff]
     push_cast
-    exact ⟨by linarith [(mem_wordCell.mp hy).1],(mem_wordCell.mp hy).2⟩
+    exact ⟨by linarith [(mem_wordCell_iff.mp hy).1],(mem_wordCell_iff.mp hy).2⟩
   rw [cell_eq,e,wordCell]
   push_cast
   rw [add_sub_cancel_right]
 
-theorem volume_wordCell (l : List Bool) : volume.real (wordCell l) = ((2 : ℝ)^l.length)⁻¹ := by
+theorem volume_wordCell_eq (l : List Bool) : volume.real (wordCell l) = ((2 : ℝ)^l.length)⁻¹ := by
   have hp : (0 : ℝ) < 2^l.length := by positivity
   rw [wordCell,Real.volume_real_Ioc_of_le (div_le_div_of_nonneg_right (by linarith) hp.le)]
   field_simp
@@ -89,7 +94,8 @@ theorem volume_wordCell (l : List Bool) : volume.real (wordCell l) = ((2 : ℝ)^
 
 variable {f : ℝ → ℝ}
 
-theorem cellMass_split (hf : IntegrableOn f (Ioc 0 1)) (l : List Bool) : cellMass f (false::l)+cellMass f (true::l) = cellMass f l := by
+theorem cellMass_add_cellMass_eq_cellMass (hf : IntegrableOn f (Ioc 0 1)) (l : List Bool) :
+    cellMass f (false::l)+cellMass f (true::l) = cellMass f l := by
   have e (k : List Bool) : cellMass f k = ∫ y in Ioc (0 : ℝ) 1, (wordCell k).indicator 1 y*f y := by
     have h : ∀ y, (wordCell k).indicator (1 : ℝ → ℝ) y*f y = (wordCell k).indicator f y := fun y => by
       by_cases hy : y ∈ wordCell k <;> simp [hy]
@@ -103,7 +109,7 @@ theorem cellMass_split (hf : IntegrableOn f (Ioc 0 1)) (l : List Bool) : cellMas
     exact Integrable.indicator hf (measurableSet_wordCell k)
   rw [e,e,e,← integral_add (hi _) (hi _)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-  simp only [← add_mul,wordCell_split]
+  simp only [← add_mul,wordCell_split_eq]
 
 /-- The Haar coefficient is the scaled difference of the integrals over the two halves. -/
 theorem haarMass_eq (hf : IntegrableOn f (Ioc 0 1)) (l : List Bool) : haarMass (cellMass f) l = ∫ y in Ioc (0 : ℝ) 1, f y*haar l y := by
@@ -128,8 +134,9 @@ theorem haar_isStep (l : List Bool) : IsStep (l.length+1) (haar l) := by
   intro x y hy
   rw [haar,haar,h (false::l) x y hy,h (true::l) x y hy]
 
-theorem haar_abs (l : List Bool) (y : ℝ) : |haar l y| = (√2)^l.length*(wordCell l).indicator 1 y := by
-  have hs := wordCell_split l y
+theorem abs_haar_eq_sqrt (l : List Bool) (y : ℝ) : |haar l y| =
+    (√2)^l.length*(wordCell l).indicator 1 y := by
+  have hs := wordCell_split_eq l y
   have hp : (0 : ℝ) ≤ (√2)^l.length := by positivity
   rw [haar,abs_mul,abs_of_nonneg hp,← hs]
   congr 1
@@ -142,8 +149,8 @@ theorem haar_abs (l : List Bool) (y : ℝ) : |haar l y| = (√2)^l.length*(wordC
   · simp [h₀,h₁]
   · simp [h₀,h₁]
 
-theorem haar_bound (l : List Bool) (y : ℝ) : |haar l y| ≤ (√2)^l.length := by
-  rw [haar_abs]
+theorem abs_haar_le_sqrt (l : List Bool) (y : ℝ) : |haar l y| ≤ (√2)^l.length := by
+  rw [abs_haar_eq_sqrt]
   exact mul_le_of_le_one_right (by positivity) (indicator_apply_le' (fun _ => le_rfl) fun _ => zero_le_one)
 
 /-- The primitive of a step function is the piecewise linear function of its integrals. -/
@@ -152,14 +159,15 @@ theorem primitive_eq {J : ℕ} (hs : IsStep J f) (x : I) : ∫ y in Ioc (0 : ℝ
   -- the integral over a part of one interval
   have part {l : List Bool} (hl : l.length = J) : ∫ y in Ioc (0 : ℝ) x, (wordCell l).indicator f y = cellMass f l*dyadicRamp l x := by
     have hq : ((wordIndex l : ℝ)+1)/2^J ∈ wordCell l := by
-      rw [mem_wordCell,hl,mul_div_cancel₀ _ hp.ne']
+      rw [mem_wordCell_iff,hl,mul_div_cancel₀ _ hp.ne']
       exact ⟨by linarith,le_rfl⟩
     have hc : ∀ y ∈ wordCell l, f y = f (((wordIndex l : ℝ)+1)/2^J) := fun y hy => hs _ y (by
       have h := wordCell_eq hq
       rw [hl] at h
       rwa [← h])
     have h₁ : cellMass f l = f (((wordIndex l : ℝ)+1)/2^J)*((2 : ℝ)^J)⁻¹ := by
-      rw [cellMass,setIntegral_congr_fun (measurableSet_wordCell l) hc,setIntegral_const,volume_wordCell,hl,smul_eq_mul,mul_comm]
+      rw [cellMass,setIntegral_congr_fun (measurableSet_wordCell l) hc,setIntegral_const,
+          volume_wordCell_eq,hl,smul_eq_mul,mul_comm]
     have h₂ : Ioc (0 : ℝ) x ∩ wordCell l = Ioc ((wordIndex l : ℝ)/2^J) (min x (((wordIndex l : ℝ)+1)/2^J)) := by
       rw [wordCell,hl,Ioc_inter_Ioc]
       congr 1
@@ -177,7 +185,7 @@ theorem primitive_eq {J : ℕ} (hs : IsStep J f) (x : I) : ∫ y in Ioc (0 : ℝ
     ring
   have hi {l : List Bool} (hl : l.length = J) : IntegrableOn ((wordCell l).indicator f) (Ioc 0 x) := by
     have hq : ((wordIndex l : ℝ)+1)/2^J ∈ wordCell l := by
-      rw [mem_wordCell,hl,mul_div_cancel₀ _ hp.ne']
+      rw [mem_wordCell_iff,hl,mul_div_cancel₀ _ hp.ne']
       exact ⟨by linarith,le_rfl⟩
     have hc : (wordCell l).indicator f = (wordCell l).indicator fun _ => f (((wordIndex l : ℝ)+1)/2^J) := indicator_congr fun y hy => hs _ y (by
       have h := wordCell_eq hq
@@ -193,13 +201,14 @@ theorem primitive_eq {J : ℕ} (hs : IsStep J f) (x : I) : ∫ y in Ioc (0 : ℝ
       by_cases hy : y ∈ wordCell l <;> simp [hy]
     simp only [h₁]
     rw [← Finset.sum_mul,h,Pi.one_apply,one_mul]
-  rw [e,integral_finsetSum _ fun l hl => hi (mem_binaryLevel.mp hl),levelIntegral]
-  exact Finset.sum_congr rfl fun l hl => part (mem_binaryLevel.mp hl)
+  rw [e,integral_finsetSum _ fun l hl => hi (mem_binaryLevel_iff_length_eq.mp hl),levelIntegral]
+  exact Finset.sum_congr rfl fun l hl => part (mem_binaryLevel_iff_length_eq.mp hl)
 
 /-- The expansion of the primitive of a step function in tents. -/
-theorem primitive_sum {J : ℕ} (hs : IsStep J f) (hf : IntegrableOn f (Ioc 0 1)) (x : I) :
+theorem primitive_sum_eq {J : ℕ} (hs : IsStep J f) (hf : IntegrableOn f (Ioc 0 1)) (x : I) :
     ∫ y in Ioc (0 : ℝ) x, f y = (∫ y in Ioc (0 : ℝ) 1, f y)*x+∑ k ∈ Finset.range J, tentLevel (haarMass (cellMass f)) k x := by
-  rw [primitive_eq hs,levelIntegral_sum (cellMass_split hf),cellMass,wordCell_nil]
+  rw [primitive_eq hs,levelIntegral_sum (cellMass_add_cellMass_eq_cellMass hf),cellMass,
+      wordCell_nil]
 
 end NonparametricBayes.HaarDensity
 end

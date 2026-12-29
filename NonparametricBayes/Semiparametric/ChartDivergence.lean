@@ -48,7 +48,9 @@ theorem pull_tsupport [T2Space M] {p : M} {χ : M → ℝ} (hc : HasCompactSuppo
     exact ⟨(extChartAt I p).symm y,subset_tsupport _ hy,(extChartAt I p).right_inv hy₁⟩
   exact ⟨h₁.of_isClosed_subset (isClosed_tsupport _) h₂,h₂.trans (by rintro _ ⟨x,hx,rfl⟩; exact (extChartAt I p).map_source (hs hx))⟩
 
-theorem pull_smooth [T2Space M] {p : M} {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ,ℝ) 1 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ (extChartAt I p).source) : ContDiff ℝ 1 (pull I p χ) := by
+theorem contDiff_pull_smooth [T2Space M] {p : M} {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ,ℝ) 1 χ)
+    (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ (extChartAt I p).source) :
+      ContDiff ℝ 1 (pull I p χ) := by
   have h₁ : ContDiffOn ℝ 1 (fun y => χ ((extChartAt I p).symm y)) (extChartAt I p).target := contMDiffOn_iff_contDiffOn.mp (hχ.comp_contMDiffOn (contMDiffOn_extChartAt_symm p))
   refine contDiff_iff_contDiffAt.mpr fun y => ?_
   by_cases hy : y ∈ tsupport (pull I p χ)
@@ -60,7 +62,9 @@ theorem pull_smooth [T2Space M] {p : M} {χ : M → ℝ} (hχ : ContMDiff I 𝓘
   · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.mp hy)
 
 /-- The derivative along a field in coordinates. -/
-theorem along_coordinates [T2Space M] {V : ∀ x : M, TangentSpace I x} {p : M} {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ,ℝ) 1 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ (extChartAt I p).source) {y : E} (hy : y ∈ (extChartAt I p).target) :
+theorem along_eq_fderiv_real [T2Space M] {V : ∀ x : M, TangentSpace I x} {p : M} {χ : M → ℝ}
+    (hχ : ContMDiff I 𝓘(ℝ,ℝ) 1 χ) (hc : HasCompactSupport χ)
+      (hs : tsupport χ ⊆ (extChartAt I p).source) {y : E} (hy : y ∈ (extChartAt I p).target) :
     along V χ ((extChartAt I p).symm y) = fderiv ℝ (pull I p χ) y (components V p y) := by
   set x := (extChartAt I p).symm y with hx
   have hx₁ : x ∈ (extChartAt I p).source := (extChartAt I p).map_target hy
@@ -71,7 +75,7 @@ theorem along_coordinates [T2Space M] {V : ∀ x : M, TangentSpace I x} {p : M} 
   have h₂ : HasMFDerivAt I 𝓘(ℝ,E) (extChartAt I p) x (mfderiv I 𝓘(ℝ,E) (extChartAt I p) x) := (mdifferentiableAt_extChartAt (by rwa [extChartAt_source] at hx₁)).hasMFDerivAt
   have h₃ : HasFDerivAt (pull I p χ) (fderiv ℝ (pull I p χ) y) (extChartAt I p x) := by
     rw [hx₂]
-    exact ((pull_smooth hχ hc hs).differentiable one_ne_zero y).hasFDerivAt
+    exact ((contDiff_pull_smooth hχ hc hs).differentiable one_ne_zero y).hasFDerivAt
   have h₄ := (h₃.hasMFDerivAt.comp x h₂).congr_of_eventuallyEq h₁
   unfold along
   rw [h₄.mfderiv]
@@ -80,7 +84,10 @@ theorem along_coordinates [T2Space M] {V : ∀ x : M, TangentSpace I x} {p : M} 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {ν : Measure E} [ν.IsAddHaarMeasure] [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} {V : ∀ x : M, TangentSpace I x} {δ : M → ℝ}
 
 /-- The divergence theorem for functions with support in one chart. -/
-theorem Coordinates.local_parts [T2Space M] {p : M} {ρ : E → ℝ} (h : Coordinates ν μ V δ p ρ) (hV : Continuous fun x => (⟨x,V x⟩ : TangentBundle I M)) (hδ : Continuous δ) {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ,ℝ) 1 χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ (extChartAt I p).source) :
+theorem Coordinates.integral_along_add_eq_zero [T2Space M] {p : M} {ρ : E → ℝ}
+    (h : Coordinates ν μ V δ p ρ) (hV : Continuous fun x => (⟨x,V x⟩ : TangentBundle I M))
+      (hδ : Continuous δ) {χ : M → ℝ} (hχ : ContMDiff I 𝓘(ℝ,ℝ) 1 χ) (hc : HasCompactSupport χ)
+        (hs : tsupport χ ⊆ (extChartAt I p).source) :
     ∫ x, (along V χ x+χ x*δ x) ∂μ = 0 := by
   have hU : IsOpen (extChartAt I p).target := isOpen_extChartAt_target p
   have hS : IsOpen (extChartAt I p).source := isOpen_extChartAt_source p
@@ -97,7 +104,9 @@ theorem Coordinates.local_parts [T2Space M] {p : M} {ρ : E → ℝ} (h : Coordi
       exact ((hg.comp_continuousOn (continuousOn_extChartAt_symm p)).aestronglyMeasurable hU.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _)
   have hρ : AEMeasurable (fun y => ENNReal.ofReal (ρ y)) (ν.restrict (extChartAt I p).target) := (h.smooth.continuousOn.aemeasurable hU.measurableSet).ennreal_ofReal
   have hc₁ := pull_tsupport hc hs
-  have h₃ := integral_cutoff (ν := ν) hU (pull_smooth hχ hc hs) hc₁.1 hc₁.2 (h.smooth.smul h.field)
+  have h₃ :=
+      integral_cutoff (ν := ν) hU (contDiff_pull_smooth hχ hc hs) hc₁.1 hc₁.2
+        (h.smooth.smul h.field)
   rw [h₁,h₂,h.measure,integral_withDensity_eq_integral_toReal_smul₀ hρ (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),← h₃]
   have h₄ : ∫ y, (fderiv ℝ (pull I p χ) y (ρ y • components V p y)+pull I p χ y*CompactDivergence.divergence (fun z => ρ z • components V p z) y) ∂ν = ∫ y in (extChartAt I p).target, (fderiv ℝ (pull I p χ) y (ρ y • components V p y)+pull I p χ y*CompactDivergence.divergence (fun z => ρ z • components V p z) y) ∂ν := by
     refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy => ?_).symm
@@ -106,7 +115,8 @@ theorem Coordinates.local_parts [T2Space M] {p : M} {ρ : E → ℝ} (h : Coordi
     simp
   refine Eq.trans ?_ h₄.symm
   refine setIntegral_congr_fun hU.measurableSet fun y hy => ?_
-  rw [ENNReal.toReal_ofReal (h.pos y hy).le,along_coordinates hχ hc hs hy,← h.divergence y hy,map_smul,pull,indicator_of_mem hy,smul_eq_mul,smul_eq_mul]
+  rw [ENNReal.toReal_ofReal (h.pos y hy).le,along_eq_fderiv_real hχ hc hs hy,← h.divergence y hy,
+      map_smul,pull,indicator_of_mem hy,smul_eq_mul,smul_eq_mul]
   ring
 
 end NonparametricBayes.ChartDivergence

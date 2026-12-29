@@ -31,18 +31,19 @@ theorem measurable_miss {i : ℕ} (hφ : Measurable φ)
   (measurable_const.sub (hφ.comp measurable_fst)).mul hw
 
 omit [∀ i, IsProbabilityMeasure (ρ i)] [MeasurableSpace Y] in
-theorem miss_factor (i : ℕ) (y : Y) :
+theorem miss_factor_eq (i : ℕ) (y : Y) :
     portion (ρ i) (missWeight φ (w i)) (A i) y =
     (1-φ y)*portion (ρ i) (w i) (A i) y :=
   lintegral_const_mul' _ _ (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self)
 
-theorem miss_integral {i : ℕ} (hφ : Measurable φ) (hw : Measurable (Function.uncurry (w i))) :
+theorem lintegral_portion_eq_lintegral_restrict {i : ℕ} (hφ : Measurable φ)
+    (hw : Measurable (Function.uncurry (w i))) :
     (∫⁻ y, portion (ρ i) (missWeight φ (w i)) (A i) y ∂P) =
       ∫⁻ x in A i, ∫⁻ y, (1-φ y)*w i y x ∂P ∂ρ i := by
   unfold portion
   exact lintegral_lintegral_swap (measurable_miss hφ hw).aemeasurable
 
-theorem tested_search {S : Finset ℕ} {b p : ℝ≥0∞} {j : ℕ}
+theorem tested_search_le {S : Finset ℕ} {b p : ℝ≥0∞} {j : ℕ}
     (hj : j ∈ S) (hb : b ∈ Ioo (0:ℝ≥0∞) ∞) (hp : p ∈ Ioo (0:ℝ≥0∞) ∞)
     (hw : ∀ i ∈ S, Measurable (Function.uncurry (w i)))
     (ha : ∀ i ∈ S, MeasurableSet (A i))
@@ -68,7 +69,8 @@ theorem tested_search {S : Finset ℕ} {b p : ℝ≥0∞} {j : ℕ}
     have hg : Measurable (g i) := (measurable_miss hφ (hw i hi)).lintegral_prod_right
     refine (meas_ge_le_lintegral_div hg.aemeasurable hU ht).trans ?_
     rw [div_eq_mul_inv]
-    exact mul_le_mul' ((miss_integral hφ (hw i hi)).trans_le (hv i hi)) le_rfl
+    exact mul_le_mul' ((lintegral_portion_eq_lintegral_restrict hφ (hw i hi)).trans_le (hv i hi))
+        le_rfl
   refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans (add_le_add le_rfl
     ((measure_union_le _ _).trans (add_le_add h₁ h₂))))
   filter_upwards [hf] with y hy h
@@ -83,9 +85,9 @@ theorem tested_search {S : Finset ℕ} {b p : ℝ≥0∞} {j : ℕ}
   have hs : (1/2:ℝ≥0∞) ≤ 1-φ y := by
     exact (ENNReal.sub_half ENNReal.one_ne_top).symm.trans_le
       (tsub_le_tsub_left (le_of_not_ge he) _)
-  rw [miss_factor]
+  rw [miss_factor_eq]
   unfold U
   rw [mul_assoc]
-  exact mul_le_mul' hs (search_transfer hk hj hb h₀ (hy k hk.1) (ha k hk.1) hu')
+  exact mul_le_mul' hs (le_portion hk hj hb h₀ (hy k hk.1) (ha k hk.1) hu')
 
 end NonparametricBayes.SieveCoverage

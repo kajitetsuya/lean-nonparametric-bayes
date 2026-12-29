@@ -34,7 +34,8 @@ def law (Q : Measure V) (F G : Kernel V ℝ) : Measure (ℝ × Bool × V) := (Q 
 variable {Q : Measure V} {F G : Kernel V ℝ} [IsProbabilityMeasure Q] [IsMarkovKernel F] [IsMarkovKernel G] {θ₀ : V} {l₀ : ℝ → ℝ} {c M D : ℝ}
 
 omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] in
-theorem law_probability : IsProbabilityMeasure (law Q F G) := (Measure.isProbabilityMeasure_map_iff measurable_record.aemeasurable).mpr inferInstance
+theorem isProbabilityMeasure_law : IsProbabilityMeasure (law Q F G) :=
+    (Measure.isProbabilityMeasure_map_iff measurable_record.aemeasurable).mpr inferInstance
 
 omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] in
 /-- An integral with respect to the law is an integral of the integrals for a fixed covariate. -/
@@ -94,7 +95,7 @@ theorem Model.compensated [BorelSpace V] [SecondCountableTopology V] (h : Model 
 /-- The law of one observation satisfies the conditions on the design. -/
 theorem Model.design [OpensMeasurableSpace V] (h : Model Q F G θ₀ l₀ c M D) : Design (law Q F G) c (M+D) ((law Q F G).real {z | 1 ≤ z.1}) := by
   obtain ⟨hM,hD⟩ := h.constants
-  have := law_probability (Q := Q) (F := F) (G := G)
+  have := isProbabilityMeasure_law (Q := Q) (F := F) (G := G)
   have ms : MeasurableSet {z : ℝ × Bool × V | 1 ≤ z.1} := measurableSet_le measurable_const measurable_fst
   refine ⟨h.bound_nonneg,?_,?_,add_nonneg hM hD,fun s t hs hst ht => ?_,?_,le_rfl⟩
   · exact ae_law (p := fun z => ‖z.2.2‖ ≤ c) (measurableSet_le (measurable_snd.comp measurable_snd).norm measurable_const) (h.covariate.mono fun v hv => ae_of_all _ fun _ => hv)
@@ -112,7 +113,7 @@ theorem Model.design [OpensMeasurableSpace V] (h : Model Q F G θ₀ l₀ c M D)
       · exact Or.inl ⟨hp',mem_univ _⟩
       · exact Or.inr ⟨mem_univ _,hp'⟩
     · rw [Measure.prod_prod,Measure.prod_prod,measure_univ,measure_univ,mul_one,one_mul,add_mul,ENNReal.ofReal_add (mul_nonneg hM (sub_nonneg.mpr hst)) (mul_nonneg hD (sub_nonneg.mpr hst))]
-      exact add_le_add (hv.interval ht) (hv.density s t hs hst ht)
+      exact add_le_add (hv.interval_le ht) (hv.density s t hs hst ht)
   · refine ENNReal.toReal_pos (fun h₀ => ?_) (measure_ne_top _ _)
     rw [law_apply ms] at h₀
     have mr : Measurable fun v => dataLaw (F v) (G v) {x : ℝ × Bool | 1 ≤ x.1} := by

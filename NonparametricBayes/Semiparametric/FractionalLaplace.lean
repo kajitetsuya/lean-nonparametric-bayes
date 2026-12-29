@@ -27,13 +27,14 @@ is zero or infinite. -/
 def posterior {Y : Type*} [MeasurableSpace Y] (ρ : Measure Y) (w : Y → ℝ≥0∞) (a : ℝ) (F : Measure Y) :=
   weightedUpdate ρ (weight w a) F
 
-theorem posterior_probability {Y : Type*} [MeasurableSpace Y] (ρ : Measure Y) (w : Y → ℝ≥0∞) (a : ℝ)
+theorem isProbabilityMeasure_posterior {Y : Type*} [MeasurableSpace Y] (ρ : Measure Y)
+    (w : Y → ℝ≥0∞) (a : ℝ)
     (F : Measure Y) [IsProbabilityMeasure F] :
     IsProbabilityMeasure (posterior ρ w a F) := by unfold posterior;infer_instance
 
-attribute [instance] posterior_probability
+attribute [instance] isProbabilityMeasure_posterior
 
-theorem fractional_moment {g : ∀ i, X i → ℝ≥0∞} {t : ℝ} {d : I → ℝ}
+theorem exists_eventually_moment_eq {g : ∀ i, X i → ℝ≥0∞} {t : ℝ} {d : I → ℝ}
     (hw : ∀ i, Measurable (w i)) (hf : ∀ i, Measurable (ψ i))
     (hm : ∀ i, MeasurableSet (S i))
     (hn : ∀ᶠ i in l, (∫⁻ x, weight (w i) (a i) x ∂ρ i) ∈ Ioo (0:ℝ≥0∞) ∞)
@@ -47,12 +48,12 @@ theorem fractional_moment {g : ∀ i, X i → ℝ≥0∞} {t : ℝ} {d : I → �
           posterior (ρ i) (w i) (a i) (F i) (S i) =
         ENNReal.ofReal (exp (‖b‖^2*t^2/2+e i))*
           ratioMass (ρ i) (S i) (weight (g i) (a i)) (weight (w i) (a i)) :=
-  local_comparison (F := F) (g := fun i => weight (g i) (a i))
+  exists_eventually_moment_eq_ofReal_exp (F := F) (g := fun i => weight (g i) (a i))
     (fun i => measurable_weight (hw i) (a i))
     (fun i => measurable_fluctuation (hf i) θ (s i) (u i) (Z i) b)
     hm hn hp hd (he.mono fun _ h => h.matching)
 
-theorem fractional_bvm [∀ i, IsProbabilityMeasure (F i)]
+theorem tendsto_fractional_bvm [∀ i, IsProbabilityMeasure (F i)]
     {g : ℝ → ∀ i, X i → ℝ≥0∞} {d : ℝ → I → ℝ}
     (hw : ∀ i, Measurable (w i)) (hf : ∀ i, Measurable (ψ i))
     (hm : ∀ i, MeasurableSet (S i))
@@ -66,7 +67,7 @@ theorem fractional_bvm [∀ i, IsProbabilityMeasure (F i)]
     Tendsto (fun i => law (posterior (ρ i) (w i) (a i) (F i))
       (measurable_fluctuation (hf i) θ (s i) (u i) (Z i) b))
       l (𝓝 (centered ⟨‖b‖^2,sq_nonneg _⟩)) :=
-  matched_update (F := F) (g := fun t i => weight (g t i) (a i))
+  tendsto_matched_update (F := F) (g := fun t i => weight (g t i) (a i))
     (fun i => measurable_weight (hw i) (a i))
     (fun i => measurable_fluctuation (hf i) θ (s i) (u i) (Z i) b)
     hm hn hp hd (fun t => (he t).mono fun _ h => h.matching.2) hr
